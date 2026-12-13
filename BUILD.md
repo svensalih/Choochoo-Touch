@@ -1,10 +1,12 @@
 # Bygg och installera ChooChoo Touch
 
-## Installation
+## Installation av 0.2.0
 
-Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.test.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
+Testversionen kan ligga bredvid 0.1 (suffix .test) och originalet. Välj ChooChoo Touch 0.2 i startmenyn. Privat lagring delas inte mellan apparna. Börja med ett nytt testprojekt. Använd kopior av befintliga projekt och WAV-filer i en separat mapp. Inställningar från en äldre delad mapp kan återställa tidigare färger.
 
-Test-ID är `se.svensalih.choochootouch.test`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
+Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.touch02.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
+
+Test-ID är `se.svensalih.choochootouch.touch02`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
 
 ## Linux och CI
 
@@ -24,7 +26,7 @@ bash scripts/touch-apk.sh
 make -C tracker -f Makefile.test -j4
 ```
 
-Android.yml kör motsvarande steg vid push, pull request och manuell start. Hämta zip från Actions → ChooChoo Touch APK → körning → Artifacts → ChooChoo-Touch-arm64 och packa upp. Kontrollera även teststeget efter uppladdningen. Lokalt ligger APK under tracker/build. Skriptet använder aapt2, javac, d8, zipalign och apksigner direkt för store-resurserna. Vid ändrade manifest, varianter eller beroenden behöver skript och Gradle hållas synkroniserade. Gradle är inte verifierat för 0.1.
+Android.yml kör motsvarande steg vid push, pull request och manuell start. Hämta zip från Actions → ChooChoo Touch APK → körning → Artifacts → ChooChoo-Touch-arm64 och packa upp. Kontrollera även teststeget efter uppladdningen. Lokalt ligger APK under tracker/build. Skriptet använder aapt2, javac, d8, zipalign och apksigner direkt för store-resurserna. Vid ändrade manifest, varianter eller beroenden behöver skript och Gradle hållas synkroniserade. Gradle är inte verifierat för 0.2.
 
 ## Uppdateringsbar distribution
 

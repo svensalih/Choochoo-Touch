@@ -1,3 +1,21 @@
+# 0.2.0 – första pekversionen
+
+## Automatiska kontroller
+
+Kör kommandona i BUILD.md. scripts/test-touch-input.sh kontrollerar både simulerade ingångar och pekrutornas gränser på 320×568, 360×800, 720×1560, 800×800 och 960×540. Kontrollera APK med apksigner, zipalign och aapt. Kontrollera att package slutar på .touch02, att versionName är 0.2.0 och att startaktiviteten använder portrait. Test av koordinater ersätter inte prov av den renderade Androidappen.
+
+## Telefon och emulator – kvar att genomföra i 0.2
+
+1. Behåll 0.1. Installera 0.2 och välj New. Kontrollera stående läge, kontrast, läsbarhet och aktiv flik. Kontrollera att ett finger som lämnar knappen före släpp inte utför kommandot.
+2. Välj ett tomt fält i Song och tryck Edit. Öppna Chain i klassiskt läge, tryck Edit på en tom rad och öppna Phrase. Välj ett instrument via Instr. Testa ett C4 på en tom rad i Phrase. Verifiera instrument och volym. Prova oktavbyte, vertikal dragning och Play/Stop.
+3. Prova Song → BPM → +/−, Undo/Redo, Mixer, sparande och återöppning av en projektkopia. Kontrollera att uppspelningen fortsätter under normal redigering.
+4. Från Song, öppna Inputs. Tryck Arm för den rad där telefonens mikrofon står. Godkänn behörighet och tryck Arm igen vid behov. Verifiera att rutan blir [x]. Tryck Sample och vid behov +Sample. Välj Mic/USB → Rec → Stop → Listen. Kontrollera att rätt ingång anges och att ljud hörs. Notera eventuella meddelanden om frånkoppling.
+5. Prova Load WAV med en kopia. Kontrollera att det går att bläddra, avbryta och öppna ett sample. Testa USB enligt 0.1-protokollet när utrustning finns.
+
+## Telefonrapport från 0.1
+
+Användaren har bekräftat uppstart, syntljud, sparande, öppning och till slut mikrofoninspelning. Först syntes Input disconnected och en tagning hördes inte. Orsaken är okänd. Ingen slutsats om skärminspelningens påverkan. Externt USB-ljudkort provas senare.
+
 # Testprotokoll för 0.1.0
 
 Första Actions-försöket begärde det utgångna SDK-paketet tools. Arbetsflödet anger nu platform-tools explicit.

@@ -9,7 +9,7 @@ Håll nycklar och lösenord utanför Git. Länka inte Ableton Link utan rättigh
 Använd BUILD.md för Touch. Bygg efter varje större ändring, kör relevanta tester enligt TESTING.md,
 rätta byggfel och uppdatera ROADMAP.md och CHANGELOG.md före tydliga, avgränsade commits.
 Skilj automatiska kontroller från emulator- och hårdvarutester. Rapportera kvarstående risker.
-Vänta på utvärdering av 0.1 före 0.2. Nedan följer originalets plattformsanvisningar.
+Användaren har godkänt start av 0.2. Testa och utvärdera före 0.3. Nedan följer originalets plattformsanvisningar.
 
 # ChooChooTracker agent notes
 

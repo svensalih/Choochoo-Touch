@@ -1,3 +1,11 @@
+# Pekgränssnitt i 0.2
+
+Android använder stående läge i både manifestet och SDL. På stora skärmar kan Android själv bestämma orientering. Den gamla 40 × 20-vyn i överdelen behåller projektets fält, markörer och pekmappning. Under den finns sju rader. touch_panel.h delar samma pixelgränser mellan rendering och träfftest och definierar Amber-paletten. corelib_gfx.cpp ritar text med originalets teckenatlas och markerar aktiv flik med understrykning. SDL-versionerna för andra plattformar behåller sin tidigare layout.
+
+corelib_mainloop.cpp följer ett finger från nedtryckning till släpp. En panelknapp aktiveras först vid släpp i samma ruta. Vertikal dragning i rutnätet förflyttar markören ett steg per tröskel. Horisontell justering använder befintlig touchAdjust. Appens UI-tråd tolkar panelens touchTap med x = −1 och y = knappnummer. touch_actions.inc använder screenSetup och ordinarie redigeringshändelser. Undermenyer och inspelning begränsar flikbyten för att behålla existerande retur- och avslutslogik.
+
+Notknapparna använder phraseScreenRecordMidi med aktuellt instrument och velocity 100. Funktionen skriver ett steg och inkluderar instrument och volym. Den väljer en ton enligt projektets befintliga regler. Samplerfliken väljer första Sample från aktuell instrumentplats i cirkulär ordning. Om ingen finns väljs första tomma plats och användaren måste trycka +Sample för att skapa instrumentet. Mic/USB väljer första aktiverade hårdvaruingången utan att öppna en ny ljudström.
+
 # ChooChoo Touch 0.1
 
 Utgångspunkt är ChooChooTracker 16654065. Sökvägar nedan utgår från roten.

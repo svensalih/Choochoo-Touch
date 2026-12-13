@@ -1,3 +1,10 @@
+# ChooChoo Touch 0.2.0 – första pekversionen
+
+- Stående Androidläge med statisk startskärm och Amber Terminal som standard. Pekpanelen ersätter de virtuella spelkontrollerna.
+- Song, Phrase, Sample, Instr och Mixer. Välj cell genom tryck, flytta mellan rader vertikalt och justera värden med plus och minus. Tolv notknappar och oktavval i Phrase.
+- Direktval av ljudingång från Inputs och av aktiverad mikrofon eller USB-ingång från Sample. Lägg till en sampler i en tom instrumentplats med +Sample. Load WAV öppnar befintlig filbläddrare.
+- Separat test-ID för parallell installation med 0.1. Inga ändringar av filformatet eller ljudmotorn.
+
 # ChooChoo Touch 0.1.0 – testkandidat
 
 - Separat Android-ID, privat arbetsyta och offlinebygge utan Link. Originalets motor, projektformat, gränssnitt och versionshistorik bevaras.
