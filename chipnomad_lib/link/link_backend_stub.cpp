@@ -7,7 +7,7 @@
 
 #include "link_backend.h"
 
-#if defined(HAIKU_BUILD) || (!defined(DESKTOP_BUILD) && !defined(PORTMASTER_BUILD) && !defined(ANDROID_BUILD))
+#if defined(CCT_DISABLE_LINK) || defined(HAIKU_BUILD) || (!defined(DESKTOP_BUILD) && !defined(PORTMASTER_BUILD) && !defined(ANDROID_BUILD))
 
 namespace {
 

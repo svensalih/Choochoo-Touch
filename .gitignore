@@ -26,3 +26,9 @@ rg_log.txt
 chipnomad_log.txt
 
 .vercel
+
+# ChooChoo Touch signing material
+*.jks
+*.keystore
+*.p12
+*.pfx

@@ -13,7 +13,7 @@ def localProps = new Properties()
 def localPropsFile = rootProject.file('local.properties')
 if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
 def androidSdk = System.getenv('ANDROID_HOME') ?: localProps['sdk.dir']
-def androidNdk = System.getenv('ANDROID_NDK_ROOT') ?: "${androidSdk}/ndk/30.0.16248370"
+def androidNdk = System.getenv('ANDROID_NDK_ROOT') ?: "${androidSdk}/ndk/27.2.12479018"
 def nativeShell = System.getProperty('os.name').toLowerCase().contains('windows') ? 'C:/msys64/usr/bin/bash.exe' : 'bash'
 def nativeBuildCommand = System.getProperty('os.name').toLowerCase().contains('windows') ?
     'export PATH=/ucrt64/bin:/usr/bin:$PATH; make' : 'make'
@@ -63,11 +63,11 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.paiheulevrai.choochootracker"
+        applicationId "se.svensalih.choochootouch"
         minSdk 26
         targetSdk 36
-        versionCode 27
-        versionName "1.0.27-beta"
+        versionCode 1
+        versionName "0.1.0"
     }
 
     // Two storage variants of the same app:
@@ -90,6 +90,8 @@ android {
         into 'src/main/assets/choochootracker_data'
         include '**/*'
         exclude '**/.git*'
+        exclude "licenses/ABLETON_LINK.txt"
+        exclude "samples/ST-01/**", "samples/ChocolateAmen/**"
     }
 
     // Make sure assets are copied before building
@@ -109,6 +111,7 @@ android {
     buildTypes {
         debug {
             debuggable true
+            applicationIdSuffix ".test"
             jniDebuggable true
             if (project.hasProperty('audioDiag')) {
                 applicationIdSuffix '.audiodiag'

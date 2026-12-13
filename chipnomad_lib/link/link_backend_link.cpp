@@ -9,7 +9,7 @@
 #include "link_backend_internal.h"
 #include "host_time_filter.h"
 
-#if defined(DESKTOP_BUILD) || defined(PORTMASTER_BUILD) || defined(ANDROID_BUILD)
+#if !defined(CCT_DISABLE_LINK) && (defined(DESKTOP_BUILD) || defined(PORTMASTER_BUILD) || defined(ANDROID_BUILD))
 
 #if defined(DESKTOP_BUILD) || defined(PORTMASTER_BUILD)
 #ifdef LINK_PLATFORM_WINDOWS

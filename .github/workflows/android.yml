@@ -1,74 +1,57 @@
-name: Android
-
+name: ChooChoo Touch APK
 on:
-  workflow_dispatch:
-  pull_request:
-    branches:
-      - main
   push:
-    branches:
-      - main
-    tags:
-      - 'v*'
-
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Sign with persistent Touch key (main only)
+        type: boolean
+        default: false
 permissions:
   contents: read
-
 jobs:
   android:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
+      - run: git submodule update --init chipnomad_lib/external/clap
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install Android SDK and NDK
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;30.0.16248370"
-      - name: Prepare SDL2 headers
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - run: bash scripts/test-touch-input.sh
+      - name: Native arm64
         run: |
-          curl --fail --location --output /tmp/SDL2.tar.gz \
-            https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
-          mkdir -p .tmp/SDL2-2.32.10/SDL2
-          tar -xzf /tmp/SDL2.tar.gz -C /tmp
-          cp -r /tmp/SDL2-2.32.10/include/. .tmp/SDL2-2.32.10/SDL2/
-      - name: Build native libraries
-        run: |
-          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
-          make -C tracker -f Makefile.android android ARCH=arm64-v8a
-          make -C tracker -f Makefile.android android ARCH=armeabi-v7a
-      - name: Configure release signing
-        if: github.event_name != 'pull_request'
+          mkdir -p .tmp
+          curl -fsSL https://www.libsdl.org/release/SDL2-2.32.10.tar.gz -o .tmp/sdl.tar.gz
+          echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  .tmp/sdl.tar.gz" | sha256sum -c -
+          tar xzf .tmp/sdl.tar.gz -C .tmp
+          mv .tmp/SDL2-2.32.10/{include,SDL2}
+          make -C tracker -f Makefile.android android ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+      - name: Test APK
+        if: ${{ !inputs.release }}
+        run: bash scripts/touch-apk.sh
+      - name: Signed APK
+        if: inputs.release
         env:
-          CCT_KEYSTORE_B64: ${{ secrets.CCT_KEYSTORE_B64 }}
-          CCT_KEYSTORE_PASSWORD: ${{ secrets.CCT_KEYSTORE_PASSWORD }}
-          CCT_KEY_ALIAS: ${{ secrets.CCT_KEY_ALIAS }}
-          CCT_KEY_PASSWORD: ${{ secrets.CCT_KEY_PASSWORD }}
+          KEY: ${{ github.ref == 'refs/heads/main' && secrets.TOUCH_KEYSTORE_B64 || '' }}
+          CCT_KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.TOUCH_KEYSTORE_PASSWORD || '' }}
+          CCT_KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.TOUCH_KEY_ALIAS || '' }}
+          CCT_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.TOUCH_KEY_PASSWORD || '' }}
         run: |
-          test -n "$CCT_KEYSTORE_B64"
-          printf '%s' "$CCT_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/choochootracker.keystore"
-          test -s "$RUNNER_TEMP/choochootracker.keystore"
-          {
-            echo "CCT_KEYSTORE_FILE=$RUNNER_TEMP/choochootracker.keystore"
-            echo "CCT_KEYSTORE_PASSWORD=$CCT_KEYSTORE_PASSWORD"
-            echo "CCT_KEY_ALIAS=$CCT_KEY_ALIAS"
-            echo "CCT_KEY_PASSWORD=$CCT_KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-      - name: Build APK and bundle
-        working-directory: tracker/platforms/android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon --console=plain assembleStoreRelease assembleDirectRelease bundleStoreRelease \
-            -x buildNativeArm64 -x buildNativeArm32
+          test "$GITHUB_REF" = refs/heads/main
+          test -n "$KEY"
+          umask 077
+          export CCT_KEYSTORE_FILE="$RUNNER_TEMP/touch.p12"
+          trap 'rm -f "$CCT_KEYSTORE_FILE"' EXIT
+          printf %s "$KEY" | base64 -d > "$CCT_KEYSTORE_FILE"
+          VERSION_CODE="$GITHUB_RUN_NUMBER" bash scripts/touch-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: choochootracker-android
-          path: |
-            tracker/platforms/android/app/build/outputs/apk/*/release/*.apk
-            tracker/platforms/android/app/build/outputs/bundle/storeRelease/*.aab
+          name: ChooChoo-Touch-arm64
+          path: tracker/build/se.svensalih.choochootouch*.apk
           if-no-files-found: error
+      - run: make -C tracker -f Makefile.test -j4
