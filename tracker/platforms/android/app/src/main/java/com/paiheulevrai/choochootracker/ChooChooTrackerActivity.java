@@ -241,9 +241,8 @@ public final class ChooChooTrackerActivity extends SDLActivity {
 
     @Override protected String[] getArguments() {
         nativeSetenv("TMPDIR", getCacheDir().getAbsolutePath());
-        // OpenSL ES's fast output underruns on Pixel 7a even with a cheap sine
-        // callback. Prefer SDL's buffered AAudio path; retain older-device fallback.
-        nativeSetenv("SDL_AUDIODRIVER", "aaudio,openslES");
+        // Touch 0.1 uses SDL AudioRecord to verify explicit input routing.
+        nativeSetenv("SDL_AUDIODRIVER", "android");
         // ADB-only experiments, before SDL initializes audio. Release builds
         // ignore these extras; no diagnostic controls enter the product UI.
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -1093,34 +1092,30 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         }
     }
 
-    // Audio input recording (opt-in): SDL2's capture backend needs the
-    // RECORD_AUDIO runtime permission. Called from native code via SDL
-    // before the first audioInputSetup(); if the user denies, capture
-    // device enumeration simply returns no devices.
-    @SuppressWarnings("unused")
+    // SDL opens capture on a worker. Request permission on the UI thread
+    // and let the user arm again after granting access.
     public static boolean ensureRecordAudioPermission() {
         ChooChooTrackerActivity activity = (ChooChooTrackerActivity)mSingleton;
         if (activity == null) return false;
-        if (Build.VERSION.SDK_INT >= 23
-                && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (!recordAudioPermissionRequested) {
-                recordAudioPermissionRequested = true;
-                activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
-                        REQUEST_RECORD_AUDIO);
-            }
-            return false;
-        }
-        return true;
+        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return true;
+        activity.runOnUiThread(() -> {
+            if (recordAudioPermissionRequested || activity.isFinishing() || activity.isDestroyed()) return;
+            recordAudioPermissionRequested = true;
+            activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO);
+        });
+        return false;
     }
 
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQUEST_RECORD_AUDIO) return;
-        // Granted or denied: either way the user can retry from the Audio
-        // Input settings screen, which calls ensureRecordAudioPermission()
-        // again (recordAudioPermissionRequested only gates repeat prompts
-        // within one attempt).
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code != REQUEST_RECORD_AUDIO) {
+            super.onRequestPermissionsResult(code, permissions, results);
+            return;
+        }
         recordAudioPermissionRequested = false;
+        boolean granted = results.length > 0 &&
+                results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        android.widget.Toast.makeText(this, granted ? "Access granted. Arm input again."
+                : "Recording needs microphone permission.", android.widget.Toast.LENGTH_LONG).show();
     }
 }

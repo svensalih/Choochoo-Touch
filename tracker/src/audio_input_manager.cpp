@@ -126,6 +126,13 @@ int AudioInputManager::arm(int deviceIndex) {
   // Already armed?
   for (int i = 0; i < AUDIO_INPUT_MAX_ARMED; ++i)
     if (armed_[i] == deviceIndex) return i;
+#ifdef ANDROID_BUILD
+  // Only one physical stream exists. Do not label its audio as a second input.
+  if (armedCount() != 0) return -1;
+  char current[AUDIO_DEVICE_NAME_LENGTH + 1];
+  if (audioInputDeviceName(deviceIndex, current, sizeof(current)) ||
+      strcmp(current, deviceNames_[deviceIndex]) != 0) return -1;
+#endif
   int slot = -1;
   for (int i = 0; i < AUDIO_INPUT_MAX_ARMED; ++i)
     if (armed_[i] < 0) { slot = i; break; }

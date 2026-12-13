@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -eu
+cd tracker
+mkdir -p build
+c++ -std=c++17 -DANDROID_BUILD -ffunction-sections -fdata-sections -Wl,--gc-sections \
+    -Isrc -Isrc/corelib -I../chipnomad_lib -I../chipnomad_lib/chips -I../chipnomad_lib/link \
+    -I../chipnomad_lib/external/ayumi -I../chipnomad_lib/external/gb_apu \
+    -I../chipnomad_lib/external/mutable -I../chipnomad_lib/external/signalsmith \
+    tests/android_input_check.cpp src/audio_input_manager.cpp -o build/android_input_check
+build/android_input_check

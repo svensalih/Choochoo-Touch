@@ -1,6 +1,7 @@
 package org.libsdl.app;
 
 import android.content.Context;
+import com.paiheulevrai.choochootracker.ChooChooTrackerActivity;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
@@ -17,6 +18,9 @@ public class SDLAudioManager {
     protected static final String TAG = "SDLAudio";
 
     protected static AudioTrack mAudioTrack;
+    // Modified for ChooChoo Touch. SDL calls open/read/close serially.
+    private static int requestedInput;
+    private static boolean routeConfirmed;
     protected static AudioRecord mAudioRecord;
     protected static Context mContext;
 
@@ -225,23 +229,31 @@ public class SDLAudioManager {
         int[] results = new int[4];
 
         if (isCapture) {
-            if (mAudioRecord == null) {
+            // The tracker always arms an explicit input. Reject stale or
+            // missing IDs instead of letting Android choose the default mic.
+            AudioDeviceInfo input = getInputAudioDeviceInfo(deviceId);
+            if (input == null || minBufferSize <= 0 || mAudioRecord != null) {
+                Log.e(TAG, "Cannot open input " + deviceId);
+                return null;
+            }
+            try {
                 mAudioRecord = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, sampleRate,
                         channelConfig, audioFormat, desiredFrames * frameSize);
-
-                // see notes about AudioTrack state in audioOpen(), above. Probably also applies here.
-                if (mAudioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
-                    Log.e(TAG, "Failed during initialization of AudioRecord");
-                    mAudioRecord.release();
-                    mAudioRecord = null;
-                    return null;
+                if (mAudioRecord.getState() != AudioRecord.STATE_INITIALIZED ||
+                        !mAudioRecord.setPreferredDevice(input)) {
+                    throw new IllegalStateException("Input selection failed");
                 }
-
-                if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */ && deviceId != 0) {
-                    mAudioRecord.setPreferredDevice(getOutputAudioDeviceInfo(deviceId));
-                }
-
+                requestedInput = deviceId;
+                routeConfirmed = false;
                 mAudioRecord.startRecording();
+                if (mAudioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                    throw new IllegalStateException("Capture did not start");
+                }
+            } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
+                Log.e(TAG, "Cannot record input " + deviceId, e);
+                if (mAudioRecord != null) mAudioRecord.release();
+                mAudioRecord = null;
+                return null;
             }
 
             results[0] = mAudioRecord.getSampleRate();
@@ -265,7 +277,7 @@ public class SDLAudioManager {
                 }
 
                 if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */ && deviceId != 0) {
-                    mAudioTrack.setPreferredDevice(getInputAudioDeviceInfo(deviceId));
+                    mAudioTrack.setPreferredDevice(getOutputAudioDeviceInfo(deviceId));
                 }
 
                 mAudioTrack.play();
@@ -483,7 +495,43 @@ public class SDLAudioManager {
      * This method is called by SDL using JNI.
      */
     public static int[] captureOpen(int sampleRate, int audioFormat, int desiredChannels, int desiredFrames, int deviceId) {
+        if (!ChooChooTrackerActivity.ensureRecordAudioPermission()) return null;
         return open(true, sampleRate, audioFormat, desiredChannels, desiredFrames, deviceId);
+    }
+
+    private static void reportRoute(final AudioDeviceInfo device) {
+        Context context = mContext;
+        if (context == null) return;
+        new android.os.Handler(context.getMainLooper()).post(() -> {
+            String message = "Recording stopped. Input lost.";
+            if (device != null) {
+                String source = device.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC ? "Mic" : "Input";
+                if (device.getType() == AudioDeviceInfo.TYPE_USB_DEVICE ||
+                        device.getType() == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                        device.getType() == AudioDeviceInfo.TYPE_USB_ACCESSORY) source = "USB";
+                message = source + " " + device.getId() + " · " + device.getProductName();
+            }
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
+
+    // A preference is not a guarantee. Never forward a block from an
+    // unconfirmed route. A negative read tells SDL the stream was lost.
+    private static int checkedCapture(int count) {
+        if (count <= 0) return count;
+        AudioDeviceInfo actual = mAudioRecord.getRoutedDevice();
+        if (actual == null || actual.getId() != requestedInput) {
+            Log.e(TAG, "Input lost, requested " + requestedInput + ", routed " +
+                    (actual == null ? "none" : actual.getId()));
+            reportRoute(null);
+            return AudioRecord.ERROR_DEAD_OBJECT;
+        }
+        if (!routeConfirmed) {
+            Log.i(TAG, "Verified input " + actual.getId() + " type " + actual.getType());
+            routeConfirmed = true;
+            reportRoute(actual);
+        }
+        return count;
     }
 
     /** This method is called by SDL using JNI. */
@@ -491,7 +539,7 @@ public class SDLAudioManager {
         if (Build.VERSION.SDK_INT < 23 /* Android 6.0 (M) */) {
             return 0;
         } else {
-            return mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING);
+            return checkedCapture(mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING));
         }
     }
 
@@ -500,7 +548,7 @@ public class SDLAudioManager {
         if (Build.VERSION.SDK_INT < 23 /* Android 6.0 (M) */) {
             return mAudioRecord.read(buffer, 0, buffer.length);
         } else {
-            return mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING);
+            return checkedCapture(mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING));
         }
     }
 
@@ -509,7 +557,7 @@ public class SDLAudioManager {
         if (Build.VERSION.SDK_INT < 23 /* Android 6.0 (M) */) {
             return mAudioRecord.read(buffer, 0, buffer.length);
         } else {
-            return mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING);
+            return checkedCapture(mAudioRecord.read(buffer, 0, buffer.length, blocking ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING));
         }
     }
 
