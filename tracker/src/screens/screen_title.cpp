@@ -59,6 +59,9 @@ static GfxImage* load(const char* name) {
 }
 
 static void init(void) {
+#ifdef ANDROID_BUILD
+  return; // Touch uses a static start page without the legacy animation.
+#endif
   StartupTiming timing("title assets");
   unload();
   nightMode = appSettings.bootScreenNight != 0;
@@ -206,6 +209,16 @@ static void drawTitleMessage(void) {
 
 static void draw(void) {
   gfxTitleBegin();
+#ifdef ANDROID_BUILD
+  gfxSetFgColor(appSettings.colorScheme.textTitles);
+  gfxTitlePrint(9, 5, "CHOOCHOO TOUCH");
+  gfxSetFgColor(appSettings.colorScheme.textDefault);
+  gfxTitlePrint(10, 7, "VERSION 0.2");
+  drawTitleMessage();
+  gfxTitlePresent();
+  if (!frame++) startupFirstTitlePresent();
+  return;
+#endif
   if (nightMode) {
     drawNightSky();
     drawWrapped(mountains, scrollOffset(mountains, SKY_SCROLL_FRAMES), 0);
@@ -263,3 +276,11 @@ const AppScreen screenTitle = {
   .onInput = onInput,
   .getPlaybackLevel = NULL,
 };
+
+#ifdef ANDROID_BUILD
+void touchTitleChoice(int choice) {
+  selected = choice;
+  onInput(1, keyEdit, 1);
+}
+bool touchCanContinue() { return continueAvailable; }
+#endif

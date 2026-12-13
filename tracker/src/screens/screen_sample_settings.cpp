@@ -2767,3 +2767,24 @@ const AppScreen screenSampleSettings = {
   .onInput = onInput,
   .getPlaybackLevel = getPlaybackLevel,
 };
+
+#ifdef ANDROID_BUILD
+bool touchTakeActive() {
+  return recordState == RecordState::recording || recordState == RecordState::armed;
+}
+void touchExternalSource() {
+  if (touchTakeActive()) return;
+  const int slot = recordFirstArmedSlot();
+  if (slot < 0) {
+    screenMessage(MESSAGE_TIME_ERROR,"Use Inputs to arm a device");
+    return;
+  }
+  recordSource = (int)AudioInputSource::externalBase + slot;
+  fullRedraw();
+}
+const char* touchTakeLabel() {
+  if (recordState == RecordState::idle) return "Rec";
+  if (recordState == RecordState::complete) return sampleLazyPlaybackActive ? "Stop" : "Listen";
+  return "Stop";
+}
+#endif

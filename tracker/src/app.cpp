@@ -1434,6 +1434,10 @@ bool appStickUsedForMapping(int stick, int direction) {
   return false;
 }
 
+#ifdef ANDROID_BUILD
+#include "touch_actions.inc"
+#endif
+
 void appOnEvent(MainLoopEventData eventData) {
 #ifdef CCT_CONSOLE_CONTROLS
   if (eventData.type == MainLoopEvent::inputSourceReleased) {
@@ -2006,6 +2010,13 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
     }
     break;
   case MainLoopEvent::touchTap:
+#ifdef ANDROID_BUILD
+    if (eventData.data.touch.x == -1) {
+      touch::press(eventData.data.touch.y);
+      break;
+    }
+    appPublishProjectEdit();
+#endif
     screenTouchTap(eventData.data.touch.x, eventData.data.touch.y);
     break;
   case MainLoopEvent::touchAdjust:

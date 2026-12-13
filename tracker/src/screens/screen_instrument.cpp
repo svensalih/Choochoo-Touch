@@ -1591,3 +1591,12 @@ const AppScreen screenInstrument = {
   .onInput = onInput,
   .getPlaybackLevel = getPlaybackLevel
 };
+
+#ifdef ANDROID_BUILD
+void touchCreateSampler() {
+  if (chipnomadState->project.instruments[cInstrument].type != InstrumentType::none) return;
+  setInstrumentType(InstrumentType::Sample);
+  if (chipnomadState->project.instruments[cInstrument].type == InstrumentType::Sample)
+    screenSetup(&screenSampleSettings, cInstrument);
+}
+#endif

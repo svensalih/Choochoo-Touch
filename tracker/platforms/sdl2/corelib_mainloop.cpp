@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "corelib_mainloop.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -711,7 +712,13 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         int dx, dy;
         touchPosition(event.tfinger, &dx, &dy);
 #ifdef ANDROID_BUILD
-        int stick = stickAt(dx, dy);
+        extern int touchPanelHit(int, int);
+        const int action = touchPanelHit(dx,dy);
+        if (action >= 0 && !gesture.active) {
+          gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
+          continue;
+        }
+        int stick = -1; // Touch uses the panel instead of the controller overlay.
         if (stick >= 0 && stickFingers[stick].fingerId == -1) {
           int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
           stickFingers[stick].fingerId = event.tfinger.fingerId;
@@ -724,7 +731,11 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         } else
 #endif
         {
+#ifdef ANDROID_BUILD
+        int buttonIndex = -1;
+#else
         int buttonIndex = getTouchButton(dx, dy);
+#endif
         if (buttonIndex >= 0 && numActiveFingers < 12) {
           activeFingers[numActiveFingers].fingerId = event.tfinger.fingerId;
           activeFingers[numActiveFingers].buttonIndex = buttonIndex;
@@ -758,6 +769,24 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         } else
 #endif
         if (gesture.active && gesture.fingerId == event.tfinger.fingerId) {
+#ifdef ANDROID_BUILD
+        if (gesture.startCol == -1) {
+          extern int touchPanelHit(int, int);
+          if (touchPanelHit(x,y) != gesture.startRow) gesture.moved = 1;
+          continue;
+        }
+        int w,h;
+        gfxGetPhysicalSize(&w,&h);
+        const int distance = y - gesture.startY;
+        if (!gesture.navigation && gesture.moved != 3 && abs(distance) > abs(x-gesture.startX) &&
+            abs(distance) >= std::max(16,w/12)) {
+          sendTouch(MainLoopEvent::touchTap,-1,distance < 0 ? 21 : 20,0);
+          gesture.startY = y;
+          gesture.moved = 2;
+          continue;
+        }
+        if (gesture.moved == 2) continue;
+#endif
         if (gesture.navigation) {
           int dx = x - gesture.startX;
           int dy = y - gesture.startY;
@@ -793,7 +822,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             for (int i = 0; i < steps; ++i)
               sendTouch(MainLoopEvent::touchAdjust, gesture.startCol, gesture.startRow, direction);
             gesture.lastAdjustX += delta < 0 ? -steps * stepPixels : steps * stepPixels;
-            gesture.moved = 1;
+            gesture.moved = 3;
           } else {
             int width, height;
             gfxGetPhysicalSize(&width, &height);
@@ -839,6 +868,14 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         }
 #endif
         if (gesture.active && gesture.fingerId == event.tfinger.fingerId) {
+#ifdef ANDROID_BUILD
+          if (gesture.startCol == -1) {
+            extern int touchPanelHit(int, int);
+            int px,py;
+            touchPosition(event.tfinger,&px,&py);
+            if (touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
+          }
+#endif
           if (!gesture.moved) sendTouch(MainLoopEvent::touchTap, gesture.startCol, gesture.startRow, 0);
           gesture.active = 0;
         }

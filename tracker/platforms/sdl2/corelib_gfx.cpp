@@ -26,6 +26,9 @@ static bool sndRotationFailed = false;
 
 #ifdef TOUCH_INPUT
 #include "button_icons.h"
+#ifdef ANDROID_BUILD
+#include "touch_panel.h"
+#endif
 #endif
 
 #define PRINT_BUFFER_SIZE (256)
@@ -89,30 +92,9 @@ static int physicalH;
 static int resizePresentDelay;
 
 static SDL_Rect getTrackerViewport(void) {
-  if (physicalW < physicalH) {
-    const int button = physicalW / 8;
-    const int gap = button / 4;
-    const int controlsH = button * 7 + button / 3 + gap * 6;
-    // Keep the complete canvas + controls composition on-screen, including
-    // unusually short portrait displays.
-    int canvasH = physicalW * 3 / 4;
-    const int availableCanvasH = physicalH - controlsH - gap;
-    if (canvasH > availableCanvasH) canvasH = availableCanvasH;
-    if (canvasH < 1) canvasH = 1;
-    const int canvasW = canvasH * 4 / 3;
-    const int groupH = canvasH + gap + controlsH;
-    return (SDL_Rect){(physicalW - canvasW) / 2, (physicalH - groupH) / 2,
-      canvasW, canvasH};
-  }
-  // Wide displays fill their height.  Square and near-square handhelds must
-  // instead fit the 4:3 tracker canvas to their width; filling the height
-  // would make the viewport wider than the display and crop both sides.
-  if (physicalW * 3 >= physicalH * 4) {
-    const int canvasW = physicalH * 4 / 3;
-    return (SDL_Rect){(physicalW - canvasW) / 2, 0, canvasW, physicalH};
-  }
-  const int canvasH = physicalW * 3 / 4;
-  return (SDL_Rect){0, (physicalH - canvasH) / 2, physicalW, canvasH};
+  const touch::Layout layout{physicalW, physicalH};
+  const int w = std::min(physicalW, layout.top() * 4 / 3);
+  return { (physicalW - w) / 2, 0, w, layout.top() };
 }
 
 static void useWindowPixels(void) {
@@ -477,7 +459,12 @@ void gfxTitleBegin(void) {
     titleLogicalSizeActive = 1;
   }
   selectRenderTarget(titleTexture);
+#ifdef ANDROID_BUILD
+  SDL_SetRenderDrawColor(renderer, touch::background >> 16, (touch::background >> 8) & 255,
+    touch::background & 255, 255);
+#else
   SDL_SetRenderDrawColor(renderer, 5, 12, 31, 255);
+#endif
   SDL_RenderClear(renderer);
   isDirty = 1;
 }
@@ -683,7 +670,7 @@ static void createFontTexture(void) {
 int gfxSetup(int *screenWidth, int *screenHeight) {
   #ifdef ANDROID_BUILD
   SDL_SetHint(SDL_HINT_ORIENTATIONS,
-    "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+    "Portrait");
   SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
   SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE_PAUSEAUDIO, "0");
   #endif
@@ -1951,7 +1938,52 @@ static void clearHUDBackground(void) {
 #endif
 #endif
 
+#ifdef ANDROID_BUILD
+int touchPanelHit(int x, int y) {
+  return touch::Layout{physicalW, physicalH}.hit(x, y);
+}
+
+static void drawTouchPanel() {
+  useWindowPixels();
+  clearHUDBackground();
+  if (!fontTexture || !currentResolution) return;
+  const touch::Layout layout{physicalW, physicalH};
+  const int gap = std::max(1, physicalW / 240);
+  for (int row = 0; row < touch::rows; ++row) {
+    for (int col = 0; col < touch::columns(row); ++col) {
+      const int id = row * 5 + col;
+      const char* text = touch::label(id);
+      if (!text || !*text) continue;
+      const bool active = touch::selected(id);
+      SDL_Rect box{layout.x(row,col)+gap, layout.y(row)+gap,
+        layout.x(row,col+1)-layout.x(row,col)-2*gap,
+        layout.y(row+1)-layout.y(row)-2*gap};
+      setColor(active ? touch::bright : touch::panel);
+      SDL_RenderFillRect(renderer, &box);
+      const int color = active ? touch::background : row == 0 ? touch::bright : touch::amber;
+      const int n = (int)strlen(text);
+      const int cw = std::max(1, std::min({physicalW/32, (box.w-4*gap)/n, box.h/3}));
+      const int ch = cw * 3 / 2;
+      SDL_SetTextureColorMod(fontTexture, color>>16, (color>>8)&255, color&255);
+      for (int i=0; i<n; ++i) {
+        SDL_Rect dst{box.x+(box.w-n*cw)/2+i*cw, box.y+(box.h-ch)/2, cw, ch};
+        SDL_RenderCopy(renderer, fontTexture, &charRects[text[i]-32], &dst);
+      }
+      if (active) {
+        SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
+        setColor(color);
+        SDL_RenderFillRect(renderer,&underline);
+      }
+    }
+  }
+}
+#endif
+
 void gfxDrawHUD(void) {
+#ifdef ANDROID_BUILD
+  drawTouchPanel();
+  return;
+#endif
 #ifdef TOUCH_INPUT
   extern int vpadEnabled;
   extern SDL_Rect dpadUpRect, dpadDownRect, dpadLeftRect, dpadRightRect, dpadRect;

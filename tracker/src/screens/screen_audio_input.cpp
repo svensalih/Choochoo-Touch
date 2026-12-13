@@ -234,6 +234,9 @@ static ScreenData screenAudioInputData = {
   .onRawInput = NULL,
   .isCellValid = isCellValid,
   .getLoopRange = NULL,
+#ifdef ANDROID_BUILD
+  .isButtonCell = [](int col, int row) -> int { return row == 0 || col == 2; },
+#endif
 };
 static int onEdit(int col, int row, CellEditAction action) {
   if (row == 0 && action == CellEditAction::tap) {

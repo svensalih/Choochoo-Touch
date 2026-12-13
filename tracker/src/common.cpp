@@ -1,4 +1,7 @@
 #include "common.h"
+#ifdef ANDROID_BUILD
+#include "touch_panel.h"
+#endif
 #include "corelib/corelib_file.h"
 #include "corelib/corelib_gfx.h"
 #include <stdio.h>
@@ -143,6 +146,17 @@ void initDefaultAppSettings(void) {
 
   // String defaults
   strncpy(appSettings.themeName, "Bb22200", THEME_NAME_LENGTH);
+#ifdef ANDROID_BUILD
+  auto& colors = appSettings.colorScheme;
+  colors.background = touch::background;
+  colors.textEmpty = 0xbf9056;
+  colors.textInfo = colors.textLabel = colors.textDefault = touch::amber;
+  colors.textTitles = colors.textNames = colors.textValue = touch::bright;
+  colors.valueBar = colors.playMarkers = colors.cursor = touch::bright;
+  colors.selection = touch::line;
+  colors.warning = 0xff8966;
+  strncpy(appSettings.themeName, "Amber Terminal", THEME_NAME_LENGTH);
+#endif
   appSettings.themeName[THEME_NAME_LENGTH] = '\0';
   appSettings.projectFilename[0] = '\0';
 #ifdef WEB_BUILD

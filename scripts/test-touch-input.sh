@@ -8,3 +8,5 @@ c++ -std=c++17 -DANDROID_BUILD -ffunction-sections -fdata-sections -Wl,--gc-sect
     -I../chipnomad_lib/external/mutable -I../chipnomad_lib/external/signalsmith \
     tests/android_input_check.cpp src/audio_input_manager.cpp -o build/android_input_check
 build/android_input_check
+c++ -std=c++17 -Isrc tests/touch_layout_check.cpp -o build/touch_layout_check
+build/touch_layout_check

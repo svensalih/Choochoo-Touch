@@ -10,7 +10,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 id=se.svensalih.choochootouch
 if [[ -z ${CCT_KEYSTORE_FILE:-} ]]; then
-    id+=.test
+    id+=.touch02
     export CCT_KEYSTORE_FILE="$tmp/test.p12" CCT_KEY_ALIAS=test
     export CCT_KEY_PASSWORD=testonly CCT_KEYSTORE_PASSWORD=testonly
     keytool -genkeypair -keystore "$CCT_KEYSTORE_FILE" -storepass testonly -alias test \
@@ -31,7 +31,7 @@ sed 's/<manifest /<manifest package="com.paiheulevrai.choochootracker" /; /andro
 aapt2 compile --dir "$src/main/res" -o "$tmp/main.zip"
 aapt2 compile --dir "$src/store/res" -o "$tmp/store.zip"
 aapt2 link -I "$jar" --manifest "$tmp/AndroidManifest.xml" --rename-manifest-package "$id" \
-    --version-code "${VERSION_CODE:-1}" --version-name 0.1.0 --min-sdk-version 26 --target-sdk-version 36 \
+    --version-code "${VERSION_CODE:-2}" --version-name 0.2.0 --min-sdk-version 26 --target-sdk-version 36 \
     -A "$tmp/assets" --java "$tmp/java" -o "$tmp/base.apk" "$tmp/main.zip" "$tmp/store.zip"
 javac --release 8 -classpath "$jar" -d "$tmp/classes" $(find "$tmp/java" "$src/main/java" -name '*.java')
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .

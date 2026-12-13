@@ -289,6 +289,16 @@ static int isCellValid(int col, int row) {
   return 1;
 }
 
+static void openSampleBrowser() {
+  fileBrowserSetupWithPreview("LOAD SAMPLE", ".wav", appSettings.samplePath,
+    onSampleLoaded, onSampleCancelled, onSamplePreview, 0);
+  screenSetup(&screenFileBrowser, 0);
+}
+
+#ifdef ANDROID_BUILD
+void touchLoadSample() { openSampleBrowser(); }
+#endif
+
 static int onInput(int isKeyDown, int keys, int tapCount) {
   if (screenInstrumentSample.cursorRow != 3 || screenInstrumentSample.cursorCol != 0) {
     sampleButtonDown = 0;
@@ -303,9 +313,7 @@ static int onInput(int isKeyDown, int keys, int tapCount) {
   }
   if (input == PopupEditInput::hold) return 1;
   if (input == PopupEditInput::open) {
-    fileBrowserSetupWithPreview("LOAD SAMPLE", ".wav", appSettings.samplePath,
-      onSampleLoaded, onSampleCancelled, onSamplePreview, 0);
-    screenSetup(&screenFileBrowser, 0);
+    openSampleBrowser();
     return 1;
   }
   return 0;

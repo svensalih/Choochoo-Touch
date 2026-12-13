@@ -621,6 +621,13 @@ static int screenTouchCellAt(int col, int row, int* targetCol, int* targetRow) {
   // Song tracks are fixed 3-character cells, unlike Phrase/Table fields
   // which deliberately use the full tracker grid width.
   int mappedCol = currentScreen == &screenSong ? (col - 3) / 3 : (col - 3) * columns / 30;
+#ifdef ANDROID_BUILD
+  // Phrase has a four-character note followed by eight three-character fields.
+  if (currentScreen == &screenPhrase) {
+    if (col >= 31) return 0;
+    mappedCol = col < 7 ? 0 : 1 + (col - 7) / 3;
+  }
+#endif
   if (instrumentCommonRow == 0) {
     mappedCol = col < 20 ? 0 : col < 28 ? 1 : 2; // Type, Load, Save
   } else if (instrumentCommonRow == 1) {
