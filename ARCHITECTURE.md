@@ -1,0 +1,30 @@
+# ChooChoo Touch 0.1
+
+Utgångspunkt är ChooChooTracker 16654065. Sökvägar nedan utgår från roten.
+
+## Android och ljud
+
+- Java i `tracker/platforms/android/app/src/main/java` startar SDLActivity via ChooChooTrackerActivity. Namnrymden behålls för JNI och resursklassen R. Android skiljer apparna åt med applicationId. Varianten store kopierar resurser till privat lagring och erbjuder SAF genom Working folder. En egen mapp hindrar samtidig åtkomst till originalets projekt. Bakgrundstjänsten gäller uppspelning.
+- `tracker/Makefile.android` samlar C++17-kod genom Makefile.common. SDL_main i libchipnomad.so använder libSDL2.so för grafik, händelser och ljud. `tracker/platforms/sdl2/corelib_audio.cpp` ansluter ljudåteranropet till `tracker/src/audio_manager.cpp`. Där hanteras även förhandslyssning. `chipnomad_lib/chipnomad_lib.cpp` renderar instrument, spår och mix. Effekter finns bl.a. i insert_fx.cpp och playback_fx_*.cpp.
+- `chipnomad_lib/project.h` definierar Project, Pattern och PatternBar samt kedjor och fraser med 16 rader vardera. PhraseRow har not, instrument, volym och effekter. Behåll både mönster och Song → Chain → Phrase. Följ playback.cpp vid radbyte, playback_instruments.cpp för röster och project_io.cpp för kompatibilitet. Undo och kopiering finns i tracker/src/edit_history.cpp och copy_paste.cpp.
+- `tracker/src/screens/screen_audio_input.cpp` listar ingångar. `audio_input_manager.cpp` begär stereo PCM16, 512 bildrutor per block. SDL/Android kan kräva större buffert. En ringbuffert separerar inspelning från WAV-skrivaren på egen tråd. Samplerns REC i Sample-instrumentet har redan spårkällorna T1–T8. Se docs/USER_MANUAL.md under Recording audio input. En separat stereoexport av hela mixen behöver provas för resampling.
+
+## USB-prototyp
+
+Originalets AAudio/OpenSL ES-val passerar inte SDLAudioManager.captureOpen. Touch väljer därför SDL-drivrutinen android för både AudioTrack och AudioRecord. Det kan ändra latens och buffertstorlek. Jämför på samma telefon med samma projekt. Oboe behövs inte för detta försök. Om latensen ökar, utvärdera separat AudioRecord-ingång med AAudio-utgång och trådsäker överföring till befintlig ring.
+
+SDL använder numeriska enhets-ID:n. Java hämtar ingångar från GET_DEVICES_INPUTS, begär RECORD_AUDIO vid öppning och sätter önskad ingång. Efter varje positiv läsning jämförs getRoutedDevice med valt ID. Vid avvikelse lämnas blocket inte vidare till SDL. SDL får ett negativt resultat och app.cpp hanterar audioDeviceRemoved. Första verifierade vägen visas kort och loggas. Detta mäter aktuell rapporterad väg vid läsning, inte varje enskilt ljudsamples ursprung. Kontrollera urkoppling mitt i ett block fysiskt. Android får bara öppna en armerad ingång. Identiska produktnamn vid återanslutning kräver ytterligare test.
+
+## Direktredigering och tal
+
+SDL_FINGER-händelser i corelib_mainloop.cpp kan redan mappas via gfxGetTouchGridPosition i corelib_gfx.cpp. app.cpp vidarebefordrar touchTap och touchAdjust till screens/screens.cpp. screenTouchTap väljer värdeceller och aktiverar knappceller i EditHistoryScope. I 0.2 kan samma onEdit-anrop användas med större träffytor beräknade i dp. Separera radnummer, parameterhandtag och scrollbar yta vid nedtryckning. Lås gestens riktning efter rörelsetröskeln. Ge en alternativ knapp för varje gest. Ersätt touchNavigate som simulerar Shift med explicita navigeringskommandon. Behåll fullSensor och originalkontroller i 0.1.
+
+I 0.3 bör varje fält få en typad formatterare och motsvarande parser. Ersätt exempelvis %02X i screen_phrase.cpp med decimalt presentationsvärde och bredare kolumn. Volym 0–127 kräver tre siffror. Visa 65535 som tomt eller ärvt, bevara originalvärdet vid oförändrad visning. Dela upp packade effektfält innan siffrorna visas. Använd aldrig avrundade procent som lagring. Testa format → tolkning för hela domänen, sentinelvärden, noll, gränser och sparade projekt. Ändra inte project_io eller importformat.
+
+DEL i playback_fx_common.cpp väntar på en räknare innan readPhraseRow. Det ger fördröjning. För tidigare noter behöver schemaläggaren läsa nästa steg i förväg med aktuell groove och tempo, köa ett tidsstämplat event och förhindra dubbel triggning. Testa hopp, stopp, loopgränser, tempoändringar och första steget innan ett eventuellt versionsmärkt filformat införs.
+
+## Ljud från filer och andra appar
+
+openDocument använder ACTION_OPEN_DOCUMENT. Dagens sampleimport godtar .wav. För 0.4 används ContentResolver med MediaExtractor för att välja audio/* i MP4/WebM eller en skärminspelning. Avkoda med MediaCodec på arbetstråd. Hantera ändrat PCM-format, kanalantal, samplingsfrekvens och slutbuffert. Skriv till temporär WAV och importera först efter validering. Rensa vid avbrott, saknat ljudspår, skyddat innehåll, ont om utrymme eller saknad avkodare. Testa även icke sökbara URI:er med privat temporär kopia. Codecstöd beror på telefon och container.
+
+För direkt internt ljud krävs Android 10+, AudioPlaybackCaptureConfiguration, RECORD_AUDIO, MediaProjection med användarsamtycke och rätt förgrundstjänst för OS-versionen. Respektera källappens inspelningspolicy och avbryt när tillståndet upphör. Dessa två vägar är utredningar inför senare versioner.

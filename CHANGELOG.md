@@ -1,3 +1,10 @@
+# ChooChoo Touch 0.1.0 – testkandidat
+
+- Separat Android-ID, privat arbetsyta och offlinebygge utan Link. Originalets motor, projektformat, gränssnitt och versionshistorik bevaras.
+- Android använder SDL AudioRecord/AudioTrack. Ingång och utgång slås upp i rätt enhetslistor. Behörighetsfråga, kontroll av rapporterad källa och spärr mot dubbla ingångar har tillkommit.
+- ARM64-bygge med Android SDK, automatiskt testpaket och separat signeringsväg. Två samplemappar undantas enligt LICENSE_NOTES.md.
+- Lagt till krav, testprotokoll, simulerat ingångstest och teknisk dokumentation.
+
 # ChooChooTracker changelog
 
 ## v1.0.27-beta (draft)

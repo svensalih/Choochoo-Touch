@@ -1,0 +1,661 @@
+# CHOOCHOO TOUCH – MASTER SPECIFICATION
+
+## 1. Projektbeskrivning
+
+Vidareutveckla ChooChoo Tracker till en renodlad Android-tracker med arbetsnamnet ChooChoo Touch.
+
+Projektet ska utgå från originalets källkod och återanvända befintlig ljudmotor, sequencer, instrumentstruktur, effekter och musikfunktionalitet så långt det är tekniskt möjligt.
+
+Målet är ett snabbt, lättanvänt och komplett portabelt musikinstrument för samplebaserad musikproduktion.
+
+Det ska inte vara en emulering av en fysisk tracker med virtuella spelkontroller. Hela användargränssnittet ska vara utvecklat för direkt pekskärmsinteraktion.
+
+## 2. Överordnade prioriteringar
+
+Följande prioriteringsordning gäller för hela projektet:
+
+1. Läsbarhet.
+2. Användarvänlighet.
+3. Snabbt arbetsflöde.
+4. Stabilitet och ljudprestanda.
+5. Musikfunktionalitet.
+6. Visuell estetik.
+
+Vid konflikt mellan retrodesign och användarvänlighet ska användarvänlighet alltid vinna.
+
+Appen ska kännas som ett musikinstrument, inte ett programmeringsverktyg.
+
+## 3. Plattform
+
+- Android.
+- Stående skärmläge som primärt användningsläge.
+- Anpassning till olika skärmstorlekar och upplösningar.
+- Full funktionalitet offline, förutom funktioner som uttryckligen kräver externa tjänster.
+- Inga konton.
+- Inga annonser.
+- Inga abonnemang.
+- Ingen obligatorisk internetanslutning.
+- Installerbar APK.
+- Automatiserad byggning genom GitHub Actions.
+- Eget Android-paketnamn så att appen kan installeras parallellt med originalet.
+- Stabil signering av APK-filer så att framtida versioner kan installeras som uppdateringar.
+
+## 4. Användargränssnitt
+
+Bygg om gränssnittet för direkt pekskärmsinteraktion.
+
+### Grundprinciper
+
+- Inga virtuella spelkontroller.
+- Ingen virtuell D-pad.
+- Inga virtuella A- och B-knappar.
+- Inga obligatoriska SHIFT-kombinationer.
+- Inga obligatoriska knappkombinationer.
+- Direkttryck på celler och parametrar.
+- Stora och tydliga tryckytor.
+- Minst 48 dp stora interaktionsytor där det är praktiskt möjligt.
+- Justerbar textstorlek och radhöjd.
+- Tydlig visuell återkoppling.
+- Hög kontrast.
+- Så få popupfönster som möjligt.
+- Undvik djupa menyer.
+- Vanliga funktioner ska kunna nås med ett eller två tryck.
+- Optimera för enhandsanvändning där det är praktiskt möjligt.
+- Visa avancerade parametrar först när de behövs.
+- Undvik att skapa nya vyer för funktioner som kan integreras i befintliga vyer.
+
+### Pekgester
+
+Implementera följande där det förbättrar arbetsflödet:
+
+- Tryck: välj och redigera cell.
+- Dubbeltryck: fördjupad redigering där det behövs.
+- Långtryck: kontextmeny med relevanta funktioner.
+- Vertikal dragning på parameter: öka eller minska värde.
+- Dragning över radnummer: markera flera steg.
+- Horisontell svepning: byt spår där det inte stör redigeringen.
+- Vertikal scrollning: navigera i sequencern.
+- Nypgest: zooma vågform.
+
+Undvik konflikter mellan scrollning och parameterredigering. Alla viktiga funktioner ska även kunna nås utan avancerade pekgester.
+
+## 5. Visuell design – Amber Terminal
+
+Använd en avskalad design inspirerad av klassiska bärnstensfärgade datorterminaler från 1980-talet.
+
+Retroestetiken ska huvudsakligen förmedlas genom färgpaletten och det visuella uttrycket, inte genom begränsningar från gamla datorsystem.
+
+### Färgpalett
+
+- Bakgrund: #15110B
+- Paneler: #30251A
+- Linjer: #91632D
+- Primär text: #FFB54D
+- Aktiva detaljer: #FFD28B
+
+Färgerna får justeras för bättre kontrast och läsbarhet.
+
+### Designregler
+
+- Tydlig och lättläst typografi.
+- Monospaced siffror och noter där det förbättrar läsbarheten.
+- Pixelinspirerad typografi endast om den är lättläst.
+- Textstorlek omkring 16–18 sp som utgångspunkt.
+- Viktiga numeriska värden omkring 20–24 sp där utrymmet tillåter.
+- Tydliga ikoner med text.
+- Sparsam användning av ramar.
+- Enkla, huvudsakligen kantiga komponenter.
+- Ingen dekorativ grafik.
+- Inga onödiga animationer.
+- Inga gradienter.
+- Inga dekorativa skuggor.
+- Inga CRT-filter.
+- Inga scanlines.
+- Inget flimmer.
+- Tydlig markering av aktiv cell, aktivt spår och uppspelningsposition.
+- Tillstånd får inte kommuniceras enbart genom färg.
+
+Skapa ett centralt temasystem. Amber Terminal ska vara standardtemat. Ytterligare teman är inte prioriterade.
+
+## 6. Navigation
+
+Eftersträva maximalt fem huvudflikar:
+
+- Song
+- Phrase
+- Sample
+- Instrument
+- Mixer
+
+Integrera Chain i Song-vyn om det kan göras utan att försämra originalets arbetsflöde.
+
+Behåll originalets trackerhierarki och interna datastruktur så långt det är möjligt.
+
+Transportkontroller ska alltid vara lättillgängliga:
+
+- Play
+- Stop
+- Record
+- Loop
+- BPM
+
+Navigeringen ska vara konsekvent genom hela appen.
+
+## 7. Sequencer
+
+Behåll originalets musikaliska funktionalitet.
+
+Sequencern ska anpassas för stående mobilskärm med tydliga och tillräckligt stora celler.
+
+### Funktioner
+
+- Direktredigering av noter.
+- Direktredigering av instrument.
+- Velocity och volume.
+- Pitch.
+- Effekter.
+- Effektvärden.
+- Microtiming.
+- Swing.
+- Tempo.
+- Kopiera.
+- Klistra in.
+- Radera.
+- Undo.
+- Redo.
+- Markera flera steg.
+- Redigera flera steg samtidigt där det är lämpligt.
+- Byta spår.
+- Navigera mellan phrases och chains.
+- Redigera under pågående uppspelning.
+- Tydlig uppspelningsmarkör.
+- Valbara kolumner.
+- Justerbar radhöjd.
+- Vertikal scrollning.
+
+Visa inte fler rader eller kolumner än vad som kan läsas och redigeras bekvämt.
+
+Prioritera exempelvis åtta tydliga rader framför sexton svårlästa rader, men gör visningen anpassningsbar.
+
+Noter ska kunna anges genom ett lättanvänt notval eller ett tillfälligt pianoklaviaturgränssnitt.
+
+## 8. Decimaler och parameterenheter
+
+Ta bort hexadecimal notation från det vanliga användargränssnittet.
+
+Behåll originalets interna numeriska representation där detta krävs för kompatibilitet.
+
+Konvertera värden mellan intern representation och användargränssnitt utan att förlora precision.
+
+Använd begripliga effektnamn istället för kryptiska effektkommandon.
+
+Exempel på användarvänliga enheter:
+
+- Volume: procent eller dB.
+- Velocity: decimalvärde.
+- Pan: vänster, center och höger, med numeriskt värde.
+- Pitch: halvtoner.
+- Fine Tune: cent.
+- Attack: millisekunder eller sekunder.
+- Decay: millisekunder eller sekunder.
+- Sustain: procent.
+- Release: millisekunder eller sekunder.
+- Filter Frequency: Hz där det är möjligt.
+- Resonance: begripligt numeriskt värde.
+- Reverb: procent.
+- Delay: millisekunder eller musikaliska tidsdivisioner.
+- Microtiming: tidigare eller senare, med begriplig tidsenhet.
+- Swing: procent eller annan tydlig musikalisk representation.
+- Sample Start och End: tid eller procent.
+- Tempo: BPM.
+
+Använd endast enheter som kan mappas korrekt mot ljudmotorns faktiska parametrar.
+
+Microtiming ska kunna tidigarelägga och senarelägga enskilda noter om ljudmotorn stödjer detta. Om stöd saknas ska en teknisk lösning utredas och dokumenteras.
+
+Numeriska värden ska kunna redigeras genom direktinmatning, dragning och lämpliga reglage.
+
+## 9. Sampler
+
+Samplern är en central del av appen och ska vara tillgänglig med ett tryck från huvudnavigationen.
+
+### Ljudkällor
+
+Följande är grundkrav:
+
+- Direkt sampling via externa USB-ljudkort.
+- Inspelning via telefonens mikrofon.
+- Import av ljudfiler.
+- Import av ljud från befintliga skärminspelningar.
+- Extrahering av ljud från videofiler.
+- Resampling av trackerns egen ljudutgång.
+- Direkt inspelning av internt Android-ljud där operativsystemet och källappen tillåter det.
+
+USB Audio Input är ett kritiskt grundkrav och ska utredas och testas tidigt.
+
+Använd Androids lämpliga ljud- och media-API:er. Utred behovet av exempelvis AudioRecord, AAudio, Oboe, MediaExtractor, MediaCodec och AudioPlaybackCapture utifrån originalets arkitektur.
+
+Hantera nödvändiga Android-behörigheter korrekt.
+
+Visa tydligt vilken ljudingång som faktiskt används.
+
+Undvik att automatiskt byta till mikrofonen om användaren har valt USB Audio.
+
+Dokumentera begränsningar för ljudkort, Androidversioner, inspelningsformat och ljudkällor.
+
+Försök inte kringgå Androids eller andra appars skydd mot ljudinspelning.
+
+### Importformat
+
+Eftersträva stöd för:
+
+- WAV
+- MP3
+- FLAC
+- M4A
+- AAC
+- OGG
+- MP4
+- WebM
+- Övriga vanliga Android-kompatibla ljud- och videoformat.
+
+Vid import av video ska ljudspåret kunna extraheras utan att användaren behöver konvertera filen i en annan app.
+
+Stöd Androids filväljare och delningsfunktion där det är lämpligt.
+
+## 10. Inspelningsfunktioner
+
+- Record.
+- Stop.
+- Preview.
+- Val av ljudkälla.
+- Val av mono eller stereo.
+- Input Gain där det stöds.
+- Tydlig nivåmätare.
+- Clipping-indikator.
+- Threshold Recording.
+- Monitoring med skydd mot återkoppling.
+- Möjlighet att avbryta inspelning.
+- Möjlighet att spela in ett nytt sample utan att förlora tidigare samples.
+- Resampling.
+
+Prioritera låg ljudlatens och stabil inspelning.
+
+## 11. Vågformsredigering
+
+Implementera en tydlig och pekskärmsanpassad vågformseditor.
+
+### Funktioner:
+
+- Zoom.
+- Scrollning.
+- Trim.
+- Crop.
+- Start Point.
+- End Point.
+- Loop Start.
+- Loop End.
+- Normalize.
+- Reverse.
+- Fade In.
+- Fade Out.
+- Preview.
+- Zero-crossing.
+- Ångra redigeringar.
+- Direkt justering av markörer genom dragning.
+- Tydlig tidsvisning.
+- Provlyssning av markerat område.
+
+Använd icke-destruktiv redigering där det är praktiskt möjligt.
+
+## 12. Chopping och slicing
+
+Följande fyra chopping-metoder ska vara separata och lättillgängliga funktioner.
+
+### Equal Chop
+
+- Dela upp samplet i lika stora delar.
+- Snabbval för 2, 4, 8, 16 och 32 slices.
+- Möjlighet att välja valfritt antal slices inom rimliga tekniska gränser.
+- Dela upp hela samplet eller markerat område.
+- Provlyssna genom att trycka på en slice.
+- Justera slice-punkter efter uppdelningen.
+- Valbar zero-crossing-justering.
+- Möjlighet att behålla exakt jämna intervall utan zero-crossing-justering.
+
+### Lazy Chop
+
+- Spela upp samplet.
+- Placera slice-punkter i realtid genom att trycka på en tydlig knapp.
+- Möjlighet att korrigera slice-punkterna efteråt.
+- Möjlighet att ångra senaste markeringen.
+
+### Auto Chop
+
+- Identifiera transienter automatiskt.
+- Justerbar känslighet.
+- Möjlighet att förhandsgranska resultatet.
+- Möjlighet att lägga till, flytta och ta bort slice-punkter.
+
+### Manual Chop
+
+- Placera slice-punkter direkt på vågformen.
+- Flytta och radera slice-punkter.
+- Zooma för exakt redigering.
+- Provlyssna på enskilda slices.
+
+### Gemensamma funktioner
+
+- Tilldela slices till noter.
+- Tilldela slices till separata instrument.
+- Spela upp enskilda slices direkt.
+- Automatiskt skapa en phrase som spelar upp slices i ordning.
+- Möjlighet att arrangera om slices i sequencern.
+- Behåll originalsamplet där det är möjligt.
+- Undvik onödig duplicering av ljuddata.
+
+## 13. Instrument
+
+Behåll originalets instrumentfunktioner.
+
+Gör instrumentredigeringen tydlig och lättillgänglig.
+
+Prioritera:
+
+- Sampleval.
+- Volume.
+- Pan.
+- Pitch.
+- Fine Tune.
+- Start och End.
+- Loop.
+- Envelope.
+- Filter.
+- Effekter.
+- Provlyssning.
+
+Visa grundläggande parametrar först och avancerade parametrar vid behov.
+
+## 14. Mixer
+
+Skapa en tydlig och pekskärmsanpassad mixer.
+
+Funktioner ska baseras på ljudmotorns möjligheter och inkludera:
+
+- Volume per spår.
+- Pan.
+- Mute.
+- Solo.
+- Master Volume.
+- Nivåmätare.
+- Effektparametrar.
+- EQ där det stöds.
+- Effekt-sends där det stöds.
+
+Mixern ska kunna användas under pågående uppspelning.
+
+## 15. Projekt- och filhantering
+
+- Skapa nytt projekt.
+- Öppna projekt.
+- Spara projekt.
+- Save As.
+- Automatisk sparning.
+- Återställning efter oväntad avslutning där det är möjligt.
+- Undo och Redo.
+- Import av befintliga ChooChoo-projekt där kompatibilitet kan bibehållas.
+- Export av musik till ljudfil.
+- Export av samples.
+- Export av separata spår där ljudmotorn tillåter det.
+- Hantera samples och projekt på telefonen.
+- Undvik onödigt komplicerade mappstrukturer.
+- Skydda användaren mot oavsiktlig överskrivning eller förlust av projekt.
+
+Använd Androids moderna filhanteringsprinciper och Storage Access Framework där det är lämpligt.
+
+## 16. Ljudmotor och prestanda
+
+- Återanvänd originalets ljudmotor så långt det är möjligt.
+- Undvik onödiga omskrivningar.
+- Prioritera stabil ljuduppspelning.
+- Prioritera låg ljudlatens.
+- Undvik klick, avbrott och ljudglapp.
+- Uppspelningen ska fortsätta under normal redigering.
+- Blockera inte ljudtråden med gränssnittsoperationer.
+- Optimera minnesanvändning.
+- Optimera batteriförbrukning.
+- Undvik onödiga beroenden.
+- Testa hantering av längre samples och flera samtidiga spår.
+
+Ändra inte musikaliska beteenden utan att dokumentera och testa förändringen.
+
+## 17. Licenser och originalprojekt
+
+Innan utvecklingen påbörjas:
+
+- Kontrollera originalprojektets licens.
+- Kontrollera licenser för externa beroenden.
+- Kontrollera eventuella separata licenser för exempelvis Ableton Link.
+- Behåll obligatoriska licenstexter och upphovsrättsmeddelanden.
+- Dokumentera vilka komponenter som kan återanvändas.
+- Ersätt eller undanta komponenter endast när det är juridiskt eller tekniskt nödvändigt.
+- Undvik onödiga förändringar som försvårar framtida uppdateringar från originalprojektet.
+
+Gör inga antaganden om licenser utan att verifiera dem i källkoden och tillhörande dokumentation.
+
+## 18. Utvecklingsplan
+
+### Version 0.1 – Teknisk grundversion
+
+- Analysera originalets källkod.
+- Kartlägg projektarkitekturen.
+- Kontrollera licenser.
+- Kartlägg ljudmotor och sequencer.
+- Kartlägg Android-stöd.
+- Kartlägg befintlig sampler.
+- Kartlägg befintlig pekskärmshantering.
+- Undersök USB Audio Input.
+- Undersök import av ljud från videofiler.
+- Konfigurera GitHub Actions.
+- Konfigurera paketnamn och APK-signering.
+- Bygg en installerbar grundversion.
+- Skapa testprotokoll för Android.
+- Dokumentera tekniska begränsningar.
+
+USB Audio Input ska utredas redan i denna version. Skapa vid behov en begränsad teknisk prototyp för att verifiera USB-inspelning.
+
+Ändra inte hela gränssnittet i denna version.
+
+### Version 0.2 – Touch Interface
+
+- Anpassa appen till stående skärmläge.
+- Implementera direkttryck på celler.
+- Ta bort beroendet av virtuella spelkontroller.
+- Implementera huvudnavigation.
+- Implementera grundläggande pekgester.
+- Implementera Amber-tematet.
+- Prioritera stora och tydliga tryckytor.
+
+### Version 0.3 – Sequencer och parametrar
+
+- Decimaler istället för hexadecimaler.
+- Begripliga effektnamn.
+- Relevanta parameterenheter.
+- Direktredigering.
+- Numerisk inmatning.
+- Valbara kolumner.
+- Justerbar textstorlek.
+- Justerbar radhöjd.
+- Förbättrad notinmatning.
+- Microtiming.
+- Kopiera, klistra in, Undo och Redo.
+
+### Version 0.4 – Sampling och import
+
+- USB-sampling.
+- Mikrofoninspelning.
+- Ljudimport.
+- Import från skärminspelningar.
+- Extrahering av ljud från videofiler.
+- Nivåmätning.
+- Threshold Recording.
+- Monitoring.
+- Mono och stereo.
+
+### Version 0.5 – Vågform och chopping
+
+- Vågformseditor.
+- Trim och Crop.
+- Normalize.
+- Reverse.
+- Fade.
+- Equal Chop.
+- Lazy Chop.
+- Auto Chop.
+- Manual Chop.
+- Slice-tilldelning.
+- Automatisk phrase-generering.
+
+### Version 0.6 – Instrument, mixer och resampling
+
+- Förbättrad instrumentredigering.
+- Pekskärmsanpassad mixer.
+- Resampling.
+- Intern ljudinspelning där Android tillåter det.
+- Förbättrad projekt- och filhantering.
+- Ljudexport.
+
+### Version 0.7 – Optimering
+
+- Förbättrad användarvänlighet.
+- Stabilitet.
+- Ljudlatens.
+- Batteriförbrukning.
+- Minnesanvändning.
+- Testning på olika Androidtelefoner.
+- Förbättrad tillgänglighet.
+- Åtgärda identifierade fel.
+- Dokumentera användarflöden.
+
+Versionsplanen får justeras om tekniska beroenden kräver det, men grundkraven får inte tas bort utan att förändringen dokumenteras och godkänns.
+
+## 19. Testkrav
+
+Varje version ska byggas och testas innan nästa större utvecklingsfas påbörjas.
+
+### Grundläggande tester
+
+- APK kan installeras.
+- APK kan uppdatera tidigare versioner.
+- Appen startar.
+- Appen kan spela upp ljud.
+- Appen kan skapa och spara projekt.
+- Appen kan öppna sparade projekt.
+- Appen fungerar offline.
+- Appen hanterar Androids behörigheter korrekt.
+- Appen kraschar inte vid normal användning.
+
+### Ljudtester
+
+- USB-ljudkort identifieras.
+- Vald USB-ingång används.
+- USB-ljud kan spelas in.
+- Mikrofoninspelning fungerar.
+- Ljudimport fungerar.
+- Ljud från skärminspelningar kan importeras.
+- Uppspelning fortsätter under normal redigering.
+- Samples spelas upp korrekt.
+- Chopping fungerar.
+- Export fungerar.
+
+### Användbarhetstester
+
+- Texten är lätt att läsa.
+- Siffrorna är tydliga.
+- Cellerna är lätta att trycka på.
+- Gränssnittet fungerar i stående läge.
+- Vanliga funktioner kräver få interaktioner.
+- Pekgester orsakar inte oavsiktliga ändringar.
+- Navigeringen är konsekvent.
+- Samplern är lättillgänglig.
+- Undo och Redo fungerar.
+- Retrodesignen försämrar inte läsbarheten.
+
+Skilj mellan automatiserade tester, emulatorbaserade tester och tester som kräver en fysisk Androidtelefon eller ett externt USB-ljudkort.
+
+Påstå inte att funktioner har verifierats på fysisk hårdvara om detta inte faktiskt har genomförts.
+
+## 20. Projektfiler och utvecklingsregler
+
+Skapa och underhåll följande filer:
+
+- AGENTS.md – överordnade utvecklingsregler.
+- SPECIFICATION.md – denna fullständiga kravspecifikation.
+- ROADMAP.md – utvecklingsplan och versionsstatus.
+- ARCHITECTURE.md – teknisk arkitektur.
+- CHANGELOG.md – ändringar mellan versioner.
+- TESTING.md – testprotokoll och verifierade funktioner.
+- BUILD.md – bygginstruktioner och APK-hantering.
+- LICENSE_NOTES.md – licenser och externa beroenden.
+- KNOWN_ISSUES.md – kända problem och begränsningar.
+
+### Arbetsregler
+
+- Läs AGENTS.md före varje utvecklingsuppdrag.
+- Läs relevant originalkod innan förändringar genomförs.
+- Gör små och avgränsade förändringar.
+- Undvik onödiga omskrivningar.
+- Behåll fungerande funktionalitet.
+- Dokumentera arkitekturbeslut.
+- Dokumentera avvikelser från kravspecifikationen.
+- Testa förändringar.
+- Kompilera efter varje större förändring.
+- Åtgärda byggfel innan nästa utvecklingsfas.
+- Uppdatera ROADMAP.md och CHANGELOG.md.
+- Använd tydliga Git-commits.
+- Håll hemligheter och signeringsnycklar utanför källkoden.
+- Rapportera vad som är implementerat, testat och ännu inte verifierat.
+- Ta inte bort befintliga musikfunktioner utan teknisk motivering och godkännande.
+- Lägg inte till funktioner som komplicerar gränssnittet utan tydlig nytta.
+
+## 21. Första uppdraget till Codex
+
+Påbörja version 0.1.
+
+Utför följande:
+
+1. Läs och analysera hela repositoryts relevanta källkod och dokumentation.
+2. Kontrollera licenser och externa beroenden.
+3. Kartlägg ljudmotor, sequencer, sampler och användargränssnitt.
+4. Kartlägg befintligt Android-stöd.
+5. Identifiera hur pekskärmsinteraktion kan implementeras direkt.
+6. Undersök hur hexadecimal visning kan ersättas med decimaler utan att påverka intern kompatibilitet.
+7. Undersök USB Audio Input och skapa vid behov en teknisk prototyp.
+8. Undersök ljudimport från skärminspelningar och videofiler.
+9. Skapa samtliga specificerade dokumentationsfiler.
+10. Spara denna kravspecifikation i SPECIFICATION.md.
+11. Konfigurera GitHub Actions för automatisk byggning av Android APK.
+12. Säkerställ ett separat paketnamn och en plan för stabil APK-signering.
+13. Bygg grundversionen.
+14. Kör tillgängliga automatiserade tester.
+15. Dokumentera byggresultat och tekniska begränsningar.
+16. Skapa instruktioner för installation och manuell testning på fysisk Androidtelefon.
+
+Börja inte med att skriva om hela användargränssnittet eller ljudmotorn.
+
+Första målet är en stabil, installerbar och tekniskt verifierbar grundversion.
+
+Avsluta version 0.1 med en tydlig rapport över:
+
+- Vad som har implementerats.
+- Vad som har testats.
+- Vilka tester som har godkänts.
+- Vad som återstår.
+- Eventuella blockerande problem.
+- Licensbegränsningar.
+- USB Audio-status.
+- Vilka tester användaren behöver utföra på sin telefon.
+- Var den byggda APK-filen finns.
+- Rekommenderat nästa utvecklingssteg.
+
+Fortsätt inte automatiskt till nästa större utvecklingsfas innan grundversionen har utvärderats.

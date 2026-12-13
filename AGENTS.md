@@ -1,3 +1,16 @@
+# ChooChoo Touch
+
+Läs denna fil och relevanta delar av SPECIFICATION.md samt originalkoden före varje uppdrag.
+Följ arbetsreglerna i §20. Prioritera läsbarhet, enkel användning och snabb redigering.
+Arbeta i små testbara ändringar. Behåll fungerande musikfunktioner, projektformat och originalets historik.
+Kräv godkännande för att ta bort krav eller musikfunktioner. Dokumentera avvikelser och arkitekturbeslut.
+Håll nycklar och lösenord utanför Git. Länka inte Ableton Link utan rättighetskontroll enligt LICENSE_NOTES.md.
+
+Använd BUILD.md för Touch. Bygg efter varje större ändring, kör relevanta tester enligt TESTING.md,
+rätta byggfel och uppdatera ROADMAP.md och CHANGELOG.md före tydliga, avgränsade commits.
+Skilj automatiska kontroller från emulator- och hårdvarutester. Rapportera kvarstående risker.
+Vänta på utvärdering av 0.1 före 0.2. Nedan följer originalets plattformsanvisningar.
+
 # ChooChooTracker agent notes
 
 ## Builds

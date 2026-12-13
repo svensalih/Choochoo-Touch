@@ -1,0 +1,39 @@
+# Bygg och installera ChooChoo Touch
+
+## Installation
+
+Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.test.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
+
+Test-ID är `se.svensalih.choochootouch.test`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
+
+## Linux och CI
+
+Använd JDK 17, Android SDK med ANDROID_HOME och sdkmanager på PATH, GNU Make, g++, curl, tar och zip. Kör från roten i en ren utcheckning.
+
+```bash
+git submodule update --init chipnomad_lib/external/clap
+sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018"
+mkdir -p .tmp
+curl -fsSL https://www.libsdl.org/release/SDL2-2.32.10.tar.gz -o .tmp/sdl.tar.gz
+echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  .tmp/sdl.tar.gz" | sha256sum -c -
+tar xzf .tmp/sdl.tar.gz -C .tmp
+mv .tmp/SDL2-2.32.10/{include,SDL2}
+bash scripts/test-touch-input.sh
+make -C tracker -f Makefile.android android ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+bash scripts/touch-apk.sh
+make -C tracker -f Makefile.test -j4
+```
+
+Android.yml kör motsvarande steg vid push, pull request och manuell start. Hämta zip från Actions → ChooChoo Touch APK → körning → Artifacts → ChooChoo-Touch-arm64 och packa upp. Kontrollera även teststeget efter uppladdningen. Lokalt ligger APK under tracker/build. Skriptet använder aapt2, javac, d8, zipalign och apksigner direkt för store-resurserna. Vid ändrade manifest, varianter eller beroenden behöver skript och Gradle hållas synkroniserade. Gradle är inte verifierat för 0.1.
+
+## Uppdateringsbar distribution
+
+Använd ett beständigt separat PKCS12-nyckelpar för `se.svensalih.choochootouch`. Skapa det en gång på en betrodd dator utanför projektet med exempelvis följande kommando. Ange ett starkt lösenord interaktivt.
+
+```bash
+keytool -genkeypair -storetype PKCS12 -keystore "$HOME/choochootouch.p12" -alias touch -keyalg RSA -keysize 4096 -validity 15000
+```
+
+Spara två krypterade säkerhetskopior, lösenord i lösenordshanterare och certifikatets SHA-256 separat. Lägg filens base64-innehåll i GitHub Actions secret TOUCH_KEYSTORE_B64. Använd TOUCH_KEY_ALIAS för alias och TOUCH_KEYSTORE_PASSWORD och TOUCH_KEY_PASSWORD för lösenorden (samma för PKCS12). Base64 är inte kryptering. Använd aldrig testnyckeln för distribution.
+
+Granska arbetsflödet och skydda main innan hemligheter läggs in. Efter sammanslagning, starta manuellt från main med release aktiverat. Saknad nyckel stoppar körningen. GITHUB_RUN_NUMBER ger versionCode. Kontrollera att det ökar även om arbetsflödet byter namn eller flyttas. Verifiera med `apksigner verify --verbose --print-certs` och jämför med sparat certifikat. Testa sedan `adb install -r` med nytt versionsnummer. Publicera ingen uppdatering förrän projektöverlevnad verifierats.

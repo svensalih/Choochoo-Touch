@@ -1,0 +1,30 @@
+# Testprotokoll för 0.1.0
+
+## Automatiskt på Linux, 2026-12-13
+
+| Kontroll | Utfall |
+|---|---|
+| make -C tracker -f Makefile.test -j4 | 1 326 av 1 326 fall godkända, 140 469 756 kontroller. Makefile.test undantar test_project_io.cpp och test_screen_instrument.cpp. |
+| Stretch och Beads | Godkända livslängdstester, 32 Stretch-cykler och 300 samtidiga Beads-redigeringar enligt testloggen. |
+| bash scripts/test-touch-input.sh | Godkänt med simulerade ingångar. Borttagen, omdöpt, nekad och dubbel ingång, återval och byte efter avaktivering. |
+| node --test tools/test_web_storage.cjs | Godkänt för originalets webbversion. |
+| ARM64 och APK | NDK r27c, JDK 17, API 36, min 26. Bygge, zipalign, unzip -t, startaktivitet och APK-signatur v2/v3 godkända. Båda .so har ELF LOAD-justering 0x4000. |
+| Signeringsprov | Samma tillfälliga certifikat och paket-ID för versionCode 10 och 11. Inga permanenta nycklar användes. |
+
+Den lokala testkandidatens SHA-256 är `8245a80924a1488a8ebf08a1703893ad9ab70c83edae3ee7373bf8daae203187`. Ombyggda testfiler får annan signatur.
+
+## Emulator – ej kört
+
+Använd ARM64-avbildning på kompatibel värd. Kontrollera installation, parallell start med originalet, rotering, bakgrund/återgång, nekad och beviljad mikrofon, privat lagring och SAF. Prova API 26 och 36. Den lokala miljön saknar emulator och KVM. Emulatorn verifierar inte USB eller verklig latens.
+
+## Fysisk telefon – ej kört
+
+Logga APK-hash, telefon, Androidversion, ljudkort, adapter, matning, samplingsfrekvens, buffert, steg, förväntat och observerat resultat. Markera godkänd, fel eller ej körd för varje punkt.
+
+1. Följ BUILD.md. Starta offline i flygplansläge. Skapa ett projekt i separat mapp, lägg in en not, spela, redigera under uppspelning, spara under nytt namn, stäng helt och öppna igen. Kontrollera att originalappen och dess projekt är oförändrade.
+2. Prova en WAV-fil, preview, kopiera, ångra, gör om och exportera. Testa även längre sample, flera spår och minst tio minuters uppspelning. Notera klick, fördröjning och eventuella krascher.
+3. Använd hörlurar, låg volym och avstängd monitoring. Öppna Settings → Audio → Audio Input och Input devices. Aktivera en mikrofon via ARM. Neka först behörighet och kontrollera att uppspelningen fungerar. Tillåt sedan, välj ARM igen och kontrollera källmeddelandet. Spela in tal via Sample → REC → Input → vald enhet → REC, stoppa och lyssna.
+4. Avmarkera mikrofonen. Anslut ett Android-kompatibelt USB-ljudkort med USB-host/OTG och separat ström vid behov. Uppdatera listan. Börja med 48 kHz, välj bara USB och kontrollera att meddelandet visar USB. Om möjligt jämför med `adb logcat -s SDLAudio` och raden Verified input. Vid upptagen port kan trådlös felsökning användas.
+5. Skicka en igenkännbar signal endast genom kabeln, gärna separat vänster/höger. Prata nära telefonen. Spela in tio sekunder och lyssna. Endast kortets signal ska höras. Dra ur kortet under en andra tagning och fortsätt tala. Inspelningen ska avbrytas utan mikrofonljud. Kontrollera även återanslutning och 44,1 kHz. Rapportera eventuell tystnad, fel källa eller automatisk omstart.
+6. Testa T1–T8 som intern källa. Bedöm text, cellträffar, oavsiktliga gester och stående visning. Logga nuläget inför 0.2. Kontrollera videoimport och de fyra choppingmetoderna först när respektive funktion införts.
+7. Med två beständigt signerade byggen, spara projekt i det första och uppdatera enligt BUILD.md. Öppna samma projekt och kontrollera noter och samples. Använd aldrig enda kopian av ett viktigt projekt.
