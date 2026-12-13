@@ -1,5 +1,7 @@
 # Testprotokoll för 0.1.0
 
+Första Actions-försöket begärde det utgångna SDK-paketet tools. Arbetsflödet anger nu platform-tools explicit.
+
 ## Automatiskt på Linux, 2026-12-13
 
 | Kontroll | Utfall |
