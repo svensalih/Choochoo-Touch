@@ -61,6 +61,7 @@ public final class ChooChooTrackerActivity extends SDLActivity {
     private boolean waitingForFolder;
     private boolean requestedSharedStorage;
     private String importDirectory;
+    private static native void sampleReady(String name);
     private String exportPath;
 
     private MidiManager midiManager;
@@ -1075,21 +1076,28 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         name = name.replaceAll("[^A-Za-z0-9._ -]", "_");
         // Projects can also be Furnace modules, which Load converts.
         String lowerName = name.toLowerCase(Locale.ROOT);
-        boolean samples = "samples".equals(importDirectory);
+        boolean direct = "touch-wav".equals(importDirectory);
+        boolean samples = direct || "samples".equals(importDirectory);
         if (!(samples ? lowerName.endsWith(".wav") : lowerName.endsWith(".cct") || lowerName.endsWith(".fur"))) {
             android.widget.Toast.makeText(this, samples ? "Choose a .wav file" : "Choose a .cct or .fur file",
                 android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
+        if (direct) {
+            String stem = name.substring(0, Math.min(42, name.length() - 4));
+            name = stem + "-" + java.util.UUID.randomUUID().toString().substring(0,12) + ".wav";
+        }
         try (InputStream input = getContentResolver().openInputStream(uri);
-             java.io.OutputStream output = createWorkspaceFile(importDirectory, name)) {
+             java.io.OutputStream output = createWorkspaceFile(direct ? "samples" : importDirectory, name)) {
             if (input == null) throw new IOException("Cannot open import source");
             byte[] buffer = new byte[32768];
             for (int read; (read = input.read(buffer)) != -1;) output.write(buffer, 0, read);
         } catch (Exception error) {
             android.widget.Toast.makeText(this, "Import failed. Check file access and free space.",
                 android.widget.Toast.LENGTH_LONG).show();
+            return;
         }
+        if (direct) sampleReady(name);
     }
 
     // SDL opens capture on a worker. Request permission on the UI thread

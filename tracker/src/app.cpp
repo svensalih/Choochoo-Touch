@@ -1285,7 +1285,13 @@ void appCleanup(void) {
 /**
 * @brief Main draw function. Draws playback status
 */
+#ifdef ANDROID_BUILD
+#include "touch_panel.h"
+#endif
 void appDraw(void) {
+#ifdef ANDROID_BUILD
+  touch::pollImport();
+#endif
   const ColorScheme cs = appSettings.colorScheme;
 
   const bool trackerBackground = currentScreen && currentScreen != &screenTitle &&
@@ -2016,7 +2022,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
       extern void touchInvalidate();
       touchInvalidate();
       const int id = eventData.data.touch.y;
-      if (id >= 100) touch::activate((id-100)/5,(id-100)%5);
+      if (id >= 100) touch::activate((id-100)/8,(id-100)%8);
       else if (id == -2 || id == -3) touch::scroll(id == -2 ? 1 : -1);
       else touch::press(id);
       break;

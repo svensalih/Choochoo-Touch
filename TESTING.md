@@ -1,3 +1,17 @@
+# 0.2.2 – direktimport och pekredigering
+
+Lokalt godkända kontroller omfattar scripts/test-touch-input.sh med simulerade ingångar, fem skärmstorlekar, tolv unika pianotoner och gränsvärden för reglage. Ett separat lokalt prov av touchEditStep med simulerad historik och skärm kontrollerade tomt urklipp, volymgräns, instrument, effekt, kopiering till steg 16, nekad ändring och radering med bevarat original.
+
+## Telefonprov återstår
+
+1. Installera testpaketet .touch022 bredvid 0.2.1. Öppna New och välj Sample → Import Audio. Avbryt en gång. Välj sedan en kort WAV i Hämtade filer. Kontrollera vågform och Preview. Upprepa med samma namn och kontrollera att första instrumentet finns kvar.
+2. Dra start och slut, provlyssna och välj Use as Instrument. Tryck på Note på första raden och på en tangent. Testa Play och Stop. Kontrollera spara och öppna igen.
+3. Prova Copy, Paste, Delete, Undo på olika steg. Tryck på Instr och Volume i Phrase. Kontrollera att dragning inte bläddrar. Gå tillbaka med < Song.
+4. Välj Instr, tryck på namnet, jämför volym, samplepitch och filter med ny Preview. Prova Mixer under uppspelning, båda spårbankerna, mätare, panorering, Mute och Solo.
+5. Kontrollera inspelning i tom plats, nekad behörighet, vald mikrofon och separat USB-kort. Prova privata filer och vald arbetsmapp, ogiltig WAV, full instrumentbank, avbruten import och längre filer.
+
+Ingen emulator eller fysisk telefon har verifierats här.
+
 # 0.2.1 – navigation
 
 Kör testerna i BUILD.md. Kontrollera APK-version 0.2.1 och testpaketets suffix .touch021. Testerna i test_touch_song.cpp täcker klassiskt och förenklat läge, delade kedjor, tomma platser, bevarade noter och full frasbank. touch_layout_check.cpp provar även gränserna för alla sex nya pekvyer på fem skärmstorlekar. Simulerat ingångsval testar inte ljudhårdvara.

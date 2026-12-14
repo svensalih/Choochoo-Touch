@@ -1,6 +1,15 @@
 #include "touch_panel.h"
 #include <cassert>
 int main() {
+  assert(touch::scale(-1,320,127)==0 && touch::scale(320,320,127)==127);
+  assert(touch::scale(50,101,100)==50);
+  int seen=0;
+  for (int r=11;r<=12;++r) for(int c=0;c<(r==11?5:7);++c) {
+    int id=touch::pianoKey(r,c);
+    assert(id>=5 && id<19 && id%5<4);
+    seen |= 1<<((id/5-1)*4+id%5);
+  }
+  assert(seen==4095);
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
     using touch::Page;
     for (auto page : {Page::song, Page::phrase, Page::sampler, Page::inputs,
@@ -10,8 +19,8 @@ int main() {
       assert(grid.hit(-1,grid.y(1))==-1 && grid.hit(l.width,grid.y(1))==-1);
       for (int r=0; r<grid.count; ++r) {
         for (int c=0; c<grid.columnsAt(r); ++c) {
-          assert(grid.hit(grid.x(r,c),grid.y(r))==100+r*5+c);
-          assert(grid.hit(grid.x(r,c+1)-1,grid.y(r+1)-1)==100+r*5+c);
+          assert(grid.hit(grid.x(r,c),grid.y(r))==100+r*8+c);
+          assert(grid.hit(grid.x(r,c+1)-1,grid.y(r+1)-1)==100+r*8+c);
         }
       }
     }

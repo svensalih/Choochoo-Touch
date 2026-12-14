@@ -1,3 +1,10 @@
+# ChooChoo Touch 0.2.2 – från WAV till spelbar not
+
+- Sample öppnar Androids filväljare med Import Audio. En WAV kopieras under eget namn och laddas i samplern. En upptagen sampleplats behålls och en ledig används vid ny direktimport.
+- Preview provspelar instrumentet. Use as Instrument öppnar Phrase för vald Song-cell. Dra vid vågformens närmaste markör för att justera start eller slut.
+- Phrase visar en oktav med ljusa och mörka tangenter, instrumentval eller volymreglage beroende på kolumn. Copy, Paste och Delete gäller hela steget. Undo ångrar stegredigering.
+- Instr visar namn och provlyssning, volym, samplepitch och filter där motorn stöder det. Mixer visar fyra vertikala reglage med mätare per sida, panorering, Mute och Solo. < Song återgår till arrangemanget.
+
 # ChooChoo Touch 0.2.1 – snabbare väg till första noten
 
 - Tryck på + i Song för att skapa en fras och öppna den. Tryck på en siffra för att öppna första befintliga frasen.

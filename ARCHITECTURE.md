@@ -1,3 +1,9 @@
+## 0.2.2 – import och direktredigering
+
+Import Audio använder befintligt ACTION_OPEN_DOCUMENT. Markören touch-wav väljer direktimport till samples med ett slumpmässigt filnamnssuffix. Efter stängd fil skickas bara det sanerade namnet via JNI. SDL-tråden hämtar namnet under ett kort mutexlås, bygger sökvägen via arbetsmappen och anropar befintlig WAV-laddare utanför låset. Om samplern lämnas finns kopian kvar för Load WAV. PCM byts med befintlig ljudpaus. Originalets Files-flöde finns kvar.
+
+Varje pekrad reserverar åtta ID:n. Samma Surface används för ritning och träfftest. Reglage fångar dragningen före scroll. Volym för frassteg ändras vid släpp i en historikoperation. Kopiering omfattar samtliga tre effektkolumner. Instrumentprov använder ljudmotorns befintliga förhandslyssning. Mätarna läser monitorDisplayTrackPeak. Projektformat, ljudmotor och externa beroenden är oförändrade.
+
 ## 0.2.1 – pekvyer
 
 Android använder touch::Surface för gemensam geometri vid rendering och träfftest. SDL skickar celltryck och vertikal förflyttning till appens händelsehantering. touch_surface.inc läser projektet och uppspelningsstatus. Specialvyer använder den tidigare pekpanelen. More öppnar detaljläget.

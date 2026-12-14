@@ -1,3 +1,11 @@
+## 0.2.2
+
+- Import Audio stöder WAV i originalets format. MP3 och video återstår. Kopieringen sker på Androids UI-tråd och laddningen pausar ljudet kortvarigt. Stora filer kan ge märkbara avbrott. En ogiltig WAV kan lämna en kopia eller tom instrumentplats.
+- Use as Instrument väljer ljud för nästa not. Lägg själv noten i Phrase. Delade fraser kan påverka flera positioner.
+- Volym på ett steg bekräftas när fingret släpps. Instrumentval i Phrase visar nummer. Instr visar namn. Pitchreglaget gäller sampleinstrument. Instrument-, mixer- och markörändringar har ingen ny ångrahistorik.
+- Inspelning på en upptagen plats börjar med New recording som väljer en ny plats. Kontrollera ingången och tryck Record. Start, specialvyer och More använder fortfarande den äldre panelen.
+- Telefonprov krävs för läsbarhet, JNI-import, markörernas placering, förhandslyssning, mikrofon, USB och mätare.
+
 ## 0.2.1
 
 - Start, filhantering, dialoger och avancerade sidor kan fortfarande använda den mindre vyn. De fem flikarna och transporten visas i huvudvyerna. 15 rader kan ge mindre än 48 dp på korta skärmar.

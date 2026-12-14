@@ -136,3 +136,23 @@ int assetsInit(void) {
     if (chdir(workspacePath) != 0) return 1;
     return 0;
 }
+
+// Hand completed copies back to the SDL thread. Never mutate a project in JNI.
+#include <mutex>
+static std::mutex importLock;
+static char completedWav[128];
+extern "C" JNIEXPORT void JNICALL
+Java_com_paiheulevrai_choochootracker_ChooChooTrackerActivity_sampleReady(JNIEnv* env,jclass,jstring name) {
+    const char* value=env->GetStringUTFChars(name,nullptr);
+    if (!value) return;
+    std::lock_guard<std::mutex> lock(importLock);
+    snprintf(completedWav,sizeof(completedWav),"%s",value);
+    env->ReleaseStringUTFChars(name,value);
+}
+bool takeImportedWav(char* name,int size) {
+    std::lock_guard<std::mutex> lock(importLock);
+    if (!completedWav[0]) return false;
+    snprintf(name,size,"%s",completedWav);
+    completedWav[0]=0;
+    return true;
+}

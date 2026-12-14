@@ -2792,3 +2792,12 @@ const char* touchTakeLabel() {
 #ifdef ANDROID_BUILD
 const char* touchInputName() { return recordSourceLabel(recordSource); }
 #endif
+
+#ifdef ANDROID_BUILD
+void touchRegionChanged() {
+  auto* sample=currentSample();
+  zoomOutFull(sample,&editorView);
+  sampleEditorNormalizeState(sample,&editorSelection,&editorView);
+  drawSamplePreview();
+}
+#endif

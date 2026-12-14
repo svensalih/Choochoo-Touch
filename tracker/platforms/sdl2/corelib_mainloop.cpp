@@ -1,3 +1,6 @@
+#ifdef ANDROID_BUILD
+#include "touch_panel.h"
+#endif
 #include <algorithm>
 #include "corelib_mainloop.h"
 #include <stdint.h>
@@ -772,7 +775,10 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
         if (gesture.startCol == -1) {
           extern int touchPanelHit(int, int);
-          if (gesture.startRow >= 115 && gesture.startRow < 155) {
+          int width,height;
+          gfxGetPhysicalSize(&width,&height);
+          if (touch::adjust(gesture.startRow,gesture.startX,x,y,width,height,false)) continue;
+          if (gesture.startRow >= 124 && gesture.startRow < 188) {
             int w,h;
             gfxGetPhysicalSize(&w,&h);
             int distance=y-gesture.startY;
@@ -883,7 +889,10 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             extern int touchPanelHit(int, int);
             int px,py;
             touchPosition(event.tfinger,&px,&py);
-            if (touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
+            int width,height;
+            gfxGetPhysicalSize(&width,&height);
+            if ((!gesture.moved && touch::adjust(gesture.startRow,gesture.startX,px,py,width,height,true)) ||
+                touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
           }
 #endif
           if (!gesture.moved) sendTouch(MainLoopEvent::touchTap, gesture.startCol, gesture.startRow, 0);

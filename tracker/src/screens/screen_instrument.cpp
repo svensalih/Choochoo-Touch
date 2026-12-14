@@ -1600,3 +1600,10 @@ void touchCreateSampler() {
     screenSetup(&screenSampleSettings, cInstrument);
 }
 #endif
+
+#ifdef ANDROID_BUILD
+InstrumentVoicePostSettings* touchFilter() {
+  auto& inst=chipnomadState->project.instruments[cInstrument];
+  return voicePostSettings(&inst,inst.type);
+}
+#endif

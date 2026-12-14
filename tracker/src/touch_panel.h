@@ -37,6 +37,10 @@ struct Surface {
   static constexpr int count = 15;
   int columnsAt(int r) const {
     if (r < 2) return 5;
+    if (mode==Page::mixer) return 4;
+    if (mode==Page::phrase && (r==11 || r==12)) return r==11 ? 5:7;
+    if (mode==Page::instruments && r>=8 && r<=10) return 1;
+    if (mode==Page::sampler && r>=10 && r<=12) return 2;
     if (r >= 11) return 4;
     if (mode == Page::song || mode == Page::mixer) return 5;
     if (mode == Page::phrase) return 4;
@@ -49,11 +53,23 @@ struct Surface {
     int r=0,c=0;
     while (r+1<count && py>=y(r+1)) ++r;
     while (c+1<columnsAt(r) && px>=x(r,c+1)) ++c;
-    return 100+r*5+c;
+    return 100+r*8+c;
   }
 };
 const char* cell(int row,int col);
 bool focus(int row,int col);
 void activate(int row,int col);
 void scroll(int delta);
+constexpr int pianoKey(int r,int c) {
+  constexpr int black[]={1,3,6,8,10}, white[]={0,2,4,5,7,9,11};
+  const int n=r==11 ? black[c]:white[c];
+  return 5+n+n/4;
+}
+constexpr int scale(int pos,int length,int maxValue) {
+  return length<=1 ? 0 : (std::clamp(pos,0,length-1)*maxValue+(length-1)/2)/(length-1);
+}
+bool adjust(int id,int startX,int x,int y,int w,int h,bool finish);
+int slider(int r,int c);
+int meter(int c,int height);
+void pollImport();
 }

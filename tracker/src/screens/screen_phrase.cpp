@@ -2180,3 +2180,31 @@ void touchSelectStep(int row,int col) {
   fullRedraw();
 }
 #endif
+
+#ifdef ANDROID_BUILD
+// Whole-step operations retain effects and timing. Use the same write isolation as MIDI.
+void touchEditStep(int action,int value) {
+  static PhraseRow copied;
+  static bool ready;
+  if (!hasPhrase || !phraseRows || isFxEdit || screen.selectMode) return;
+  const int row=screen.cursorRow;
+  if (row<0 || row>=16) return;
+  if (action==0) {
+    copied=phraseRows[row];
+    ready=true;
+    screenMessage(MESSAGE_TIME,"Step copied");
+    return;
+  }
+  if (action==1 && !ready) { screenMessage(MESSAGE_TIME,"Copy a step first"); return; }
+  EditHistoryScope history("Touch step");
+  if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return;
+  auto& step=phraseRows[row];
+  if (action==1) step=copied;
+  if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
+  if (action==3) step.volume=std::clamp(value,0,127);
+  if (action==4) step.instrument=value;
+  projectModified=1;
+  canonicalFinishEdit();
+  fullRedraw();
+}
+#endif

@@ -1954,7 +1954,7 @@ void touchInvalidate() { isDirty=1; }
 static void panelText(SDL_Rect box,const char* text,int color) {
   const int n=(int)strlen(text);
   if (!n || box.w<1 || box.h<1) return;
-  const int cw=std::max(1,std::min({physicalW/30,(box.w-physicalW/55)/n,box.h/3}));
+  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/55)/n,box.h/3}));
   const int ch=cw*3/2;
   SDL_SetTextureColorMod(fontTexture,color>>16,(color>>8)&255,color&255);
   for (int j=0;j<n;++j) {
@@ -1984,19 +1984,58 @@ static void drawTouchPanel() {
       int id=r*5+c;
       const char* text=expanded ? touch::cell(r,c) : touch::label(id);
       if (!text || !*text) continue;
+      if (expanded && full.mode==touch::Page::phrase && r==11 && c && touch::slider(r,c)>=0) continue;
       bool active=expanded ? touch::focus(r,c) : touch::selected(id);
       SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
       bool header=expanded && r==2;
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       setColor(active ? touch::bright : header ? touch::background : stripe ? 0x241c12 : touch::panel);
+      bool white=expanded && full.mode==touch::Page::phrase && r==12 &&
+        touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
+      if (white) setColor(touch::bright);
       SDL_RenderFillRect(renderer,&box);
-      const int color=active ? touch::background : r==0 || header ? touch::bright : touch::amber;
+      const int color=active || white ? touch::background : r==0 || header ? touch::bright : touch::amber;
+      const int level=expanded ? touch::slider(r,c):-1;
+      if (level>=0 && !(full.mode==touch::Page::mixer && r==3)) {
+        const bool volume=full.mode==touch::Page::phrase;
+        if (volume && c) continue;
+        if (volume) box.w=physicalW-2*gap;
+        setColor(touch::line);
+        SDL_Rect rail{box.x,box.y+box.h-5*gap,box.w,2*gap};
+        SDL_RenderFillRect(renderer,&rail);
+        setColor(touch::bright);
+        SDL_Rect handle{box.x+(box.w-6*gap)*level/255,rail.y-2*gap,6*gap,6*gap};
+        SDL_RenderFillRect(renderer,&handle);
+        if (volume) {
+          char value[24];
+          snprintf(value,sizeof(value),"Volume  %d",(level*127+127)/255);
+          panelText(box,value,color);
+          continue;
+        }
+      }
       panelText(box,text,color);
       if (active) {
         SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
         setColor(color);
         SDL_RenderFillRect(renderer,&underline);
       }
+    }
+  }
+  if (full.mode==touch::Page::mixer) {
+    for (int c=0;c<4;++c) {
+      int volume=touch::slider(3,c);
+      if (volume<0) continue;
+      int x=full.x(4,c),w=full.x(4,c+1)-x,y=full.y(4),h=full.y(10)-y;
+      SDL_Rect rail{x+w/2-2*gap,y,4*gap,h};
+      setColor(touch::line);
+      SDL_RenderFillRect(renderer,&rail);
+      int peak=touch::meter(c,h);
+      SDL_Rect bar{x+w/8,y+h-peak,w/12,peak};
+      setColor(touch::amber);
+      SDL_RenderFillRect(renderer,&bar);
+      SDL_Rect handle{x+w/4,y+(h-8*gap)*(100-volume)/100,w/2,8*gap};
+      setColor(touch::bright);
+      SDL_RenderFillRect(renderer,&handle);
     }
   }
   if (full.mode==touch::Page::sampler && compositionTexture) {

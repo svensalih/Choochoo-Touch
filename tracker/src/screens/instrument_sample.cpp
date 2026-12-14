@@ -330,3 +330,11 @@ ScreenData screenInstrumentSample = {
   .onEdit = onEdit, .onInput = onInput, .onRawInput = NULL,
   .isCellValid = isCellValid, .getLoopRange = NULL,
 };
+
+#ifdef ANDROID_BUILD
+void touchImportWav(const char* path) {
+  onSampleLoaded(path);
+  screenApplyPending();
+  screenSetup(&screenSampleSettings,cInstrument);
+}
+#endif
