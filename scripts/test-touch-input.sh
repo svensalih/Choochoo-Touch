@@ -18,3 +18,5 @@ c++ -std=c++17 -Isrc tests/touch_backup_check.cpp -o build/touch_backup_check
 backup_dir=$(mktemp -d)
 trap 'rm -rf "$backup_dir"' EXIT
 build/touch_backup_check "$backup_dir"
+c++ -std=c++17 -Isrc -I../chipnomad_lib tests/touch_sound_check.cpp -o build/touch_sound_check
+build/touch_sound_check

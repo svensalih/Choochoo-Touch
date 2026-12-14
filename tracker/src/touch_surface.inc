@@ -112,8 +112,14 @@ static void enterNote(int action,int value) {
 }
 
 #include "touch_sources.inc"
+static const char* number(const char*,int);
+static const char* caption(const char*);
+void chooseType();
+#include "touch_sound.inc"
 
 Page page() {
+  if (soundSlot<0 || currentScreen!=&screenInstrument || soundSlot!=cInstrument ||
+      chipnomadState->project.instruments[cInstrument].type==InstrumentType::none) soundSlot=-1;
   if (sourceOwner && currentScreen==sourceOwner) return Page::sources;
   sourceOwner=nullptr;
   if (currentScreen!=&screenInstrument || detailed==currentScreen) instrumentReturn.row=-1;
@@ -133,6 +139,7 @@ Page page() {
     return Page::song;
   }
   if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) return Page::phrase;
+  if (soundSlot>=0) return Page::sound;
   if (currentScreen == &screenInstrument)
     return pickerSlot==cInstrument ? Page::types:Page::instruments;
   pickerSlot=-1;
@@ -222,6 +229,7 @@ const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
   if (!r && hasTabs(v)) return tabNames[c];
+  if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return sourceRow(r);
   if (v==Page::slots && r==13) return sourceLabel();
   if (v==Page::instruments && r==1 && c==1)
@@ -291,7 +299,8 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
-  if (!r && hasTabs(v)) return tabPages[c]==v;
+  if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
+  if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (v==Page::types) {
@@ -350,6 +359,17 @@ void pollImport() {
   if (recording() || (requested<0 && page()!=Page::sampler) || fileGetDefaultDirectory(root,sizeof(root)) ||
       snprintf(path,sizeof(path),"%s/samples/%s",root,name)>=int(sizeof(path))) {
     screenMessage(MESSAGE_TIME,"Imported to samples");
+    return;
+  }
+  if (requested>=0 && importOrigin==Page::sound) {
+    if (page()!=Page::sound || requested!=cInstrument ||
+        chipnomadState->project.instruments[cInstrument].type!=InstrumentType::Sample) return;
+    EditHistoryScope edit("Replace WAV");
+    if (!editHistoryCaptureInstrument(cInstrument)) return;
+    silence();
+    touchImportWav(path,false);
+    screenApplyPending();
+    touchInvalidate();
     return;
   }
   if (requested>=0) {
@@ -444,6 +464,10 @@ void activate(int r,int c) {
     return;
   }
   if (!r && hasTabs(v)) {
+    if (v==Page::sound) {
+      soundSlot=-1;
+      if (c==4) { silence(); return; }
+    }
     if (instrumentReturn.row>=0) {
       savedStep=instrumentReturn.row;
       savedPhrase=instrumentReturn.phrase;
@@ -472,6 +496,7 @@ void activate(int r,int c) {
     }
     return;
   }
+  if (v==Page::sound) { soundTap(r,c); return; }
   if (v==Page::sources) { sourceTap(r); return; }
   if ((v==Page::slots && r==13) || (v==Page::instruments && r==1 && c==1) ||
       (v==Page::sampler && r==3 && !recording() && !strcmp(touchInputName(),"-"))) {
@@ -549,6 +574,12 @@ void activate(int r,int c) {
 int slider(int r,int c) {
   auto& p=chipnomadState->project;
   auto v=page();
+  if (v==Page::sound && r==13 && c==1) {
+    auto field=soundValue(soundRow);
+    if (!field.label || field.high<=field.low) return -1;
+    if (field.high==FILTER_CUTOFF_MAX_HZ) return filterControlFromCutoff(field.value);
+    return scale(field.value-field.low,field.high-field.low+1,255);
+  }
   if (v==Page::mixer && mixBank+c<p.tracksCount) {
     if (r==3) return p.trackVolume[mixBank+c];
     if (r==10) return p.trackPan[mixBank+c];
@@ -575,6 +606,18 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   Surface grid{w,h,v};
   int r=(id-100)/8,c=(id-100)%8;
   auto& p=chipnomadState->project;
+  if (v==Page::sound && r==13 && c==1 && slider(r,c)>=0) {
+    auto field=soundValue(soundRow);
+    auto b=grid.bounds(r,c);
+    int pos=x-b.left, width=b.right-b.left;
+    int value=field.high==FILTER_CUTOFF_MAX_HZ ?
+      int(filterCutoffFromControl(scale(pos,width,255))+.5f):
+      field.low+scale(pos,width,field.high-field.low);
+    editHistoryGesture(!finish);
+    changeSound(soundRow,value);
+    if (finish) editHistoryGesture(false);
+    return true;
+  }
   if (v==Page::mixer && r>=4 && r<=9 && mixBank+c<p.tracksCount) {
     p.trackVolume[mixBank+c]=100-scale(y-grid.y(4),grid.y(10)-grid.y(4),100);
   } else if (v==Page::mixer && r==10 && mixBank+c<p.tracksCount) {

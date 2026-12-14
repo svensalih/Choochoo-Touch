@@ -438,12 +438,14 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   saved.pitchTable.values[0] = 1000;
   getInstrumentFunctions(InstrumentType::Sample).init(&saved.instruments[0]);
   saved.instruments[0].chip.sample.slice = 16;
+  saved.instruments[0].chip.sample.fineTune = -37;
   const char* path = "build/tests/sample_slice_io.cct";
   REQUIRE(projectSave(&saved, path) == 0);
   INFO(projectFileError);
   REQUIRE(projectLoad(&loaded, path) == 0);
   CHECK(loaded.instruments[0].type == InstrumentType::Sample);
   CHECK(loaded.instruments[0].chip.sample.slice == 16);
+  CHECK(loaded.instruments[0].chip.sample.fineTune == -37);
 
   FILE* in = std::fopen(path, "r");
   REQUIRE(in != nullptr);
@@ -453,6 +455,7 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   char line[512];
   while (std::fgets(line, sizeof(line), in)) {
     if (std::strncmp(line, "- Sample slice:", 15) == 0) continue;
+    if (std::strncmp(line, "- Sample fine:", 14) == 0) continue;
     std::fputs(line, out);
   }
   std::fclose(in);
@@ -463,6 +466,7 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   REQUIRE(projectLoad(&missing, stripped) == 0);
   CHECK(missing.instruments[0].type == InstrumentType::Sample);
   CHECK(missing.instruments[0].chip.sample.slice == 0);
+  CHECK(missing.instruments[0].chip.sample.fineTune == 0);
 }
 
 TEST_CASE("projects embed loaded samples in a ZIP container") {

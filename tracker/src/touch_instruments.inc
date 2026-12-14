@@ -124,7 +124,7 @@ static const char* instrumentRow(int r,int c) {
     snprintf(line,sizeof(line),"%c %02d    %.24s",index==cInstrument ? '>':' ',index,name);
     return caption(line);
   }
-  if (r==14) return !c ? "Pool":c==1 ? "Parameters":selected(30) ? "Stop":"Play";
+  if (r==14) return !c ? "Pool":c==1 ? (inst.type==InstrumentType::none?"":"Sound"):selected(30) ? "Stop":"Play";
   if (inst.type==InstrumentType::none) return r==10 ? "Tap WAV  Hold REC  2x Type":"";
   if (r==10) return number("Volume    %d",inst.volume);
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
@@ -163,7 +163,7 @@ static void instrumentTap(int r,int c) {
   }
   if (r==14) {
     if (!c) press(17);
-    else if (c==1) { extraControls=false; detailed=currentScreen; currentScreen->fullRedraw(); }
+    else if (c==1) openSound();
     else transport(selected(30) ? 1:0);
   }
 }

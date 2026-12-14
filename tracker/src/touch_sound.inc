@@ -1,0 +1,192 @@
+// The instrument list owns selection. This view only edits the selected slot.
+enum class SoundGroup { basic, envelope, filter, replace };
+static SoundGroup soundGroup;
+static int soundSlot=-1, soundRow=3;
+
+static void openSound() {
+  soundSlot=cInstrument;
+  soundGroup=SoundGroup::basic;
+  soundRow=3;
+}
+
+struct SoundValue {
+  const char* label=nullptr;
+  int value=0, low=0, high=255;
+};
+
+static SoundValue soundValue(int row) {
+  auto& inst=chipnomadState->project.instruments[cInstrument];
+  auto* post=touchFilter();
+  if (soundGroup==SoundGroup::envelope && post) {
+    switch (row) {
+      case 3: return {"Attack",post->attack};
+      case 4: return {"Decay",post->decay};
+      case 5: return {"Sustain",post->sustain};
+      case 6: return {"Release",post->release};
+      case 7: return {"Shape",post->envelopeShape};
+    }
+  } else if (soundGroup==SoundGroup::filter && post) {
+    if (row==6 && post->filterCharacter>=5) return {"Color",post->filterColor};
+    if (row==7) return {"Cutoff",post->filterCutoffHz,FILTER_CUTOFF_MIN_HZ,FILTER_CUTOFF_MAX_HZ};
+    if (row==8) return {"Resonance",post->filterResonance};
+  } else if (soundGroup==SoundGroup::basic) {
+    if (row==3) return {"Volume",inst.volume};
+    if (row==4) return {"Pan",inst.pan};
+    if (inst.type==InstrumentType::Sample) {
+      auto& s=inst.chip.sample;
+      if (row==5) return {"Pitch",s.pitch,-48,48};
+      if (row==6) return {"Fine tune",s.fineTune,-99,99};
+      if (row==7) return {"Start",s.start,0,std::max(0,s.end-1)};
+      if (row==8) return {"End",s.end,std::min(255,s.start+1),255};
+    }
+  }
+  return {};
+}
+
+static const char* soundText(int r,int c) {
+  auto& inst=chipnomadState->project.instruments[cInstrument];
+  bool sample=inst.type==InstrumentType::Sample;
+  auto* post=touchFilter();
+  static char text[64];
+  if (r==1) {
+    snprintf(text,sizeof(text),"< Instr %02d   %.15s",cInstrument,
+      inst.name[0]?inst.name:getInstrumentDefinition(inst.type)->uiName);
+    return caption(text);
+  }
+  if (soundGroup==SoundGroup::replace) {
+    if (r==3) return "Change WAV for all notes?";
+    if (r==5) return "Choose WAV";
+    if (r==6) return "Cancel";
+    return "";
+  }
+  if (r==2) {
+    if (soundGroup!=SoundGroup::basic) return "< Basic";
+    if (!sample) return "Instrument type";
+    const char* path=inst.chip.sample.path;
+    const char* slash=strrchr(path,'/');
+    snprintf(text,sizeof(text),"WAV   %.23s",*path?(slash?slash+1:path):"Choose file");
+    return caption(text);
+  }
+  if (r==10) return !post?"":soundGroup==SoundGroup::envelope?"- Envelope":"+ Envelope";
+  if (r==11) return !post?"":soundGroup==SoundGroup::filter?"- Filter":
+    post->filterEnabled?"+ Filter   On":"+ Filter   Off";
+  if (r==12) return number("Table   %02d  >",cInstrument);
+  if (r==14) return !c?"Undo":c==1?(audition?"Stop":"Preview"):"More";
+  if (r==13) {
+    auto field=soundValue(soundRow);
+    if (!field.label) return "";
+    return !c?"-":c==2?"+":number("%d",field.value);
+  }
+  if (soundGroup==SoundGroup::filter && post) {
+    static const char* styles[]={"Off","Clean","Classic","Aggro","Acid","Roar","Snarl","Snarl"};
+    static const char* modes[]={"Low pass","Band pass","High pass"};
+    if (r==3) return post->filterEnabled?"Filter   On":"Filter   Off";
+    if (r==4) return styles[std::min(7,int(post->filterCharacter))];
+    if (r==5) return modes[post->filterMode%3];
+    if (r==6 && post->filterCharacter<5) return post->filterSlope24dB?"Slope   24 dB":"Slope   12 dB";
+  }
+  if (sample && soundGroup==SoundGroup::basic && r==9) {
+    static const char* modes[]={"Loop    Off","Loop    Forward","Loop    Crossfade","Loop    Ping pong","Loop    Ping pong fade"};
+    return modes[inst.chip.sample.loopMode%5];
+  }
+  auto field=soundValue(r);
+  if (!field.label) return "";
+  int n=field.value;
+  snprintf(text,sizeof(text),"%s    %d",field.label,n);
+  if (soundGroup==SoundGroup::basic) {
+    if (r==4) snprintf(text,sizeof(text),"Pan    %s",n==128?"Center":number(n<128?"L %d":"R %d",abs(n-128)));
+    if (r==5 || r==6) snprintf(text,sizeof(text),"%s    %+d %s",field.label,n,r==5?"st":"cent");
+    if (r==7 || r==8) {
+      auto frames=inst.chip.sample.frameCount;
+      if (frames) {
+        auto pos=r==7?sampleMarkerToStartFrame(frames,n):sampleMarkerToEndFrame(frames,n);
+        snprintf(text,sizeof(text),"%s    %.2f%%",field.label,100.0*pos/frames);
+      }
+    }
+  } else if (soundGroup==SoundGroup::filter && r==7) return number("Cutoff    %d Hz",n);
+  else if (soundGroup==SoundGroup::envelope && sample && r<=6) {
+    if (r==5) snprintf(text,sizeof(text),"Sustain    %.1f%%",100.0*n/255);
+    else snprintf(text,sizeof(text),"%s    %.2f ms",field.label,5000.0*n*n/(255*255));
+  }
+  return text;
+}
+
+static void changeSound(int r,int value) {
+  auto& inst=chipnomadState->project.instruments[cInstrument];
+  auto* post=touchFilter();
+  auto field=soundValue(r);
+  if (field.label) {
+    value=std::clamp(value,field.low,field.high);
+    if (value==field.value) return;
+  }
+  EditHistoryScope edit("Instrument");
+  if (!editHistoryCaptureModel(cInstrument)) return;
+  if (soundGroup==SoundGroup::basic) {
+    if (r==3) inst.volume=value;
+    else if (r==4) inst.pan=value;
+    else if (inst.type==InstrumentType::Sample) {
+      auto& s=inst.chip.sample;
+      if (r==5) s.pitch=value;
+      if (r==6) s.fineTune=value;
+      if (r==7) s.start=value;
+      if (r==8) s.end=value;
+      if (r==9) s.loopMode=(s.loopMode+1)%5;
+      if ((r==7 || r==8) && (s.loopStart<s.start || s.loopStart>s.end)) s.loopStart=s.start;
+    }
+  } else if (post && soundGroup==SoundGroup::envelope && r>=3 && r<=7) {
+    uint8_t* fields[]={&post->attack,&post->decay,&post->sustain,&post->release,&post->envelopeShape};
+    *fields[r-3]=value;
+  } else if (post && soundGroup==SoundGroup::filter) {
+    switch (r) {
+      case 3:
+        if (!post->filterCharacter) post->filterCharacter=1;
+        post->filterEnabled=!post->filterEnabled;
+        break;
+      case 4:
+        post->filterCharacter=post->filterCharacter%6+1;
+        post->filterEnabled=1;
+        soundRow=7;
+        break;
+      case 5: post->filterMode=(post->filterMode+1)%3; break;
+      case 6:
+        if (post->filterCharacter>=5) post->filterColor=value;
+        else post->filterSlope24dB=!post->filterSlope24dB;
+        break;
+      case 7: post->filterCutoffHz=value; break;
+      case 8: post->filterResonance=value; break;
+    }
+  }
+  projectModified=1;
+  appPublishProjectEdit();
+  touchInvalidate();
+}
+
+static void soundTap(int r,int c) {
+  if (r==1) { silence(); soundSlot=-1; return; }
+  if (soundGroup==SoundGroup::replace) {
+    soundGroup=SoundGroup::basic;
+    if (r==5) importSlot(cInstrument);
+    return;
+  }
+  if (r==2 || r==10 || r==11) {
+    if (r==2 && soundGroup==SoundGroup::basic) {
+      silence();
+      if (chipnomadState->project.instruments[cInstrument].type==InstrumentType::Sample)
+        soundGroup=SoundGroup::replace;
+      else { soundSlot=-1; chooseType(); }
+      return;
+    }
+    auto next=r==10?SoundGroup::envelope:r==11?SoundGroup::filter:SoundGroup::basic;
+    soundGroup=next==soundGroup?SoundGroup::basic:next;
+    soundRow=soundGroup==SoundGroup::filter?7:3;
+  } else if (r==12) { silence(); soundSlot=-1; press(18); }
+  else if (r==13) {
+    auto field=soundValue(soundRow);
+    if (field.label && c!=1) changeSound(soundRow,field.value+(c==2?1:-1));
+  } else if (r==14) {
+    if (!c) { silence(); press(11); }
+    else if (c==1) { if (audition) silence(); else listen(); }
+    else { silence(); soundSlot=-1; extraControls=false; detailed=currentScreen; currentScreen->fullRedraw(); }
+  } else if (soundValue(r).label) soundRow=r;
+  else changeSound(r,0);
+}

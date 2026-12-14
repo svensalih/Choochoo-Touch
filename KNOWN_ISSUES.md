@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11
+
+Table och More leder till äldre vyer i denna version. Finjustering i cent gäller sampleinstrument. Äldre programversioner kan ignorera det valfria fältet och förlora finstämningen vid omsparning. En del syntar använder egna envelope- och filtermodeller och redigeras vidare via More. WAV-byte gäller hela instrumentplatsen, inklusive alla fraser som använder den.
+
 # AMBR 0.2.7.10
 
 Ny namninmatning stöder A–Z, a–z, siffror, mellanslag, bindestreck och understreck. Max 24 tecken för projekt och WAV, 15 för instrument. Välj ett ledigt WAV-namn även vid export. Recordings behåller färdiga tagningar efter byte av ljud och kan växa över tid. Recent kan innehålla flyttade filer. Kontrollera sparning med den aktuella Android-lagringen innan värdefulla projekt används.

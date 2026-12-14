@@ -1,3 +1,9 @@
+# AMBR 0.2.7.11
+
+Page::sound delar instrumentval och flikar med Instr. touch_sound.inc kopplar rader till motorns värden och ändringshistorik. WAV-byte använder filväljarens befintliga återanrop och kräver samma aktiva plats när resultatet kommer tillbaka. Ändringen gäller alla noter på instrumentet. Table använder originalets navigering till cInstrument och skapar ingen ny tabellreferens.
+
+InstrumentSample har fått fineTune i cent från −99 till +99. Vid normal uppspelning adderas värdet till halvtoner och notens finjustering. Ett aktivt SPT-kommando behåller sin befintliga överskrivning av tonhöjden. Projektfilen får raden `- Sample fine: N` enbart vid annat värde än noll. Äldre projekt får noll. Samplerns tider följer motorns kvadratiska kurva upp till 5 sekunder. Markörerna visas i procent av antalet ramar med originalets konvertering.
+
 # AMBR 0.2.7.10
 
 Android visar namn- och valdialoger. JNI lämnar resultat till SDL-tråden som sparar eller öppnar genom befintliga projekt- och WAV-funktioner. Recent håller högst åtta sökvägar i SharedPreferences. Save As skapar en ny fil under projects. Save i Song kopierar den befintliga CCT-filen till en temporär fil och byter namn till .bak.cct före skrivning. Om kopieringen misslyckas avbryts Save. Kopian gäller projektfilen, externa ljudfiler kopieras inte. Resume använder befintligt autosparande. Efter Resume eller återställning krävs nytt namn för att undvika att fel projekt skrivs över.

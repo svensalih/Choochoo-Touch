@@ -1,0 +1,67 @@
+#include "project_instruments.h"
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+
+static struct { struct { Instrument instruments[2]; } project; } state,*chipnomadState=&state;
+static int cInstrument=1,command,imported=-1;
+static bool audition,projectModified,extraControls;
+const InstrumentDefinition* getInstrumentDefinition(InstrumentType) {assert(false); return nullptr;}
+static InstrumentVoicePostSettings* touchFilter() {return &state.project.instruments[1].chip.sample;}
+static constexpr int FILTER_CUTOFF_MIN_HZ=20,FILTER_CUTOFF_MAX_HZ=20000;
+static const char* caption(const char* x) {return x;}
+static const char* number(const char* format,int value) {
+  static char buf[64]; snprintf(buf,sizeof(buf),format,value); return buf;
+}
+static void appPublishProjectEdit() {}
+static void touchInvalidate() {}
+struct EditHistoryScope { explicit EditHistoryScope(const char*) {} };
+static bool editHistoryCaptureModel(int slot) {return slot==1;}
+static void silence() {audition=false;}
+static void listen() {audition=true;}
+static void importSlot(int slot) {imported=slot;}
+static void chooseType() {assert(false);}
+static void press(int id) {command=id;}
+static struct Screen {void fullRedraw(){}} screen,*currentScreen=&screen,*detailed;
+#include "touch_sound.inc"
+
+int main() {
+  auto& inst=state.project.instruments[1];
+  inst.type=InstrumentType::Sample;
+  auto& s=inst.chip.sample;
+  s.end=255;
+  s.frameCount=44100;
+  inst.pan=128;
+  openSound();
+  assert(strstr(soundText(4,0),"Center") && strstr(soundText(8,0),"100.00%"));
+  soundTap(6,0);
+  soundTap(13,0);
+  assert(s.fineTune==-1 && s.pitch==0);
+  changeSound(5,70);
+  assert(s.pitch==48);
+  changeSound(7,70);
+  changeSound(8,12);
+  assert(s.start==70 && s.end==71 && s.loopStart==70);
+  for (int i=0;i<5;i++) { assert(s.loopMode==i); soundTap(9,0); }
+  assert(s.loopMode==0);
+  soundTap(10,0);
+  changeSound(3,255);
+  assert(s.attack==255 && strstr(soundText(3,0),"5000.00 ms"));
+  soundTap(11,0);
+  soundTap(3,0);
+  changeSound(7,3200);
+  assert(s.filterEnabled && s.filterCutoffHz==3200 && s.start==70);
+  soundTap(11,0);
+  soundTap(2,0);
+  soundTap(6,0);
+  assert(imported==-1);
+  soundTap(2,0);
+  soundTap(5,0);
+  assert(imported==1);
+  soundTap(14,1);
+  assert(audition);
+  soundTap(12,0);
+  assert(command==18 && !audition && soundSlot==-1);
+  puts("Instrument sound controls passed");
+}

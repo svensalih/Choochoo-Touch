@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11
+
+Instr → Sound ersätter Parameters. Tryck på ett värde och justera med reglaget eller minus och plus. Sampleinstrument har WAV-byte med bekräftelse, Pitch, Fine tune, Start, End och fem looplägen. Volume och Pan finns även för andra instrument. Envelope och Filter visas om instrumentet använder motorns gemensamma kontroller. Table öppnar instrumentets standardtabell. More behåller originalets specialfunktioner.
+
 # AMBR 0.2.7.10
 
 Song har Save, Save As, Recent och återställning från föregående snabbsparning. Recent finns även på startsidan. Sample har Save as WAV, Rename instrument och Export WAV. Avslutade externa inspelningar sparas i Recordings och kan laddas direkt från WAV-väljaren. Vid signalstart visar mätaren ett lodrätt streck vid vald tröskel. Ingen ändring av ljudtröskeln eller gesternas betydelse.

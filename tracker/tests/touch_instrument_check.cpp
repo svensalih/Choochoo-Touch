@@ -51,6 +51,7 @@ void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
 static InstrumentReturn instrumentReturn;
+static void openSound() {}
 #include "touch_instruments.inc"
 static int trackSound[8],track=0,*pSongTrack=&track;
 static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;

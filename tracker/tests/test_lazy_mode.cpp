@@ -269,6 +269,23 @@ struct LazyEngine {
 
 }  // namespace
 
+TEST_CASE("Sample fine tuning adds cents to the instrument pitch") {
+  auto position=[](int semitones,int cents) {
+    EngineSample sample;
+    sample.init(44100);
+    sample.s.pitch=semitones;
+    sample.s.fineTune=cents;
+    LazyEngine engine(sample.s,0);
+    engine.startPreview(0);
+    engine.render(882);
+    return engine.state->sampleVoices[0][0]->playbackFrame();
+  };
+  double root=position(0,0);
+  REQUIRE(root>700);
+  CHECK(position(0,50)/root==doctest::Approx(1.02930224).epsilon(0.001));
+  CHECK(position(1,-50)/root==doctest::Approx(1.02930224).epsilon(0.001));
+}
+
 TEST_CASE("LAZY preview maps notes to slices like EQUAL") {
   EngineSample sample;
   sample.init(44100); // 1 second

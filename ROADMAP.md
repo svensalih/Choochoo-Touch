@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.10
+14 december 2026 · Android · Arbetsversion 0.2.7.11
 
 ## Målet
 
@@ -118,15 +118,31 @@ Ersätter hållgesten som standard efter användarens val. Prova signaltröskel,
 
 Telefonrapport om skenbar direktstart. Skilj väntan från inspelning och filtrera isolerade toppar. Kontrollera verklig startnivå för mikrofon och Line In innan nästa etapp.
 
-### 0.2.7.10 – etapp C, väntar på telefonprov
+### 0.2.7.10 – etapp C, positiv återkoppling om sparflödet
 
 Tryck på projektnamnet i Song för att spara eller öppna senaste projekt. Testa återställning av föregående sparning. Tryck på namnet i Sample för WAV-kopia, export och namnbyte. Verifiera Recordings efter omstart och kontrollera tröskelmarkören med Mic och Line In. Behåll nuvarande gester tills flödet utvärderats.
 
-### Efter 0.2.7.10 – sammanhängande instrumentvy
+### 0.2.7.11 – Sound, redo för telefonprov
+
+Instr → Sound samlar parametrar för sampleinstrument och gemensamma inställningar för övriga ljud. Kontrollera direktval, WAV-byte, Envelope, Filter och genvägen till rätt Table. More behåller avancerade originalfunktioner. Utvärdera innan nästa etapp.
+
+### Nästa etapper efter utvärdering
+
+- 0.2.7.12. FX i Phrase med valbara kolumner, läsbara namn och decimalvärden.
+- 0.2.7.13. Pekanpassad tabelleditor med kopiering, duplicering och radering.
+- 0.2.8. Sampler, vågform och chopping.
+- 0.2.9. Mixer och resampling.
+- 0.3. Helhetsgranskning av gester, stabilitet och återstående äldre vyer.
+
+### Kvarvarande instrumentarbete
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.
 - Inventera kvarvarande vägar till äldre vyer. Godkänn när vardagsuppgifter kan utföras utan markörnavigering.
+
+## Tidigare planerade delmål
+
+Kraven nedan ligger kvar som arbetslista. Versionsnumren i denna äldre plan ersätts av prioriteringen ovan.
 
 ### 0.2.8 – samplebibliotek och provlyssning
 

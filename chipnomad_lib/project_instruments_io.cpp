@@ -396,6 +396,10 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
     else if (strncmp(line, "- Sample pitch: ", 16) == 0) sscanf(line, "- Sample pitch: %hhd", &sample->pitch);
+    else if (strncmp(line, "- Sample fine: ", 15) == 0) {
+      int cents;
+      if (sscanf(line + 15, "%d", &cents) == 1) sample->fineTune = std::clamp(cents, -99, 99);
+    }
     else if (strncmp(line, "- Sample speed: ", 16) == 0) sscanf(line, "- Sample speed: %hu", &sample->speedPercent);
     else if (strncmp(line, "- Sample start: ", 16) == 0) sscanf(line, "- Sample start: %hhu", &sample->start);
     else if (strncmp(line, "- Sample end: ", 14) == 0) sscanf(line, "- Sample end: %hhu", &sample->end);
@@ -1142,6 +1146,7 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   fprintf(file, "- Sample path: %s\n", sample->path);
   fprintf(file, "- Sample pitch: %hhd\n", sample->pitch);
+  if (sample->fineTune) fprintf(file, "- Sample fine: %d\n", sample->fineTune);
   fprintf(file, "- Sample speed: %hu\n", sample->speedPercent);
   fprintf(file, "- Sample start: %hhu\n", sample->start);
   fprintf(file, "- Sample end: %hhu\n", sample->end);

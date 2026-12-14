@@ -1,3 +1,15 @@
+# AMBR 0.2.7.11
+
+Lokalt godkända riktade tester omfattar touch_sound_check med simulerad navigering, layout på fem skärmstorlekar, projekt med −37 cent och saknat finstämningsfält samt rendering av +50 cent och +1 halvton med −50 cent. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.
+
+Telefonprov återstår.
+
+1. Öppna en testlåt med två noter på samma sampleinstrument. Välj Instr → ljudet → Sound. Prova Preview, Volume, Pan och Undo.
+2. Jämför Pitch +1 och Fine tune −50 med Pitch 0 och Fine tune +50. Spara och öppna igen. Kontrollera att inställningarna finns kvar.
+3. Flytta Start och End och tryck igenom alla looplägen. Öppna Envelope, ändra Attack, fäll ihop. Slå på Filter och sänk Cutoff. Prova under uppspelning.
+4. Tryck på WAV, avbryt först och välj sedan ett annat ljud. Kontrollera båda noterna och Undo. Prova att gå tillbaka via Instr.
+5. Kontrollera Table på två instrument och More för en synt. Verifiera att provlyssning och dubbeltryck från Phrase fortfarande fungerar.
+
 # AMBR 0.2.7.10
 
 Automatiskt lokalt godkänt med scripts/test-touch-input.sh inklusive kopiering av binär projektfil, blockerat skrivmål, bevarad kopia och nästa sparning. WavTapCheck godkänt. Testet av kopior använder lokala filer. Androids filväljare och SAF kräver egna prov.

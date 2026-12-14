@@ -3688,7 +3688,7 @@ static void updateSampleVoices(ChipNomadState* state) {
     }
 
     InstrumentSample* sample = &project->instruments[track->note.instrument].chip.sample;
-    int pitchCents = sample->pitch * 100 + track->note.fineOffset;
+    int pitchCents = sample->pitch * 100 + sample->fineTune + track->note.fineOffset;
     int speedPercent = sample->speedPercent;
     int loopMode = sample->loopMode;
     uint8_t start = sample->start;

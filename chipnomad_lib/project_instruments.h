@@ -471,6 +471,7 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   uint8_t channels;
   int16_t* data;
   int8_t pitch;
+  int8_t fineTune; // cents, additive to note tuning
   uint16_t speedPercent;
   uint8_t start;
   uint8_t end;

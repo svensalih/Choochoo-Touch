@@ -39,7 +39,7 @@ int main() {
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
     using touch::Page;
     for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
-                      Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments}) {
+                      Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound}) {
       for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {
