@@ -3,6 +3,18 @@
 int main() {
   assert(touch::scale(-1,320,127)==0 && touch::scale(320,320,127)==127);
   assert(touch::scale(50,101,100)==50);
+  touch::InstrumentHold hold;
+  for (int r=3;r<=10;++r) {
+    hold.begin(touch::Page::phrase,100+r*8+2,100);
+    assert(!hold.fire(549) && hold.fire(550) && !hold.fire(999));
+    hold.begin(touch::Page::phrase,100+r*8+2,1);
+    hold.motion(1,40,360);
+    assert(!hold.fire(900));
+    hold.begin(touch::Page::phrase,100+r*8+1,1);
+    assert(!hold.fire(900));
+    hold.begin(touch::Page::song,100+r*8+2,1);
+    assert(!hold.fire(900));
+  }
   int seen=0;
   for (int r=11;r<=12;++r) for(int c=0;c<(r==11?5:7);++c) {
     int id=touch::pianoKey(r,c);
@@ -13,7 +25,7 @@ int main() {
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
     using touch::Page;
     for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
-                      Page::mixer, Page::types, Page::instruments}) {
+                      Page::mixer, Page::types, Page::slots, Page::instruments}) {
       for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {

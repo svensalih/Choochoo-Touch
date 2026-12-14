@@ -1,3 +1,7 @@
+## 0.2.5
+
+- Gränsen för långtryck är 450 ms. Känslan och rörelsetoleransen återstår att prova på telefon. I Phrase skapar None ett instrument på den lediga platsen. Ett nytt Sample behöver därefter en ljudfil eller inspelning.
+
 ## 0.2.4
 
 - Instrumentval, provlyssning, pekprecision och öppning av samplern behöver provas på Android. Vissa ljud kräver en fil, MIDI eller en aktiv ljudingång innan de hörs.

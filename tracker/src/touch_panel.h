@@ -29,7 +29,7 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots };
 enum class Dock { closed, numeric, piano, menu, bpm, step };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 Dock dock();
@@ -53,6 +53,7 @@ struct Surface {
       if (r==13) return tools==Dock::menu ? 4:3;
       return mode==Page::song ? 5:mode==Page::chain ? 3:4;
     }
+    if (mode==Page::slots) return r==1 ? 3:1;
     if (mode==Page::types) return 1;
     if (mode==Page::instruments) return r<2 || r>=13 ? 3:1;
     if (r < 2) return 5;
@@ -62,7 +63,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
-    if (mode==Page::instruments && r==1 && (c==1 || c==2))
+    if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))
       return c==1 ? width/6:width-width/6;
     return width*c/columnsAt(r);
   }
@@ -84,6 +85,24 @@ const char* cell(int row,int col);
 bool focus(int row,int col);
 void activate(int row,int col);
 void scroll(int delta);
+void openStepInstruments(int row);
+struct InstrumentHold {
+  unsigned started=0;
+  bool pending=false;
+  void begin(Page page,int id,unsigned now) {
+    started=now;
+    pending=page==Page::phrase && id>=124 && id<188 && (id-100)%8==2;
+  }
+  void motion(int dx,int dy,int width) {
+    int radius=std::max(8,width/32);
+    if (dx>radius || dx< -radius || dy>radius || dy< -radius) pending=false;
+  }
+  bool fire(unsigned now) {
+    if (!pending || now-started<450u) return false;
+    pending=false;
+    return true;
+  }
+};
 constexpr int pianoKey(int r,int c) {
   constexpr int black[]={1,3,6,8,10}, white[]={0,2,4,5,7,9,11};
   const int n=r==11 ? black[c]:white[c];

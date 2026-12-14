@@ -1989,7 +1989,7 @@ static void drawTouchPanel() {
       SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (r==2 || (sheet && r==1));
-      bool list=full.mode==touch::Page::types || full.mode==touch::Page::instruments;
+      bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;
       bool grid=(sheet && r>=3 && r<=10) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       setColor(active ? touch::bright : header ? touch::background : grid ? ((r-3)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
@@ -2050,7 +2050,7 @@ static void drawTouchPanel() {
   if (expanded) {
     extern const char* screenGetActiveMessage();
     const char* msg=screenGetActiveMessage();
-    if (msg && msg[0]) {
+    if (msg && msg[0] && strncmp(msg,"Edit:",5)!=0) {
       SDL_Rect area{0,full.y(2),physicalW,full.y(3)-full.y(2)};
       setColor(touch::background);
       SDL_RenderFillRect(renderer,&area);

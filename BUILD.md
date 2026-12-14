@@ -1,12 +1,12 @@
 # Bygg och installera ChooChoo Touch
 
-## Installation av 0.2.4
+## Installation av 0.2.5
 
-Testversionen kan ligga bredvid 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1 (suffix .test) och originalet. Välj ChooChoo Touch 0.2.4 i startmenyn. Privat lagring delas inte mellan apparna. Börja med ett nytt testprojekt. Använd kopior av befintliga projekt och WAV-filer i en separat mapp. Inställningar från en äldre delad mapp kan återställa tidigare färger.
+Testversionen kan ligga bredvid 0.2.4, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1 (suffix .test) och originalet. Välj ChooChoo Touch 0.2.5 i startmenyn. Privat lagring delas inte mellan apparna. Börja med ett nytt testprojekt. Använd kopior av befintliga projekt och WAV-filer i en separat mapp. Inställningar från en äldre delad mapp kan återställa tidigare färger.
 
-Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.touch024.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
+Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.touch025.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
 
-Test-ID är `se.svensalih.choochootouch.touch024`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
+Test-ID är `se.svensalih.choochootouch.touch025`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
 
 ## Linux och CI
 

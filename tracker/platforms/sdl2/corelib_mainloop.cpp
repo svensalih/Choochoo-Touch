@@ -363,6 +363,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     int moved;
   } gesture = {};
 #ifdef ANDROID_BUILD
+  touch::InstrumentHold hold;
   struct StickFinger { SDL_FingerID fingerId; } stickFingers[2] = {{-1}, {-1}};
 #endif
 #ifndef ANDROID_BUILD
@@ -411,6 +412,13 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     onEvent(eventData);
   };
 #ifdef ANDROID_BUILD
+  auto checkInstrumentHold = [&](Uint32 now) {
+    if (!gesture.active || gesture.moved || gesture.startCol!=-1 || !hold.fire(now)) return;
+    if (touch::page()==touch::Page::phrase) {
+      gesture.moved=4; // Consume motion and release after opening the list.
+      touch::openStepInstruments((gesture.startRow-100)/8);
+    }
+  };
   auto stickAt = [&](int x, int y) {
     SDL_Rect* pads[] = {&leftStickRect, &rightStickRect};
     for (int i = 0; i < 2; ++i) {
@@ -719,6 +727,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         const int action = touchPanelHit(dx,dy);
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
+          hold.begin(touch::page(),action,event.tfinger.timestamp);
           continue;
         }
         int stick = -1; // Touch uses the panel instead of the controller overlay.
@@ -777,6 +786,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           extern int touchPanelHit(int, int);
           int width,height;
           gfxGetPhysicalSize(&width,&height);
+          if (gesture.moved==4) continue;
+          hold.motion(x-gesture.startX,y-gesture.startY,width);
           if (touch::adjust(gesture.startRow,gesture.startX,x,y,width,height,false)) continue;
           if (gesture.startRow >= 124 && gesture.startRow < 188) {
             int w,h;
@@ -891,6 +902,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             touchPosition(event.tfinger,&px,&py);
             int width,height;
             gfxGetPhysicalSize(&width,&height);
+            hold.motion(px-gesture.startX,py-gesture.startY,width);
+            if (touchPanelHit(px,py)==gesture.startRow) checkInstrumentHold(event.tfinger.timestamp);
             if ((!gesture.moved && touch::adjust(gesture.startRow,gesture.startX,px,py,width,height,true)) ||
                 touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
           }
@@ -1014,6 +1027,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     }
 #endif
 
+#if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
+    checkInstrumentHold(SDL_GetTicks());
+#endif
     eventData.type = MainLoopEvent::tick;
     eventData.data.value = 0;
     onEvent(eventData);

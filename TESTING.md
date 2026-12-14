@@ -1,3 +1,14 @@
+# 0.2.5 – kort och långt tryck
+
+Lokalt godkända prov med scripts/test-touch-input.sh täcker tidsgränsen 449/450 ms, engångsutlösning, rörelse, andra kolumner och Song. Med simulerad katalog kontrolleras att steg 16 med instrument 10 öppnar rätt del av listan, att avbrott bevarar numret, att ett namn kan väljas och att en ny typ kan skapas utan att ändra steg 15.
+
+## Telefonprov återstår
+
+1. Installera .touch025 och prova även instrumentvalet från 0.2.4 nedan. Ingen mellaninstallation behövs.
+2. Öppna Phrase och tryck kort på instrumentnumret. Kontrollera pilar, OK och Cancel.
+3. Håll samma cell stilla i ungefär en halv sekund. Lyft fingret när listan visas. Kontrollera att inget valts än. Tryck på ett namn, kontrollera numret på rätt rad, provspela och använd Undo.
+4. Prova None och en synt, avbryt ett annat val och kontrollera att tidigare data finns kvar. Upprepa på steg 9–16. Rulla vertikalt från instrumentkolumnen och kontrollera att listan inte öppnas av misstag.
+
 # 0.2.4 – text och celler
 
 scripts/test-touch-input.sh kontrollerar hela radbredden för instrumentlistan och typväljaren på fem storlekar. touch_instrument_check.cpp använder simulerad instrumentkatalog och ljudenhet. Det provar sista platsen, avbrutet val, nytt ljud, provlyssningsanrop, avbrutet byte, bekräftat byte till Sample och att platsen intill förblir tom. Båda kontrollerna godkändes lokalt.

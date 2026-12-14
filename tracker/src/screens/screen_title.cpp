@@ -213,7 +213,7 @@ static void draw(void) {
   gfxSetFgColor(appSettings.colorScheme.textTitles);
   gfxTitlePrint(9, 5, "CHOOCHOO TOUCH");
   gfxSetFgColor(appSettings.colorScheme.textDefault);
-  gfxTitlePrint(10, 7, "VERSION 0.2.4");
+  gfxTitlePrint(10, 7, "VERSION 0.2.5");
   drawTitleMessage();
   gfxTitlePresent();
   if (!frame++) startupFirstTitlePresent();

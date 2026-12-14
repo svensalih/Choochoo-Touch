@@ -10,7 +10,7 @@ struct SelectionItem { const char* label; int value,childCount; };
 struct Instrument { InstrumentType type; char name[16]; int volume;
   struct { struct { int pitch; } sample; } chip;
 };
-static struct { struct { Instrument instruments[128]; } project; } state,*chipnomadState=&state;
+static struct { struct { Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
 static struct { const char* uiName; } definition{"Synth"};
 static auto getInstrumentDefinition(InstrumentType) { return &definition; }
 static struct { bool filterEnabled; int filterCharacter,filterCutoffHz; } filter;
@@ -28,7 +28,7 @@ static void touchSelectType(int value) {
   ++changes;
   state.project.instruments[cInstrument].type=InstrumentType(value);
 }
-static struct Screen { void fullRedraw(){} } screenInstrument,screenSampleSettings,
+static struct Screen { void fullRedraw(){} } screenInstrument,screenSampleSettings,screenPhrase,
   *currentScreen=&screenInstrument,*detailed;
 static void screenSetup(Screen* screen,int) { currentScreen=screen; }
 static void screenApplyPending() {}
@@ -48,6 +48,16 @@ void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
 #include "touch_instruments.inc"
+static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;
+static Dock tools=Dock::closed;
+Page page() { return Page::phrase; }
+static int touchPhraseIndex() { return 0; }
+static void touchSelectStep(int row,int field) { assert(field==1); selectedStep=row; }
+static void touchEditStep(int action,int id) {
+  assert(action==4);
+  state.project.phrases[0].rows[selectedStep].instrument=id;
+}
+#include "touch_step_instruments.inc"
 }
 int main() {
   using namespace touch;
@@ -76,5 +86,26 @@ int main() {
   typeTap(7);
   assert(changes==2 && currentScreen==&screenSampleSettings && touchCurrentType()==2);
   assert(state.project.instruments[126].type==InstrumentType::none);
+  currentScreen=&screenPhrase;
+  auto& steps=state.project.phrases[0].rows;
+  steps[15].instrument=10;
+  state.project.instruments[12].type=InstrumentType::Synth;
+  stepTop=8;
+  openStepInstruments(10);
+  assert(slotRow==15 && slotTop==10 && strstr(slotText(5,0),"Synth"));
+  slotTap(14,0);
+  assert(slotRow==-1 && steps[15].instrument==10 && cInstrument==127);
+  openStepInstruments(10);
+  slotTap(5,0);
+  assert(steps[15].instrument==12 && slotRow==-1 && cInstrument==12);
+  openStepInstruments(10);
+  slotTap(6,0);
+  slotTypeTap(14);
+  assert(cInstrument==12 && steps[15].instrument==12 && slotRow==15);
+  slotTap(6,0);
+  slotTypeTap(3);
+  slotTypeTap(3);
+  assert(steps[15].instrument==13 && steps[14].instrument==0 && slotRow==-1);
+  assert(currentScreen==&screenPhrase && state.project.instruments[13].type==InstrumentType::Synth);
   puts("Direct instrument selection passed (mock catalog)");
 }

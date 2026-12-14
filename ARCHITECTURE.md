@@ -1,3 +1,7 @@
+## 0.2.5 – långtryck på instrumentceller
+
+InstrumentHold mäter tid i SDL-millisekunder från fingerkontakt. Det aktiveras enbart för Instr i de åtta synliga stegen i Phrase. Rörelse utanför toleransen eller byte av cell avbryter långtrycket. När listan visas konsumeras resten av gesten. touch_step_instruments.inc håller kvar frasindex och stegrad och anropar touchEditStep med samma historik som numeriskt instrumentval. En ledig plats kan tilldelas en typ med väljaren från 0.2.4.
+
 ## 0.2.4 – instrumentval
 
 touch_instruments.inc delar instrumentkatalog och typbyte med screen_instrument.cpp. Både en tom rad och typfältet i den äldre vyn går till samma väljare. Väljaren håller reda på aktiv instrumentplats, kategori och eventuellt väntande byte. Först efter ett slutligt val anropas originalets selectInstrumentType. Projektformat och ljudmotor är oförändrade.

@@ -24,6 +24,8 @@ const SelectionItem* touchTypeItem(int,int);
 int touchCurrentType();
 void touchSelectType(int);
 namespace touch {
+static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
+static const char* slotText(int,int);
 static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
 static const char* typeRow(int);
 static const char* instrumentRow(int,int);
@@ -41,6 +43,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  slotRow=-1;
   pickerSlot=-1;
   chainView=false;
   tools=Dock::closed;
@@ -70,6 +73,11 @@ Page page() {
   if (!appHasProject() || !currentScreen || charEditIsOpen()) return Page::detail;
   if (detailed && detailed != currentScreen) detailed = nullptr;
   if (detailed) return Page::detail;
+  if (slotRow>=0) {
+    if (currentScreen==&screenPhrase && touchPhraseIndex()==slotPhrase)
+      return pickerSlot>=0 ? Page::types:Page::slots;
+    slotRow=pickerSlot=-1;
+  }
   if (currentScreen == &screenSong) {
     if (bank>=chipnomadState->project.tracksCount) bank=0;
     if (chainView && chipnomadState->project.song[*pSongRow][*pSongTrack]<PROJECT_MAX_CHAINS)
@@ -151,6 +159,7 @@ void scroll(int delta) {
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
+    case Page::slots: slotTop=std::clamp(slotTop+delta,0,PROJECT_MAX_INSTRUMENTS-10); break;
     case Page::types:
       if (pendingType<0 && (delta<0 || touchTypeItem(category,typeTop+10)))
         typeTop=std::max(0,typeTop+delta);
@@ -164,6 +173,7 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (v==Page::slots) return slotText(r,c);
   if (v==Page::types) return typeRow(r);
   if (v==Page::instruments) return instrumentRow(r,c);
   if (tracker(v)) return trackerCell(v,r,c);
@@ -227,6 +237,8 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
+    chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (v==Page::types) {
     auto item=category>=0 && pendingType<0 && r>=3 && r<=12 ? touchTypeItem(category,typeTop+r-3):nullptr;
     return item && item->value==touchCurrentType();
@@ -340,13 +352,19 @@ static void phraseHistory(bool redo) {
 
 #include "touch_tracker.inc"
 #include "touch_instruments.inc"
+#include "touch_step_instruments.inc"
 
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
-  if (v==Page::types) { typeTap(r); return; }
+  if (v==Page::slots) { slotTap(r,c); return; }
+  if (v==Page::types) {
+    if (slotRow>=0) slotTypeTap(r);
+    else typeTap(r);
+    return;
+  }
   if (v==Page::instruments) { instrumentTap(r,c); return; }
   if (tracker(v)) { trackerTap(v,r,c); return; }
   int i=r-3;

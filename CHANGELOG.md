@@ -1,3 +1,9 @@
+# ChooChoo Touch 0.2.5 – välj ljud på ett steg
+
+- Kort tryck på Instr i Phrase öppnar nummerredigeringen som tidigare.
+- Håll kvar i 450 ms för att se instrumentnummer och namn. Tryck på ett namn för att tilldela det till steget. None öppnar typvalet. Cancel avbryter.
+- Äldre Edit-hjälptexter täcker inte längre kolumnrubrikerna i de stora pekvyerna.
+
 # ChooChoo Touch 0.2.4 – välj instrument direkt i listan
 
 - Tryck på None för att välja kategori och ljud. Hela raden går att trycka på. Tryck på ett befintligt namn för att välja och provlyssna. Typen visas ovanför listan. Tryck där för att byta ljud.
