@@ -1,0 +1,80 @@
+// Exercise the Android instrument view with a small catalog and no audio device.
+#include "../../chipnomad_lib/project_constants.h"
+#include "touch_panel.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+
+enum class InstrumentType { none, Synth, Sample };
+struct SelectionItem { const char* label; int value,childCount; };
+struct Instrument { InstrumentType type; char name[16]; int volume;
+  struct { struct { int pitch; } sample; } chip;
+};
+static struct { struct { Instrument instruments[128]; } project; } state,*chipnomadState=&state;
+static struct { const char* uiName; } definition{"Synth"};
+static auto getInstrumentDefinition(InstrumentType) { return &definition; }
+static struct { bool filterEnabled; int filterCharacter,filterCutoffHz; } filter;
+static auto touchFilter() { return &filter; }
+static int cInstrument,changes;
+static void touchRefreshTypes() {}
+static const SelectionItem* touchTypeItem(int group,int index) {
+  static const SelectionItem root{"Sounds",-1,2};
+  static const SelectionItem sounds[]={{nullptr,1,0},{"Sample",2,0}};
+  if (group<0) return index==0 ? &root:nullptr;
+  return group==0 && index>=0 && index<2 ? &sounds[index]:nullptr;
+}
+static int touchCurrentType() { return int(state.project.instruments[cInstrument].type); }
+static void touchSelectType(int value) {
+  ++changes;
+  state.project.instruments[cInstrument].type=InstrumentType(value);
+}
+static struct Screen { void fullRedraw(){} } screenInstrument,screenSampleSettings,
+  *currentScreen=&screenInstrument,*detailed;
+static void screenSetup(Screen* screen,int) { currentScreen=screen; }
+static void screenApplyPending() {}
+static void touchInvalidate() {}
+static bool projectModified;
+static void appPublishProjectEdit() {}
+namespace touch {
+static int pickerSlot=-1,category=-1,pendingType=-1,typeTop,instrumentTop;
+static bool extraControls,audition;
+static const char* caption(const char* x) { return x; }
+static const char* number(const char*,int) { return "0"; }
+static void silence() { audition=false; }
+static void listen() { audition=true; }
+static void switchLevel(Page,int) {}
+static void transport(int) {}
+void scroll(int) {}
+void press(int) { assert(false && "No legacy command required for type selection"); }
+bool selected(int) { return false; }
+#include "touch_instruments.inc"
+}
+int main() {
+  using namespace touch;
+  instrumentTop=121;
+  assert(strstr(instrumentRow(9,0),"None"));
+  instrumentTap(9,0);
+  assert(cInstrument==127 && pickerSlot==127 && !changes);
+  typeTap(14);
+  assert(pickerSlot<0 && !changes);
+  instrumentTap(9,0);
+  typeTap(3);
+  assert(!strcmp(typeRow(3),"Synth"));
+  typeTap(3);
+  assert(changes==1 && pickerSlot<0 && touchCurrentType()==1);
+  instrumentTap(9,0);
+  assert(audition && pickerSlot<0);
+  instrumentTap(2,0);
+  typeTap(3);
+  typeTap(4);
+  assert(!audition && pendingType==1 && changes==1);
+  typeTap(8);
+  assert(pickerSlot<0 && touchCurrentType()==1);
+  instrumentTap(2,0);
+  typeTap(3);
+  typeTap(4);
+  typeTap(7);
+  assert(changes==2 && currentScreen==&screenSampleSettings && touchCurrentType()==2);
+  assert(state.project.instruments[126].type==InstrumentType::none);
+  puts("Direct instrument selection passed (mock catalog)");
+}

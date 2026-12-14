@@ -1,3 +1,16 @@
+# 0.2.4 – text och celler
+
+scripts/test-touch-input.sh kontrollerar hela radbredden för instrumentlistan och typväljaren på fem storlekar. touch_instrument_check.cpp använder simulerad instrumentkatalog och ljudenhet. Det provar sista platsen, avbrutet val, nytt ljud, provlyssningsanrop, avbrutet byte, bekräftat byte till Sample och att platsen intill förblir tom. Båda kontrollerna godkändes lokalt.
+
+## Telefonprov återstår
+
+1. Installera .touch024 bredvid 0.2.3. Öppna ett testprojekt och välj Menu → Instr. Tryck på None. Tryck på SYNTH och välj ett namn. Kontrollera att inget Edit-kommando behövs.
+2. Tryck på det nya namnet och lyssna. Dra över Volume. Provlyssna igen. Öppna Type, välj en annan typ och välj Keep current sound. Kontrollera att ljudet är kvar.
+3. Tryck på en annan tom rad och välj SAMPLE och sedan Sample. Prova Import Audio med en kort WAV. Återgå till instrumentlistan och kontrollera att båda ljuden finns kvar.
+4. Kontrollera rullning, flikarna och Parameters. Tryck på typtexten även i den äldre vyn. Prova namn, Load och Save med en kopia. Spara, öppna och spela upp.
+
+Ingen telefon eller emulator har verifierats här.
+
 # 0.2.3 – trackerhierarki
 
 Lokalt prov av pekgeometri med scripts/test-touch-input.sh omfattar fem skärmstorlekar, tre huvudflikar och sex lägen för verktygsfältet. test_touch_song.cpp testar två projekttyper, frasnummer över 255, transponering, ogiltiga värden och borttagning av en referens. Ett separat lokalt prov av touch_tracker.inc med simulerade skärmar testade Cancel, New, nummerbyte, val av tredje kedjeraden, öppning av rätt fras, piano och återgång.

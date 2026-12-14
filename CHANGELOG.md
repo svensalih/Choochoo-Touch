@@ -1,3 +1,10 @@
+# ChooChoo Touch 0.2.4 – välj instrument direkt i listan
+
+- Tryck på None för att välja kategori och ljud. Hela raden går att trycka på. Tryck på ett befintligt namn för att välja och provlyssna. Typen visas ovanför listan. Tryck där för att byta ljud.
+- En upptagen plats kräver bekräftelse vid typbyte. Val av Sample öppnar samplern. Tomma kategorier döljs.
+- Instrumentvyn visar sju platser, Song, Chain och Phrase som textflikar samt relevanta värden. Volume, samplets Pitch och Cutoff kan justeras direkt.
+- Den äldre parameterpanelen har direkttryck på typ, namn, Load och Save. Extra kommandon finns under Tools.
+
 # ChooChoo Touch 0.2.3 – Song, Chain, Phrase
 
 - Tre flikar i trackern. Song innehåller kedjenummer. Chain visar frasnummer och transponering per rad. Phrase öppnar den valda raden.

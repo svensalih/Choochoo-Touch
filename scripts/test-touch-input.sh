@@ -10,3 +10,5 @@ c++ -std=c++17 -DANDROID_BUILD -ffunction-sections -fdata-sections -Wl,--gc-sect
 build/android_input_check
 c++ -std=c++17 -Isrc tests/touch_layout_check.cpp -o build/touch_layout_check
 build/touch_layout_check
+c++ -std=c++17 -Isrc tests/touch_instrument_check.cpp -o build/touch_instrument_check
+build/touch_instrument_check

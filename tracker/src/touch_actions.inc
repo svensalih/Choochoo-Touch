@@ -14,6 +14,7 @@ const char* touchTakeLabel();
 
 namespace touch {
 static int octave = 4;
+static bool extraControls;
 static bool mainPage() {
   if (!appHasProject() || charEditIsOpen()) return false;
   return currentScreen == &screenSong || currentScreen == &screenChain ||
@@ -34,6 +35,10 @@ bool selected(int id) {
 }
 
 const char* label(int id) {
+  if (currentScreen==&screenInstrument && detailed==currentScreen && !charEditIsOpen()) {
+    if (id==32) return extraControls ? "Hide":"Tools";
+    if (!extraControls && id!=33) return "";
+  }
   if (id == 33 && detailed == currentScreen && detailed) return "Done";
   if (currentScreen == &screenTitle) {
     if (id == 10 && touchCanContinue()) return "Resume";
@@ -119,6 +124,10 @@ static void openSampler() {
 }
 
 void press(int id) {
+  if (currentScreen==&screenInstrument && detailed==currentScreen && id==32 && !charEditIsOpen()) {
+    extraControls=!extraControls;
+    return;
+  }
   if (id == 33 && detailed == currentScreen && detailed) { detailed=nullptr; currentScreen->fullRedraw(); return; }
   if (!currentScreen || !*label(id)) return;
   if (currentScreen == &screenTitle) { touchTitleChoice(id-10); return; }

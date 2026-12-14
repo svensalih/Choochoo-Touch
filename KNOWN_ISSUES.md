@@ -1,3 +1,8 @@
+## 0.2.4
+
+- Instrumentval, provlyssning, pekprecision och öppning av samplern behöver provas på Android. Vissa ljud kräver en fil, MIDI eller en aktiv ljudingång innan de hörs.
+- Äldre specialvyer och teckeninmatning kan fortfarande använda den tidigare panelen. I Parameters ligger extrakommandon under Tools. Trackerflikarna och den numeriska redigeringen från 0.2.3 finns kvar.
+
 ## 0.2.3
 
 - Numeriska celler använder pilar och steg om tio. Direkt tangentbordsinmatning återstår. Tryck OK innan du byter cell eller flik om du vill behålla det nya numret.

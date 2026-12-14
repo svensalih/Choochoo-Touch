@@ -13,9 +13,15 @@ int main() {
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
     using touch::Page;
     for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
-                      Page::mixer, Page::instruments}) {
+                      Page::mixer, Page::types, Page::instruments}) {
       for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step}) {
       touch::Surface grid{l.width,l.height,page,dock};
+      if (page==Page::types || page==Page::instruments) {
+        for (int r=3;r<=9;++r) {
+          assert(grid.columnsAt(r)==1);
+          assert(grid.hit(1,grid.y(r))==grid.hit(l.width-1,grid.y(r+1)-1));
+        }
+      }
       if (touch::tracker(page)) assert(grid.columnsAt(0)==3);
       for (int y=grid.y(0);y<grid.y(15);++y) {
         int row=(grid.hit(0,y)-100)/8;

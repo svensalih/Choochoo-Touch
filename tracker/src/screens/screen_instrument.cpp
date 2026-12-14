@@ -1607,3 +1607,18 @@ InstrumentVoicePostSettings* touchFilter() {
   return voicePostSettings(&inst,inst.type);
 }
 #endif
+
+#ifdef ANDROID_BUILD
+// Share the original catalog and instrument initialization, including history.
+void touchRefreshTypes() { refreshInstrumentTypeCategories(); }
+const SelectionItem* touchTypeItem(int group,int index) {
+  if (index<0) return nullptr;
+  if (group<0) return index<int(instrumentTypeCategories.size()) ?
+    &instrumentTypeCategories[index]:nullptr;
+  if (group>=int(instrumentTypeCategories.size())) return nullptr;
+  const auto& parent=instrumentTypeCategories[group];
+  return index<parent.childCount ? &parent.children[index]:nullptr;
+}
+int touchCurrentType() { return selectedInstrumentTypePickerValue(); }
+void touchSelectType(int value) { selectInstrumentType(value); }
+#endif

@@ -1951,16 +1951,16 @@ int touchPanelHit(int x, int y) {
 
 void touchInvalidate() { isDirty=1; }
 
-static void panelText(SDL_Rect box,const char* text,int color) {
+static void panelText(SDL_Rect box,const char* text,int color,bool left=false) {
   const int n=(int)strlen(text);
   if (!n || box.w<1 || box.h<1) return;
-  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/55)/n,box.h/3}));
+  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/(left ? 12:55))/n,box.h/3}));
   const int ch=cw*3/2;
   SDL_SetTextureColorMod(fontTexture,color>>16,(color>>8)&255,color&255);
   for (int j=0;j<n;++j) {
     unsigned char glyph=text[j];
     if (glyph<32 || glyph>126) glyph='?';
-    SDL_Rect dst{box.x+(box.w-n*cw)/2+j*cw,box.y+(box.h-ch)/2,cw,ch};
+    SDL_Rect dst{box.x+(left ? physicalW/24:(box.w-n*cw)/2)+j*cw,box.y+(box.h-ch)/2,cw,ch};
     SDL_RenderCopy(renderer,fontTexture,&charRects[glyph-32],&dst);
   }
 }
@@ -1989,11 +1989,13 @@ static void drawTouchPanel() {
       SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (r==2 || (sheet && r==1));
-      bool grid=sheet && r>=3 && r<=10;
+      bool list=full.mode==touch::Page::types || full.mode==touch::Page::instruments;
+      bool grid=(sheet && r>=3 && r<=10) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       setColor(active ? touch::bright : header ? touch::background : grid ? ((r-3)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
       bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
+      if (!grid && !active) setColor(touch::background);
       if (white) setColor(touch::bright);
       SDL_RenderFillRect(renderer,&box);
       const int color=active || white ? touch::background : r==0 || header ? touch::bright : touch::amber;
@@ -2015,7 +2017,7 @@ static void drawTouchPanel() {
           continue;
         }
       }
-      panelText(box,text,color);
+      panelText(box,text,color,list && r>=2 && r<=12);
       if (active) {
         SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
         setColor(color);

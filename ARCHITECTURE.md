@@ -1,3 +1,9 @@
+## 0.2.4 – instrumentval
+
+touch_instruments.inc delar instrumentkatalog och typbyte med screen_instrument.cpp. Både en tom rad och typfältet i den äldre vyn går till samma väljare. Väljaren håller reda på aktiv instrumentplats, kategori och eventuellt väntande byte. Först efter ett slutligt val anropas originalets selectInstrumentType. Projektformat och ljudmotor är oförändrade.
+
+Surface använder hela bredden för varje instrumentrad. Typväljaren har en egen sida så att tryck och drag där inte påverkar parametrarna under listan. Pekytorna omfattar även tomrummet intill texten.
+
 ## 0.2.3 – separata nivåer i trackern
 
 Den senare användarinstruktionen ersätter förslaget i SPECIFICATION.md §6 om integrerad Chain. I trackern används tre flikar och ett tillfälligt verktygsfält. Sample nås via Menu. De separata ljudverktygen behåller sin egen navigering.

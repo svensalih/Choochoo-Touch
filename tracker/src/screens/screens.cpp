@@ -645,14 +645,31 @@ static int screenTouchCellAt(int col, int row, int* targetCol, int* targetRow) {
   return 1;
 }
 
+#ifdef ANDROID_BUILD
+namespace touch { void chooseType(); }
+#endif
 int screenTouchTap(int col, int row) {
   EditHistoryScope history("Touch edit");
   row -= screenScopeRows(currentScreen);
   int targetCol, targetRow;
   if (!screenTouchCellAt(col, row, &targetCol, &targetRow)) return 0;
+#ifdef ANDROID_BUILD
+  if (currentScreen==&screenInstrument && targetRow==0 && targetCol==0 && !charEditIsOpen()) {
+    touch::chooseType();
+    return 1;
+  }
+#endif
   if (currentScreen == &screenSong) screenSongRememberSelected();
   touchScreenData->cursorCol = targetCol;
   touchScreenData->cursorRow = targetRow;
+#ifdef ANDROID_BUILD
+  if (currentScreen==&screenInstrument && !charEditIsOpen() &&
+      ((targetRow==0 && (targetCol==1 || targetCol==2)) || targetRow==1)) {
+    instrumentCommonOnEdit(targetCol,targetRow,CellEditAction::tap);
+    if (touchScreenData && !charEditIsOpen()) screenFullRedraw(touchScreenData);
+    return 1;
+  }
+#endif
   // Button cells activate on the tap itself; value cells only select so
   // touch adjustment keeps working.
   if (touchScreenData->isButtonCell &&

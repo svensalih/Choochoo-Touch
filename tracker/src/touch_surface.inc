@@ -18,7 +18,16 @@ InstrumentVoicePostSettings* touchFilter();
 
 #include "screens/screen_groovebox.h"
 bool touchAssignSong(int,int,int);
+#include "screens/selection_popup.h"
+void touchRefreshTypes();
+const SelectionItem* touchTypeItem(int,int);
+int touchCurrentType();
+void touchSelectType(int);
 namespace touch {
+static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
+static const char* typeRow(int);
+static const char* instrumentRow(int,int);
+
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
 Dock dock() { return tools; }
@@ -32,6 +41,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  pickerSlot=-1;
   chainView=false;
   tools=Dock::closed;
   chainTop=chainField=0;
@@ -68,7 +78,9 @@ Page page() {
     return Page::song;
   }
   if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) return Page::phrase;
-  if (currentScreen == &screenInstrument) return Page::instruments;
+  if (currentScreen == &screenInstrument)
+    return pickerSlot==cInstrument ? Page::types:Page::instruments;
+  pickerSlot=-1;
   if (currentScreen == &screenSampleSettings) return Page::sampler;
   if (currentScreen == &screenMixer && screenMixerGetPage()==0) return Page::mixer;
   if (currentScreen == &screenAudioInput) return Page::inputs;
@@ -139,7 +151,11 @@ void scroll(int delta) {
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
-    case Page::instruments: instrumentTop=std::clamp(instrumentTop+delta,0,PROJECT_MAX_INSTRUMENTS-5); break;
+    case Page::types:
+      if (pendingType<0 && (delta<0 || touchTypeItem(category,typeTop+10)))
+        typeTop=std::max(0,typeTop+delta);
+      break;
+    case Page::instruments: instrumentTop=std::clamp(instrumentTop+delta,0,PROJECT_MAX_INSTRUMENTS-7); break;
     case Page::inputs: inputTop=std::clamp(inputTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     default: break;
   }
@@ -148,6 +164,8 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (v==Page::types) return typeRow(r);
+  if (v==Page::instruments) return instrumentRow(r,c);
   if (tracker(v)) return trackerCell(v,r,c);
   const int i=r-3;
   if (r==0) {
@@ -179,27 +197,6 @@ const char* cell(int r,int c) {
     if (r==11) return audioManager.trackStates[t]==TRACK_MUTED ? "[Mute]":"Mute";
     return audioManager.trackStates[t]==TRACK_SOLO ? "[Solo]":"Solo";
   }
-  if (v==Page::instruments) {
-    if (r==2) return number("Instrument %d",cInstrument);
-    if (r<8) {
-      const auto& inst=p.instruments[instrumentTop+i];
-      if (!c) return number("Select %d",instrumentTop+i);
-      return inst.type==InstrumentType::none ? "Empty" : caption(inst.name[0] ?
-        inst.name : getInstrumentDefinition(inst.type)->uiName);
-    }
-    const auto& inst=p.instruments[cInstrument];
-    if (r==11) {
-      static const char* tools[]={"Slots -","Slots +","Edit","Pool"};
-      return tools[c];
-    }
-    if (inst.type==InstrumentType::none) return r==12 && !c ? "+Sample":"";
-    if (r==8) return number("Volume  %d",inst.volume);
-    if (r==9 && inst.type==InstrumentType::Sample) return number("Pitch  %+d st",inst.chip.sample.pitch);
-    if (r==10 && touchFilter()) return number("Filter  %d Hz",int(touchFilter()->filterCutoffHz));
-    if (r==12) return c==0 ? "Preview":c==1 ? "Stop":c==2 ? "Phrase":
-      touchFilter() ? (touchFilter()->filterEnabled ? "Filter on":"Filter off"):"";
-    return "";
-  }
   if (v==Page::inputs) {
     if (r==2) return "Choose an input";
     if (r<=10) {
@@ -230,13 +227,17 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::types) {
+    auto item=category>=0 && pendingType<0 && r>=3 && r<=12 ? touchTypeItem(category,typeTop+r-3):nullptr;
+    return item && item->value==touchCurrentType();
+  }
+  if (v==Page::instruments) return r>=3 && r<=9 && instrumentTop+r-3==cInstrument;
   if (tracker(v)) return trackerFocus(v,r,c);
   if (!r) return c==(int)v-1;
   if (r==1) return (c==0 && selected(30)) || (c==2 && recording()) || (c==3 && loop) || (c==4 && tempo);
   int i=r-3;
   if (v==Page::mixer) return r==13 && c==mixBank/4;
   if (i<0 || i>=8) return false;
-  if (v==Page::instruments) return r<8 && instrumentTop+i==cInstrument;
   if (v==Page::inputs) return inputTop+i==audioInputManager.armedDeviceIndex(0);
 
   return v==Page::sampler && r==10 && !c && recording();
@@ -292,7 +293,7 @@ static void navigate(int tab) {
     case 0: screenSetup(&screenSong,0); break;
     case 1: openSong(*pSongRow,*pSongTrack); break;
     case 2: sampler(false); break;
-    case 3: instrumentTop=std::min(int(cInstrument)/5*5,PROJECT_MAX_INSTRUMENTS-5); screenSetup(&screenInstrument,cInstrument); break;
+    case 3: instrumentTop=std::min(int(cInstrument)/7*7,PROJECT_MAX_INSTRUMENTS-7); screenSetup(&screenInstrument,cInstrument); break;
     case 4: screenSetup(&screenMixer,0); break;
   }
 }
@@ -338,12 +339,15 @@ static void phraseHistory(bool redo) {
 }
 
 #include "touch_tracker.inc"
+#include "touch_instruments.inc"
 
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
+  if (v==Page::types) { typeTap(r); return; }
+  if (v==Page::instruments) { instrumentTap(r,c); return; }
   if (tracker(v)) { trackerTap(v,r,c); return; }
   int i=r-3;
   if (r==1) { transport(c); return; }
@@ -372,30 +376,6 @@ void activate(int r,int c) {
     if (r==13) mixBank=c*4;
     else if (r==11 || r==12) touchMixEdit(mixBank+c,r-6,CellEditAction::tap);
     appPublishProjectEdit();
-    return;
-  }
-  if (v==Page::instruments) {
-    if (r<8) {
-      cInstrument=instrumentTop+i;
-      screenSetup(&screenInstrument,cInstrument);
-      screenApplyPending();
-      if (c && p.instruments[cInstrument].type!=InstrumentType::none) listen();
-    } else if (r==11) {
-      if (c<2) scroll(c ? 5:-5);
-      else if (c==2) detailed=currentScreen;
-      else press(17);
-    } else if (r==12) {
-      if (p.instruments[cInstrument].type==InstrumentType::none) touchCreateSampler();
-      else if (!c) listen();
-      else if (c==2) navigate(1);
-      else if (c==3 && touchFilter()) {
-        auto* post=touchFilter();
-        if (!post->filterCharacter) post->filterCharacter=1;
-        post->filterEnabled=!post->filterEnabled;
-        projectModified=1;
-        appPublishProjectEdit();
-      }
-    }
     return;
   }
   if (v==Page::inputs) {
@@ -439,9 +419,9 @@ int slider(int r,int c) {
   if (v==Page::instruments) {
     auto& inst=p.instruments[cInstrument];
     if (inst.type==InstrumentType::none) return -1;
-    if (r==8) return inst.volume;
-    if (r==9 && inst.type==InstrumentType::Sample) return (inst.chip.sample.pitch+48)*255/96;
-    if (r==10 && touchFilter()) return filterControlFromCutoff(touchFilter()->filterCutoffHz);
+    if (r==10) return inst.volume;
+    if (r==11 && inst.type==InstrumentType::Sample) return (inst.chip.sample.pitch+48)*255/96;
+    if (r==12 && touchFilter()) return filterControlFromCutoff(touchFilter()->filterCutoffHz);
   }
   return -1;
 }
@@ -465,10 +445,11 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     p.trackPan[mixBank+c]=abs(pan-128)<9 ? 128:pan;
   } else if (v==Page::instruments && slider(r,c)>=0) {
     auto& inst=p.instruments[cInstrument];
+    silence();
     int value=scale(x,w,255);
-    if (r==8) inst.volume=value;
-    if (r==9) inst.chip.sample.pitch=scale(x,w,96)-48;
-    if (r==10) touchFilter()->filterCutoffHz=filterCutoffFromControl(value);
+    if (r==10) inst.volume=value;
+    if (r==11) inst.chip.sample.pitch=scale(x,w,96)-48;
+    if (r==12) touchFilter()->filterCutoffHz=filterCutoffFromControl(value);
   } else if (v==Page::sampler && r>=4 && r<10) {
     auto& sample=p.instruments[cInstrument].chip.sample;
     if (!sample.frameCount || sample.start>=sample.end) return true;
