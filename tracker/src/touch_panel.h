@@ -29,25 +29,44 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain };
+enum class Dock { closed, numeric, piano, menu, bpm, step };
+inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
+Dock dock();
 Page page();
 struct Surface {
   int width, height;
   Page mode;
+  Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (tracker(mode)) {
+      if (!r || r==14) return 3;
+      if (r==1) return 1;
+      if (r>=11 && r<=12) {
+        if (tools==Dock::closed) return 0;
+        if (tools==Dock::step) return 3;
+        if (tools==Dock::piano) return r==11 ? 5:7;
+        if (tools==Dock::menu || tools==Dock::bpm) return 4;
+        return r==11 ? 5:3;
+      }
+      if (r==13) return tools==Dock::menu ? 4:3;
+      return mode==Page::song ? 5:mode==Page::chain ? 3:4;
+    }
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;
-    if (mode==Page::phrase && (r==11 || r==12)) return r==11 ? 5:7;
     if (mode==Page::instruments && r>=8 && r<=10) return 1;
     if (mode==Page::sampler && r>=10 && r<=12) return 2;
     if (r >= 11) return 4;
-    if (mode == Page::song || mode == Page::mixer) return 5;
-    if (mode == Page::phrase) return 4;
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const { return width*c/columnsAt(r); }
-  int y(int r) const { return height/40 + (height-height/20)*r/count; }
+  int y(int r) const {
+    int units=r*8;
+    if (tracker(mode) && tools==Dock::closed && r>3 && r<13)
+      units=24+10*(std::min(r,11)-3);
+    return height/40 + (height-height/20)*units/(count*8);
+  }
   int hit(int px,int py) const {
     if (px<0 || px>=width || py<y(0) || py>=y(count)) return -1;
     int r=0,c=0;

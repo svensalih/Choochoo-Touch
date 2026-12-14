@@ -2201,7 +2201,7 @@ void touchEditStep(int action,int value) {
   auto& step=phraseRows[row];
   if (action==1) step=copied;
   if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
-  if (action==3) step.volume=std::clamp(value,0,127);
+  if (action==3) step.volume=value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127);
   if (action==4) step.instrument=value;
   projectModified=1;
   canonicalFinishEdit();

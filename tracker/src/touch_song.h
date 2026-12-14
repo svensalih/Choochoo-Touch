@@ -42,3 +42,36 @@ inline Destination openCell(Project* p, int row, int track) {
   return {0,true};
 }
 }
+
+namespace touch {
+// A chain cell is a reference. Editing it never clears the referenced phrase.
+inline int barValue(const Project& p,int ref,int bar,bool transpose=false) {
+  if (ref<0 || ref>=PROJECT_MAX_CHAINS || bar<0 || bar>=16) return EMPTY_VALUE_16;
+  if (p.viewMode==ViewMode::simplified) {
+    auto& b=p.patterns[ref].bars[bar];
+    return transpose ? int(int8_t(b.transpose)):int(b.phrase);
+  }
+  auto& b=p.chains[ref].rows[bar];
+  return transpose ? int(int8_t(b.transpose)):int(b.phrase);
+}
+
+inline bool writeBar(Project& p,int ref,int bar,bool transpose,int value) {
+  if (ref<0 || ref>=PROJECT_MAX_CHAINS || bar<0 || bar>=16) return false;
+  if (transpose ? (value< -128 || value>127) :
+      (value!=EMPTY_VALUE_16 && (value<0 || value>=PROJECT_MAX_PHRASES))) return false;
+  bool pattern=p.viewMode==ViewMode::simplified;
+  EditHistoryScope edit("Chain cell");
+  if (!editHistoryCapture(&p,pattern ? EditObject::pattern:EditObject::chain,ref)) return false;
+  if (pattern) {
+    auto& pat=p.patterns[ref];
+    if (bar>=pat.length) return false;
+    if (transpose) pat.bars[bar].transpose=uint8_t(value);
+    else pat.bars[bar].phrase=value;
+  } else {
+    auto& row=p.chains[ref].rows[bar];
+    if (transpose) row.transpose=uint8_t(value);
+    else row.phrase=value;
+  }
+  return true;
+}
+}

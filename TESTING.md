@@ -1,3 +1,17 @@
+# 0.2.3 – trackerhierarki
+
+Lokalt prov av pekgeometri med scripts/test-touch-input.sh omfattar fem skärmstorlekar, tre huvudflikar och sex lägen för verktygsfältet. test_touch_song.cpp testar två projekttyper, frasnummer över 255, transponering, ogiltiga värden och borttagning av en referens. Ett separat lokalt prov av touch_tracker.inc med simulerade skärmar testade Cancel, New, nummerbyte, val av tredje kedjeraden, öppning av rätt fras, piano och återgång.
+
+## Prova på telefon
+
+1. Installera .touch023 bredvid 0.2.2 och skapa ett nytt klassiskt testprojekt. Kontrollera att Song, Chain och Phrase syns, att notknappar är dolda och att Menu går att stänga.
+2. Tryck på -- i Song, ändra med > och välj Cancel. Kontrollera att platsen är tom. Tryck igen och välj New. Notera kedjenumret.
+3. Tryck Chain, sedan -- under Phrase på första raden och New. Tryck Phrase, välj en notcell och en tangent. Kontrollera Done, Play och Stop.
+4. Skapa en annan fras på andra kedjeraden. Växla mellan raderna och kontrollera att Phrase öppnar rätt noter. Prova att länka samma fras på flera rader med pilar och OK. Clear ska ta bort en hänvisning och Undo återställa den.
+5. Kontrollera transponering, Instr och Volume. Tryck på stegnummer för Copy och Paste. Öppna Menu → Project för att spara och öppna igen. Prova Menu → Sample och återgå till Song. Kontrollera radhöjd och oavsiktliga tryck på liten skärm.
+
+Fysisk telefon och emulator återstår.
+
 # 0.2.2 – direktimport och pekredigering
 
 Lokalt godkända kontroller omfattar scripts/test-touch-input.sh med simulerade ingångar, fem skärmstorlekar, tolv unika pianotoner och gränsvärden för reglage. Ett separat lokalt prov av touchEditStep med simulerad historik och skärm kontrollerade tomt urklipp, volymgräns, instrument, effekt, kopiering till steg 16, nekad ändring och radering med bevarat original.

@@ -1943,7 +1943,7 @@ int touchPanelHit(int x, int y) {
   const auto page=touch::page();
   if (page!=touch::Page::detail) {
     // Consume margin touches as well, so they cannot reach the hidden grid.
-    int id=touch::Surface{physicalW,physicalH,page}.hit(x,y);
+    int id=touch::Surface{physicalW,physicalH,page,touch::dock()}.hit(x,y);
     return id<0 ? 99 : id;
   }
   return touch::Layout{physicalW, physicalH}.hit(x, y);
@@ -1969,7 +1969,7 @@ static void drawTouchPanel() {
   useWindowPixels();
   if (!fontTexture || !currentResolution) return;
   const touch::Layout small{physicalW,physicalH};
-  const touch::Surface full{physicalW,physicalH,touch::page()};
+  const touch::Surface full{physicalW,physicalH,touch::page(),touch::dock()};
   bool expanded=full.mode!=touch::Page::detail;
   if (expanded) {
     setColor(touch::background);
@@ -1987,10 +1987,12 @@ static void drawTouchPanel() {
       if (expanded && full.mode==touch::Page::phrase && r==11 && c && touch::slider(r,c)>=0) continue;
       bool active=expanded ? touch::focus(r,c) : touch::selected(id);
       SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
-      bool header=expanded && r==2;
+      bool sheet=expanded && touch::tracker(full.mode);
+      bool header=expanded && (r==2 || (sheet && r==1));
+      bool grid=sheet && r>=3 && r<=10;
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
-      setColor(active ? touch::bright : header ? touch::background : stripe ? 0x241c12 : touch::panel);
-      bool white=expanded && full.mode==touch::Page::phrase && r==12 &&
+      setColor(active ? touch::bright : header ? touch::background : grid ? ((r-3)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
+      bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
       if (white) setColor(touch::bright);
       SDL_RenderFillRect(renderer,&box);

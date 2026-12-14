@@ -12,9 +12,15 @@ int main() {
   assert(seen==4095);
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
     using touch::Page;
-    for (auto page : {Page::song, Page::phrase, Page::sampler, Page::inputs,
+    for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::instruments}) {
-      touch::Surface grid{l.width,l.height,page};
+      for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step}) {
+      touch::Surface grid{l.width,l.height,page,dock};
+      if (touch::tracker(page)) assert(grid.columnsAt(0)==3);
+      for (int y=grid.y(0);y<grid.y(15);++y) {
+        int row=(grid.hit(0,y)-100)/8;
+        assert(row>=0 && row<15 && grid.columnsAt(row)>0);
+      }
       assert(grid.hit(0,grid.y(0)-1)==-1 && grid.hit(0,grid.y(grid.count))==-1);
       assert(grid.hit(-1,grid.y(1))==-1 && grid.hit(l.width,grid.y(1))==-1);
       for (int r=0; r<grid.count; ++r) {
@@ -22,6 +28,7 @@ int main() {
           assert(grid.hit(grid.x(r,c),grid.y(r))==100+r*8+c);
           assert(grid.hit(grid.x(r,c+1)-1,grid.y(r+1)-1)==100+r*8+c);
         }
+      }
       }
     }
     assert(l.hit(0,l.top()-1)==-1 && l.hit(0,l.bottom())==-1);

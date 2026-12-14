@@ -1,3 +1,10 @@
+## 0.2.3
+
+- Numeriska celler använder pilar och steg om tio. Direkt tangentbordsinmatning återstår. Tryck OK innan du byter cell eller flik om du vill behålla det nya numret.
+- New skapar en ny hänvisning med ett ledigt nummer. OK på ett befintligt nummer delar innehåll. Ändringar i en delad kedja påverkar alla positioner som använder den.
+- I förenklade projekt följer redigeringen projektets längd och delningsregler. Om en tidigare rad saknas kan den behöva fyllas först. Klassiska projekt är huvudfallet för testet.
+- Sample, Instr, Mixer och de avancerade vyerna behåller delar av tidigare navigation. Fysisk testning krävs för pekprecision, uppspelning och läsbarhet.
+
 ## 0.2.2
 
 - Import Audio stöder WAV i originalets format. MP3 och video återstår. Kopieringen sker på Androids UI-tråd och laddningen pausar ljudet kortvarigt. Stora filer kan ge märkbara avbrott. En ogiltig WAV kan lämna en kopia eller tom instrumentplats.

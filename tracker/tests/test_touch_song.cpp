@@ -35,3 +35,27 @@ TEST_CASE("Touch respects shared chains, sparse arrangements and exhausted slots
   CHECK(touch::openCell(p.get(),11,0).bar == -1);
   CHECK(p->song[11][0] == EMPTY_VALUE_16);
 }
+
+TEST_CASE("Explicit chain rows link existing phrases without changing their music") {
+  auto p=std::make_unique<Project>();
+  projectInit(p.get());
+  projectInitAY(p.get());
+  for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
+    p->viewMode=mode;
+    p->patterns[7].length=16;
+    p->phrases[1010].rows[3].note=55;
+    CHECK(touch::writeBar(*p,7,0,false,12));
+    CHECK(touch::writeBar(*p,7,15,false,1010));
+    CHECK(touch::writeBar(*p,7,15,true,-12));
+    CHECK(touch::barValue(*p,7,15)==1010);
+    CHECK(touch::barValue(*p,7,15,true)==-12);
+    CHECK_FALSE(touch::writeBar(*p,7,15,false,PROJECT_MAX_PHRASES));
+    CHECK_FALSE(touch::writeBar(*p,7,15,true,128));
+    CHECK_FALSE(touch::writeBar(*p,7,16,false,10));
+    CHECK_FALSE(touch::writeBar(*p,EMPTY_VALUE_16,0,false,0));
+    CHECK(touch::writeBar(*p,7,15,false,EMPTY_VALUE_16));
+    CHECK(touch::barValue(*p,7,0)==12);
+    CHECK(touch::barValue(*p,7,15)==EMPTY_VALUE_16);
+    CHECK(p->phrases[1010].rows[3].note==55);
+  }
+}

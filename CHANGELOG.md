@@ -1,3 +1,9 @@
+# ChooChoo Touch 0.2.3 – Song, Chain, Phrase
+
+- Tre flikar i trackern. Song innehåller kedjenummer. Chain visar frasnummer och transponering per rad. Phrase öppnar den valda raden.
+- En cell öppnar tillfälliga pilar för steg om 1 eller 10. OK sparar, Cancel avbryter. New väljer en ledig plats. Clear tar bort hänvisningen. Tryck på Note för klaviaturen eller stegnumret för att kopiera, klistra in och radera.
+- Menyn samlar Sample, Instr, Mixer, Project, Record, Loop, BPM, More, Undo, Redo, Settings och Files. Spela och stoppa går direkt i alla tre vyer.
+
 # ChooChoo Touch 0.2.2 – från WAV till spelbar not
 
 - Sample öppnar Androids filväljare med Import Audio. En WAV kopieras under eget namn och laddas i samplern. En upptagen sampleplats behålls och en ledig används vid ny direktimport.

@@ -16,8 +16,28 @@ void touchRegionChanged();
 bool takeImportedWav(char*,int);
 InstrumentVoicePostSettings* touchFilter();
 
+#include "screens/screen_groovebox.h"
+bool touchAssignSong(int,int,int);
 namespace touch {
-static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, pickTop, stepField;
+static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
+static Dock tools=Dock::closed;
+Dock dock() { return tools; }
+static bool chainView;
+static int chainTop;
+static int chainField;
+static int draft;
+static Page editorPage;
+static int editRow,editTrack,editRef;
+static const char* trackerCell(Page,int,int);
+static bool trackerFocus(Page,int,int);
+static void trackerTap(Page,int,int);
+void resetTracker() {
+  chainView=false;
+  tools=Dock::closed;
+  chainTop=chainField=0;
+}
+
+
 static bool loop = true;
 static bool tempo;
 static bool audition;
@@ -40,7 +60,13 @@ Page page() {
   if (!appHasProject() || !currentScreen || charEditIsOpen()) return Page::detail;
   if (detailed && detailed != currentScreen) detailed = nullptr;
   if (detailed) return Page::detail;
-  if (currentScreen == &screenSong) return Page::song;
+  if (currentScreen == &screenSong) {
+    if (bank>=chipnomadState->project.tracksCount) bank=0;
+    if (chainView && chipnomadState->project.song[*pSongRow][*pSongTrack]<PROJECT_MAX_CHAINS)
+      return Page::chain;
+    chainView=false;
+    return Page::song;
+  }
   if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) return Page::phrase;
   if (currentScreen == &screenInstrument) return Page::instruments;
   if (currentScreen == &screenSampleSettings) return Page::sampler;
@@ -65,6 +91,23 @@ static const char* caption(const char* value) {
 static void openSong(int row,int track) {
   auto& p = chipnomadState->project;
   if (track >= p.tracksCount || row >= PROJECT_MAX_LENGTH) return;
+  int ref=p.song[row][track];
+  if (ref<PROJECT_MAX_CHAINS) {
+    int bar=*pChainRow;
+    if (barValue(p,ref,bar)>=PROJECT_MAX_PHRASES ||
+        (canonicalSimplifiedActive && p.viewMode==ViewMode::classic && bar>=grooveboxTrackLength(&p,row,track))) {
+      chainView=true;
+      chainTop=bar>=8 ? 8:0;
+      screenSetup(&screenSong,0);
+      screenMessage(MESSAGE_TIME,"Select a phrase in Chain");
+      return;
+    }
+    stepField=stepTop=0;
+    screenSetup(&screenPhrase,-1);
+    screenApplyPending();
+    if (currentScreen==&screenPhrase) touchSelectStep(0,0);
+    return;
+  }
   auto result = openCell(&p,row,track);
   touchSelectSong(row,track);
   if (result.bar < 0) {
@@ -91,7 +134,9 @@ static void leaveSample() {
 }
 
 void scroll(int delta) {
+  if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
+    case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
     case Page::instruments: instrumentTop=std::clamp(instrumentTop+delta,0,PROJECT_MAX_INSTRUMENTS-5); break;
@@ -103,6 +148,7 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (tracker(v)) return trackerCell(v,r,c);
   const int i=r-3;
   if (r==0) {
     static const char* tabs[]={"Song","Phrase","Sample","Instr","Mixer"};
@@ -119,56 +165,8 @@ const char* cell(int r,int c) {
     return bpm[c];
   }
   if (r==14) {
-    if (v==Page::phrase) {
-      static const char* footer[]={"Oct -","Oct +","Undo","More"};
-      return footer[c];
-    }
-    static const char* footer[]={v==Page::song ? "Project":"< Song","Inputs","Settings","More"};
+    static const char* footer[]={"< Song","Inputs","Settings","More"};
     return footer[c];
-  }
-  if (v==Page::song) {
-    if (r==2) return c==0 ? "Row" : bank+c<=p.tracksCount ? number("Tr %d",bank+c) : "";
-    if (r<=10) {
-      if (!c) return number("%d",songTop+i+1);
-      const int t=bank+c-1;
-      if (t>=p.tracksCount) return "";
-      const auto ref=p.song[songTop+i][t];
-      auto& play=chipnomadGetPlaybackStatus(chipnomadState)->tracks[t];
-      if (ref==EMPTY_VALUE_16) return "+";
-      return number(play.mode!=PlaybackMode::stopped && play.songRow==songTop+i ? "> %d":"%d",ref);
-    }
-    static const char* song[]={"Rows -","Rows +","Tr 1-4","Tr 5-8",
-      "Undo","Redo","Files","Chain","Open","New","Save","Export"};
-    return song[(r-11)*4+c];
-  }
-  if (v==Page::phrase) {
-    if (r==2) {
-      static const char* heads[]={stepTop ? "1-8 >":"9-16 >","Note","Instr","Volume"};
-      return heads[c];
-    }
-    if (r<=10) {
-      int n=stepTop+i;
-      const auto& row=p.phrases[touchPhraseIndex()].rows[n];
-      auto& play=chipnomadGetPlaybackStatus(chipnomadState)->tracks[*pSongTrack];
-      if (!c) return number(play.mode!=PlaybackMode::stopped && play.songRow==*pSongRow &&
-        play.chainRow==*pChainRow && play.phraseRow==n ? "> %d":"%d",n+1);
-      if (c==1) return row.note==EMPTY_VALUE_8 ? "+" : caption(noteName(&p,row.note));
-      if (c==2) return row.instrument==EMPTY_VALUE_8 ? "--" : number("%d",row.instrument);
-      return row.volume==EMPTY_VALUE_16 ? "--" : number("%d",row.volume);
-    }
-    if (r==13) {
-      static const char* tools[]={"Copy","Paste","Delete","< Song"};
-      return tools[c];
-    }
-    if (!stepField) return label(pianoKey(r,c));
-    if (stepField==1) {
-      if (r==11) return c==0 ? "Lower":c==4 ? "Higher":"";
-      int index=pickTop+c;
-      return index<PROJECT_MAX_INSTRUMENTS && p.instruments[index].type!=InstrumentType::none ?
-        number("%d",index):"";
-    }
-    if (r==11) return " ";
-    return c==0 ? "-1":c==6 ? "+1":c==3 ? "Vol":"";
   }
   if (v==Page::mixer) {
     if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":"";
@@ -232,13 +230,12 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (tracker(v)) return trackerFocus(v,r,c);
   if (!r) return c==(int)v-1;
   if (r==1) return (c==0 && selected(30)) || (c==2 && recording()) || (c==3 && loop) || (c==4 && tempo);
   int i=r-3;
   if (v==Page::mixer) return r==13 && c==mixBank/4;
   if (i<0 || i>=8) return false;
-  if (v==Page::song) return songTop+i==*pSongRow && bank+c-1==*pSongTrack && c;
-  if (v==Page::phrase) return stepTop+i==touchPhraseRow() && c==stepField+1;
   if (v==Page::instruments) return r<8 && instrumentTop+i==cInstrument;
   if (v==Page::inputs) return inputTop+i==audioInputManager.armedDeviceIndex(0);
 
@@ -287,8 +284,9 @@ void pollImport() {
 static void navigate(int tab) {
   silence();
   mixBank=0;
+  resetTracker();
   if (recording()) return;
-  if (focus(0,tab)) return;
+  if (!tracker(page()) && focus(0,tab)) return;
   leaveSample();
   switch (tab) {
     case 0: screenSetup(&screenSong,0); break;
@@ -312,6 +310,10 @@ static void transport(int c) {
   if (c==0) {
     silence();
     if (selected(30)) return;
+    if (page()==Page::chain) {
+      chipnomadQueuePlaybackStartChain(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,loop);
+      return;
+    }
     const auto level=page()==Page::phrase ? ScreenPlaybackLevel::phrase : ScreenPlaybackLevel::song;
     if (level==ScreenPlaybackLevel::phrase) {
       if (!queueLinkAlignedStart(*pSongRow,*pChainRow,loop,level,*pSongTrack))
@@ -335,11 +337,14 @@ static void phraseHistory(bool redo) {
     screenSetup(&screenPhrase,-2);
 }
 
+#include "touch_tracker.inc"
+
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
-      c>=Surface{1,1,v}.columnsAt(r) || !*cell(r,c)) return;
+      c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
+  if (tracker(v)) { trackerTap(v,r,c); return; }
   int i=r-3;
   if (r==1) { transport(c); return; }
   if (recording() && (r!=10 || c)) return;
@@ -356,59 +361,13 @@ void activate(int r,int c) {
   }
   if (r==14) {
     if (c==3) { detailed=currentScreen; currentScreen->fullRedraw(); return; }
-    if (v==Page::phrase) {
-      if (c==2) phraseHistory(false);
-      else press(32+c);
-      return;
-    }
     leaveSample();
-    if (c==0) screenSetup(v==Page::song ? &screenProject : &screenSong,0);
+    if (c==0) screenSetup(&screenSong,0);
     if (c==1) { inputTop=0; screenSetup(&screenAudioInput,0); }
     if (c==2) screenSetup(&screenSettings,0);
     return;
   }
-  if (r==2) {
-    if (v==Page::phrase && !c) stepTop=stepTop ? 0:8;
-    return;
-  }
-  if (v==Page::song) {
-    if (r<=10) {
-      if (c) openSong(songTop+i,bank+c-1);
-      else touchSelectSong(songTop+i,*pSongTrack);
-    } else if (r==11) {
-      if (c<2) scroll(c ? 8:-8);
-      else bank=c==3 && p.tracksCount>4 ? 4:0;
-    } else if (r==12) {
-      const int keys[]={11,12,10,6};
-      press(keys[c]);
-    } else {
-      const int x[]={7,17,12,21};
-      screenSetup(&screenProject,0);
-      screenApplyPending();
-      screenTouchTap(x[c],projectRowY(0));
-      command(keyEdit);
-    }
-    return;
-  }
-  if (v==Page::phrase) {
-    if (r<=10) {
-      stepField=std::max(0,c-1);
-      touchSelectStep(stepTop+i,stepField);
-      pickTop=cInstrument/7*7;
-    } else if (r==13) {
-      if (c==3) navigate(0);
-      else { touchEditStep(c,0); appPublishProjectEdit(); }
-    } else if (!stepField) press(pianoKey(r,c));
-    else if (stepField==1) {
-      if (r==11) pickTop=std::clamp(pickTop+(c?7:-7),0,(PROJECT_MAX_INSTRUMENTS-1)/7*7);
-      else { cInstrument=pickTop+c; touchEditStep(4,cInstrument); appPublishProjectEdit(); }
-    } else if (r==12 && (c==0 || c==6)) {
-      auto vol=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()].volume;
-      touchEditStep(3,(vol==EMPTY_VALUE_16 ? 100:int(vol))+(c?1:-1));
-      appPublishProjectEdit();
-    }
-    return;
-  }
+  if (r==2) return;
   if (v==Page::mixer) {
     if (r==13) mixBank=c*4;
     else if (r==11 || r==12) touchMixEdit(mixBank+c,r-6,CellEditAction::tap);
@@ -477,10 +436,6 @@ int slider(int r,int c) {
     if (r==3) return p.trackVolume[mixBank+c];
     if (r==10) return p.trackPan[mixBank+c];
   }
-  if (v==Page::phrase && stepField==2 && r==11) {
-    int vol=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()].volume;
-    return vol>127 ? 200 : vol*255/127;
-  }
   if (v==Page::instruments) {
     auto& inst=p.instruments[cInstrument];
     if (inst.type==InstrumentType::none) return -1;
@@ -499,7 +454,7 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
-  if (v==Page::detail || recording()) return false;
+  if (v==Page::detail || tracker(v) || recording()) return false;
   Surface grid{w,h,v};
   int r=(id-100)/8,c=(id-100)%8;
   auto& p=chipnomadState->project;
@@ -508,9 +463,6 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   } else if (v==Page::mixer && r==10 && mixBank+c<p.tracksCount) {
     int pan=scale(x-grid.x(r,c),grid.x(r,c+1)-grid.x(r,c),255);
     p.trackPan[mixBank+c]=abs(pan-128)<9 ? 128:pan;
-  } else if (v==Page::phrase && stepField==2 && r==11) {
-    if (finish) { touchEditStep(3,scale(x,w,127)); appPublishProjectEdit(); touchInvalidate(); }
-    return true;
   } else if (v==Page::instruments && slider(r,c)>=0) {
     auto& inst=p.instruments[cInstrument];
     int value=scale(x,w,255);

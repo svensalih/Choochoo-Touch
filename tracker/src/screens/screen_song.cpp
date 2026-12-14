@@ -1136,3 +1136,17 @@ void touchSelectSong(int row,int track) {
   screen.topRow = std::clamp(row-4,0,PROJECT_MAX_LENGTH-screenVisibleRows());
 }
 #endif
+
+#ifdef ANDROID_BUILD
+bool touchAssignSong(int row,int track,int value) {
+  auto& p=chipnomadState->project;
+  if (row<0 || row>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount ||
+      (value!=EMPTY_VALUE_16 && (value<0 || value>=PROJECT_MAX_CHAINS))) return false;
+  EditHistoryScope edit("Song cell");
+  if (!editHistoryCapture(&p,EditObject::song)) return false;
+  if (value==EMPTY_VALUE_16) p.song[row][track]=EMPTY_VALUE_16;
+  else if (!assignSongValue(value,row,track)) return false;
+  fullRedraw();
+  return true;
+}
+#endif

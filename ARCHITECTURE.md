@@ -1,3 +1,11 @@
+## 0.2.3 – separata nivåer i trackern
+
+Den senare användarinstruktionen ersätter förslaget i SPECIFICATION.md §6 om integrerad Chain. I trackern används tre flikar och ett tillfälligt verktygsfält. Sample nås via Menu. De separata ljudverktygen behåller sin egen navigering.
+
+touch_tracker.inc ritar Chain utifrån vald Song-position och delar markören pChainRow med originalmotorn. Song använder assignSongValue, Chain använder projektets kedja eller mönster direkt. Hänvisningar delas mellan positioner. Ändringar av kedjerader gäller alla positioner som länkar till samma kedja. Transponering tolkas som signerad byte enligt uppspelningen. Värden lagras i ett utkast fram till OK. New, Clear och Reset är direkta historikoperationer. Vybyte kastar utkastet. Den tidigare snabbvägen från Sample bevaras för en tom Song-cell.
+
+Surface delar rit- och träffgeometri för infällda och öppna verktyg. De åtta raderna växer när verktygen fälls in. Inget nytt projektformat eller ljudberoende.
+
 ## 0.2.2 – import och direktredigering
 
 Import Audio använder befintligt ACTION_OPEN_DOCUMENT. Markören touch-wav väljer direktimport till samples med ett slumpmässigt filnamnssuffix. Efter stängd fil skickas bara det sanerade namnet via JNI. SDL-tråden hämtar namnet under ett kort mutexlås, bygger sökvägen via arbetsmappen och anropar befintlig WAV-laddare utanför låset. Om samplern lämnas finns kopian kvar för Load WAV. PCM byts med befintlig ljudpaus. Originalets Files-flöde finns kvar.

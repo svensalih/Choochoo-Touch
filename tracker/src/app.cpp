@@ -1182,7 +1182,13 @@ int appContinueProject(void) {
   return 0;
 }
 
+#ifdef ANDROID_BUILD
+namespace touch { void resetTracker(); }
+#endif
 void appActivateProject(void) {
+#ifdef ANDROID_BUILD
+  touch::resetTracker();
+#endif
   editHistoryClear();
   StartupTiming timing("engine and audio/MIDI devices");
   if (projectActive) return;
