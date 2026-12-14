@@ -1,6 +1,6 @@
 #pragma once
 #include <algorithm>
-#include "project_constants.h"
+#include "../../chipnomad_lib/project_constants.h"
 namespace touch {
 // Keep the real project numbers even when the list skips empty slots.
 struct SlotMap {
