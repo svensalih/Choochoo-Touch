@@ -156,6 +156,11 @@ final class SafWorkspace {
     }
 
     // "d<name>" for folders, "f<name>" for files; null when not a folder.
+    synchronized Uri fileUri(String path) {
+        Node node = resolve(path);
+        return node == null || node.dir ? null : documentUri(node);
+    }
+
     synchronized String[] list(String path) {
         Node node = resolve(path);
         if (node == null || !node.dir) return null;

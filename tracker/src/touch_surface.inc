@@ -330,7 +330,17 @@ static void sampler(bool fresh) {
 #include "touch_capture.inc"
 #include "touch_quick_wav.inc"
 
+static int storageSlot=-1;
 void pollImport() {
+  int action;
+  std::string value;
+  if (takeStorageChoice(action,value) && !recording()) {
+    if (action<5 || (page()==Page::sampler && storageSlot==cInstrument)) {
+      if (!storageAction(action,value)) screenMessage(MESSAGE_TIME_ERROR,"File operation failed");
+      touchInvalidate();
+    }
+    storageSlot=-1;
+  }
   if (heldSlot>=0 && inputSilenceReached()) finishCable();
   if (timedPreview && std::chrono::steady_clock::now()>=previewEnd) silence();
   char name[128],root[PATH_LENGTH],path[PATH_LENGTH];
@@ -428,6 +438,11 @@ void activate(int r,int c) {
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
+  if (r==2 && v==Page::sampler && !recording() && p.instruments[cInstrument].chip.sample.frameCount) {
+    storageSlot=cInstrument;
+    androidStorage(4,p.instruments[cInstrument].name);
+    return;
+  }
   if (!r && hasTabs(v)) {
     if (instrumentReturn.row>=0) {
       savedStep=instrumentReturn.row;

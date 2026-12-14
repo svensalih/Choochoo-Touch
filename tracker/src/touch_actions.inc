@@ -48,6 +48,7 @@ const char* label(int id) {
     if (id == 10 && touchCanContinue()) return "Resume";
     if (id == 11) return "Open";
     if (id == 12) return "New";
+    if (id == 13) return "Recent";
     return "";
   }
   static const char* const base[] = {
@@ -138,6 +139,7 @@ void press(int id) {
   }
   if (id == 33 && detailed == currentScreen && detailed) { detailed=nullptr; currentScreen->fullRedraw(); return; }
   if (!currentScreen || !*label(id)) return;
+  if (currentScreen == &screenTitle && id==13) { androidStorage(5,""); return; }
   if (currentScreen == &screenTitle) { touchTitleChoice(id-10); return; }
   if (currentScreen == &screenAudioInput && id == 2) {
     openSampler();

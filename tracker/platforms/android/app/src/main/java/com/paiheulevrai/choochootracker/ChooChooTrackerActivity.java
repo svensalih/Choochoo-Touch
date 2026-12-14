@@ -61,7 +61,28 @@ public final class ChooChooTrackerActivity extends SDLActivity {
     private boolean waitingForFolder;
     private boolean requestedSharedStorage;
     private String importDirectory;
-    private static native void sampleReady(String name);
+    static native void sampleReady(String name);
+    static native void storageChoice(int action,String value);
+
+    public void storageMenu(int kind,String name) {
+        runOnUiThread(() -> new StorageMenu(this).show(kind,name));
+    }
+
+    void listRecordings(java.util.Map<String,Uri> files) {
+        String dir = "samples/Recordings";
+        if (safWorkspace != null) {
+            String[] rows = safWorkspace.list(dir);
+            if (rows != null) for (String row : rows) if (row.startsWith("f")) {
+                String name = row.substring(1);
+                Uri uri = safWorkspace.fileUri(dir+"/"+name);
+                if (uri != null) files.put(name,uri);
+            }
+        } else {
+            File[] rows = new File(getWorkspacePath(),dir).listFiles();
+            if (rows != null) for (File file : rows) if (file.isFile())
+                files.put(file.getName(),Uri.fromFile(file));
+        }
+    }
     private String exportPath;
 
     private MidiManager midiManager;

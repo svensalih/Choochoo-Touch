@@ -292,6 +292,23 @@ static void recordStopPreview(void) {
 }
 
 static void recordGeneratePath(void) {
+#ifdef ANDROID_BUILD
+  if (recordSourceIsExternal(recordSource)) {
+    char root[PATH_LENGTH+1],dir[PATH_LENGTH+1];
+    recordFilePath[0]=0;
+    if (fileGetDefaultDirectory(root,sizeof(root)) ||
+        snprintf(dir,sizeof(dir),"%s/samples/Recordings",root)>=int(sizeof(dir)) ||
+        fileCreateDirectoryRecursive(dir)) return;
+    for (int n=1;n<=9999;n++) {
+      if (snprintf(recordFilePath,sizeof(recordFilePath),"%s/rec_%03d.wav",dir,n)>=int(sizeof(recordFilePath))) break;
+      FILE* probe=fopen(recordFilePath,"rb");
+      if (!probe) return;
+      fclose(probe);
+    }
+    recordFilePath[0]=0;
+    return;
+  }
+#endif
   // Default to the export folder; fall back to the last sample folder.
   if (exportEnsureProjectDir() == 0) {
     if (exportBuildFilePath(recordFilePath, sizeof(recordFilePath), "rec", "wav") == 0)
@@ -1663,6 +1680,9 @@ static void recordStop(void) {
   }
   projectModified = 1;
   sampleDirtyToDisk = 0; // fresh take matches its file
+#ifdef ANDROID_BUILD
+  if (externalTake) recordFilePath[0]=0; // a completed WAV now belongs to Recordings
+#endif
   recordState = RecordState::complete;
   recordInputDrops = externalTake ? (int)inputDrops : -1;
   // Re-seed the editor around the new audio: full view, selection from the
@@ -2840,8 +2860,10 @@ const char* touchInputMeter() {
   int db=int(std::lround(20*std::log10(std::max(peak,0.001f))));
   int bars=std::clamp((db+60)/6,0,10);
   static char text[64];
-  snprintf(text,sizeof(text),"%.5s [%.*s%.*s] %d dB%s",touchInputName(),bars,"##########",
-           10-bars,"----------",db,takeClipped ? " CLIP":"");
+  char meter[]="----------";
+  memset(meter,'#',bars);
+  if (inputWaitingForSignal()) meter[std::clamp((appSettings.quickThreshold+60)/6,0,9)]='|';
+  snprintf(text,sizeof(text),"%.5s [%s] %d dB%s",touchInputName(),meter,db,takeClipped ? " CLIP":"");
   return text;
 }
 #endif

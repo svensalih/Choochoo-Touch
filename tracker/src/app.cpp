@@ -1447,7 +1447,9 @@ bool appStickUsedForMapping(int stick, int direction) {
 }
 
 #ifdef ANDROID_BUILD
+void androidStorage(int,const char*);
 #include "touch_actions.inc"
+#include "touch_storage.inc"
 #include "touch_surface.inc"
 #endif
 

@@ -33,6 +33,7 @@ final class WavBrowser extends Dialog {
         final Uri uri;
         final String name;
         final boolean folder;
+        boolean recording;
         Entry(Uri uri, String name, boolean folder) {
             this.uri = uri;
             this.name = name;
@@ -66,6 +67,9 @@ final class WavBrowser extends Dialog {
                 }
             });
         }
+        TextView recordings = row("Recordings");
+        recordings.setOnClickListener(v -> recordings());
+        panel.addView(recordings);
         panel.addView(title = row(""));
         title.setBackgroundColor(0xff30251a);
         panel.addView(list = new ListView(host), new LinearLayout.LayoutParams(-1,0,1));
@@ -102,6 +106,26 @@ final class WavBrowser extends Dialog {
         JSONArray a = new JSONArray();
         for (Entry e : entries) a.put(e.uri.toString()).put(e.name);
         prefs.edit().putString(key,a.toString()).apply();
+    }
+
+    private void recordings() {
+        path.clear();
+        showRows("Recordings",Collections.emptyList());
+        int request = generation;
+        worker.execute(() -> {
+            Map<String,Uri> files = new TreeMap<>(Collections.reverseOrder());
+            host.listRecordings(files);
+            List<Entry> rows = new ArrayList<>();
+            for (String name : files.keySet()) {
+                if (!isWav(name) || name.contains("/") || name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>115) continue;
+                Entry entry = new Entry(files.get(name),name,false);
+                entry.recording = true;
+                rows.add(entry);
+            }
+            host.runOnUiThread(() -> {
+                if (generation==request) showRows("Recordings",rows);
+            });
+        });
     }
 
     private void home() {
@@ -216,7 +240,10 @@ final class WavBrowser extends Dialog {
         boolean load = taps.select(e,now,ViewConfiguration.getDoubleTapTimeout());
         release();
         if (load) {
-            if (host.copyDocument(e.uri,"touch-wav",e.name)) {
+            if (e.recording) {
+                ChooChooTrackerActivity.sampleReady("Recordings/"+e.name);
+                dismiss();
+            } else if (host.copyDocument(e.uri,"touch-wav",e.name)) {
                 recent.removeIf(f -> f.uri.equals(e.uri));
                 recent.add(0,e);
                 if (recent.size()>24) recent.remove(24);

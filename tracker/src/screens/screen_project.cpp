@@ -73,6 +73,9 @@ static void onFurChannelsPicked(const int* channels, int count);
 static void onFurPickCancelled(void);
 #endif
 
+#ifdef ANDROID_BUILD
+void touchSongFile(const char* path);
+#endif
 int projectLoadFromPath(const char* path) {
   if (!path) {
     return 1;
@@ -153,6 +156,9 @@ int projectLoadFromPath(const char* path) {
 
     // Store filename without extension
     extractFilenameWithoutExtension(path, appSettings.projectFilename, FILENAME_LENGTH + 1);
+#ifdef ANDROID_BUILD
+    touchSongFile(path);
+#endif
     // The loaded project's export folder (if any) is adopted on next export
     exportResetFolderTracking();
     settingsSave();
@@ -224,6 +230,9 @@ static void onProjectSaved(const char* folderPath) {
   snprintf(fullPath, sizeof(fullPath), "%s%s%s.cct", folderPath, PATH_SEPARATOR_STR, appSettings.projectFilename);
 
   if (projectSave(&chipnomadState->project, fullPath) == 0) {
+#ifdef ANDROID_BUILD
+    touchSongFile(fullPath);
+#endif
     // Save the directory path
     projectModified = 0; // Clear modified flag after saving
     strncpy(appSettings.projectPath, folderPath, PATH_LENGTH);
@@ -271,6 +280,9 @@ static void doNewProject(void) {
   canonicalSimplifiedActive = appSettings.defaultViewMode == 1;
   projectModified = 0;
   appSettings.projectFilename[0] = 0;
+#ifdef ANDROID_BUILD
+  touchSongFile(nullptr);
+#endif
   exportResetFolderTracking();
   settingsSave();
   screensInitAll();

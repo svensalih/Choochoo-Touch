@@ -1,3 +1,11 @@
+# AMBR 0.2.7.10
+
+Android visar namn- och valdialoger. JNI lämnar resultat till SDL-tråden som sparar eller öppnar genom befintliga projekt- och WAV-funktioner. Recent håller högst åtta sökvägar i SharedPreferences. Save As skapar en ny fil under projects. Save i Song kopierar den befintliga CCT-filen till en temporär fil och byter namn till .bak.cct före skrivning. Om kopieringen misslyckas avbryts Save. Kopian gäller projektfilen, externa ljudfiler kopieras inte. Resume använder befintligt autosparande. Efter Resume eller återställning krävs nytt namn för att undvika att fel projekt skrivs över.
+
+Mic och Line In använder samples/Recordings. När en tagning laddats lossas sökvägen från editorns tillfälliga filhantering. Save as WAV sparar en separat 16-bitars kopia av hela ljudbufferten. Export WAV gör samma sak och öppnar Androids dokumentväljare. Kopian finns kvar även vid avbruten export. Rename instrument ändrar visningsnamnet, källfilen behåller sitt namn.
+
+Gestgranskning. På fylld not i Phrase ger korttryck provlyssning, dubbeltryck notval och långtryck radering. På spår väljer korttryck spår, dubbeltryck växlar Mute och långtryck Solo. I WAV-listan provspelar korttryck och dubbeltryck laddar. Namnfälten öppnar sina val med ett korttryck.
+
 # AMBR 0.2.7.9
 
 Före start ackumuleras fyra poäng per stereoram med minst en kanal vid eller över tröskeln. En poäng dras av per ram under tröskeln, med golv noll. Gränsen motsvarar cirka 0,5 ms sammanhängande signal. Förinspelningen behåller anslaget. Mätare och vågform följer ingången även under väntan. Längre störningar kan fortfarande utlösa start.

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.10
+
+Ny namninmatning stöder A–Z, a–z, siffror, mellanslag, bindestreck och understreck. Max 24 tecken för projekt och WAV, 15 för instrument. Välj ett ledigt WAV-namn även vid export. Recordings behåller färdiga tagningar efter byte av ljud och kan växa över tid. Recent kan innehålla flyttade filer. Kontrollera sparning med den aktuella Android-lagringen innan värdefulla projekt används.
+
 # AMBR 0.2.7.1d
 
 Vid olika hastigheter på samma Song-rad används första aktiva spårets puls. Kontrollera på telefon med egna ljud. Androids filväljare och laddning av ljud kan fortfarande ge tillfälliga avbrott.

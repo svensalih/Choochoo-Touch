@@ -120,7 +120,7 @@ static const char* trackerCell(Page v,int r,int c) {
         stepField==1 ? "Instrument":"Volume";
       snprintf(line,sizeof(line),"Row %d    %s    %d",editRow+1,field,draft);
     } else if (v==Page::song)
-      snprintf(line,sizeof(line),"Track %d    Row %d    %d BPM",*pSongTrack+1,*pSongRow+1,int(p.tickRate*2.5f+.5f));
+      snprintf(line,sizeof(line),"%.18s   T%d  Row %d",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",*pSongTrack+1,*pSongRow+1);
     else if (v==Page::chain)
       snprintf(line,sizeof(line),"Track %d    Row %d    Chain %d",*pSongTrack+1,*pSongRow+1,ref);
     else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
@@ -274,6 +274,7 @@ static void trackerTap(Page v,int r,int c) {
     screenSetup(&screenSampleSettings,cInstrument);
     return;
   }
+  if (v==Page::song && r==1 && tools==Dock::closed) songMenu();
   if (r==1 || r==2) return;
   if (r==14) {
     if (c==2) tools=tools==Dock::menu ? Dock::closed:Dock::menu;

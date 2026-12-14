@@ -156,3 +156,36 @@ bool takeImportedWav(char* name,int size) {
     completedWav[0]=0;
     return true;
 }
+
+#include <string>
+static int pendingAction=0;
+static std::string pendingValue;
+void androidStorage(int kind,const char* name) {
+    auto* env=(JNIEnv*)SDL_AndroidGetJNIEnv();
+    jobject activity=(jobject)SDL_AndroidGetActivity();
+    if (!env || !activity) return;
+    jclass cls=env->GetObjectClass(activity);
+    auto method=env->GetMethodID(cls,"storageMenu","(ILjava/lang/String;)V");
+    jstring text=env->NewStringUTF(name);
+    if (method) env->CallVoidMethod(activity,method,kind,text);
+    env->DeleteLocalRef(text);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_paiheulevrai_choochootracker_ChooChooTrackerActivity_storageChoice(JNIEnv* env,jclass,jint action,jstring text) {
+    const char* value=env->GetStringUTFChars(text,nullptr);
+    if (!value) return;
+    std::lock_guard<std::mutex> lock(importLock);
+    pendingAction=action;
+    pendingValue=value;
+    env->ReleaseStringUTFChars(text,value);
+}
+bool takeStorageChoice(int& action,std::string& value) {
+    std::lock_guard<std::mutex> lock(importLock);
+    if (!pendingAction) return false;
+    action=pendingAction;
+    pendingAction=0;
+    value.swap(pendingValue);
+    return true;
+}

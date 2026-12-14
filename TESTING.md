@@ -1,3 +1,14 @@
+# AMBR 0.2.7.10
+
+Automatiskt lokalt godkänt med scripts/test-touch-input.sh inklusive kopiering av binär projektfil, blockerat skrivmål, bevarad kopia och nästa sparning. WavTapCheck godkänt. Testet av kopior använder lokala filer. Androids filväljare och SAF kräver egna prov.
+
+På telefon eller emulator, använd ett nytt testprojekt.
+
+1. Song → Untitled → Save. Ange Test1. Ändra en not och välj Save igen. Öppna Restore previous save och kontrollera den första noten. Spara som Test2. Försök spara som Test1 och kontrollera att originalet finns kvar.
+2. Starta om, välj Recent och öppna båda versionerna. Testa Cancel när en ändrad låt är öppen. Prova även Resume och spara under nytt namn.
+3. Sample → namnet → Rename instrument. Prova Undo. Spara en WAV med nytt namn. Exportera med ett annat namn via Android, kontrollera ljudet i en annan spelare. Prova avbruten export.
+4. På telefon, spela in med Mic och Line In var för sig. Kontrollera att strecket flyttas mellan −42, −30 och −18 dBFS under väntan. Avbryt en väntan. Avsluta två riktiga tagningar, byt instrument och starta om. Kontrollera Recordings, enkeltryck för provlyssning och dubbeltryck för att ladda. Kontrollera att ingen ny WAV-kopia skapas vid laddning.
+
 # AMBR 0.2.7.9
 
 Före ändringen utlöste ett enstaka PCM-värde på 5000 start vid samtliga tre startnivåer. Efter ändringen gav samma test noll skrivna ramar. Automatiska tester omfattar isolerade toppar, anslag över blockgräns, förinspelning, manuell och automatisk stoppning vid 44,1 och 48 kHz. Telefonprov återstår. Välj Manual och −18 dBFS. Håll tom plats, släpp i tystnad och kontrollera Wait i tre sekunder. Ge ljud och kontrollera REC och Stop. Prova även Cancel, övriga trösklar och båda källorna.

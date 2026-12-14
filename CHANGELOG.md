@@ -1,3 +1,7 @@
+# AMBR 0.2.7.10
+
+Song har Save, Save As, Recent och återställning från föregående snabbsparning. Recent finns även på startsidan. Sample har Save as WAV, Rename instrument och Export WAV. Avslutade externa inspelningar sparas i Recordings och kan laddas direkt från WAV-väljaren. Vid signalstart visar mätaren ett lodrätt streck vid vald tröskel. Ingen ändring av ljudtröskeln eller gesternas betydelse.
+
 # AMBR 0.2.7.9
 
 Vid signalstart visas vänteläge med tröskel och Cancel. En enstaka ljudtopp startar inte längre snabbinspelningen. Vanlig Record och läget Release startar fortfarande direkt.
