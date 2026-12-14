@@ -368,6 +368,7 @@ static void recordStartExternal(bool signal=false) {
   uiWaveformCount = 0;
   recordWaveformDirty = 1;
   recordState = RecordState::recording;
+  if (signal) { screenClearMessage(); return; }
   screenMessage(MESSAGE_TIME, "Recording %s", strrchr(recordFilePath, PATH_SEPARATOR)
     ? strrchr(recordFilePath, PATH_SEPARATOR) + 1 : recordFilePath);
 }

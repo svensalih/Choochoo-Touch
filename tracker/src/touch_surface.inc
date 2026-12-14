@@ -270,7 +270,8 @@ const char* cell(int r,int c) {
     return "";
   }
   if (r==2) {
-    if (recording() && inputWaitingForSignal()) return "Waiting for sound";
+    if (recording() && inputWaitingForSignal())
+      return number("Waiting for sound   %d dBFS",appSettings.quickThreshold);
     auto& inst=p.instruments[cInstrument];
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
@@ -278,7 +279,7 @@ const char* cell(int r,int c) {
     if (recording()) return touchInputMeter();
     return !strcmp(touchInputName(),"-") ? sourceLabel():caption(touchInputName());
   }
-  if (r==10) return c ? "Preview":recording() ? "Stop":p.instruments[cInstrument].chip.sample.frameCount ? "New recording":"Record";
+  if (r==10) return c ? "Preview":recording() ? (inputWaitingForSignal() ? "Cancel":"Stop"):p.instruments[cInstrument].chip.sample.frameCount ? "New recording":"Record";
   if (r==11) return c ? "Use as Instrument":"Import Audio";
   if (r==12) return c ? "Load WAV":"New slot";
   if (r==13) {

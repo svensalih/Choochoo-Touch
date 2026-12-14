@@ -1,3 +1,7 @@
+# AMBR 0.2.7.9
+
+Före ändringen utlöste ett enstaka PCM-värde på 5000 start vid samtliga tre startnivåer. Efter ändringen gav samma test noll skrivna ramar. Automatiska tester omfattar isolerade toppar, anslag över blockgräns, förinspelning, manuell och automatisk stoppning vid 44,1 och 48 kHz. Telefonprov återstår. Välj Manual och −18 dBFS. Håll tom plats, släpp i tystnad och kontrollera Wait i tre sekunder. Ge ljud och kontrollera REC och Stop. Prova även Cancel, övriga trösklar och båda källorna.
+
 # AMBR 0.2.7.8
 
 Signaltest vid 44,1 och 48 kHz med förinspelning, signal i höger kanal och manuell respektive automatisk stoppning. Inställningstest för manuellt standardläge och sparade val. Mocktest av att fingersläpp inte stoppar Manual.

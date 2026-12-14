@@ -1,3 +1,7 @@
+# AMBR 0.2.7.9
+
+Före start ackumuleras fyra poäng per stereoram med minst en kanal vid eller över tröskeln. En poäng dras av per ram under tröskeln, med golv noll. Gränsen motsvarar cirka 0,5 ms sammanhängande signal. Förinspelningen behåller anslaget. Mätare och vågform följer ingången även under väntan. Längre störningar kan fortfarande utlösa start.
+
 # AMBR 0.2.7.8
 
 SignalRecorder körs på befintlig skrivartråd. Sista ljudblocket behandlas även efter att tråden stoppats. En cirkulär stereobuffert håller upp till 100 ms av ljudet före tröskeln. En topp i endera kanal startar tagningen. Silence stannar efter en sekund med båda kanalerna under halva startamplituden. Manual ignorerar tystnad. Release använder ofiltrerad inspelning och stopp vid fingersläpp. UI läser tillstånd atomärt. Stop under väntan stänger och tar bort den tomma inspelningsfilen och frigör en ny temporär instrumentplats. Övriga inspelningar använder direktläge.

@@ -13,6 +13,8 @@ public:
 
   void reset(int rate,int db,bool automatic) {
     quiet=next=stored=0;
+    evidence=0;
+    required=std::max(2,rate/2000);
     stopFrames=automatic ? rate : 0;
     trigger=int(std::lround(32768*std::pow(10.,db/20.)));
     history.resize(rate>0 ? 2*(rate/10) : 0);
@@ -28,7 +30,11 @@ public:
     for (int i=0;i<frames;++i) {
       int peak=std::max(std::abs(int(pcm[2*i])),std::abs(int(pcm[2*i+1])));
       if (state==waiting) {
-        if (peak<trigger) {
+        // Reject isolated spikes without discarding the onset. Evidence decays
+        // below the threshold so occasional unrelated peaks cannot accumulate.
+        if (peak>=trigger) evidence+=4;
+        else evidence=std::max(0,evidence-1);
+        if (evidence<required*4) {
           history[next++]=pcm[2*i];
           history[next++]=pcm[2*i+1];
           if (next==history.size()) next=0;
@@ -55,5 +61,5 @@ public:
 private:
   std::vector<int16_t> history;
   size_t next=0,stored=0;
-  int quiet=0,stopFrames=0,trigger=0;
+  int quiet=0,stopFrames=0,trigger=0,evidence=0,required=0;
 };

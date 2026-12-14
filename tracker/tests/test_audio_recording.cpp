@@ -221,18 +221,28 @@ TEST_CASE("Quick take waits for either channel, preserves pre-roll and stops onl
   for (int rate:{44100,48000}) for (bool automatic:{false,true}) {
     SignalRecorder gate;
     Sink out;
+    for (int db:{-18,-30,-42}) {
+      gate.reset(rate,db,automatic);
+      std::vector<int16_t> click(rate*2);
+      click[0]=-32768;
+      click[rate]=30000;
+      gate.process(out,click.data(),rate);
+      CHECK(out.pcm.empty());
+      CHECK(gate.phase==SignalRecorder::waiting);
+    }
     gate.reset(rate,-30,automatic);
     std::vector<int16_t> quiet(rate*4);
-    quiet[rate*2-2]=100;
     gate.process(out,quiet.data(),rate);
-    REQUIRE(out.pcm.empty());
-    CHECK(gate.phase==SignalRecorder::waiting);
-    int16_t attack[]={1,-32768,0,500};
-    gate.process(out,attack,2);
-    REQUIRE(out.pcm.size()==size_t(rate/10*2+4));
-    CHECK(out.pcm[rate/10*2-2]==100);
-    CHECK(out.pcm[rate/10*2+1]==-32768);
-    gate.process(out,quiet.data(),rate-2);
+    int needed=rate/2000;
+    std::vector<int16_t> attack(needed*2);
+    for (int j=0;j<needed;++j) attack[j*2+1]=-3000;
+    gate.process(out,attack.data(),needed-1);
+    CHECK(out.pcm.empty());
+    gate.process(out,attack.data()+2*(needed-1),1);
+    REQUIRE(out.pcm.size()==size_t(rate/10*2+2));
+    CHECK(out.pcm[out.pcm.size()-needed*2+1]==-3000);
+    CHECK(out.pcm.back()==-3000);
+    gate.process(out,quiet.data(),rate-1);
     CHECK(gate.phase==SignalRecorder::running);
     gate.process(out,quiet.data(),10);
     CHECK((gate.phase==SignalRecorder::finished)==automatic);

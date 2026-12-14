@@ -1,3 +1,7 @@
+# AMBR 0.2.7.9
+
+Vid signalstart visas vänteläge med tröskel och Cancel. En enstaka ljudtopp startar inte längre snabbinspelningen. Vanlig Record och läget Release startar fortfarande direkt.
+
 # AMBR 0.2.7.8
 
 Snabbinspelning startar vid signal och fortsätter efter att fingret släppts. Tryck Stop för att avsluta eller avbryta väntan. Välj via Input eller Menu → Settings → Recording. Start växlar mellan −30, −42 och −18 dBFS. Stop växlar mellan Manual, Silence 1 s och Release. Normalize finns i samma lista. Vanlig inspelning med korttryck på Record behåller direktstart.
