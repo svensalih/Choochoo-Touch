@@ -1,3 +1,9 @@
+# AMBR 0.2.7.5
+
+Nottryck använder befintlig separat förhandslyssning i högst två sekunder. Saknad stegvolym ger 100. Effekter och tidigare steg simuleras inte. Vald ingång matchas mot sparat enhetsnamn. Namnkollisioner får Android-ID och kan behöva väljas om efter återanslutning. Utan sparat val prioriteras en entydig kabel, annars en ensam mikrofon om ingen kabel finns. Vid saknad vald ingång avbryts snabbstarten. Android verifierar fortfarande routning vid läsning.
+
+Efter Stop läses WAV i separat buffert. En gemensam faktor används för båda kanalerna. Under −50 dBFS lämnas ljudet orört, maximal höjning är 18 dB. Därför kan låg nivå kvarstå. Detta är ett nivåskydd och ingen brusklassificering. Sparning via temporär fil föregår bytet i motorn. Vid skrivfel försöker appen läsa tillbaka originaltagningen. Bearbetningen görs på gränssnittstråden, så långa tagningar kan ge väntetid. CLIP bygger på visade toppvärden och kan missa korta toppar.
+
 # AMBR 0.2.7.4
 
 PhraseCopy sparar alla 16 steg och radens transponering separat från Chain-urklippet. Instrumenten delas via sina nummer. Befintlig allokering reserverar en ledig Phrase i samma historikpost som Chain eller Pattern. I förenklat läge får nästa tomma rad efter sista aktiva raden texten Paste när urklippet har innehåll. Dolda referenser skrivs aldrig över. Projektbyte tömmer urklippet via resetSounds.

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.5
+
+Korttryck på befintlig not provspelar, dubbeltryck öppnar notval och långtryck rensar. Håll en tom instrumentplats för mikrofon eller Line In. Input visar nivå och CLIP under inspelning. Inspelningar får instrumentvolym 100. Menu → Settings → Norm On/Off växlar automatisk normalisering.
+
 # AMBR 0.2.7.4
 
 Långtryck på Phrase-numret i Chain öppnar Copy, Paste, Duplicate, Delete, Undo och Done. Redo visas under menyn. Duplicate söker nästa tomma rad nedanför. Paste på en tom rad skapar ett nytt Phrase-nummer. Delete tar bort referensen. Korttryck på befintliga celler fungerar som tidigare.

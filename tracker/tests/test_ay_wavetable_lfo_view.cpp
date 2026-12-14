@@ -54,3 +54,20 @@ TEST_CASE("AY wavetable LFO view setting survives save and load") {
 }
 
 }
+
+TEST_CASE("Recording normalization defaults on and remembers off") {
+  char dir[PATH_LENGTH];
+  REQUIRE(fileGetDefaultDirectory(dir,sizeof(dir))==0);
+  std::string path=std::string(dir)+"/settings.txt";
+  initDefaultAppSettings();
+  REQUIRE(appSettings.autoNormalize==1);
+  appSettings.autoNormalize=0;
+  REQUIRE(settingsSave()==0);
+  initDefaultAppSettings();
+  REQUIRE(settingsLoad()==0);
+  CHECK(appSettings.autoNormalize==0);
+  std::ofstream(path)<<"screenWidth: 640\n";
+  REQUIRE(settingsLoad()==0);
+  CHECK(appSettings.autoNormalize==1);
+  std::filesystem::remove(path);
+}

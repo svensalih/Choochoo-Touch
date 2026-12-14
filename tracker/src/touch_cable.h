@@ -16,3 +16,22 @@ int chooseCable(Inputs& inputs,const char* saved) {
   }
   return count==1 ? single:matches==1 ? match:count ? -2:-1;
 }
+
+// A saved choice is binding. Do not select another source after a disconnect.
+template<class Inputs>
+int chooseRecordingInput(Inputs& inputs,const char* saved) {
+  int match=-1;
+  for (int i=0;i<inputs.deviceCount();++i) {
+    char name[512]={};
+    if (inputs.deviceName(i,name,sizeof(name))) continue;
+    bool mic=!strncmp(name,"Mic | ",6);
+    if (saved ? (strcmp(name,saved)!=0 || (!mic && !cableName(name))) : !mic) continue;
+    if (match>=0) match=-2;
+    else if (match==-1) match=i;
+  }
+  if (!saved) {
+    int cable=chooseCable(inputs,nullptr);
+    if (cable!=-1) return cable;
+  }
+  return match;
+}

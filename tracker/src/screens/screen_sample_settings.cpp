@@ -13,6 +13,10 @@
 #include "audio_manager.h"
 #include "../audio_input_manager.h"
 #include "../monitor_display.h"
+#ifdef ANDROID_BUILD
+#include "../touch_recording.h"
+static bool takeClipped;
+#endif
 #include "../export_path.h"
 #include "audio_recorder.h"
 #include "track_bounce.h"
@@ -356,6 +360,9 @@ static void recordStartExternal(void) {
     screenMessage(MESSAGE_TIME_ERROR, "Cannot open WAV");
     return;
   }
+#ifdef ANDROID_BUILD
+  takeClipped=false;
+#endif
   audioInputManagerStartRecording(recordWriter, slot);
   uiWaveformCount = 0;
   recordWaveformDirty = 1;
@@ -1602,9 +1609,31 @@ static void recordStop(void) {
   uint32_t cueFrames[PROJECT_SAMPLE_MAX_SLICES];
   uint8_t cueCount = 0;
   char error[128];
+#ifdef ANDROID_BUILD
+  // Keep file I/O and peak scanning outside the engine lock. Only the newly
+  // recorded external WAV is eligible, never an import or a track bounce.
+  InstrumentSample take=*sample;
+  take.data=nullptr;
+  int result=sampleLoadWav16Cues(recordFilePath,&take,cueFrames,&cueCount,error,sizeof(error));
+  bool saveFailed=false;
+  if (!result && externalTake && appSettings.autoNormalize &&
+      touch::normalizeTake(take.data,size_t(take.frameCount)*take.channels)) {
+    if (sampleSaveWav16WithCues(&take,recordFilePath,cueFrames,cueCount,error,sizeof(error))) {
+      saveFailed=true;
+      result=sampleLoadWav16Cues(recordFilePath,&take,cueFrames,&cueCount,error,sizeof(error));
+    }
+  }
+  audioManager.pause();
+  if (!result) {
+    free(sample->data);
+    *sample=take;
+    if (externalTake) chipnomadState->project.instruments[recordInstrument].volume=100;
+  } else free(take.data);
+#else
   audioManager.pause();
   int result = sampleLoadWav16Cues(recordFilePath, sample, cueFrames, &cueCount,
                                    error, sizeof(error));
+#endif
   chipnomadQueueProjectRefresh(chipnomadState);
   audioManager.resume();
   if (result) {
@@ -1648,6 +1677,10 @@ static void recordStop(void) {
     settingsDrawField(0, 1, CellState::normal);
     settingsDrawField(1, 1, CellState::normal);
   }
+#ifdef ANDROID_BUILD
+  if (saveFailed) { screenMessage(MESSAGE_TIME_ERROR,"Original kept. Normalize failed"); return; }
+  if (externalTake && takeClipped) { screenMessage(MESSAGE_TIME_ERROR,"CLIP - lower input level"); return; }
+#endif
   screenMessage(MESSAGE_TIME, "Recorded %lu frames",
     (unsigned long)sample->frameCount);
 }
@@ -2795,6 +2828,19 @@ const char* touchTakeLabel() {
 
 #ifdef ANDROID_BUILD
 const char* touchInputName() { return recordSourceLabel(recordSource); }
+const char* touchInputMeter() {
+  int slot=recordSourceSlot(recordSource);
+  AudioInputLevels levels;
+  if (slot<0 || !monitorDisplayInputLevels(&levels,nullptr)) return touchInputName();
+  float peak=std::max(levels.peaks[slot][0],levels.peaks[slot][1]);
+  if (peak>=0.99996f) takeClipped=true;
+  int db=int(std::lround(20*std::log10(std::max(peak,0.001f))));
+  int bars=std::clamp((db+60)/6,0,10);
+  static char text[64];
+  snprintf(text,sizeof(text),"%.5s [%.*s%.*s] %d dB%s",touchInputName(),bars,"##########",
+           10-bars,"----------",db,takeClipped ? " CLIP":"");
+  return text;
+}
 #endif
 
 #ifdef ANDROID_BUILD

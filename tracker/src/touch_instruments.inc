@@ -125,7 +125,7 @@ static const char* instrumentRow(int r,int c) {
     return caption(line);
   }
   if (r==14) return !c ? "Pool":c==1 ? "Parameters":selected(30) ? "Stop":"Play";
-  if (inst.type==InstrumentType::none) return r==10 ? "Tap WAV  Hold Line In  2x Type":"";
+  if (inst.type==InstrumentType::none) return r==10 ? "Tap WAV  Hold REC  2x Type":"";
   if (r==10) return number("Volume    %d",inst.volume);
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
   if (r==12 && touchFilter()) return number("Cutoff    %d Hz",int(touchFilter()->filterCutoffHz));

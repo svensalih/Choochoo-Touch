@@ -393,8 +393,20 @@ public class SDLAudioManager {
             if (info != null) {
                 String name = info.getProductName() != null ? info.getProductName().toString() : "";
                 String kind = cableType(info);
-                if (kind != null) return kind + " | " + name;
-                if (info.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC) return "Mic | " + name;
+                if (info.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC) kind = "Mic";
+                if (kind != null) {
+                    // Android may report several built-in microphones under the same name.
+                    // Qualify collisions only, preserving unique saved names across restarts.
+                    for (AudioDeviceInfo other : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                        if (other.getId() == deviceId || !other.isSource()) continue;
+                        String otherKind = other.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC
+                                ? "Mic" : cableType(other);
+                        String otherName = other.getProductName() == null ? "" : other.getProductName().toString();
+                        if (kind.equals(otherKind) && name.equals(otherName))
+                            return kind + " | #" + deviceId + " " + name;
+                    }
+                    return kind + " | " + name;
+                }
             }
         }
         return "Input " + deviceId;

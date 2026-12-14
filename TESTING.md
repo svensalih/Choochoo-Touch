@@ -1,3 +1,9 @@
+# AMBR 0.2.7.5
+
+Automatiska kontroller av enhetsval med simulerade ingångar, gemensam stereofaktor, fullskalig PCM, tystnadsskydd och sparat normaliseringsval. Separat lokalt prov av notgester med simulerad ljudmotor.
+
+Fysisk telefon återstår. Prova korttryck på befintlig not med och utan Play, dubbeltryck för notval och långtryck följt av Undo. Välj Sample → Inputs och mikrofon. Långtryck på instrumentcellen bredvid en not i Phrase, håll en tom plats, släpp och kontrollera rad, instrument och volym. Jämför vanlig inspelning och snabbtagning, nivåmätning, CLIP, sparning och återöppning, Norm Off efter omstart och orörd WAV-import. Upprepa med Line In. Koppla ur vald kabel och kontrollera att mikrofonen inte tar över.
+
 # AMBR 0.2.7.4
 
 Automatiska tester i test_edit_history.cpp för båda visningslägena omfattar ledig rad, upptaget mål, sista raden, ögonblicksbild, delade instrumentnummer, volym, FX, transponering, Undo och Redo. På telefon återstår långtryck kontra scroll, kopiering mellan Chains, Duplicate över rad 8, notändring i kopian, Delete följt av Undo och Redo samt sparning och återöppning under normala förhållanden.

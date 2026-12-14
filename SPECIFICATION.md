@@ -689,3 +689,9 @@ WAV-import från en tom instrumentplats ska behålla ursprungsvyn. Sample öppna
 Det senaste önskemålet ersätter målet om högst fem flikar. Visa Song, Chain, Phrase över Sample, Instr, Mixer med direktåtkomst och synlig aktiv flik. Skydda pågående inspelning från oavsiktliga vybyten.
 
 Dubbeltryck på instrumentcellen i Phrase öppnar vanliga Instr. Ett tryck på ett inlagt ljud provspelar. Dubbeltryck på ljudet tilldelar till ursprungssteget och återgår till Phrase. Ingen separat snabbvalslista. Instr via huvudfliken behåller sin funktion.
+
+## 0.2.7.5 – reviderade notgester och inspelning
+
+Ersätter tidigare dubbeltryck för radering. Korttryck på en befintlig not i Phrase provspelar stegets ljud, dubbeltryck öppnar notvalet och långtryck rensar not, instrument och volym men behåller effekterna. Tom notcell behåller snabb inmatning.
+
+Håll inne en tom instrumentplats för att spela in med vald mikrofon eller Line In. Släpp för att avsluta. Visa nivå och överstyrning. Återgå till ursprungsraden när inspelningen påbörjats via Phrase-listan. Sätt instrumentvolym till 100. Normalisera externa inspelningar till −1 dBFS som standard med skydd för tystnad och brus. Settings ska spara valet. Låt importerade ljud och intern spårinspelning vara oförändrade.

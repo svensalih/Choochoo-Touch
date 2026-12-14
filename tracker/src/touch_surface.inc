@@ -10,6 +10,7 @@ void touchSelectStep(int,int);
 void touchSelectSong(int,int);
 void touchMixEdit(int,int,CellEditAction);
 const char* touchInputName();
+const char* touchInputMeter();
 
 #include "meter_display.h"
 #include "synth/multimode_filter.h"
@@ -261,7 +262,7 @@ const char* cell(int r,int c) {
     auto& inst=p.instruments[cInstrument];
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
-  if (r==3) return caption(touchInputName());
+  if (r==3) return recording() ? touchInputMeter():caption(touchInputName());
   if (r==10) return c ? "Preview":recording() ? "Stop":p.instruments[cInstrument].chip.sample.frameCount ? "New recording":"Record";
   if (r==11) return c ? "Use as Instrument":"Import Audio";
   if (r==12) return c ? "Load WAV":"New slot";
@@ -599,16 +600,28 @@ int gestureTarget(int id) {
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
   if (target>=noteBase) {
-    if (count==1) activate((id-100)/8,1);
-    else {
+    int row=target-noteBase;
+    auto& p=chipnomadState->project;
+    auto& step=p.phrases[touchPhraseIndex()].rows[row];
+    if (count==1 && step.note==EMPTY_VALUE_8) {
+      activate((id-100)/8,1);
+    } else {
       stepField=0;
-      touchSelectStep(target-noteBase,0);
-      if (count==2) {
-        silence();
+      touchSelectStep(row,0);
+      tools=Dock::closed;
+      silence();
+      if (count==3) {
         touchEditStep(7,0);
         appPublishProjectEdit();
-        tools=Dock::closed;
-      } else tools=Dock::piano;
+      } else if (count==2) {
+        if (step.instrument<PROJECT_MAX_INSTRUMENTS) cInstrument=step.instrument;
+        tools=Dock::piano;
+      } else if (step.note<p.pitchTable.length && step.instrument<PROJECT_MAX_INSTRUMENTS &&
+                 step.volume && !audioManager.preparePreviewInstrument(&p,step.instrument,nullptr)) {
+        audition=timedPreview=true;
+        audioManager.previewMidiNote(step.note,step.volume==EMPTY_VALUE_16 ? 100:step.volume);
+        previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(2000);
+      }
     }
   } else if (target>=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS) {
     int r=(id-100)/8;

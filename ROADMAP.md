@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.4
+14 december 2026 · Android · Arbetsversion 0.2.7.5
 
 ## Målet
 
@@ -95,10 +95,14 @@ Instrumentflödet i 0.2.7.1f godkänt av användaren. Första delen av 0.2.8 tid
 
 Användaren bekräftar normal Preview-hastighet för mikrofon och WAV i 0.2.7.3 och är nöjd med filhanteraren. Chain-kopiering tycks fungera. Nu provas långtryck på Phrase-nummer i Chain med Copy, Paste, Duplicate, Delete och historik. Utvärdera på telefon före nästa etapp.
 
+### 0.2.7.5 – etapp B, telefonprov
+
+Användaren godkände Duplicate, Copy, Paste, Delete, Undo och arbetsflödet i 0.2.7.4. Nu tillkommer provlyssning av noter i Phrase. Dubbeltryck redigerar, långtryck raderar.
+
 - B. Snabbinspelning med vald mikrofon eller Line In, nivåmätning, klippvarning och instrumentvolym 100. Normalisera inspelningar till −1 dBFS som standard med sparat val i Settings. Skydda tystnad och brus. Ändra inte importer.
 - C. Spara WAV och projekt, återställningskopia och snabb åtkomst till egna inspelningar.
 
-### Efter 0.2.7.4 – sammanhängande instrumentvy
+### Efter 0.2.7.5 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

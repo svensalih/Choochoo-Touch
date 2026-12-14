@@ -267,6 +267,10 @@ static int onEdit(int col, int row, CellEditAction action) {
     if (slot >= 0) {
       audioInputManager.disarm(slot);
     } else {
+#ifdef ANDROID_BUILD
+      // Android has one stream. Switching source must not need a separate disarm tap.
+      audioInputManager.disarmAll();
+#endif
       slot = audioInputManager.arm(deviceIndex);
       if (slot < 0) {
         screenMessage(MESSAGE_TIME, "Cannot arm audio input");
@@ -408,20 +412,22 @@ bool touchArmCable() {
   const char* preferred=saved>=0 && saved<appSettings.audioInputDeviceCount ?
     appSettings.audioInputDeviceNames[saved]:nullptr;
   audioInputManager.enumerate();
-  int index=chooseCable(audioInputManager,preferred);
+  int index=chooseRecordingInput(audioInputManager,preferred);
   if (index<0) {
-    screenMessage(MESSAGE_TIME_ERROR,index==-2 ? "Select Line In in Inputs":"No Line In. Check Inputs");
+    screenMessage(MESSAGE_TIME_ERROR,"Choose Mic or Line In in Inputs");
     return false;
   }
   // An old armed index may belong to a different device after a hot plug.
   audioInputManager.disarmAll();
   audioInputManager.reconfigureRate(appSettings.audioSampleRate);
   extern void androidRequireCable(bool);
-  androidRequireCable(true);
+  char name[AUDIO_DEVICE_NAME_LENGTH+1]={};
+  if (audioInputManager.deviceName(index,name,sizeof(name))) return false;
+  androidRequireCable(cableName(name));
   int result=audioInputManager.arm(index);
   androidRequireCable(false);
   if (result!=0) {
-    screenMessage(MESSAGE_TIME_ERROR,"Check Line In and permission");
+    screenMessage(MESSAGE_TIME_ERROR,"Check input and permission");
     return false;
   }
   appSettings.audioInputEnabled=1;

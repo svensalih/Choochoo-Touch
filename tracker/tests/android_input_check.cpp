@@ -58,5 +58,14 @@ int main() {
   names[1]="Line | Tape";
   mgr.enumerate();
   assert(chooseCable(mgr,"USB | Capture")==1);
+  assert(chooseRecordingInput(mgr,"Mic | Built in")==0);
+  assert(chooseRecordingInput(mgr,"Line | Tape")==1);
+  assert(chooseRecordingInput(mgr,"USB | Missing")==-1);
+  assert(chooseRecordingInput(mgr,nullptr)==1);
+  names[1]="Other"; mgr.enumerate();
+  assert(chooseRecordingInput(mgr,nullptr)==0);
+  assert(chooseRecordingInput(mgr,"Line | Tape")==-1);
+  names[1]=names[0]; mgr.enumerate();
+  assert(chooseRecordingInput(mgr,"Mic | Built in")==-2);
   std::puts("Android input policy passed (mock devices)");
 }
