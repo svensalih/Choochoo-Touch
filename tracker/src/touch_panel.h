@@ -27,3 +27,33 @@ const char* label(int id);
 bool selected(int id);
 void press(int id);
 }
+
+namespace touch {
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs };
+Page page();
+struct Surface {
+  int width, height;
+  Page mode;
+  static constexpr int count = 15;
+  int columnsAt(int r) const {
+    if (r < 2) return 5;
+    if (r >= 11) return 4;
+    if (mode == Page::song || mode == Page::mixer) return 5;
+    if (mode == Page::phrase) return 4;
+    return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
+  }
+  int x(int r,int c) const { return width*c/columnsAt(r); }
+  int y(int r) const { return height/40 + (height-height/20)*r/count; }
+  int hit(int px,int py) const {
+    if (px<0 || px>=width || py<y(0) || py>=y(count)) return -1;
+    int r=0,c=0;
+    while (r+1<count && py>=y(r+1)) ++r;
+    while (c+1<columnsAt(r) && px>=x(r,c+1)) ++c;
+    return 100+r*5+c;
+  }
+};
+const char* cell(int row,int col);
+bool focus(int row,int col);
+void activate(int row,int col);
+void scroll(int delta);
+}

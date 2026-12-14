@@ -772,6 +772,16 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
         if (gesture.startCol == -1) {
           extern int touchPanelHit(int, int);
+          if (gesture.startRow >= 115 && gesture.startRow < 155) {
+            int w,h;
+            gfxGetPhysicalSize(&w,&h);
+            int distance=y-gesture.startY;
+            if (abs(distance)>=std::max(12,h/16) && abs(distance)>abs(x-gesture.startX)) {
+              sendTouch(MainLoopEvent::touchTap,-1,distance<0 ? -2:-3,0);
+              gesture.startY=y;
+              gesture.moved=1;
+            }
+          }
           if (touchPanelHit(x,y) != gesture.startRow) gesture.moved = 1;
           continue;
         }

@@ -1,3 +1,10 @@
+## 0.2.1
+
+- Start, filhantering, dialoger och avancerade sidor kan fortfarande använda den mindre vyn. De fem flikarna och transporten visas i huvudvyerna. 15 rader kan ge mindre än 48 dp på korta skärmar.
+- En befintlig kedja helt utan fraser kräver Chain. Plus i Song gäller lediga celler. Phrase på en tom vald cell skapar också en fras.
+- Sample kan lägga till ett instrument om inget sampleinstrument finns. Rec från andra huvudvyer öppnar Sample. Kontrollera källan innan inspelning. Loop väljs inför nästa start.
+- Separata testinstallationer har egen privat lagring. Lokalt bygge och Actions kan ha olika testcertifikat.
+
 # Öppna frågor i 0.2
 
 - Första versionen av pekpanelen kräver telefonprov. Den övre redigeringsytan har fortfarande originalets täta rader, hexadecimala värden och flera engelska förkortningar. Alla celler uppnår inte 48 dp. Testa även skärmutskärningar, systemgester och små skärmar.

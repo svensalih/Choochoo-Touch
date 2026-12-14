@@ -1,3 +1,10 @@
+# ChooChoo Touch 0.2.1 – snabbare väg till första noten
+
+- Tryck på + i Song för att skapa en fras och öppna den. Tryck på en siffra för att öppna första befintliga frasen.
+- Åtta steg i taget, tolv notknappar och direktval av instrument och volymfält. Tryck på rubriken över stegnumren för att byta halva.
+- Större huvudvyer med flikar och transport. Sample hittar ett sampleinstrument eller skapar ett i en ledig plats. Mixer har direktval för nivå, panorering, mute och solo.
+- Separat Androidpaket för telefonprov. Samma projektformat och ljudmotor.
+
 # ChooChoo Touch 0.2.0 – första pekversionen
 
 - Stående Androidläge med statisk startskärm och Amber Terminal som standard. Pekpanelen ersätter de virtuella spelkontrollerna.

@@ -2788,3 +2788,7 @@ const char* touchTakeLabel() {
   return "Stop";
 }
 #endif
+
+#ifdef ANDROID_BUILD
+const char* touchInputName() { return recordSourceLabel(recordSource); }
+#endif

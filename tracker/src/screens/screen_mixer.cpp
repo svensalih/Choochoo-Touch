@@ -392,3 +392,11 @@ const AppScreen screenMixer = {
   .init = NULL, .setup = setup, .fullRedraw = fullRedraw, .draw = draw,
   .onInput = onInput, .getPlaybackLevel = getPlaybackLevel,
 };
+
+#ifdef ANDROID_BUILD
+void touchMixEdit(int track,int field,CellEditAction action) {
+  if (mixerPage != 0 || track < 0 || track >= chipnomadState->project.tracksCount) return;
+  onEdit(field,track,action);
+  fullRedraw();
+}
+#endif

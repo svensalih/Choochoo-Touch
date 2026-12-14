@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "screens.h"
 #include "edit_history.h"
 #include "screen_settings.h"
@@ -1126,3 +1127,12 @@ LoopRange songScreenGetLoopRange(void) {
 int screenSongGetTopRow(void) {
   return screen.topRow;
 }
+
+#ifdef ANDROID_BUILD
+void touchSelectSong(int row,int track) {
+  screenSongRememberSelected();
+  screen.cursorRow = row;
+  screen.cursorCol = track;
+  screen.topRow = std::clamp(row-4,0,PROJECT_MAX_LENGTH-screenVisibleRows());
+}
+#endif

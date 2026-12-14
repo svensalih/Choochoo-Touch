@@ -1940,40 +1940,78 @@ static void clearHUDBackground(void) {
 
 #ifdef ANDROID_BUILD
 int touchPanelHit(int x, int y) {
+  const auto page=touch::page();
+  if (page!=touch::Page::detail) {
+    // Consume margin touches as well, so they cannot reach the hidden grid.
+    int id=touch::Surface{physicalW,physicalH,page}.hit(x,y);
+    return id<0 ? 99 : id;
+  }
   return touch::Layout{physicalW, physicalH}.hit(x, y);
+}
+
+void touchInvalidate() { isDirty=1; }
+
+static void panelText(SDL_Rect box,const char* text,int color) {
+  const int n=(int)strlen(text);
+  if (!n || box.w<1 || box.h<1) return;
+  const int cw=std::max(1,std::min({physicalW/30,(box.w-physicalW/55)/n,box.h/3}));
+  const int ch=cw*3/2;
+  SDL_SetTextureColorMod(fontTexture,color>>16,(color>>8)&255,color&255);
+  for (int j=0;j<n;++j) {
+    unsigned char glyph=text[j];
+    if (glyph<32 || glyph>126) glyph='?';
+    SDL_Rect dst{box.x+(box.w-n*cw)/2+j*cw,box.y+(box.h-ch)/2,cw,ch};
+    SDL_RenderCopy(renderer,fontTexture,&charRects[glyph-32],&dst);
+  }
 }
 
 static void drawTouchPanel() {
   useWindowPixels();
-  clearHUDBackground();
   if (!fontTexture || !currentResolution) return;
-  const touch::Layout layout{physicalW, physicalH};
-  const int gap = std::max(1, physicalW / 240);
-  for (int row = 0; row < touch::rows; ++row) {
-    for (int col = 0; col < touch::columns(row); ++col) {
-      const int id = row * 5 + col;
-      const char* text = touch::label(id);
+  const touch::Layout small{physicalW,physicalH};
+  const touch::Surface full{physicalW,physicalH,touch::page()};
+  bool expanded=full.mode!=touch::Page::detail;
+  if (expanded) {
+    setColor(touch::background);
+    SDL_RenderClear(renderer);
+  } else clearHUDBackground();
+  const int gap=std::max(1,physicalW/320);
+  for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
+    int y=expanded ? full.y(r) : small.y(r);
+    int end=expanded ? full.y(r+1) : small.y(r+1);
+    auto x=[&](int c){return expanded ? full.x(r,c) : small.x(r,c);};
+    for (int c=0;c<(expanded ? full.columnsAt(r) : touch::columns(r));++c) {
+      int id=r*5+c;
+      const char* text=expanded ? touch::cell(r,c) : touch::label(id);
       if (!text || !*text) continue;
-      const bool active = touch::selected(id);
-      SDL_Rect box{layout.x(row,col)+gap, layout.y(row)+gap,
-        layout.x(row,col+1)-layout.x(row,col)-2*gap,
-        layout.y(row+1)-layout.y(row)-2*gap};
-      setColor(active ? touch::bright : touch::panel);
-      SDL_RenderFillRect(renderer, &box);
-      const int color = active ? touch::background : row == 0 ? touch::bright : touch::amber;
-      const int n = (int)strlen(text);
-      const int cw = std::max(1, std::min({physicalW/32, (box.w-4*gap)/n, box.h/3}));
-      const int ch = cw * 3 / 2;
-      SDL_SetTextureColorMod(fontTexture, color>>16, (color>>8)&255, color&255);
-      for (int i=0; i<n; ++i) {
-        SDL_Rect dst{box.x+(box.w-n*cw)/2+i*cw, box.y+(box.h-ch)/2, cw, ch};
-        SDL_RenderCopy(renderer, fontTexture, &charRects[text[i]-32], &dst);
-      }
+      bool active=expanded ? touch::focus(r,c) : touch::selected(id);
+      SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
+      bool header=expanded && r==2;
+      bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
+      setColor(active ? touch::bright : header ? touch::background : stripe ? 0x241c12 : touch::panel);
+      SDL_RenderFillRect(renderer,&box);
+      const int color=active ? touch::background : r==0 || header ? touch::bright : touch::amber;
+      panelText(box,text,color);
       if (active) {
         SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
         setColor(color);
         SDL_RenderFillRect(renderer,&underline);
       }
+    }
+  }
+  if (full.mode==touch::Page::sampler && compositionTexture) {
+    SDL_Rect src{offsetX,offsetY+4*charH,32*charW,7*charH};
+    SDL_Rect dst{0,full.y(4),physicalW,full.y(10)-full.y(4)};
+    SDL_RenderCopy(renderer,compositionTexture,&src,&dst);
+  }
+  if (expanded) {
+    extern const char* screenGetActiveMessage();
+    const char* msg=screenGetActiveMessage();
+    if (msg && msg[0]) {
+      SDL_Rect area{0,full.y(2),physicalW,full.y(3)-full.y(2)};
+      setColor(touch::background);
+      SDL_RenderFillRect(renderer,&area);
+      panelText(area,msg,touch::bright);
     }
   }
 }

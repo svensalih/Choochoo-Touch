@@ -1,3 +1,17 @@
+# 0.2.1 – navigation
+
+Kör testerna i BUILD.md. Kontrollera APK-version 0.2.1 och testpaketets suffix .touch021. Testerna i test_touch_song.cpp täcker klassiskt och förenklat läge, delade kedjor, tomma platser, bevarade noter och full frasbank. touch_layout_check.cpp provar även gränserna för alla sex nya pekvyer på fem skärmstorlekar. Simulerat ingångsval testar inte ljudhårdvara.
+
+## Telefonprov återstår
+
+1. Behåll 0.2.0. Öppna 0.2.1 och skapa ett testprojekt med New. Välj ett ljudande instrument via Instr.
+2. Tryck Song och + på första raden under Tr 1. Kontrollera att Phrase öppnas direkt. Tryck på + under Note och en notknapp. Prova Play och Stop.
+3. Byt till steg 9–16 med rubriken. Lägg en not på steg 9. Gå tillbaka till Song och öppna samma siffra. Kontrollera båda noterna. Prova en annan tom cell och Undo.
+4. Spara, öppna igen och kontrollera noterna. Testa Mixer under spelning och kontrollera nivå, panorering, M och S. Prova Loop före Play och justera BPM.
+5. Kontrollera Sample, Inputs, källa, Rec, Stop och Listen med mikrofon. Upprepa separat med USB och kontrollera frånkoppling. Kontrollera More och Done samt att texten ryms.
+
+Ingen emulator eller fysisk enhet har verifierats för denna version.
+
 # 0.2.0 – första pekversionen
 
 ## Automatiska kontroller

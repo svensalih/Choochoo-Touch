@@ -1,5 +1,6 @@
 // Included in app.cpp so touch commands share the tracker's input lifecycle.
 #include "touch_panel.h"
+static const AppScreen* detailed;
 #include "screens/screen_audio_input.h"
 #include "screens/screen_project.h"
 
@@ -33,6 +34,7 @@ bool selected(int id) {
 }
 
 const char* label(int id) {
+  if (id == 33 && detailed == currentScreen && detailed) return "Done";
   if (currentScreen == &screenTitle) {
     if (id == 10 && touchCanContinue()) return "Resume";
     if (id == 11) return "Open";
@@ -117,6 +119,7 @@ static void openSampler() {
 }
 
 void press(int id) {
+  if (id == 33 && detailed == currentScreen && detailed) { detailed=nullptr; currentScreen->fullRedraw(); return; }
   if (!currentScreen || !*label(id)) return;
   if (currentScreen == &screenTitle) { touchTitleChoice(id-10); return; }
   if (currentScreen == &screenAudioInput && id == 2) {

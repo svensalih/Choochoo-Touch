@@ -2169,3 +2169,14 @@ const AppScreen screenPhrase = {
 LoopRange phraseScreenGetLoopRange(void) {
   return getLoopRange();
 }
+
+#ifdef ANDROID_BUILD
+int touchPhraseIndex() { return hasPhrase && !isFxEdit ? phraseIdx : -1; }
+int touchPhraseRow() { return screen.cursorRow; }
+void touchSelectStep(int row,int col) {
+  screen.cursorRow = row;
+  screen.cursorCol = col;
+  screen.topRow = 0;
+  fullRedraw();
+}
+#endif

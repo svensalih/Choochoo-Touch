@@ -1,3 +1,9 @@
+## 0.2.1 – pekvyer
+
+Android använder touch::Surface för gemensam geometri vid rendering och träfftest. SDL skickar celltryck och vertikal förflyttning till appens händelsehantering. touch_surface.inc läser projektet och uppspelningsstatus. Specialvyer använder den tidigare pekpanelen. More öppnar detaljläget.
+
+touch_song.h använder projektets lediga platser och EditHistoryScope. En ny Song-referens publiceras sist när både kedja eller mönster och fras finns. För befintliga referenser öppnas första giltiga frasen. Notknapparna använder phraseScreenRecordMidi med valt instrument och velocity 100. Ljudtråden och filformatet är oförändrade.
+
 # Pekgränssnitt i 0.2
 
 Android använder stående läge i både manifestet och SDL. På stora skärmar kan Android själv bestämma orientering. Den gamla 40 × 20-vyn i överdelen behåller projektets fält, markörer och pekmappning. Under den finns sju rader. touch_panel.h delar samma pixelgränser mellan rendering och träfftest och definierar Amber-paletten. corelib_gfx.cpp ritar text med originalets teckenatlas och markerar aktiv flik med understrykning. SDL-versionerna för andra plattformar behåller sin tidigare layout.

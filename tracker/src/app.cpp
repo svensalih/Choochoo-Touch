@@ -1436,6 +1436,7 @@ bool appStickUsedForMapping(int stick, int direction) {
 
 #ifdef ANDROID_BUILD
 #include "touch_actions.inc"
+#include "touch_surface.inc"
 #endif
 
 void appOnEvent(MainLoopEventData eventData) {
@@ -2012,7 +2013,12 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
   case MainLoopEvent::touchTap:
 #ifdef ANDROID_BUILD
     if (eventData.data.touch.x == -1) {
-      touch::press(eventData.data.touch.y);
+      extern void touchInvalidate();
+      touchInvalidate();
+      const int id = eventData.data.touch.y;
+      if (id >= 100) touch::activate((id-100)/5,(id-100)%5);
+      else if (id == -2 || id == -3) touch::scroll(id == -2 ? 1 : -1);
+      else touch::press(id);
       break;
     }
     appPublishProjectEdit();
