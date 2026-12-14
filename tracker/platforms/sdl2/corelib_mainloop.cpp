@@ -737,8 +737,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         touchPosition(event.tfinger, &dx, &dy);
 #ifdef ANDROID_BUILD
         extern int touchPanelHit(int, int);
-        // Finish a pending track change before a fast note tap can hit the old track.
-        if (!gesture.active && touch::isTrackTarget(pair.target) && pair.page==touch::page() &&
+        // Commit pending notes and track changes before hit-testing the next cell.
+        if (!gesture.active && touch::finishBeforeNextTap(pair.target) && pair.page==touch::page() &&
             !pair.matches(touchPanelHit(dx,dy),pair.target,pair.page,event.tfinger.timestamp)) {
           touch::specialTap(pair.id,pair.target,1);
           pair={};

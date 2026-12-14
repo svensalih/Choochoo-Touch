@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7
+14 december 2026 · Android · Arbetsversion 0.2.7.1
 
 ## Målet
 
@@ -55,6 +55,18 @@ I 0.2.6 markerar långtryck i Song en cell. Innan långtryck får öppna Chain f
 - Nytt projekt öppnar Phrase. Två rader med fyra spår visas när ingen redigeringspanel är öppen. Tomma spår får egna referenser när de väljs. Spårminne för ljud och not. Namn från instrumentet i Song, Chain, Phrase och Mixer.
 - Godkänn efter ett telefonprov med kick, snare, hi-hat, bas och ytterligare ett sample. Testa även snabba spårbyten, mute, solo och återöppning.
 - Kvar att utvärdera är egna sparade spårnamn, aktivitetsindikatorer, spårinformation vid långtryck och att vänta med allokering tills första ändringen.
+
+### 0.2.7.1 – redigering utan Tools
+
+- Ny not får 100 om volym saknas. Prova snabba följder, bevarad manuell volym, provspelning vid stopp och dubbeltryck med ångring.
+- Play startar arrangemanget från aktuell Song-rad. Kontrollera mute, solo, loop och ljud vid vybyte.
+- Välj ett instrument under Instr. Delete kräver bekräftelse. Kontrollera varningen för referenser och att originalfilen finns kvar.
+
+### 0.2.7.2 – sammanhängande instrumentvy
+
+- Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
+- Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.
+- Inventera kvarvarande vägar till äldre vyer. Godkänn när vardagsuppgifter kan utföras utan markörnavigering.
 
 ### 0.2.8 – samplebibliotek och provlyssning
 

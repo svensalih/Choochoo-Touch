@@ -55,7 +55,7 @@ struct Surface {
     }
     if (mode==Page::slots) return r==1 ? 3:1;
     if (mode==Page::types) return 1;
-    if (mode==Page::instruments) return r<2 || r>=13 ? 3:1;
+    if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;
     if (mode==Page::sampler && r>=10 && r<=12) return 2;
@@ -88,7 +88,7 @@ void scroll(int delta);
 void openStepInstruments(int row);
 int cableTarget(int id);
 int gestureTarget(int id);
-bool isTrackTarget(int target);
+bool finishBeforeNextTap(int target);
 void specialTap(int id,int target,int count);
 void markSong(int id);
 void startCable(int target);

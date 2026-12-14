@@ -319,7 +319,6 @@ static void trackerTap(Page v,int r,int c) {
       appPublishProjectEdit();
     } else if (tools==Dock::piano) {
       press(pianoKey(r,c));
-      trackSound[*pSongTrack]=cInstrument;
     }
     else if (tools==Dock::numeric) {
       if (r==12) {
@@ -351,9 +350,7 @@ static void trackerTap(Page v,int r,int c) {
     auto& step=p.phrases[touchPhraseIndex()].rows[row];
     if (c==1 && step.note==EMPTY_VALUE_8 && p.instruments[cInstrument].type!=InstrumentType::none) {
       int id=step.instrument<PROJECT_MAX_INSTRUMENTS ? step.instrument:cInstrument;
-      touchEditStep(5,id);
-      trackSound[*pSongTrack]=cInstrument=id;
-      appPublishProjectEdit();
+      enterNote(5,id);
       tools=Dock::closed;
       return;
     }

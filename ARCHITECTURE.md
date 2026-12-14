@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1
+
+Pekredigering går genom touchEditStep med befintlig historik och skrivskydd för delade fraser. touch_note.h ändrar endast not, instrument och volym. Snabba tryck på olika noter slutför föregående val före nästa träff. Vid stopp används en separat förhandslyssning på upp till 500 ms. Play använder Song även från Phrase och Chain. Instrumentradering anropar originalets setInstrumentType via touchSelectType och lämnar referenser och filer kvar.
+
 # AMBR 0.2.7
 
 Spårval återanvänder openCell och originalets Song-markör. Väljaren delar rad 11–12 med tillfälliga verktyg. TapPair väntar 270 ms på ett andra tryck. En annan cell slutför väntande spårbyte innan nästa träff beräknas. Långtryck efter 450 ms. Spårminnet återställs i screensInitAll. Efter laddning härleds namn från första giltiga instrumentet från aktuell Song-rad. Ingen ändring av filformatet eller ljudmotorn.

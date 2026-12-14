@@ -15,6 +15,8 @@ const char* touchTakeLabel();
 namespace touch {
 static int octave = 4;
 static bool extraControls;
+static void enterNote(int,int);
+static void transport(int);
 static bool mainPage() {
   if (!appHasProject() || charEditIsOpen()) return false;
   return currentScreen == &screenSong || currentScreen == &screenChain ||
@@ -154,7 +156,7 @@ void press(int id) {
         screenMessage(MESSAGE_TIME_ERROR,"Note outside pitch table");
         return;
       }
-      if (phraseScreenRecordMidi(note,cInstrument,100)) appPublishProjectEdit();
+      enterNote(6,note);
       return;
     }
     if (id == 32 || id == 33) {
@@ -229,7 +231,7 @@ void press(int id) {
     case 26: command(keyEdit|keyLeft); break;
     case 27: command(keyEdit|keyRight); break;
     case 28: command(keyEdit|keyOpt); break;
-    case 30: if (!selected(30)) command(keyPlay); break;
+    case 30: if (appHasProject()) transport(0); break;
     case 31:
       if (currentScreen == &screenSampleSettings && (touchTakeActive() || sampleLazyPlaybackActive))
         screenTouchTap(0,3+screenScopeRows(currentScreen));

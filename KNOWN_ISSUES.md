@@ -1,3 +1,10 @@
+# AMBR 0.2.7.1
+
+- Parameters och andra äldre vyer finns kvar under övergången. Filväljaren har fortfarande WAV-import utan intern provlyssning.
+- Ett kort nottryck kan vänta 270 ms på ett andra tryck. Utvärdera fördröjning och ljud på telefon.
+- Delete tömmer instrumentplatsen. Referenser finns kvar och kan spela ett nytt ljud om platsen återanvänds. Varningen söker direkta referenser i fraser och lager.
+- Testversionen har eget paket och tillfällig signering. Använd kopior av projekt.
+
 # AMBR 0.2.7
 
 - Spårval kan skapa tom Chain och Phrase redan vid navigering. Ångra vid behov. En befintlig kedja utan fras öppnas i Chain.

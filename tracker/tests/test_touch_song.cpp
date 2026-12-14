@@ -73,3 +73,24 @@ TEST_CASE("AMBR allocates eight independent empty tracks before any notes are wr
   }
   for (int t=0;t<8;++t) CHECK_FALSE(touch::openCell(p.get(),0,t).created);
 }
+
+#include "touch_note.h"
+TEST_CASE("AMBR note entry fills missing values and leaves explicit values and FX intact") {
+  Phrase phrase;
+  phraseClear(&phrase);
+  auto& step=phrase.rows[2];
+  touch::writeNote(step,48,7);
+  CHECK(step.instrument==7);
+  CHECK(step.volume==100);
+  step.volume=0;
+  step.fx[0].value=17;
+  touch::writeNote(step,52,9);
+  CHECK(step.note==52);
+  CHECK(step.instrument==7);
+  CHECK(step.volume==0);
+  touch::clearNote(step);
+  CHECK(step.note==EMPTY_VALUE_8);
+  CHECK(step.instrument==EMPTY_VALUE_8);
+  CHECK(step.volume==EMPTY_VALUE_16);
+  CHECK(step.fx[0].value==17);
+}

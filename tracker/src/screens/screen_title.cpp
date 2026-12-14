@@ -213,7 +213,7 @@ static void draw(void) {
   gfxSetFgColor(appSettings.colorScheme.textTitles);
   gfxTitlePrint(3, 7, "P O C K E T   T R A C K E R");
   gfxSetFgColor(appSettings.colorScheme.textDefault);
-  gfxTitlePrint(10, 9, "VERSION 0.2.7");
+  gfxTitlePrint(10, 9, "VERSION 0.2.7.1");
   drawTitleMessage();
   gfxTitlePresent();
   if (!frame++) startupFirstTitlePresent();

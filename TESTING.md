@@ -1,3 +1,14 @@
+# AMBR 0.2.7.1
+
+Lokala tester med simulerade ingångar och instrument har godkänts, inklusive bekräftelse och avbruten radering. Android-syntax kontrollerad.
+
+## Telefonprov som återstår
+
+1. Välj ett instrument. Tryck på tre tomma notceller i snabb följd. Kontrollera provljud vid stopp och volym 100. Sätt ett värde till 65, ändra tonhöjd och kontrollera att 65 kvarstår.
+2. Dubbeltryck på en not. Kontrollera att not, instrument och volym försvinner medan effekter finns kvar. Ångra. Håll på noten för klaviaturen.
+3. Med två spår, starta Play från Phrase, Chain, Instr, Sample och Mixer. Kontrollera båda spåren, mute, solo samt att navigering inte stoppar ljudet.
+4. Använd ett testprojekt. Välj Menu → Instr, välj ett använt ljud, tryck Delete och avbryt. Upprepa och bekräfta. Kontrollera varning, tom plats, kvarvarande notnummer och originalfil. Kontrollera Undo, spara och öppna igen.
+
 # AMBR 0.2.7
 
 Kodversion 7f931c6c klarade GitHub Actions [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/49271969287) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/49271969566). Lokalt godkändes 1 329 befintliga testfall och det nya spårtestet separat. Första lokala länkningsförsöket blandade källversioner. Ombyggnad i separat katalog lyckades. Signatur v2/v3, zipalign med 16 KB och ZIP-integritet godkändes.

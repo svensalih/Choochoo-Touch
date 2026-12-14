@@ -1621,4 +1621,10 @@ const SelectionItem* touchTypeItem(int group,int index) {
 }
 int touchCurrentType() { return selectedInstrumentTypePickerValue(); }
 void touchSelectType(int value) { selectInstrumentType(value); }
+bool touchSoundReferenced(int id) {
+  if (instrumentReferencedByLayer(id)) return true;
+  for (const auto& phrase:chipnomadState->project.phrases)
+    for (const auto& step:phrase.rows) if (step.instrument==id) return true;
+  return false;
+}
 #endif

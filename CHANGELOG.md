@@ -1,3 +1,9 @@
+# AMBR 0.2.7.1
+
+- Gemensam Play för alla spår i pekvyerna.
+- Notinmatning med volym 100 vid tomt värde, provspelning vid stopp och dubbeltryck för radering. Långtryck öppnar klaviaturen.
+- Instr visar Delete vid vald ljudkälla. Bekräftelse före tömning av instrumentplatsen.
+
 # AMBR 0.2.7
 
 - Ny Android-ikon och uppstart med POCKET TRACKER. Nytt testpaket .touch027.

@@ -23,6 +23,7 @@ static const SelectionItem* touchTypeItem(int group,int index) {
   if (group<0) return index==0 ? &root:nullptr;
   return group==0 && index>=0 && index<2 ? &sounds[index]:nullptr;
 }
+static bool touchSoundReferenced(int id) { return id==127; }
 static int touchCurrentType() { return int(state.project.instruments[cInstrument].type); }
 static void touchSelectType(int value) {
   ++changes;
@@ -87,6 +88,14 @@ int main() {
   typeTap(7);
   assert(changes==2 && currentScreen==&screenSampleSettings && touchCurrentType()==2);
   assert(state.project.instruments[126].type==InstrumentType::none);
+  currentScreen=&screenInstrument;
+  instrumentTap(2,1);
+  assert(deleting && strstr(typeRow(4),"Used"));
+  typeTap(8);
+  assert(!deleting && touchCurrentType()==2);
+  instrumentTap(2,1);
+  typeTap(10);
+  assert(!deleting && touchCurrentType()==0 && pickerSlot<0);
   currentScreen=&screenPhrase;
   auto& steps=state.project.phrases[0].rows;
   steps[15].instrument=10;

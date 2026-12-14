@@ -2192,6 +2192,8 @@ void touchSelectStep(int row,int col) {
 
 #ifdef ANDROID_BUILD
 // Whole-step operations retain effects and timing. Use the same write isolation as MIDI.
+#include "touch_note.h"
+#include "screen_instrument.h"
 void touchEditStep(int action,int value) {
   static PhraseRow copied;
   static bool ready;
@@ -2212,7 +2214,14 @@ void touchEditStep(int action,int value) {
   if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
   if (action==3) step.volume=value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127);
   if (action==4) step.instrument=value;
-  if (action==5) { step.note=trackNote[*pSongTrack]; step.instrument=value; lastInstrument=value; }
+  if (action==5 || action==6) {
+    int note=action==5 ? trackNote[*pSongTrack]:value;
+    note=noteLockSnap(std::min(note,int(chipnomadState->project.pitchTable.length)-1),0);
+    touch::writeNote(step,note,action==5 ? value:cInstrument);
+    trackNote[*pSongTrack]=lastNote=step.note;
+    lastInstrument=step.instrument;
+  }
+  if (action==7) touch::clearNote(step);
   projectModified=1;
   canonicalFinishEdit();
   fullRedraw();

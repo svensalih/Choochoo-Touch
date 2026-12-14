@@ -5,7 +5,9 @@ static const char* typeText(const SelectionItem* item) {
   return caption(getInstrumentDefinition(InstrumentType(item->value))->uiName);
 }
 
+static bool deleting,referenced;
 void chooseType() {
+  deleting=false;
   silence();
   detailed=nullptr;
   touchRefreshTypes();
@@ -16,7 +18,25 @@ void chooseType() {
   touchInvalidate();
 }
 
+static void confirmDelete() {
+  if (chipnomadState->project.instruments[cInstrument].type==InstrumentType::none) return;
+  chooseType();
+  referenced=touchSoundReferenced(cInstrument);
+  deleting=true;
+}
+
 static const char* typeRow(int r) {
+  if (deleting) {
+    auto& sound=chipnomadState->project.instruments[pickerSlot];
+    if (r==1) return number("Delete instrument %02d?",pickerSlot);
+    if (r==2) return caption(sound.name[0] ? sound.name:getInstrumentDefinition(sound.type)->uiName);
+    if (r==4) return referenced ? "Used by a phrase or layer":"Clear this project slot?";
+    if (r==5) return "Notes keep the slot number";
+    if (r==6) return "Original file stays on disk";
+    if (r==8) return "Cancel";
+    if (r==10) return "Delete instrument";
+    return "";
+  }
   if (!r) return category<0 ? "< Instruments":pendingType>=0 ? "< Sounds":"< Categories";
   if (r==1) return number("Instrument %02d",pickerSlot);
   if (r==2) return category<0 ? "Instrument type":typeText(touchTypeItem(-1,category));
@@ -38,6 +58,17 @@ static const char* typeRow(int r) {
 }
 
 static void typeTap(int r) {
+  if (deleting) {
+    if (r!=8 && r!=10) return;
+    bool erase=r==10 && pickerSlot==cInstrument;
+    deleting=false;
+    pickerSlot=-1;
+    if (erase) {
+      touchSelectType(int(InstrumentType::none));
+      screenApplyPending();
+    }
+    return;
+  }
   if (pickerSlot!=cInstrument || r==14 || (pendingType>=0 && r==8)) {
     pickerSlot=-1;
     return;
@@ -80,7 +111,8 @@ static const char* instrumentRow(int r,int c) {
     return line;
   }
   if (r==2) {
-    snprintf(line,sizeof(line),"%02d   Type    %.30s",cInstrument,
+    if (c) return inst.type==InstrumentType::none ? "":"Delete";
+    snprintf(line,sizeof(line),"%02d  %.12s",cInstrument,
       inst.type==InstrumentType::none ? "-----":getInstrumentDefinition(inst.type)->uiName);
     return caption(line);
   }
@@ -111,7 +143,7 @@ static void instrumentTap(int r,int c) {
   silence();
   if (!r) { switchLevel(Page::instruments,c); return; }
   if (r==1) { if (c!=1) scroll(c ? 7:-7); return; }
-  if (r==2) { chooseType(); return; }
+  if (r==2) { if (c) confirmDelete(); else chooseType(); return; }
   if (r<=9) {
     cInstrument=instrumentTop+r-3;
     screenSetup(&screenInstrument,cInstrument);

@@ -1,3 +1,4 @@
+#include <chrono>
 // The same page and row definitions drive rendering and hit testing.
 #include "touch_song.h"
 int touchPhraseIndex();
@@ -26,6 +27,7 @@ void touchRefreshTypes();
 const SelectionItem* touchTypeItem(int,int);
 int touchCurrentType();
 void touchSelectType(int);
+bool touchSoundReferenced(int);
 namespace touch {
 static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
 static const char* slotText(int,int);
@@ -60,8 +62,11 @@ void resetTracker() {
 static bool loop = true;
 static bool tempo;
 static bool audition;
+static std::chrono::steady_clock::time_point previewEnd;
+static bool timedPreview;
 static void silence() {
   if (audition) audioManager.stopSamplePreview();
+  timedPreview=false;
   audition=false;
 }
 static void listen() {
@@ -73,6 +78,23 @@ static void listen() {
   }
   audition=true;
   audioManager.previewMidiNote(36,100);
+}
+
+static void enterNote(int action,int value) {
+  touchEditStep(action,value);
+  appPublishProjectEdit();
+  int phrase=touchPhraseIndex();
+  if (phrase<0) return;
+  auto& p=chipnomadState->project;
+  auto& step=p.phrases[phrase].rows[touchPhraseRow()];
+  if (step.instrument>=PROJECT_MAX_INSTRUMENTS || step.note>=p.pitchTable.length) return;
+  trackSound[*pSongTrack]=cInstrument=step.instrument;
+  if (selected(30)) return;
+  silence();
+  if (!step.volume || audioManager.preparePreviewInstrument(&p,cInstrument,nullptr)) return;
+  audition=timedPreview=true;
+  audioManager.previewMidiNote(step.note,step.volume);
+  previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
 }
 
 Page page() {
@@ -281,6 +303,7 @@ static void sampler(bool fresh) {
 #include "touch_capture.inc"
 
 void pollImport() {
+  if (timedPreview && std::chrono::steady_clock::now()>=previewEnd) silence();
   char name[128],root[PATH_LENGTH],path[PATH_LENGTH];
   if (!takeImportedWav(name,sizeof(name))) return;
   int requested=importTarget;
@@ -342,15 +365,7 @@ static void transport(int c) {
   if (c==0) {
     silence();
     if (selected(30)) return;
-    if (page()==Page::chain) {
-      chipnomadQueuePlaybackStartChain(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,loop);
-      return;
-    }
-    const auto level=page()==Page::phrase ? ScreenPlaybackLevel::phrase : ScreenPlaybackLevel::song;
-    if (level==ScreenPlaybackLevel::phrase) {
-      if (!queueLinkAlignedStart(*pSongRow,*pChainRow,loop,level,*pSongTrack))
-        chipnomadQueuePlaybackStartPhrase(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,loop);
-    } else if (!queueLinkAlignedStart(*pSongRow,0,loop))
+    if (!queueLinkAlignedStart(*pSongRow,0,loop))
       chipnomadQueuePlaybackStartSong(chipnomadState,*pSongRow,0,loop);
     return;
   }
@@ -516,8 +531,9 @@ void ambrNewPhrase() {
 
 namespace touch {
 // Keep track and instrument identities distinct while waiting for a second tap.
-bool isTrackTarget(int target) {
-  return target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS;
+static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
+bool finishBeforeNextTap(int target) {
+  return target>=noteBase || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
 }
 int gestureTarget(int id) {
   if (id<100) return -1;
@@ -528,6 +544,8 @@ int gestureTarget(int id) {
     int t=(row-11)*4+col;
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
   }
+  if (v==Page::phrase && row>=3 && row<=10 && col==1)
+    return noteBase+stepTop+row-3;
   if (v==Page::phrase && row>=3 && row<=10 && col==2)
     return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
   if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
@@ -536,7 +554,19 @@ int gestureTarget(int id) {
 
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
-  if (target>=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS) {
+  if (target>=noteBase) {
+    if (count==1) activate((id-100)/8,1);
+    else {
+      stepField=0;
+      touchSelectStep(target-noteBase,0);
+      if (count==2) {
+        silence();
+        touchEditStep(7,0);
+        appPublishProjectEdit();
+        tools=Dock::closed;
+      } else tools=Dock::piano;
+    }
+  } else if (target>=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS) {
     int r=(id-100)/8;
     if (count==1) activate(r,2);
     else if (count==3) openStepInstruments(r);

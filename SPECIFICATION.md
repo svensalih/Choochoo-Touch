@@ -674,3 +674,8 @@ Den ursprungliga specifikationen ovan bevaras. ROADMAP.md beskriver den revidera
 
 Appnamnet är AMBR. Visa POCKET TRACKER vid uppstart. Ikonen har endast AMBR.
 Visa åtta namngivna spår i två rader med direktval i Chain och Phrase. Kom ihåg ljud och not per spår. Instrument får återanvändas på flera spår. Bevara manuella namn när stöd för dem införs. Nytt projekt ska vara redo för noter. ROADMAP.md beskriver införandeordning och kvarstående prov.
+
+## Sammanhängande pekgränssnitt
+
+Alla användarvyer ska följa AMBR:s designsystem. Normala arbetsuppgifter ska kunna göras direkt utan originalets gränssnitt. Bevara avancerade musikfunktioner och ge dem en pekanpassad presentation.
+Play startar alla spår från vald Song-rad med hänsyn till mute och solo. Förhandslyssning är separat. Vid ny not fylls saknad volym med 100. Dubbeltryck på noten rensar not, instrument och volym. Effekter ska finnas kvar. Instrumentradering kräver bekräftelse och varning vid användning.
