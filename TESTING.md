@@ -1,3 +1,9 @@
+# AMBR 0.2.7.8
+
+Signaltest vid 44,1 och 48 kHz med förinspelning, signal i höger kanal och manuell respektive automatisk stoppning. Inställningstest för manuellt standardläge och sparade val. Mocktest av att fingersläpp inte stoppar Manual.
+
+Telefonprov återstår. Välj Input, håll en tom plats tills Wait visas och släpp. Spela en kort ton och vänta två sekunder. Tryck Stop och kontrollera att rätt not får ljudet. Prova Stop före ljud, återanvänd samma plats och byt källa. Prova Silence 1 s och Release samt kontrollera valen efter omstart.
+
 # AMBR 0.2.7.7
 
 I simulerad inspelning från Phrase används nu träffytor före och efter vybyte vid samma koordinat. Även släpp utanför ytan, oförändrad träffyta och vanliga tryck testas. På telefon, håll en tom plats, vänta tills Sample visas, släpp utan att flytta fingret. Kontrollera stopp, återgång till samma rad och provlyssning. Upprepa med lätt förflyttning och efter radering.

@@ -74,7 +74,7 @@ static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument;
 #include "touch_quick_wav.inc"
 static constexpr int AUDIO_DEVICE_NAME_LENGTH=127,AUDIO_INPUT_MAX_ARMED=8,MESSAGE_TIME_ERROR=1;
 static struct {
-  int audioInputArmed[8],audioInputDeviceCount;
+  int audioInputArmed[8],audioInputDeviceCount,quickStop=0,quickThreshold=-30,autoNormalize=1;
   char audioInputDeviceNames[2][128];
 } appSettings;
 static struct {
@@ -105,14 +105,16 @@ static void touchCreateSampler(){
   screenSetup(&screenSampleSettings,cInstrument);
   activePage=Page::sampler;
 }
-static bool touchStartCable(){
+static bool touchStartCable(bool){
   if (rec!=RecordState::idle || *path) return false;
   rec=RecordState::recording;
   strcpy(path,"recording.wav");
   return true;
 }
+static bool cancelBeforeSignal=false;
 static void touchFinishExternal(){
   assert(recording());
+  if (cancelBeforeSignal) { rec=RecordState::idle; *path=0; return; }
   rec=RecordState::complete;
   state.project.instruments[cInstrument].chip.sample.frameCount=400;
 }
@@ -206,6 +208,10 @@ int main() {
   assert(releaseMotion(0,124,124,false)==0);
   assert(releaseMotion(0,124,124,true)==1);
   track=0;
+  assert(strstr(sourceRow(11),"Manual"));
+  sourceTap(11); assert(strstr(sourceRow(11),"Silence"));
+  sourceTap(11); assert(strstr(sourceRow(11),"Release"));
+  sourceTap(11); assert(appSettings.quickStop==0);
   for (int take=0;take<3;++take) {
     currentScreen=&screenPhrase;
     activePage=Page::phrase;
@@ -225,7 +231,9 @@ int main() {
     int start=before.hit(x,y);
     int end=take==0 ? after.hit(x,y):take==1 ? -1:start;
     if (!take) assert(start!=end);
-    if (releaseMotion(4,start,end,false)==4) finishCable();
+    if (releaseMotion(4,start,end,false)==4) releaseQuickTake();
+    assert(recording());
+    finishCable();
     assert(currentScreen==&screenPhrase && selectedStep==15 && steps[15].instrument==16);
     assert(steps[14].instrument==0 && heldSlot==-1);
     resetCompletedTake(rec,16,16,true,path);
@@ -239,5 +247,24 @@ int main() {
   startCable(16);
   finishCable();
   assert(currentScreen==&screenInstrument && cInstrument==16);
+  currentScreen=&screenPhrase;
+  activePage=Page::phrase;
+  openStepInstruments(10);
+  activePage=Page::slots;
+  cancelBeforeSignal=true;
+  startCable(17);
+  releaseQuickTake();
+  assert(recording());
+  finishCable();
+  assert(currentScreen==&screenPhrase && steps[15].instrument==16);
+  assert(state.project.instruments[17].type==InstrumentType::none);
+  cancelBeforeSignal=false;
+  appSettings.quickStop=2;
+  activePage=Page::phrase;
+  openStepInstruments(10);
+  activePage=Page::slots;
+  startCable(17);
+  releaseQuickTake();
+  assert(!recording() && heldSlot==-1 && steps[15].instrument==17);
   puts("Repeat recording and direct input selection passed (mock devices)");
 }

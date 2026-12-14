@@ -211,3 +211,31 @@ SUBCASE("inactive by default") {
 }
 
 } // TEST_SUITE
+
+#include "signal_recorder.h"
+TEST_CASE("Quick take waits for either channel, preserves pre-roll and stops only as requested") {
+  struct Sink {
+    std::vector<int16_t> pcm;
+    void write(int16_t* data,int n) {pcm.insert(pcm.end(),data,data+n*2);}
+  };
+  for (int rate:{44100,48000}) for (bool automatic:{false,true}) {
+    SignalRecorder gate;
+    Sink out;
+    gate.reset(rate,-30,automatic);
+    std::vector<int16_t> quiet(rate*4);
+    quiet[rate*2-2]=100;
+    gate.process(out,quiet.data(),rate);
+    REQUIRE(out.pcm.empty());
+    CHECK(gate.phase==SignalRecorder::waiting);
+    int16_t attack[]={1,-32768,0,500};
+    gate.process(out,attack,2);
+    REQUIRE(out.pcm.size()==size_t(rate/10*2+4));
+    CHECK(out.pcm[rate/10*2-2]==100);
+    CHECK(out.pcm[rate/10*2+1]==-32768);
+    gate.process(out,quiet.data(),rate-2);
+    CHECK(gate.phase==SignalRecorder::running);
+    gate.process(out,quiet.data(),10);
+    CHECK((gate.phase==SignalRecorder::finished)==automatic);
+    CHECK(out.pcm.size()==size_t(2*(rate/10+rate+(automatic ? 1:10))));
+  }
+}

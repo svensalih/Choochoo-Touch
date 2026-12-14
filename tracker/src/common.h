@@ -204,6 +204,8 @@ struct AppSettings {
   // Armed capture devices as indices into audioInputDeviceNames, -1 = empty.
   int8_t audioInputArmed[AUDIO_INPUT_MAX_ARMED];
   int autoNormalize;
+  int quickStop; // 0 manual, 1 silence, 2 hold-to-record
+  int quickThreshold;
   int audioInputEnabled; // hardware capture master switch; internal track routing is unaffected
   int audioInputMonitor; // 1 = route capture to output at -6 dB
   char recordingPath[PATH_LENGTH + 1]; // Last recording output folder

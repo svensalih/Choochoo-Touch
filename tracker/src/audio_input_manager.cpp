@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "audio_recorder.h"
+#include "signal_recorder.h"
 #include "track_bounce.h"
 #include <chrono>
 #include <thread>
@@ -317,6 +318,10 @@ static RecordingWavWriter* g_activeWriter = nullptr;
 static int g_activeArmedSlot = -1;
 static int g_activeTrackSource = -1; // >= 0: bouncing this track (Phase 7)
 
+static SignalRecorder signalRecorder;
+bool inputWaitingForSignal() { return signalRecorder.phase==SignalRecorder::waiting; }
+bool inputSilenceReached() { return signalRecorder.phase==SignalRecorder::finished; }
+
 static void writerThreadLoop() {
   int16_t chunk[1024 * 2]; // 1024 stereo samples per iteration
   while (g_writerRunning.load(std::memory_order_relaxed)) {
@@ -333,7 +338,7 @@ static void writerThreadLoop() {
       if (ring) {
         int popped = ring->pop(chunk, 1024);
         if (popped > 0) {
-          g_activeWriter->write(chunk, popped);
+          signalRecorder.process(*g_activeWriter,chunk,popped);
         } else {
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
@@ -346,12 +351,13 @@ static void writerThreadLoop() {
   }
 }
 
-void audioInputManagerStartRecording(RecordingWavWriter* writer, int armedSlot) {
+void audioInputManagerStartRecording(RecordingWavWriter* writer, int armedSlot,int triggerRate,int triggerDb,bool autoStop) {
   audioInputManagerStopRecording();
   if (!writer || armedSlot < 0 || armedSlot >= AUDIO_INPUT_MAX_ARMED) return;
   // Capture is already running while the input is armed. Start each take at
   // the current callback, not with old frames left in its ring.
   audioInputManager.ring(armedSlot)->clear();
+  signalRecorder.reset(triggerRate,triggerDb,autoStop);
   g_activeWriter = writer;
   g_activeArmedSlot = armedSlot;
   g_captureRecordingSlot.store(armedSlot, std::memory_order_release);
@@ -392,7 +398,7 @@ void audioInputManagerStopRecording(void) {
       AudioInputRing* ring = audioInputManager.ring(g_activeArmedSlot);
       if (ring) {
         while ((popped = ring->pop(chunk, 1024)) > 0)
-          g_activeWriter->write(chunk, popped);
+          signalRecorder.process(*g_activeWriter,chunk,popped);
       }
     }
   }

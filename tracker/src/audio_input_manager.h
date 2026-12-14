@@ -161,7 +161,10 @@ void syncArmedDevicesFromSettings(void);
 
 // Recorder writer-thread lifecycle (Phase 3.3). UI thread only.
 class RecordingWavWriter;
-void audioInputManagerStartRecording(RecordingWavWriter* writer, int armedSlot);
+void audioInputManagerStartRecording(RecordingWavWriter* writer, int armedSlot,
+    int triggerRate=0,int triggerDb=-30,bool autoStop=false);
+bool inputWaitingForSignal();
+bool inputSilenceReached();
 unsigned int audioInputManagerRecordingDroppedCount(void);
 // Track bounce variant (Phase 7): records the rendered output of a track.
 void audioInputManagerStartTrackRecording(RecordingWavWriter* writer, int trackIdx);

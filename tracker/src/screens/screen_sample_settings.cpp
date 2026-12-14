@@ -333,7 +333,7 @@ static int recordOpenWriter(void) {
   return 0;
 }
 
-static void recordStartExternal(void) {
+static void recordStartExternal(bool signal=false) {
   recordStopPreview();
   // One recording per editor session: pressing REC erases any previous
   // take's WAV and stops its playback.
@@ -363,7 +363,8 @@ static void recordStartExternal(void) {
 #ifdef ANDROID_BUILD
   takeClipped=false;
 #endif
-  audioInputManagerStartRecording(recordWriter, slot);
+  audioInputManagerStartRecording(recordWriter, slot,signal ? appSettings.audioSampleRate:0,
+                                  appSettings.quickThreshold,appSettings.quickStop==1);
   uiWaveformCount = 0;
   recordWaveformDirty = 1;
   recordState = RecordState::recording;
@@ -1584,6 +1585,8 @@ static void recordStop(void) {
     sampleLazyPlaybackActive = 0;
   }
   audioInputManagerStopRecording();
+  // Check after joining and draining, so the final block can still trigger.
+  if (externalTake && inputWaitingForSignal()) recordState=RecordState::armed;
   if (recordWriter) {
     recordWriter->close();
     delete recordWriter;
@@ -2852,11 +2855,11 @@ void touchRegionChanged() {
 #endif
 
 #ifdef ANDROID_BUILD
-bool touchStartCable() {
+bool touchStartCable(bool quick) {
   if (recordState!=RecordState::idle || currentSample()->frameCount || recordFirstArmedSlot()!=0)
     return false;
   recordSource=(int)AudioInputSource::externalBase;
-  recordStartExternal();
+  recordStartExternal(quick && appSettings.quickStop!=2);
   return recordState==RecordState::recording;
 }
 void touchFinishExternal() {

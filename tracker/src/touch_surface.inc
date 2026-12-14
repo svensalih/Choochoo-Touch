@@ -24,7 +24,7 @@ InstrumentVoicePostSettings* touchFilter();
 #include "screens/screen_groovebox.h"
 bool touchAssignSong(int,int,int);
 bool touchArmCable();
-bool touchStartCable();
+bool touchStartCable(bool quick=false);
 void touchFinishExternal();
 #include "screens/selection_popup.h"
 void touchRefreshTypes();
@@ -203,7 +203,7 @@ static void leaveSample() {
 void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
-    case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-11)); break;
+    case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
@@ -234,7 +234,7 @@ const char* cell(int r,int c) {
   if (r==1) {
     static const char* transport[]={"Play","Stop","Rec","Loop","BPM"};
     if (c==4) return number("%d BPM",(int)(p.tickRate*2.5f+.5f));
-    if (c==2 && recording()) return "REC *";
+    if (c==2 && recording()) return inputWaitingForSignal() ? "Wait":"REC *";
     return transport[c];
   }
   if (r==14 && tempo) {
@@ -270,6 +270,7 @@ const char* cell(int r,int c) {
     return "";
   }
   if (r==2) {
+    if (recording() && inputWaitingForSignal()) return "Waiting for sound";
     auto& inst=p.instruments[cInstrument];
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
@@ -329,6 +330,7 @@ static void sampler(bool fresh) {
 #include "touch_quick_wav.inc"
 
 void pollImport() {
+  if (heldSlot>=0 && inputSilenceReached()) finishCable();
   if (timedPreview && std::chrono::steady_clock::now()>=previewEnd) silence();
   char name[128],root[PATH_LENGTH],path[PATH_LENGTH];
   if (!takeImportedWav(name,sizeof(name))) return;
@@ -376,10 +378,13 @@ static void navigate(int tab) {
 }
 
 static void transport(int c) {
+  if (heldSlot>=0) {
+    if (c==1 || c==2) finishCable();
+    return;
+  }
   if (c==1) { silence(); press(31); return; }
   if (c==2) {
     silence();
-    if (heldSlot>=0) { finishCable(); return; }
     if (recording()) { press(16); return; }
     if (page()!=Page::sampler) { navigate(2); return; }
     if (!chipnomadState->project.instruments[cInstrument].chip.sample.frameCount && !strcmp(touchTakeLabel(),"Rec")) {

@@ -20,10 +20,16 @@ static void openSources() {
 }
 
 static const char* sourceRow(int row) {
-  if (!row) return "Recording input";
+  if (!row) return "Recording";
+  if (row==10) return appSettings.quickStop==2 ? "Start   Hold to record":
+      appSettings.quickThreshold==-18 ? "Start   -18 dBFS":appSettings.quickThreshold==-42 ?
+      "Start   -42 dBFS":"Start   -30 dBFS";
+  if (row==11) return appSettings.quickStop==1 ? "Stop    Silence 1 s":
+      appSettings.quickStop==2 ? "Stop    Release":"Stop    Manual";
+  if (row==12) return appSettings.autoNormalize ? "Normalize   On":"Normalize   Off";
   if (row==1) return sourceLabel();
   if (row==13) return "Refresh";
-  if (row==14) return "Cancel";
+  if (row==14) return "Done";
   if (row<2 || row>12) return "";
   int index=sourceTop+row-2;
   if (!audioInputManager.deviceCount() && row==2) return "No input found";
@@ -37,6 +43,15 @@ static const char* sourceRow(int row) {
 static void sourceTap(int row) {
   if (row==14) { sourceOwner=nullptr; return; }
   if (row==13) { openSources(); return; }
+  if (row>=10 && row<=12) {
+    if (row==10) {
+      if (appSettings.quickStop==2) appSettings.quickStop=0;
+      else appSettings.quickThreshold=appSettings.quickThreshold==-42 ? -18:appSettings.quickThreshold-12;
+    } else if (row==11) appSettings.quickStop=(appSettings.quickStop+1)%3;
+    else appSettings.autoNormalize=!appSettings.autoNormalize;
+    if (settingsSave()) screenMessage(MESSAGE_TIME_ERROR,"Settings save failed");
+    return;
+  }
   if (row<2 || row>12) return;
   int index=sourceTop+row-2;
   char name[AUDIO_DEVICE_NAME_LENGTH+1]={};

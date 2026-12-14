@@ -27,6 +27,7 @@ static bool prepareBlank(int target) {
       chipnomadState->project.instruments[target].type!=InstrumentType::none) return false;
   if (v==Page::slots) { returnRow=slotRow; returnPhrase=slotPhrase; slotRow=-1; }
   if (v==Page::instruments && instrumentReturn.row>=0) {
+    slotPrevious=cInstrument;
     returnRow=instrumentReturn.row;
     returnPhrase=instrumentReturn.phrase;
     stepTop=instrumentReturn.top;
@@ -60,12 +61,16 @@ void startCable(int target) {
   silence();
   touchInvalidate();
   if (heldSlot>=0 || !touchArmCable()) return;
-  if (!prepareBlank(target) || !touchStartCable()) {
+  if (!prepareBlank(target) || !touchStartCable(true)) {
     audioInputManager.disarmAll();
     returnRow=-1;
     return;
   }
   heldSlot=target;
+}
+
+void releaseQuickTake() {
+  if (appSettings.quickStop==2) finishCable();
 }
 
 void finishCable() {
@@ -75,7 +80,21 @@ void finishCable() {
   if (currentScreen==&screenSampleSettings && cInstrument==target) {
     touchFinishExternal();
     audioInputManager.disarmAll();
-    returnTake();
+    if (captureOrigin!=Page::sampler &&
+        !chipnomadState->project.instruments[target].chip.sample.frameCount) {
+      // Only a newly allocated blank slot may be discarded here.
+      touchSelectType(int(InstrumentType::none));
+      screenApplyPending();
+      if (returnRow>=0) {
+        screenSetup(&screenPhrase,-2);
+        screenApplyPending();
+        if (currentScreen==&screenPhrase && touchPhraseIndex()==returnPhrase) {
+          touchSelectStep(returnRow,1);
+          cInstrument=slotPrevious;
+        }
+      }
+      returnRow=-1;
+    } else returnTake();
   }
   touchInvalidate();
 }

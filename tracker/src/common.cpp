@@ -124,6 +124,8 @@ void initDefaultAppSettings(void) {
   memset(appSettings.audioInputDeviceNames, 0, sizeof(appSettings.audioInputDeviceNames));
   for (int i = 0; i < AUDIO_INPUT_MAX_ARMED; i++) appSettings.audioInputArmed[i] = -1;
   appSettings.autoNormalize = 1;
+  appSettings.quickStop=0;
+  appSettings.quickThreshold=-30;
   appSettings.audioInputEnabled = 0;
   appSettings.audioInputMonitor = 0;
   appSettings.recordingPath[0] = '\0';
@@ -329,6 +331,7 @@ int settingsSave(void) {
     if (appSettings.audioInputArmed[i] >= 0 && appSettings.audioInputArmed[i] < appSettings.audioInputDeviceCount)
       fprintf(file, "audioInputArmed.%d: %s\n", i, appSettings.audioInputDeviceNames[appSettings.audioInputArmed[i]]);
   }
+  fprintf(file,"quickStop: %d\nquickThreshold: %d\n",appSettings.quickStop,appSettings.quickThreshold);
   fprintf(file, "autoNormalize: %d\n", appSettings.autoNormalize);
   fprintf(file, "audioInputEnabled: %d\n", appSettings.audioInputEnabled);
   fprintf(file, "audioInputMonitor: %d\n", appSettings.audioInputMonitor);
@@ -646,6 +649,12 @@ int settingsLoad(void) {
           appSettings.audioInputArmed[slot] = (int8_t)index;
         }
       }
+    } else if (strncmp(line,"quickStop: ",11)==0) {
+      int value;
+      if (sscanf(line+11,"%d",&value)==1 && value>=0 && value<=2) appSettings.quickStop=value;
+    } else if (strncmp(line,"quickThreshold: ",16)==0) {
+      int value;
+      if (sscanf(line+16,"%d",&value)==1 && (value==-18 || value==-30 || value==-42)) appSettings.quickThreshold=value;
     } else if (strncmp(line, "autoNormalize: ", 15) == 0) {
       int enabled;
       if (sscanf(line + 15, "%d", &enabled)==1 && (enabled==0 || enabled==1)) appSettings.autoNormalize=enabled;

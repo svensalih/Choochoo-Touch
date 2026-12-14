@@ -61,11 +61,16 @@ TEST_CASE("Recording normalization defaults on and remembers off") {
   std::string path=std::string(dir)+"/settings.txt";
   initDefaultAppSettings();
   REQUIRE(appSettings.autoNormalize==1);
+  CHECK(appSettings.quickStop==0);
+  appSettings.quickStop=1;
+  appSettings.quickThreshold=-42;
   appSettings.autoNormalize=0;
   REQUIRE(settingsSave()==0);
   initDefaultAppSettings();
   REQUIRE(settingsLoad()==0);
   CHECK(appSettings.autoNormalize==0);
+  CHECK(appSettings.quickStop==1);
+  CHECK(appSettings.quickThreshold==-42);
   std::ofstream(path)<<"screenWidth: 640\n";
   REQUIRE(settingsLoad()==0);
   CHECK(appSettings.autoNormalize==1);

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.8
+
+SignalRecorder körs på befintlig skrivartråd. Sista ljudblocket behandlas även efter att tråden stoppats. En cirkulär stereobuffert håller upp till 100 ms av ljudet före tröskeln. En topp i endera kanal startar tagningen. Silence stannar efter en sekund med båda kanalerna under halva startamplituden. Manual ignorerar tystnad. Release använder ofiltrerad inspelning och stopp vid fingersläpp. UI läser tillstånd atomärt. Stop under väntan stänger och tar bort den tomma inspelningsfilen och frigör en ny temporär instrumentplats. Övriga inspelningar använder direktläge.
+
 # AMBR 0.2.7.7
 
 Vid SDL_FINGERUP kunde en ändrad träffyta skriva över det utlösta långtrycket med en dragrörelse. releaseMotion bevarar en redan hanterad gest så att finishCable körs för samma finger oberoende av ny träffyta.

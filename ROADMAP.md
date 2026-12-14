@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.7
+14 december 2026 · Android · Arbetsversion 0.2.7.8
 
 ## Målet
 
@@ -110,7 +110,11 @@ Notgester i 0.2.7.5 godkända på telefon. Åtgärda blockerad tagning efter rad
 
 Telefonrapport från Phrase om fortsatt inspelning efter släpp. Behåll utlösande långtryck över vybytet. Prova på telefon innan nästa etapp.
 
-### Efter 0.2.7.7 – sammanhängande instrumentvy
+### 0.2.7.8 – signalstart och manuellt stopp
+
+Ersätter hållgesten som standard efter användarens val. Prova signaltröskel, förinspelning, manuell stoppning och valbar automatisk stoppning i både Phrase och Instr. Testa också Release för tidigare hållgest.
+
+### Efter 0.2.7.8 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

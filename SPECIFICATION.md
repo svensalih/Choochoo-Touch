@@ -695,3 +695,7 @@ Dubbeltryck på instrumentcellen i Phrase öppnar vanliga Instr. Ett tryck på e
 Ersätter tidigare dubbeltryck för radering. Korttryck på en befintlig not i Phrase provspelar stegets ljud, dubbeltryck öppnar notvalet och långtryck rensar not, instrument och volym men behåller effekterna. Tom notcell behåller snabb inmatning.
 
 Håll inne en tom instrumentplats för att spela in med vald mikrofon eller Line In. Släpp för att avsluta. Visa nivå och överstyrning. Återgå till ursprungsraden när inspelningen påbörjats via Phrase-listan. Sätt instrumentvolym till 100. Normalisera externa inspelningar till −1 dBFS som standard med skydd för tystnad och brus. Settings ska spara valet. Låt importerade ljud och intern spårinspelning vara oförändrade.
+
+## 0.2.7.8 – signalstyrd snabbinspelning
+
+Långtryck på en tom plats gör inspelaren redo. Släpp fingret och spela ljudet. Starta vid ljudsignal med upp till 100 ms förinspelning. Manuellt Stop är standard. Inställningar ger val mellan manuell stoppning, automatiskt stopp efter tystnad och tidigare hållgest. Stop före signal ska avbryta väntan utan att ersätta notens instrument.

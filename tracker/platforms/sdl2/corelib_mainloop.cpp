@@ -940,7 +940,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #endif
 #ifdef ANDROID_BUILD
           if (gesture.startCol==-1) {
-            if (gesture.moved==4) touch::finishCable();
+            if (gesture.moved==4) touch::releaseQuickTake();
             else if (!gesture.moved && tapTarget>=0 && downPage!=touch::Page::sampler &&
                      downPage==touch::page() && touch::gestureTarget(gesture.startRow)==tapTarget) {
               if (pair.matches(gesture.startRow,tapTarget,downPage,hold.started)) {

@@ -36,8 +36,9 @@ bool selected(int id) {
   return id == 30 && appHasProject() && chipnomadGetPlaybackStatus(chipnomadState)->isPlaying;
 }
 
+static void openSources();
 const char* label(int id) {
-  if (currentScreen==&screenSettings && id==8) return appSettings.autoNormalize ? "Norm On":"Norm Off";
+  if (currentScreen==&screenSettings && id==8) return "Recording";
   if (currentScreen==&screenInstrument && detailed==currentScreen && !charEditIsOpen()) {
     if (id==32) return extraControls ? "Hide":"Tools";
     if (!extraControls && id!=33) return "";
@@ -128,10 +129,7 @@ static void openSampler() {
 
 void press(int id) {
   if (currentScreen==&screenSettings && id==8) {
-    appSettings.autoNormalize=!appSettings.autoNormalize;
-    if (settingsSave()) screenMessage(MESSAGE_TIME_ERROR,"Settings save failed");
-    else screenMessage(MESSAGE_TIME,appSettings.autoNormalize ? "Auto Normalize -1 dBFS":"Auto Normalize off");
-    currentScreen->fullRedraw();
+    openSources();
     return;
   }
   if (currentScreen==&screenInstrument && detailed==currentScreen && id==32 && !charEditIsOpen()) {

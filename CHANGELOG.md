@@ -1,3 +1,7 @@
+# AMBR 0.2.7.8
+
+Snabbinspelning startar vid signal och fortsätter efter att fingret släppts. Tryck Stop för att avsluta eller avbryta väntan. Välj via Input eller Menu → Settings → Recording. Start växlar mellan −30, −42 och −18 dBFS. Stop växlar mellan Manual, Silence 1 s och Release. Normalize finns i samma lista. Vanlig inspelning med korttryck på Record behåller direktstart.
+
 # AMBR 0.2.7.7
 
 Släpp avslutar snabbinspelningen även när Sample har öppnats och fingret nu ligger över en annan cell. Stop på inspelningsraden använder samma avslut under snabbinspelning.
