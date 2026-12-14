@@ -1,5 +1,7 @@
 # AMBR 0.2.7
 
+Kodversion 7f931c6c klarade GitHub Actions [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/49271969287) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/49271969566). Lokalt godkändes 1 329 befintliga testfall och det nya spårtestet separat. Första lokala länkningsförsöket blandade källversioner. Ombyggnad i separat katalog lyckades. Signatur v2/v3, zipalign med 16 KB och ZIP-integritet godkändes.
+
 Automatiskt godkänt lokalt med simulerade ingångar, instrumentval, geometri och åtta oberoende tomma spår (53 kontroller). Emulator och fysisk enhet återstår.
 
 1. Öppna AMBR och välj New. Kontrollera Phrase och två spårrader.
