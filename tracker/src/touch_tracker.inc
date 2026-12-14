@@ -94,7 +94,9 @@ static const char* trackerCell(Page v,int r,int c) {
   if (!c) return number(active ? "> %02d":"%02d",row+1);
   if (v==Page::song) {
     int id=p.song[row][track];
-    return id==EMPTY_VALUE_16 ? "--":number(active ? "> %02d":"%02d",id);
+    const bool marked=p.songHighlight[row][track];
+    if (id==EMPTY_VALUE_16) return marked ? "* --":"--";
+    return number(active ? "> %02d":marked ? "* %02d":"%02d",id);
   }
   if (v==Page::chain) {
     int id=barValue(p,ref,row,c==2);

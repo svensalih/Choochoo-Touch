@@ -659,3 +659,13 @@ Avsluta version 0.1 med en tydlig rapport över:
 - Rekommenderat nästa utvecklingssteg.
 
 Fortsätt inte automatiskt till nästa större utvecklingsfas innan grundversionen har utvärderats.
+
+## Tillägg efter telefonprov – 14 december 2026
+
+Den ursprungliga specifikationen ovan bevaras. ROADMAP.md beskriver den reviderade ordningen och hur kraven ska godkännas.
+
+- Tre synliga nivåer i trackern, Song, Chain och Phrase. Tryck direkt på text, siffror och celler. Instrumenttyp väljs direkt på None.
+- Kort tryck, långtryck och dubbeltryck är de enda tryckgesterna. Ingen funktion får kräva trippeltryck. Viktiga arbetsflöden ska ha så få moment som möjligt även mellan vyer.
+- Prioritera extern inspelning från kassett via befintlig 3,5 mm till USB-C-kabel, snabb filhantering, skärminspelningar och direkt tilldelning i Phrase. Koala Sampler är arbetsflödesreferens för sampling.
+- På en tom instrumentplats ska det gå att välja typ med kort tryck, spela in med långtryck och öppna ljudimport med dubbeltryck. Skydda befintliga ljud. Vid val av kabel ska mikrofonen aldrig användas som reserv.
+- Behåll tidigare musikfunktioner och krav. En prototyp måste utvärderas på avsedd utrustning.

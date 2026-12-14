@@ -3,6 +3,11 @@
 int main() {
   assert(touch::scale(-1,320,127)==0 && touch::scale(320,320,127)==127);
   assert(touch::scale(50,101,100)==50);
+  touch::TapPair pair{124,0,touch::Page::slots,100};
+  assert(pair.matches(124,0,touch::Page::slots,369));
+  assert(!pair.matches(124,0,touch::Page::slots,370));
+  assert(!pair.matches(132,1,touch::Page::slots,201));
+  assert(!pair.matches(124,0,touch::Page::instruments,201));
   touch::InstrumentHold hold;
   for (int r=3;r<=10;++r) {
     hold.begin(touch::Page::phrase,100+r*8+2,100);

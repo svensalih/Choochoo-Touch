@@ -1952,6 +1952,10 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
     break;
   }
   case MainLoopEvent::audioDeviceRemoved:
+#ifdef ANDROID_BUILD
+    touch::finishCable();
+    if (currentScreen==&screenSampleSettings) touchFinishExternal();
+#endif
     refreshAudioDevices(true);
     break;
   case MainLoopEvent::exit:

@@ -1,0 +1,83 @@
+// Kept on the SDL thread. Only blank slots may be filled by these gestures.
+static int heldSlot=-1,returnRow=-1,returnPhrase=-1,importTarget=-1;
+static Page importOrigin=Page::detail;
+static void assignSlot();
+
+int cableTarget(int id) {
+  if (id<100 || (id-100)%8!=0) return -1;
+  int row=(id-100)/8,slot=-1;
+  auto v=page();
+  if (v==Page::sampler && row==10 && !recording() &&
+      !chipnomadState->project.instruments[cInstrument].chip.sample.frameCount) return cInstrument;
+  if (v==Page::instruments && row>=3 && row<=9) slot=instrumentTop+row-3;
+  if (v==Page::slots && row>=3 && row<=12) slot=slotTop+row-3;
+  return slot>=0 && slot<PROJECT_MAX_INSTRUMENTS &&
+    chipnomadState->project.instruments[slot].type==InstrumentType::none ? slot:-1;
+}
+
+static bool prepareBlank(int target) {
+  if (target<0 || target>=PROJECT_MAX_INSTRUMENTS || recording()) return false;
+  auto v=page();
+  returnRow=-1;
+  if (v==Page::sampler) return target==cInstrument &&
+    !chipnomadState->project.instruments[target].chip.sample.frameCount;
+  if ((v!=Page::slots && v!=Page::instruments) ||
+      chipnomadState->project.instruments[target].type!=InstrumentType::none) return false;
+  if (v==Page::slots) { returnRow=slotRow; returnPhrase=slotPhrase; slotRow=-1; }
+  cInstrument=target;
+  touchCreateSampler();
+  screenApplyPending();
+  return page()==Page::sampler && cInstrument==target;
+}
+
+static void returnTake() {
+  int row=returnRow;
+  returnRow=-1;
+  if (row<0 || !chipnomadState->project.instruments[cInstrument].chip.sample.frameCount) return;
+  screenSetup(&screenPhrase,-2);
+  screenApplyPending();
+  if (currentScreen!=&screenPhrase || touchPhraseIndex()!=returnPhrase) return;
+  slotRow=row;
+  assignSlot();
+}
+
+void startCable(int target) {
+  silence();
+  touchInvalidate();
+  if (heldSlot>=0 || !touchArmCable()) return;
+  if (!prepareBlank(target) || !touchStartCable()) {
+    audioInputManager.disarmAll();
+    returnRow=-1;
+    return;
+  }
+  heldSlot=target;
+}
+
+void finishCable() {
+  if (heldSlot<0) return;
+  int target=heldSlot;
+  heldSlot=-1;
+  if (currentScreen==&screenSampleSettings && cInstrument==target) {
+    touchFinishExternal();
+    audioInputManager.disarmAll();
+    returnTake();
+  }
+  touchInvalidate();
+}
+
+void importSlot(int target) {
+  importTarget=target;
+  importOrigin=page();
+  fileImportDocument("*/*","touch-wav");
+}
+
+void markSong(int id) {
+  int row=songTop+(id-100)/8-3,track=bank+(id-100)%8-1;
+  auto& p=chipnomadState->project;
+  if (row<0 || row>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount) return;
+  EditHistoryScope edit("Song highlight");
+  if (!editHistoryCapture(EditObject::song)) return;
+  p.songHighlight[row][track]^=1;
+  projectModified=1;
+  touchInvalidate();
+}

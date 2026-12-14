@@ -399,3 +399,33 @@ const AppScreen screenAudioInput = {
   .onInput = audioInputScreenInput,
   .getPlaybackLevel = audioInputPlaybackLevel,
 };
+
+#ifdef ANDROID_BUILD
+#include "touch_cable.h"
+bool touchArmCable() {
+  if (audioInputManagerRecordingActive()) return false;
+  int saved=appSettings.audioInputArmed[0];
+  const char* preferred=saved>=0 && saved<appSettings.audioInputDeviceCount ?
+    appSettings.audioInputDeviceNames[saved]:nullptr;
+  audioInputManager.enumerate();
+  int index=chooseCable(audioInputManager,preferred);
+  if (index<0) {
+    screenMessage(MESSAGE_TIME_ERROR,index==-2 ? "Choose cable in Inputs":"No cable input. Check Inputs");
+    return false;
+  }
+  // An old armed index may belong to a different device after a hot plug.
+  audioInputManager.disarmAll();
+  audioInputManager.reconfigureRate(appSettings.audioSampleRate);
+  extern void androidRequireCable(bool);
+  androidRequireCable(true);
+  int result=audioInputManager.arm(index);
+  androidRequireCable(false);
+  if (result!=0) {
+    screenMessage(MESSAGE_TIME_ERROR,"Check cable and audio permission");
+    return false;
+  }
+  appSettings.audioInputEnabled=1;
+  persistArmedDevices();
+  return true;
+}
+#endif

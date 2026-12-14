@@ -2417,6 +2417,10 @@ static void setup(int input) {
   // instrument. An audition left running from a previous session must not
   // keep playing.
   if (recordState == RecordState::idle || recordInstrument != cInstrument) {
+#ifdef ANDROID_BUILD
+    if (recordInstrument != cInstrument && recordState==RecordState::complete)
+      recordState=RecordState::idle;
+#endif
     recordInstrument = cInstrument;
     recordSource = (int)AudioInputSource::none;
     recordFilePath[0] = 0;
@@ -2799,5 +2803,18 @@ void touchRegionChanged() {
   zoomOutFull(sample,&editorView);
   sampleEditorNormalizeState(sample,&editorSelection,&editorView);
   drawSamplePreview();
+}
+#endif
+
+#ifdef ANDROID_BUILD
+bool touchStartCable() {
+  if (recordState!=RecordState::idle || currentSample()->frameCount || recordFirstArmedSlot()!=0)
+    return false;
+  recordSource=(int)AudioInputSource::externalBase;
+  recordStartExternal();
+  return recordState==RecordState::recording;
+}
+void touchFinishExternal() {
+  if (recordState==RecordState::recording && recordSourceIsExternal(recordSource)) recordStop();
 }
 #endif

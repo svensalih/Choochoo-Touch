@@ -1,3 +1,9 @@
+## 0.2.6 – kabel och gestval
+
+SDL skiljer kort tryck, dubbeltryck inom 270 ms på samma tomma plats och långtryck efter 450 ms. Övriga celler behåller sin befintliga tryckhantering. touch_capture.inc återanvänder inspelaren och WAV-laddaren. Stegets index och fras sparas för återgång.
+
+Java märker varje källa enligt AudioDeviceInfo. Automatiskt kabelval accepterar endast USB, Wired eller Line. Vid flera ingångar krävs en entydig sparad träff. SDL kontrollerar källtypen igen vid öppning. AudioRecord jämför faktisk rutt med valt enhets-ID innan ljud lämnas vidare. Vid enhetsbortfall stängs en extern tagning före omstart av ljudet. Inga nya beroenden.
+
 ## 0.2.5 – långtryck på instrumentceller
 
 InstrumentHold mäter tid i SDL-millisekunder från fingerkontakt. Det aktiveras enbart för Instr i de åtta synliga stegen i Phrase. Rörelse utanför toleransen eller byte av cell avbryter långtrycket. När listan visas konsumeras resten av gesten. touch_step_instruments.inc håller kvar frasindex och stegrad och anropar touchEditStep med samma historik som numeriskt instrumentval. En ledig plats kan tilldelas en typ med väljaren från 0.2.4.

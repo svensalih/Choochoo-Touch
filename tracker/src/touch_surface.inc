@@ -18,6 +18,9 @@ InstrumentVoicePostSettings* touchFilter();
 
 #include "screens/screen_groovebox.h"
 bool touchAssignSong(int,int,int);
+bool touchArmCable();
+bool touchStartCable();
+void touchFinishExternal();
 #include "screens/selection_popup.h"
 void touchRefreshTypes();
 const SelectionItem* touchTypeItem(int,int);
@@ -272,10 +275,15 @@ static void sampler(bool fresh) {
   touchCreateSampler();
 }
 
+#include "touch_capture.inc"
+
 void pollImport() {
   char name[128],root[PATH_LENGTH],path[PATH_LENGTH];
   if (!takeImportedWav(name,sizeof(name))) return;
-  if (page()!=Page::sampler || recording() || fileGetDefaultDirectory(root,sizeof(root)) ||
+  int requested=importTarget;
+  importTarget=-1;
+  if ((requested>=0 && (page()!=importOrigin || !prepareBlank(requested))) ||
+      page()!=Page::sampler || recording() || fileGetDefaultDirectory(root,sizeof(root)) ||
       snprintf(path,sizeof(path),"%s/samples/%s",root,name)>=int(sizeof(path))) {
     screenMessage(MESSAGE_TIME,"Imported to samples");
     return;
@@ -291,6 +299,10 @@ void pollImport() {
     if (cInstrument==previous || page()!=Page::sampler) return;
   }
   touchImportWav(path);
+  if (requested>=0) {
+    screenApplyPending();
+    returnTake();
+  }
   touchInvalidate();
 }
 
@@ -316,7 +328,11 @@ static void transport(int c) {
     silence();
     if (recording()) { press(16); return; }
     if (page()!=Page::sampler) { navigate(2); return; }
-    if (!chipnomadState->project.instruments[cInstrument].chip.sample.frameCount && !strcmp(touchTakeLabel(),"Rec")) press(16);
+    if (!chipnomadState->project.instruments[cInstrument].chip.sample.frameCount && !strcmp(touchTakeLabel(),"Rec")) {
+      if (!strcmp(touchInputName(),"-") && !audioInputManager.armedCount()) {
+        if (touchArmCable()) touchStartCable();
+      } else press(16);
+    }
     else screenMessage(MESSAGE_TIME,"Use New slot for another take");
     return;
   }
@@ -415,7 +431,7 @@ void activate(int r,int c) {
       if (!p.instruments[cInstrument].chip.sample.frameCount) screenMessage(MESSAGE_TIME,"Import or record first");
       else navigate(1);
     }
-    else fileImportDocument("*/*","touch-wav");
+    else importSlot(-1);
   }
   if (r==12) {
     if (c) press(18);

@@ -1,3 +1,9 @@
+## 0.2.6
+
+- Kabelstödet är en testkandidat. Appen behöver en inspelningskälla som Android faktiskt exponerar. Kontrollera Inputs och Refresh om den inte syns. Äldre sparade ingångsnamn kan behöva väljas om. Första behörighetsfrågan kan kräva ett nytt försök.
+- Hållinspelning börjar efter gestgränsen och öppning av ljudet. Starta gärna bandet med lite marginal. Uppspelning och inläsning kan påverkas av ljudomstart. Kanalantal och ljudkvalitet är inte verifierade.
+- Kort tryck på None inväntar dubbeltrycksgränsen 270 ms. Ogiltig WAV eller avbruten start efter instrumentinitiering kan lämna en tom sampler. Dubbeltryck öppnar ännu bara WAV. Bibliotek, MP3 och skärminspelningar följer planen.
+
 ## 0.2.5
 
 - Gränsen för långtryck är 450 ms. Känslan och rörelsetoleransen återstår att prova på telefon. I Phrase skapar None ett instrument på den lediga platsen. Ett nytt Sample behöver därefter en ljudfil eller inspelning.

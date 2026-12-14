@@ -86,6 +86,19 @@ bool focus(int row,int col);
 void activate(int row,int col);
 void scroll(int delta);
 void openStepInstruments(int row);
+int cableTarget(int id);
+void markSong(int id);
+void startCable(int target);
+void finishCable();
+void importSlot(int target);
+struct TapPair {
+  int id=-1,target=-1;
+  Page page=Page::detail;
+  unsigned time=0;
+  bool matches(int cell,int slot,Page view,unsigned now) const {
+    return target>=0 && id==cell && target==slot && page==view && now-time<270u;
+  }
+};
 struct InstrumentHold {
   unsigned started=0;
   bool pending=false;

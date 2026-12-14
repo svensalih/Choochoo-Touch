@@ -25,7 +25,7 @@ static const char* slotText(int r,int c) {
   }
   if (r==2) return "Choose instrument";
   if (r==14) return "Cancel";
-  if (r==13) return "";
+  if (r==13) return "None: hold REC / double WAV";
   int id=slotTop+r-3;
   const auto& p=chipnomadState->project;
   auto& sound=p.instruments[id];

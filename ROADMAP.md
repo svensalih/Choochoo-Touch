@@ -1,15 +1,111 @@
-# ChooChoo Touch
+# ChooChoo Touch – reviderad utvecklingsplan
 
-Fullständiga krav och acceptanstester finns i SPECIFICATION.md §§18–21.
+14 december 2026 · Android · Arbetsversion 0.2.6
 
-| Version | Mål | Status |
+## Målet
+
+Gå från ett kassettband, ett ljud i telefonen eller en skärminspelning till en spelbar not utan att tappa platsen i låten. Song ordnar kedjor, Chain ordnar fraser och Phrase innehåller noter och instrument. Samplern och filväljaren ska kunna öppnas från den cell som ska få ljudet.
+
+SPECIFICATION.md innehåller grundkraven. Den här planen ändrar ordningen och preciserar pekflödet. Inga grundkrav tas bort. Versionerna är etapper för provning, inte utlovade datum. Varje större fas kräver utvärdering innan nästa startar.
+
+## Beslut för hela projektet
+
+- Behåll originalets ljudmotor, effekter, instrument, låtformat och musikaliska beteende. Dokumentera och testa nödvändiga avvikelser. Kontrollera beroenden enligt LICENSE_NOTES.md före tillägg. Ableton Link förblir undantaget tills rättigheterna är klarlagda.
+- Android i stående läge, offline, utan konton, annonser eller abonnemang. Amber Terminal med läsbar text, hög kontrast, få ramar, synlig markör och andra signaler än färg. Sikta på 48 dp och justerbar text och radhöjd.
+- Tre textflikar i trackern. Tryck på texten eller cellen. Visa verktyg när de behövs. Ingen obligatorisk Edit, SHIFT, D-pad eller knappkombination. Bevara spår, rad, markering och scrollposition vid återgång.
+- Endast kort tryck, långtryck och dubbeltryck som tryckgester. Aldrig trippeltryck. Två olika val, exempelvis öppna listan och välja en fil, är separata handlingar. Undvik även onödiga mellanvyer. Scrollning, dragning och nypzoom är komplement. Viktiga funktioner ska ha åtkomliga alternativ.
+- Koala är referens för snabbt arbete med ljud. ChooChoo styr hur musiken lagras och spelas. Instrumentplatser ersätter behovet av en separat padvy.
+- Kassettspelaren ansluts med användarens befintliga 3,5 mm till USB-C-kabel. Den fungerar enligt användaren i Koala. Androids identifiering, faktiskt kanalantal, nivåer och fördröjning måste mätas i Touch. Inget antagande om stereo eller viss enhetsmodell.
+- Ingen automatisk övergång från kabel till mikrofon. Visa vald och verifierad källa. Vid frånkoppling ska appen stoppa och bevara användbar inspelning. Inspelningsbehörighet begärs när den behövs. T1–T8 är interna spår och hör hemma under resampling.
+
+## Vad som finns
+
+| Version | Genomfört | Kvar att bekräfta |
 |---|---|---|
-| 0.1 | Androidbas, licenser, APK, USB-prototyp | Telefonprov genomfört av användaren. USB, uppdatering och permanent signering återstår. |
-| 0.2 | Stående pekgränssnitt, Amber, navigation | 0.2.0 var svår att navigera enligt telefonprovet. 0.2.1 öppnar fraser direkt. Importen via Files fungerade enligt telefonprovet. 0.2.2 förenklar sampling, fraser, instrument och mixer. Användaren efterfrågade tydligare trackerhierarki efter 0.2.2. 0.2.3 separerar Song, Chain och Phrase och döljer redigeringen tills en cell väljs. 0.2.4 ersätter den separata Edit-vägen i instrumentvyn med direkttryck på None, typ och namn. 0.2.5 behåller 0.2.4 och lägger till långtryck på Instr i Phrase. Testa 0.2.5 direkt. Invänta telefonprov före 0.3. |
-| 0.3 | Sequencer, decimaler och timing | Ej startad |
-| 0.4 | Sampling, ingångar och videoimport | Ej startad |
-| 0.5 | Vågform, fyra choppingmetoder och tilldelning | Ej startad |
-| 0.6 | Instrument, mixer, resampling, projekt och export | Ej startad |
-| 0.7 | Prestanda, stabilitet och tillgänglighet | Ej startad |
+| 0.1 | Androidbas, separat paket, byggflöde, licensgenomgång, ljud och projekt. Användaren har provat start, syntljud, spara och öppna. | Permanent signering, uppdatering och kabelprov |
+| 0.2.0–0.2.2 | Stående pekvyer, Amber, filimport, sampleförhandslyssning, mixer och stegverktyg. Användaren bekräftade WAV-import via Files. | Direktimport, telefonlayout och ljud under redigering |
+| 0.2.3 | Song, Chain och Phrase separerade. Redigering i vald cell. | Delade fraser och återgång i riktiga låtar |
+| 0.2.4–0.2.5 | Direktval på None, typ och namn. Kort tryck på Instr för nummer och långtryck för ljudlista. | Fysisk pekprecision och typbyten |
+| 0.2.6 | Testkandidat för kabelinspelning, dubbeltryck för WAV och direkt tilldelning i Phrase. | Se TESTING.md. Varken kabeln eller inspelningskvaliteten är verifierad på telefon. |
 
-Nästa steg är att utvärdera 0.2 med riktiga projekt, särskilt läsbarhet, notinmatning och samplerns inspelningsflöde. USB-testet från 0.1 är uppskjutet på användarens begäran och kvarstår som grundkrav. Ingen automatisk övergång till 0.3.
+## Så ska arbetet gå till
+
+| Utgångspunkt | Kort tryck | Långtryck | Dubbeltryck |
+|---|---|---|---|
+| Instr i Phrase | Ändra nummer | Öppna instrumentlistan | Reserverat, ingen dold funktion krävs |
+| None i listan | Välj instrumenttyp | Spela in från kabel tills fingret släpps | Öppna WAV-väljaren, senare samplebiblioteket |
+| Befintligt instrument | Tilldela i Phrase eller provspela i Instr | Redigera ljudet, planerat | Ingen ersättning utan aktivt val |
+| Record i tom sampler | Start och stopp | Håll för kabelinspelning | Behövs inte |
+| Ljudfil i kommande bibliotek | Provlyssna | Öppna vågform | Ladda och återgå till cellen |
+| Song och Chain | Ändra referens | Målbilden är att öppna vald nivå direkt | Ingen obligatorisk extra gest |
+
+I 0.2.6 markerar långtryck i Song en cell. Innan långtryck får öppna Chain flyttas markeringen till radens sammanhangsmeny. Originalets avancerade tangentfunktioner ska inventeras och få egna pekvägar. En pågående scroll ska inte starta inspelning. Ett avbrott ska lämna det tidigare ljudet orört.
+
+## Nästa etapper inom 0.2
+
+### 0.2.6 – kassett till Phrase, aktuell testkandidat
+
+- Håll på None för kabelinspelning, släpp för stopp. Öppna en WAV med dubbeltryck. Från Phrase ska ljudet tilldelas den valda raden efter lyckad laddning. Instrumentval skapar inte en tonhöjd i en tom notcell.
+- Prova även start och stopp via Record. Kontrollera behörighet, vald källa, återanslutning och oavsiktliga tryck. Spara, stäng och öppna projektet offline.
+- **Godkänn när** samma kassett hörs efter återöppning, ingen mikrofon hörs vid kabelbortfall och intilliggande instrument och steg är oförändrade. Vid fel görs en rättning inom 0.2.6 före fortsatt utveckling.
+
+### 0.2.7 – samplebibliotek
+
+- Egen lättläst lista med Sök, Favoriter, Senaste, Inspelat, Hämtade filer, Skärminspelningar och Mina mappar. Lägg till mappar genom Androids filväljare där Android tillåter det. Behåll läsrättigheter, sökväg och position mellan sessioner.
+- Indexera metadata lokalt i bakgrunden. Sök i flera mappar och sortera efter namn, datum, längd och storlek. Visa saknade filer och låt användaren återansluta en mapp utan att radera projektdata.
+- Läs från källan vid bläddring. Kopiera endast valt ljud när projektet behöver en egen fil. Undvik dubbletter och namnkonflikter.
+- **Godkänn när** en favoritmapp öppnas med ett tryck, en sökning hittar ljud i flera mappar offline och ett stort bibliotek kan bläddras under uppspelning. Mät med 100, 1 000 och 10 000 filer.
+
+### 0.2.8 – snabb provlyssning och tilldelning
+
+- Direktvägar från Phrase till Browse samples, Record, Screen recordings, syntar och förinställningar. Visa nyligen använda ljud. Provlyssning avbryter föregående prov. Visa varaktighet och liten vågform.
+- Prova en annan kick medan beatet spelar. Återställ det gamla ljudet vid avbrott. Bekräfta ersättning av delat instrument eller skapa en egen kopia.
+- Flera filer ska kunna bli ett trumkit på lediga platser. Kontrollera kapacitet före ändring och redovisa eventuella fel per fil.
+- **Godkänn när** en synlig fil kan höras med ett tryck, laddas med dubbeltryck och hamnar på rätt steg. Inga oavsiktliga ändringar i andra fraser. Mät fördröjning och ljudavbrott vid snabba byten.
+
+### 0.2.9 – skärminspelningar och andra format
+
+- Visa senaste videor med datum och längd. Använd Androids medieväljare, MediaExtractor och MediaCodec där de passar. Välj ljudspår, markera ett område och provlyssna innan import. Ingen extern konvertering eller uppladdning.
+- Testmatris för WAV, MP3, FLAC, M4A, AAC, OGG, MP4 och WebM. Redovisa codec och Androidversion. Stöd delning till appen där det är möjligt.
+- **Godkänn när** ljud från en riktig skärminspelning kan användas i Phrase. Video utan ljud, avbruten import, låg lagring och osupporterade format ska ge begripliga besked och lämna projektet intakt.
+
+### 0.2.10 – stabil inspelning
+
+- Förbättra återanslutning och källval utifrån kabelprovet. Separata val för kabel, mikrofon och interna källor. Visa verifierad ingång, verkligt kanalantal, nivå före inspelning och klippning.
+- Mono och stereo, gain där det stöds, tröskelstart, medhörning med återkopplingsskydd, avbryt, ny tagning och omedelbar provlyssning. Jämför SDL och Androids ljud-API:er först om mätningar visar behov.
+- **Godkänn när** tystnad, svag och stark signal, bortkoppling, behörighetsavslag, lång tagning, upprepade tagningar och växling mellan appar testats på telefon utan fel källa eller förlorade tidigare tagningar.
+
+### 0.2.11 – vågform och sampling till fraser
+
+- Prioritera en kort väg från ny tagning till trim, markerad förhandslyssning och ångra. Inför zoom, scrollning, dragbara markörer, zero-crossing, start och slut, loopgränser, crop, normalize, reverse och fades.
+- Fyra separata arbetsflöden. Equal med 2, 4, 8, 16, 32 eller eget antal och valfri nollgenomgång. Lazy med markering i realtid och ångra. Auto med känslighet. Manual med flyttbara punkter.
+- **Godkänn när** ett kassettbeat kan delas, korrigeras, spelas per slice och kopplas till noter eller instrument. Skapa en ordnad eller tom fras. Bevara originalet och dela ljuddata där möjligt.
+
+### 0.2.12 – sammanhängande trackerflöde
+
+- Färre permanenta kontroller, fler läsbara rader där utrymme finns. Direkttryck på parametrar och text. Numerisk inmatning, pilar, dragning och tydlig ångring. Långtryck på referenser öppnar rätt nivå. Markera delat innehåll.
+- Klaviatur med förhandslyssning, Note Off, senaste instrument och volym, stegförflyttning 0, 1, 2, 4 och 8. Markera via radnummer, kopiera, klistra in, radera, duplicera, transponera, flytta och vänd. Utvärdera slumpning och interpolering i den tillfälliga menyn.
+- Gemensam meny för projekt, ljud, redigering och inställningar. Samtliga vanliga uppgifter ska fungera utan den äldre kontrollpanelen.
+- **Godkänn när** användaren kan skapa en låt med kassettljud, importerade trummor och synt, återanvända fraser, ändra en kopia, spara och öppna igen. Utvärdera hela 0.2 innan 0.3.
+
+## Återstående huvudversioner
+
+Tidigarelagda funktioner provas igen i sin huvudversion. En prototyp räknas inte som ett färdigt grundkrav.
+
+| Version | Omfattning | Villkor för godkännande |
+|---|---|---|
+| 0.3 Sequencer | Valbara kolumner, justerbar typografi, rytm, swing, tempo, velocity, pitch, begripliga effekter, blockredigering, Undo och Redo. Decimaler och korrekta musikaliska enheter. Utred tidigare och senare noter. | Rundresa utan precisionsförlust. Jämför originalprojekt och renderat ljud. Dokumentera och testa eventuell förschemaläggning för tidiga noter. |
+| 0.4 Inspelning och import | Slutför källor, medieformat, filväljare, delning, monitor, tröskel och långa inspelningar enligt §§9–10. | Publicera testmatris med Androidversioner, telefoner, kabeltyper, kanaler och format. Fysisk USB och mikrofon måste fungera. |
+| 0.5 Vågform och chopping | Fullständiga krav i §§11–12, icke-destruktiv redigering, slicehantering, tilldelning och arrangering. | Testa alla fyra metoderna mot kända positioner. Kontrollera loopar, ångra, minne och återöppning. |
+| 0.6 Instrument och produktion | Instrumentparametrar, envelope, filter, mixer med nivåer, panorering, mute, solo, master, EQ och sends där motorn stöder dem. Resampling och tillåten intern Android-inspelning. | Mixa under uppspelning och spela in egen utgång. Respektera Androids och källappens inspelningsskydd. |
+| 0.6 Projekt och export | New, Open, Save, Save As, autosparande, återställning, kompatibel import, skydd mot överskrivning, projektkopior med samples, export av låt, ljud och separata spår där det stöds. | Återställ efter avbrott, flytta projekt till annan telefon och jämför exporterade ljudfiler. |
+| 0.7 Stabilisering | Latens, CPU, minne, batteri, långa samples, samtidiga spår, tillgänglighet, olika skärmstorlekar, dokumentation och kvarvarande fel. | Genomför hela regressionstestet i §19 samt anslutning, avbrott, uppdatering och återställning på flera fysiska enheter. |
+| 1.0 Föreslaget distributionsmål | Licensnotiser, permanent signering, säker nyckelbackup, uppdateringsväg, versionsnummer och installationsguide. | Separat godkännande efter 0.7. Testa två signerade versioner med samma paket och bevarade projekt. |
+
+## Mätning och leverans
+
+- Mål efter beviljade behörigheter är högst två handlingar från en instrumentcell i Phrase till påbörjad kabeltagning, två till samplebiblioteket, en till synlig favorit eller förhandslyssning och en dubbeltrycksgest för att ladda en synlig fil. Mät även hela vägen från Phrase till spelbar not. Separera systemdialoger och filval från appens egna interaktioner.
+- Bygg APK och kör automatiserade tester före varje leverans. Kontrollera signatur, paket, offlinefunktion, filer och regressioner. Dokumentera emulator och fysisk hårdvara var för sig i TESTING.md. Markera okända resultat som oprövade.
+- Ljudtråden får inte blockeras av gränssnitt, sökning eller avkodning. Nuvarande importpaus och filkopiering på UI-tråden ska bort innan snabb provlyssning godkänns.
+- Börja arbetet med stabil signering och uppdateringsprov redan under 0.2. Håll privata nycklar utanför källkoden. Tills dess kan parallella testpaket ha separata privata mappar. Säkerhetskopiera före avinstallation.
+- Uppdatera ROADMAP, CHANGELOG, TESTING, BUILD, ARCHITECTURE, KNOWN_ISSUES och vid behov LICENSE_NOTES. Varje avvikelse eller borttaget grundkrav kräver dokumenterat beslut. Fortsätt inte automatiskt till nästa större fas.

@@ -1,6 +1,7 @@
 // Linux host check of Android arming policy with simulated SDL devices.
 #include "audio_input_manager.h"
 #include "corelib_audio.h"
+#include "touch_cable.h"
 #include <cassert>
 #include <cstdio>
 
@@ -39,5 +40,23 @@ int main() {
   assert(mgr.arm(0) == 0 && opened == 0);
   mgr.disarmAll();
   assert(opened == -1);
+  names[0]="Mic | USB";
+  names[1]="Input 123";
+  mgr.enumerate();
+  assert(chooseCable(mgr,nullptr)==-1);
+  names[1]="Wired | Tape";
+  mgr.enumerate();
+  assert(chooseCable(mgr,nullptr)==1);
+  names[0]="USB | Capture";
+  mgr.enumerate();
+  assert(chooseCable(mgr,nullptr)==-2);
+  assert(chooseCable(mgr,"Wired | Tape")==1);
+  names[1]=names[0];
+  mgr.enumerate();
+  assert(chooseCable(mgr,"USB | Capture")==-2);
+  names[0]="Mic | Built in";
+  names[1]="Line | Tape";
+  mgr.enumerate();
+  assert(chooseCable(mgr,"USB | Capture")==1);
   std::puts("Android input policy passed (mock devices)");
 }

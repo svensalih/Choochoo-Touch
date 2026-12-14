@@ -364,6 +364,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
   } gesture = {};
 #ifdef ANDROID_BUILD
   touch::InstrumentHold hold;
+  touch::TapPair pair;
+  int cableSlot=-1;
+  touch::Page downPage=touch::Page::detail;
   struct StickFinger { SDL_FingerID fingerId; } stickFingers[2] = {{-1}, {-1}};
 #endif
 #ifndef ANDROID_BUILD
@@ -382,6 +385,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     numActiveFingers = 0;
     gesture.active = 0;
 #ifdef ANDROID_BUILD
+    pair={};
+    touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
     stickFingers[0].fingerId = stickFingers[1].fingerId = -1;
     for (int i = 0; i < 4; ++i) vpadStickAxes[i] = 0.0f;
@@ -414,7 +419,15 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
   auto checkInstrumentHold = [&](Uint32 now) {
     if (!gesture.active || gesture.moved || gesture.startCol!=-1 || !hold.fire(now)) return;
-    if (touch::page()==touch::Page::phrase) {
+    if (cableSlot>=0 && touch::page()==downPage &&
+        touch::cableTarget(gesture.startRow)==cableSlot) {
+      gesture.moved=4;
+      pair={};
+      touch::startCable(cableSlot);
+    } else if (downPage==touch::Page::song && touch::page()==downPage) {
+      gesture.moved=4;
+      touch::markSong(gesture.startRow);
+    } else if (touch::page()==touch::Page::phrase && downPage==touch::Page::phrase) {
       gesture.moved=4; // Consume motion and release after opening the list.
       touch::openStepInstruments((gesture.startRow-100)/8);
     }
@@ -727,7 +740,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         const int action = touchPanelHit(dx,dy);
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
-          hold.begin(touch::page(),action,event.tfinger.timestamp);
+          downPage=touch::page();
+          cableSlot=touch::cableTarget(action);
+          hold.begin(downPage,action,event.tfinger.timestamp);
+          if (cableSlot>=0 || (downPage==touch::Page::song && action>=124 && action<188 &&
+              (action-100)%8>0)) hold.pending=true;
+          if (!pair.matches(action,cableSlot,downPage,event.tfinger.timestamp)) pair={};
           continue;
         }
         int stick = -1; // Touch uses the panel instead of the controller overlay.
@@ -908,6 +926,19 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
                 touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
           }
 #endif
+#ifdef ANDROID_BUILD
+          if (gesture.startCol==-1) {
+            if (gesture.moved==4) touch::finishCable();
+            else if (!gesture.moved && cableSlot>=0 && downPage!=touch::Page::sampler &&
+                     downPage==touch::page() && touch::cableTarget(gesture.startRow)==cableSlot) {
+              if (pair.matches(gesture.startRow,cableSlot,downPage,hold.started)) {
+                pair={};
+                touch::importSlot(cableSlot);
+              } else pair={gesture.startRow,cableSlot,downPage,event.tfinger.timestamp};
+              gesture.moved=1;
+            } else pair={};
+          }
+#endif
           if (!gesture.moved) sendTouch(MainLoopEvent::touchTap, gesture.startCol, gesture.startRow, 0);
           gesture.active = 0;
         }
@@ -1029,6 +1060,11 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
     checkInstrumentHold(SDL_GetTicks());
+    if (!gesture.active && pair.target>=0 && SDL_GetTicks()-pair.time>=270u) {
+      if (touch::page()==pair.page && touch::cableTarget(pair.id)==pair.target)
+        sendTouch(MainLoopEvent::touchTap,-1,pair.id,0);
+      pair={};
+    }
 #endif
     eventData.type = MainLoopEvent::tick;
     eventData.data.value = 0;

@@ -357,9 +357,7 @@ public class SDLAudioManager {
             return Arrays.stream(audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
                     .filter(deviceInfo -> deviceInfo.isSource()
                             && (deviceInfo.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC
-                                || deviceInfo.getType() == AudioDeviceInfo.TYPE_USB_DEVICE
-                                || deviceInfo.getType() == AudioDeviceInfo.TYPE_USB_HEADSET
-                                || deviceInfo.getType() == AudioDeviceInfo.TYPE_USB_ACCESSORY))
+                                || cableType(deviceInfo) != null))
                     .mapToInt(AudioDeviceInfo::getId).toArray();
         } else {
             return NO_DEVICES;
@@ -374,6 +372,17 @@ public class SDLAudioManager {
      * name separately. Returns the product name reported by the framework,
      * with a type-based fallback when a device has none.
      */
+    private static String cableType(AudioDeviceInfo info) {
+        switch (info.getType()) {
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY: return "USB";
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET: return "Wired";
+            case AudioDeviceInfo.TYPE_LINE_ANALOG: return "Line";
+            default: return null;
+        }
+    }
+
     public static String audioInputDeviceName(int deviceId) {
         if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */ && mContext != null) {
             AudioManager audioManager = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
@@ -383,19 +392,9 @@ public class SDLAudioManager {
                     .orElse(null);
             if (info != null) {
                 String name = info.getProductName() != null ? info.getProductName().toString() : "";
-                if (!name.isEmpty()) {
-                    return name;
-                }
-                switch (info.getType()) {
-                    case AudioDeviceInfo.TYPE_BUILTIN_MIC:
-                        return "Built-in microphone";
-                    case AudioDeviceInfo.TYPE_USB_DEVICE:
-                    case AudioDeviceInfo.TYPE_USB_HEADSET:
-                    case AudioDeviceInfo.TYPE_USB_ACCESSORY:
-                        return "USB input";
-                    default:
-                        break;
-                }
+                String kind = cableType(info);
+                if (kind != null) return kind + " | " + name;
+                if (info.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC) return "Mic | " + name;
             }
         }
         return "Input " + deviceId;
@@ -505,10 +504,8 @@ public class SDLAudioManager {
         new android.os.Handler(context.getMainLooper()).post(() -> {
             String message = "Recording stopped. Input lost.";
             if (device != null) {
-                String source = device.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC ? "Mic" : "Input";
-                if (device.getType() == AudioDeviceInfo.TYPE_USB_DEVICE ||
-                        device.getType() == AudioDeviceInfo.TYPE_USB_HEADSET ||
-                        device.getType() == AudioDeviceInfo.TYPE_USB_ACCESSORY) source = "USB";
+                String source = cableType(device);
+                if (source == null) source = "Mic";
                 message = source + " " + device.getId() + " · " + device.getProductName();
             }
             android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show();

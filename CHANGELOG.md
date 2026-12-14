@@ -1,3 +1,9 @@
+# ChooChoo Touch 0.2.6 – test av kassettinspelning
+
+- None har kort tryck för typ, dubbeltryck för WAV och långtryck för kabelinspelning. Från Phrase kopplas en lyckad tagning eller import till utgångssteget.
+- USB, trådbundet headset och analog linjeingång identifieras utifrån Androids enhetstyp. Kabelgenvägen väljer aldrig en inbyggd mikrofon.
+- Långtryck på Song-cell växlar markering utan trippeltryck. ROADMAP.md innehåller reviderade etapper och acceptansprov.
+
 # ChooChoo Touch 0.2.5 – välj ljud på ett steg
 
 - Kort tryck på Instr i Phrase öppnar nummerredigeringen som tidigare.

@@ -275,6 +275,9 @@ static SDL_AudioDeviceID captureDevice = 0;
 // back with SDL_atoi. The numeric string must therefore stay the device's
 // identity for opening, but it is useless for display. The tracker asks the
 // Java side for a human-readable name for the menu instead.
+#include "../../src/touch_cable.h"
+static bool requireCable;
+void androidRequireCable(bool required) { requireCable=required; }
 static JavaVM* audioJavaVm = nullptr;
 static jobject audioJavaActivity = nullptr;
 static jmethodID audioInputDeviceNameMethod = nullptr;
@@ -388,6 +391,13 @@ int audioInputSetup(AudioCaptureCallback* callback, int sampleRate,
   spec.userdata = (void*)callback;
 
   const char* deviceName = deviceIndex >= 0 ? SDL_GetAudioDeviceName(deviceIndex, SDL_TRUE) : NULL;
+#ifdef ANDROID_BUILD
+  if (!deviceName || !isNumericDeviceName(deviceName)) return 1;
+  if (requireCable) {
+    char actual[128]={};
+    if (androidInputName(SDL_atoi(deviceName),actual,sizeof(actual)) || !cableName(actual)) return 1;
+  }
+#endif
   captureDevice = SDL_OpenAudioDevice(deviceName, SDL_TRUE, &spec, NULL, 0);
   if (captureDevice == 0) {
     fprintf(stderr, "Failed to open audio input '%s': %s\n",

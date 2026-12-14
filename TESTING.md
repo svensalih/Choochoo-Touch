@@ -1,3 +1,17 @@
+# 0.2.6 – godkännandeprov för kassett
+
+scripts/test-touch-input.sh har godkänts lokalt med simulerade ingångar, inklusive en mikrofon med USB i produktnamnet, ingen kabel, flera kablar, dubbelnamn, sparad källa, linjeingång och trådbundet headset. Dubbeltryckets tid, cell och vy samt befintliga långtrycks- och instrumentprov ingår.
+
+## Fysisk telefon och kassettspelare – återstår
+
+1. Anslut kabeln före start. Stäng andra appar som spelar in. Notera telefonmodell och Androidversion. Välj ett testprojekt. Håll på Instr i Phrase och sedan på en tom None. Tillåt inspelning om Android frågar och upprepa gesten efter behörighetsdialogen.
+2. Starta bandet, håll tills inspelningen pågår, släpp efter några sekunder. Kontrollera Androids källbesked och att samma steg fått ett instrument. Lägg en not om det saknas. Lyssna, spara och öppna igen.
+3. Prova tyst band medan du talar nära telefonen. Telefonens mikrofon får inte höras. Dra ur kabeln under ny inspelning och kontrollera stopp, tidigare tagning och att mikrofonen förblir av. Prova utan kabel, nekad behörighet, återanslutning och flera ingångar.
+4. Jämför kanaler med en känd vänster/höger-inspelning. Kontrollera klippning, brus, latens och längre tagningar. Prova separat kort Record och Stop med vald källa.
+5. Korttryck None, avbryt. Dubbeltryck None, avbryt filväljaren och prova sedan en WAV. Kontrollera samma steg, att tidigare ljud finns kvar och att rullning inte startar en tagning. Kontrollera långtryck i Song och Undo.
+
+Inga fysiska prov eller emulatorprov är utgivna som godkända för denna version.
+
 # 0.2.5 – kort och långt tryck
 
 Lokalt godkända prov med scripts/test-touch-input.sh täcker tidsgränsen 449/450 ms, engångsutlösning, rörelse, andra kolumner och Song. Med simulerad katalog kontrolleras att steg 16 med instrument 10 öppnar rätt del av listan, att avbrott bevarar numret, att ett namn kan väljas och att en ny typ kan skapas utan att ändra steg 15.
