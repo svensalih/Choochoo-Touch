@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1e
+
+Dubbeltryck på instrumentcellen i Phrase visar inlagda ljud. Korttryck på namnet väljer ljudet. Edit instrument öppnar tidigare redigering. Långtryck på cellen behåller hela listan.
+
 # AMBR 0.2.7.1d
 
 Ett nyskapat spår på en Song-rad som spelas ansluter från aktuell stegposition. Redan passerade noter väntar på nästa varv. Pågående spår startas inte om.

@@ -687,3 +687,5 @@ WAV-import från en tom instrumentplats ska behålla ursprungsvyn. Sample öppna
 ## Huvudnavigation från 0.2.7.1c
 
 Det senaste önskemålet ersätter målet om högst fem flikar. Visa Song, Chain, Phrase över Sample, Instr, Mixer med direktåtkomst och synlig aktiv flik. Skydda pågående inspelning från oavsiktliga vybyten.
+
+Dubbeltryck på instrumentcellen i Phrase öppnar snabbval för redan inlagda instrument. Ett tryck väljer och återgår till samma steg. Behåll korttryck för nummer och långtryck för ordinarie lista.

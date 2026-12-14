@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1d
+14 december 2026 · Android · Arbetsversion 0.2.7.1e
 
 ## Målet
 
@@ -32,7 +32,7 @@ SPECIFICATION.md innehåller grundkraven. Den här planen ändrar ordningen och 
 
 | Utgångspunkt | Kort tryck | Långtryck | Dubbeltryck |
 |---|---|---|---|
-| Instr i Phrase | Ändra nummer | Öppna instrumentlistan | Öppna valt instrument |
+| Instr i Phrase | Ändra nummer | Öppna instrumentlistan | Snabbvälj inlagt instrument |
 | Tom plats | WAV | Line In tills fingret släpps | Välj instrumenttyp |
 | Befintligt instrument i Phrase-listan | Provlyssna | Redigera | Tilldela |
 | Spårnamn | Byt spår | Solo | Mute |
@@ -77,6 +77,10 @@ Song, Chain och Phrase på övre raden. Sample, Instr och Mixer under. Prova sna
 ### 0.2.7.1d – nya spår under uppspelning
 
 Kontrollera att nya spår ansluter i takt till pågående Song utan omstart.
+
+### 0.2.7.1e – snabbval av befintligt instrument
+
+Dubbeltryck i instrumentkolumnen och välj ett ljud med ett tryck. Utvärdera genvägen innan övrig instrumentredigering ändras.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 

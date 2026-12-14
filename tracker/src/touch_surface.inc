@@ -1,3 +1,4 @@
+#include "touch_slot_map.h"
 #include <chrono>
 // The same page and row definitions drive rendering and hit testing.
 #include "touch_song.h"
@@ -29,6 +30,7 @@ int touchCurrentType();
 void touchSelectType(int);
 bool touchSoundReferenced(int);
 namespace touch {
+static SlotMap slots;
 static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
 static const char* slotText(int,int);
 static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
@@ -81,9 +83,14 @@ static void listen() {
   audioManager.previewMidiNote(36,100);
 }
 
+static void previewStep();
 static void enterNote(int action,int value) {
   touchEditStep(action,value);
   appPublishProjectEdit();
+  previewStep();
+}
+
+static void previewStep() {
   int phrase=touchPhraseIndex();
   if (phrase<0) return;
   auto& p=chipnomadState->project;
@@ -188,7 +195,7 @@ void scroll(int delta) {
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
-    case Page::slots: slotTop=std::clamp(slotTop+delta,0,PROJECT_MAX_INSTRUMENTS-10); break;
+    case Page::slots: slotTop=std::clamp(slotTop+delta,0,slots.lastTop()); break;
     case Page::types:
       if (pendingType<0 && (delta<0 || touchTypeItem(category,typeTop+10)))
         typeTop=std::max(0,typeTop+delta);
@@ -264,7 +271,7 @@ const char* cell(int r,int c) {
 bool focus(int r,int c) {
   auto v=page();
   if (!r && hasTabs(v)) return tabPages[c]==v;
-  if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
+  if (v==Page::slots) return r>=3 && r<13 && slots.at(slotTop+r-3)==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (v==Page::types) {
     auto item=category>=0 && pendingType<0 && r>=3 && r<=12 ? touchTypeItem(category,typeTop+r-3):nullptr;
@@ -571,7 +578,7 @@ int gestureTarget(int id) {
     return noteBase+stepTop+row-3;
   if (v==Page::phrase && row>=3 && row<=10 && col==2)
     return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
-  if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
+  if (v==Page::slots && row>=3 && row<=12 && !col) return slots.quick ? -1:slotTop+row-3;
   return cableTarget(id);
 }
 
@@ -593,16 +600,7 @@ void specialTap(int id,int target,int count) {
     int r=(id-100)/8;
     if (count==1) activate(r,2);
     else if (count==3) openStepInstruments(r);
-    else {
-      int row=stepTop+r-3;
-      int sound=chipnomadState->project.phrases[touchPhraseIndex()].rows[row].instrument;
-      if (sound>=PROJECT_MAX_INSTRUMENTS) openStepInstruments(r);
-      else {
-        touchSelectStep(row,1);
-        cInstrument=sound;
-        navigate(3);
-      }
-    }
+    else openQuickInstruments(r);
   } else if (target>=PROJECT_MAX_INSTRUMENTS) {
     int t=target-PROJECT_MAX_INSTRUMENTS;
     if (count==1) selectTrack(page(),t);

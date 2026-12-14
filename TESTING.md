@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1e
+
+Användaren bekräftade att uppspelningsfixen i 0.2.7.1d fungerade. Simulerat snabbval testat med luckor, instrument 127, steg 16, avbryt, vanlig lista och tomt projekt. På telefon återstår val under uppspelning, provlyssning vid stopp samt kontroll av not, volym och effekter efter byte och Undo.
+
 # AMBR 0.2.7.1d
 
 Felet reproducerades med T1 igång och T2 tillagt under uppspelning. Före rättningen var T2 stoppat. Efter rättningen klarade de fyra AMBR-testerna 561 kontroller inklusive fas över varvgränsen, inaktiv annan Song-rad och renderad PCM på nytt respektive befintligt spår.

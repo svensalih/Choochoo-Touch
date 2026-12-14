@@ -1,6 +1,7 @@
 // Exercise the Android instrument view with a small catalog and no audio device.
 #include "../../chipnomad_lib/project_constants.h"
 #include "touch_panel.h"
+#include "touch_slot_map.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -64,6 +65,10 @@ static void touchEditStep(int action,int id) {
   assert(action==4);
   state.project.phrases[0].rows[selectedStep].instrument=id;
 }
+static SlotMap slots;
+static void navigate(int) {}
+static int previews;
+static void previewStep() { ++previews; }
 #include "touch_step_instruments.inc"
 #include "touch_quick_wav.inc"
 }
@@ -137,5 +142,23 @@ int main() {
   assert(!quickWav(Page::slots,15,"stale"));
   assert(quickWav(Page::instruments,15,"snare"));
   assert(currentScreen==&screenInstrument && cInstrument==15 && steps[15].instrument==14);
+  activePage=Page::phrase;
+  currentScreen=&screenPhrase;
+  state.project.instruments[127].type=InstrumentType::Synth;
+  openQuickInstruments(10);
+  assert(slots.quick && slots.at(0)==12 && slots.at(4)==127);
+  assert(!*slotText(8,0));
+  slotTap(7,0);
+  assert(steps[15].instrument==127 && steps[14].instrument==0);
+  assert(slotRow==-1 && trackSound[0]==127 && previews==1 && stepTop==8);
+  openQuickInstruments(10);
+  slotTap(14,0);
+  assert(cInstrument==127 && steps[15].instrument==127 && previews==1);
+  openStepInstruments(10);
+  assert(!slots.quick && slots.at(0)==0);
+  slotTap(14,0);
+  for (auto& sound:state.project.instruments) sound.type=InstrumentType::none;
+  openQuickInstruments(10);
+  assert(!slots.quick);
   puts("Direct instrument selection passed (mock catalog)");
 }

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1e
+
+SlotMap kopplar synliga rader till projektets verkliga instrumentnummer. Snabbval använder den vanliga tilldelningen men utan väntan på ett andra tryck i listan. Tomt projekt får den fullständiga listan.
+
 # AMBR 0.2.7.1d
 
 Android och testbyggen jämför föregående och ny projektversion vid ljudtrådens publiceringsgräns och vid ombyggnad av röster med pausat ljud. Endast ett stoppat spår utan kö eller aktiv MIDI som får en första spelbar fras på aktuell Song-rad ansluter. Det utgår från första frasen och följer steg, groove, hastighet och loop från första spelande Song-spåret på raden. Inga ljudröster kopieras. Offlineexport med stopRange undantas.
