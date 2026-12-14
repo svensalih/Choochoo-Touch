@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1d
+
+Vid olika hastigheter på samma Song-rad används första aktiva spårets puls. Kontrollera på telefon med egna ljud. Androids filväljare och laddning av ljud kan fortfarande ge tillfälliga avbrott.
+
 # AMBR 0.2.7.1
 
 - Parameters och andra äldre vyer finns kvar under övergången. Filväljaren har fortfarande WAV-import utan intern provlyssning.

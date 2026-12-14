@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1d
+
+Ett nyskapat spår på en Song-rad som spelas ansluter från aktuell stegposition. Redan passerade noter väntar på nästa varv. Pågående spår startas inte om.
+
 # AMBR 0.2.7.1c
 
 Direktåtkomst till Mixer, Instr och Sample från samma flikrad under Song, Chain och Phrase. Återgång till samma Phrase återställer steg och rullposition.

@@ -1,3 +1,9 @@
+# AMBR 0.2.7.1d
+
+Felet reproducerades med T1 igång och T2 tillagt under uppspelning. Före rättningen var T2 stoppat. Efter rättningen klarade de fyra AMBR-testerna 561 kontroller inklusive fas över varvgränsen, inaktiv annan Song-rad och renderad PCM på nytt respektive befintligt spår.
+
+Telefonprov återstår. Spela en loop med kick på T1. Välj ett tomt T2 under uppspelning, importera WAV och lägg snare på steg 05 och 13. Kontrollera att slaget hörs vid nästa passage, även på nästa varv, utan att kicken börjar om. Prova även byte på befintligt spår samt mute och solo.
+
 # AMBR 0.2.7.1c
 
 Automatiska layouttester för sex flikar på fem skärmstorlekar med kontroll av hörn och mittpunkter. På telefon återstår att välja steg 15, växla till Mixer och tillbaka till Phrase, kontrollera markör och rullposition samt lyssna efter avbrott. Prova samma sak med Sample och Instr.

@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1c
+14 december 2026 · Android · Arbetsversion 0.2.7.1d
 
 ## Målet
 
@@ -73,6 +73,10 @@ Ladda enstaka ljud direkt i Phrase eller Instr. Öppna Sample vid behov. Verifie
 ### 0.2.7.1c – sex huvudflikar
 
 Song, Chain och Phrase på övre raden. Sample, Instr och Mixer under. Prova snabba byten under uppspelning.
+
+### 0.2.7.1d – nya spår under uppspelning
+
+Kontrollera att nya spår ansluter i takt till pågående Song utan omstart.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 

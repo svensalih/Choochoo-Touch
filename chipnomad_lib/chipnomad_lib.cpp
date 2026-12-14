@@ -203,6 +203,40 @@ class AudioCommandQueue {
     vocoderPool_.collect();
   }
 
+#if defined(ANDROID_BUILD) || defined(TEST)
+  // Song start skips empty cells. When an edit fills one, align the idle
+  // playhead before the next tick, without replaying the current note or
+  // copying another track's voices, modulation or insert state.
+  static void joinNewSongTracks(PlaybackState& playback, Project& old, Project& next) {
+    if (playback.stopRange.enabled || old.viewMode!=next.viewMode ||
+        old.tracksCount!=next.tracksCount) return;
+    for (int t=0;t<next.tracksCount;++t) {
+      auto& dest=playback.tracks[t];
+      if (dest.mode!=PlaybackMode::stopped || dest.queue.mode!=PlaybackMode::none ||
+          dest.midiHeld || dest.midiPending) continue;
+      for (int i=0;i<next.tracksCount;++i) {
+        const auto& clock=playback.tracks[i];
+        if (clock.mode!=PlaybackMode::song) continue;
+        int row=clock.songRow;
+        if (playbackResolvePhraseAt(&old,row,t,0)!=EMPTY_VALUE_16 ||
+            playbackResolvePhraseAt(&next,row,t,0)>=PROJECT_MAX_PHRASES) continue;
+        dest.mode=PlaybackMode::song;
+        dest.songRow=row;
+        dest.chainRow=0;
+        dest.phraseRow=clock.phraseRow;
+        dest.loop=clock.loop;
+        dest.frameCounter=clock.frameCounter;
+        dest.grooveIdx=clock.grooveIdx;
+        dest.pendingGrooveIdx=clock.pendingGrooveIdx;
+        dest.grooveRow=clock.grooveRow;
+        dest.speedRatio=clock.speedRatio;
+        dest.speedPhase=clock.speedPhase;
+        break;
+      }
+    }
+  }
+#endif
+
   void applyProject(ChipNomadState* state) {
     // Exchange transfers ownership of this publication exactly once. Claiming
     // by slot state first can mistake a recycled slot for an older publication
@@ -238,6 +272,9 @@ class AudioCommandQueue {
       if (state->playbackState.layerTrackMask & (1u << t))
         for (auto& child : state->playbackState.layerTracks[t]) refreshModulations(child);
     }
+#if defined(ANDROID_BUILD) || defined(TEST)
+    joinNewSongTracks(state->playbackState,state->audioProject,snapshot.project);
+#endif
     state->audioProject = snapshot.project;
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
@@ -2029,6 +2066,11 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   assert(voiceTracks > 0 && voiceTracks <= PROJECT_MAX_TRACKS);
   state->audioCommands->midiRecording.clear();
   state->stopTransition = {};
+#if defined(ANDROID_BUILD) || defined(TEST)
+  // A first sampler may rebuild its voice pool before the queued edit
+  // reaches the callback. Audio is paused here, so use the same transition.
+  AudioCommandQueue::joinNewSongTracks(state->playbackState,state->audioProject,state->project);
+#endif
   state->audioProject = state->project;
   state->playbackState.p = &state->audioProject;
   state->layerVoiceTrackMask = 0;

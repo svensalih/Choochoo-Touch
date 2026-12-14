@@ -94,3 +94,83 @@ TEST_CASE("AMBR note entry fills missing values and leaves explicit values and F
   CHECK(step.volume==EMPTY_VALUE_16);
   CHECK(step.fx[0].value==17);
 }
+
+#include "chipnomad_lib.h"
+TEST_CASE("AMBR joins a new song track in time without restarting the current phrase") {
+  for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
+    std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> s(chipnomadCreate(),chipnomadDestroy);
+    auto& p=s->project;
+    projectInitAY(&p);
+    p.viewMode=mode;
+    REQUIRE(touch::openCell(&p,0,0).created);
+    p.grooves[0].speed[0]=4;
+    p.grooves[0].speed[1]=EMPTY_VALUE_8;
+    chipnomadInitChips(s.get(),44100,nullptr);
+    REQUIRE(chipnomadReserveRenderBuffers(s.get(),882)==0);
+    float out[1764]{};
+    auto tick=[&]() { REQUIRE(chipnomadRender(s.get(),out,882)==882); };
+    REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+    for (int i=0;i<10;++i) tick();
+    auto& tracks=s->playbackState.tracks;
+    REQUIRE(tracks[0].mode==PlaybackMode::song);
+    REQUIRE(tracks[1].mode==PlaybackMode::stopped);
+    int before=tracks[0].phraseRow;
+    REQUIRE(before>0);
+    REQUIRE(touch::openCell(&p,0,1).created);
+    REQUIRE(touch::openCell(&p,1,2).created);
+    REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    tick();
+    REQUIRE(tracks[1].mode==PlaybackMode::song);
+    CHECK(tracks[0].phraseRow>=before);
+    CHECK(tracks[2].mode==PlaybackMode::stopped);
+    auto& step=p.phrases[touch::barValue(p,p.song[0][1],0)].rows[0];
+    touch::writeNote(step,48,1);
+    p.instruments[1].type=InstrumentType::AY1;
+    REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    for (int i=0;i<64;++i) {
+      tick();
+      REQUIRE(tracks[1].phraseRow==tracks[0].phraseRow);
+      REQUIRE(tracks[1].speedPhase==tracks[0].speedPhase);
+    }
+    CHECK(tracks[1].note.instrument==1);
+    CHECK(tracks[1].note.pitchBase==48);
+  }
+}
+
+TEST_CASE("AMBR renders the first sample installed during playback on a new or existing track") {
+  for (int target:{0,1}) {
+    std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> s(chipnomadCreate(),chipnomadDestroy);
+    auto& p=s->project;
+    projectInitAY(&p);
+    REQUIRE(touch::openCell(&p,0,0).created);
+    chipnomadInitChips(s.get(),44100,nullptr);
+    REQUIRE(chipnomadReserveRenderBuffers(s.get(),882)==0);
+    REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+    float out[1764]{};
+    for (int n=0;n<10;++n) REQUIRE(chipnomadRender(s.get(),out,882)==882);
+    int prior=s->playbackState.tracks[0].phraseRow;
+    REQUIRE(prior>0);
+    if (target) REQUIRE(touch::openCell(&p,0,target).created);
+    auto& inst=p.instruments[3];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    chipnomadInitChips(s.get(),44100,nullptr);
+    REQUIRE(s->playbackState.tracks[0].phraseRow==prior);
+    auto& pcm=inst.chip.sample;
+    pcm.frameCount=4096;
+    pcm.channels=1;
+    pcm.sampleRate=44100;
+    pcm.data=(int16_t*)calloc(pcm.frameCount,sizeof(int16_t));
+    REQUIRE(pcm.data);
+    for (int i=0;i<4096;++i) pcm.data[i]=(i%80<40 ? 8000:-8000);
+    auto& step=p.phrases[touch::barValue(p,p.song[0][target],0)].rows[prior+1];
+    touch::writeNote(step,48,3);
+    REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    bool heard=false;
+    for (int n=0;n<12;++n) {
+      REQUIRE(chipnomadRender(s.get(),out,882)==882);
+      for (float v:out) if (v>0.001f || v< -0.001f) heard=true;
+    }
+    CHECK(heard);
+  }
+}
