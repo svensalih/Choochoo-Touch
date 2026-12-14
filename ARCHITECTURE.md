@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1f
+
+InstrumentReturn håller reda på ursprungscell och rullposition oberoende av provlyssnat instrument. Kontrollera spår, Song-rad, Chain-rad och Phrase före tilldelning via assignSlot. Huvudflikarna lämnar tilldelningsläget.
+
 # AMBR 0.2.7.1d
 
 Android och testbyggen jämför föregående och ny projektversion vid ljudtrådens publiceringsgräns och vid ombyggnad av röster med pausat ljud. Endast ett stoppat spår utan kö eller aktiv MIDI som får en första spelbar fras på aktuell Song-rad ansluter. Det utgår från första frasen och följer steg, groove, hastighet och loop från första spelande Song-spåret på raden. Inga ljudröster kopieras. Offlineexport med stopRange undantas.

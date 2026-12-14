@@ -1,6 +1,7 @@
 // Exercise the Android instrument view with a small catalog and no audio device.
 #include "../../chipnomad_lib/project_constants.h"
 #include "touch_panel.h"
+#include "touch_instrument_return.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -48,6 +49,7 @@ static void transport(int) {}
 void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
+static InstrumentReturn instrumentReturn;
 #include "touch_instruments.inc"
 static int trackSound[8],track=0,*pSongTrack=&track;
 static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;
@@ -65,6 +67,9 @@ static void touchEditStep(int action,int id) {
   state.project.phrases[0].rows[selectedStep].instrument=id;
 }
 #include "touch_step_instruments.inc"
+static int pos,*pSongRow=&pos,*pChainRow=&pos;
+static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument; instrumentTop=10; }
+#include "touch_instrument_return.inc"
 #include "touch_quick_wav.inc"
 }
 int main() {
@@ -137,5 +142,17 @@ int main() {
   assert(!quickWav(Page::slots,15,"stale"));
   assert(quickWav(Page::instruments,15,"snare"));
   assert(currentScreen==&screenInstrument && cInstrument==15 && steps[15].instrument==14);
+  currentScreen=&screenPhrase;
+  openInstrumentFromStep(15);
+  assert(currentScreen==&screenInstrument && instrumentReturn.row==15);
+  instrumentFromStepTap(5,12,1);
+  assert(audition && cInstrument==12 && steps[15].instrument==14);
+  instrumentFromStepTap(6,13,2);
+  assert(currentScreen==&screenPhrase && !audition && instrumentReturn.row==-1);
+  assert(steps[15].instrument==13 && steps[14].instrument==0 && stepTop==8 && trackSound[0]==13);
+  openInstrumentFromStep(15);
+  track=1;
+  instrumentFromStepTap(5,12,2);
+  assert(steps[15].instrument==13 && instrumentReturn.row==-1);
   puts("Direct instrument selection passed (mock catalog)");
 }

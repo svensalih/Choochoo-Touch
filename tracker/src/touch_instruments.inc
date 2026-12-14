@@ -106,6 +106,7 @@ static const char* instrumentRow(int r,int c) {
   if (r==1) {
     if (!c) return instrumentTop ? "<":"";
     if (c==2) return instrumentTop+7<PROJECT_MAX_INSTRUMENTS ? ">":"";
+    if (instrumentReturn.row>=0) return number("2x to step %02d",instrumentReturn.row+1);
     snprintf(line,sizeof(line),"Instruments %02d - %02d",instrumentTop,instrumentTop+6);
     return line;
   }

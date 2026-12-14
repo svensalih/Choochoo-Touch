@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1f
+
+Behåller vanliga Instr i stället för experimentet med en separat lista i 0.2.7.1e. Provlyssna med korttryck och dubbeltryck för att välja när Instr öppnats från Phrase.
+
 # AMBR 0.2.7.1d
 
 Ett nyskapat spår på en Song-rad som spelas ansluter från aktuell stegposition. Redan passerade noter väntar på nästa varv. Pågående spår startas inte om.

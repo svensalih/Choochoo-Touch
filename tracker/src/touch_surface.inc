@@ -1,3 +1,4 @@
+#include "touch_instrument_return.h"
 #include <chrono>
 // The same page and row definitions drive rendering and hit testing.
 #include "touch_song.h"
@@ -29,6 +30,7 @@ int touchCurrentType();
 void touchSelectType(int);
 bool touchSoundReferenced(int);
 namespace touch {
+static InstrumentReturn instrumentReturn;
 static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
 static const char* slotText(int,int);
 static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
@@ -37,7 +39,7 @@ static const char* instrumentRow(int,int);
 
 static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
-void resetSounds() { savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+void resetSounds() { instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -52,6 +54,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  instrumentReturn.row=-1;
   slotRow=-1;
   pickerSlot=-1;
   chainView=false;
@@ -99,6 +102,7 @@ static void enterNote(int action,int value) {
 }
 
 Page page() {
+  if (currentScreen!=&screenInstrument || detailed==currentScreen) instrumentReturn.row=-1;
   if (!appHasProject() || !currentScreen || charEditIsOpen()) return Page::detail;
   if (detailed && detailed != currentScreen) detailed = nullptr;
   if (detailed) return Page::detail;
@@ -388,6 +392,7 @@ static void phraseHistory(bool redo) {
 #include "touch_tracker.inc"
 #include "touch_instruments.inc"
 #include "touch_step_instruments.inc"
+#include "touch_instrument_return.inc"
 
 void activate(int r,int c) {
   auto v=page();
@@ -395,6 +400,13 @@ void activate(int r,int c) {
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
   if (!r && hasTabs(v)) {
+    if (instrumentReturn.row>=0) {
+      savedStep=instrumentReturn.row;
+      savedPhrase=instrumentReturn.phrase;
+      savedField=1;
+      savedTop=instrumentReturn.top;
+      instrumentReturn.row=-1;
+    }
     if (recording() || tabPages[c]==v) return;
     if (v==Page::phrase) {
       savedPhrase=touchPhraseIndex();
@@ -572,6 +584,8 @@ int gestureTarget(int id) {
   if (v==Page::phrase && row>=3 && row<=10 && col==2)
     return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
   if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
+  if (v==Page::instruments && instrumentReturn.row>=0 && row>=3 && row<=9 && !col)
+    return instrumentTop+row-3;
   return cableTarget(id);
 }
 
@@ -593,16 +607,7 @@ void specialTap(int id,int target,int count) {
     int r=(id-100)/8;
     if (count==1) activate(r,2);
     else if (count==3) openStepInstruments(r);
-    else {
-      int row=stepTop+r-3;
-      int sound=chipnomadState->project.phrases[touchPhraseIndex()].rows[row].instrument;
-      if (sound>=PROJECT_MAX_INSTRUMENTS) openStepInstruments(r);
-      else {
-        touchSelectStep(row,1);
-        cInstrument=sound;
-        navigate(3);
-      }
-    }
+    else openInstrumentFromStep(stepTop+r-3);
   } else if (target>=PROJECT_MAX_INSTRUMENTS) {
     int t=target-PROJECT_MAX_INSTRUMENTS;
     if (count==1) selectTrack(page(),t);
@@ -612,6 +617,8 @@ void specialTap(int id,int target,int count) {
     if (count==1) importSlot(target);
     else if (count==2) activate((id-100)/8,0);
     else startCable(target);
+  } else if (page()==Page::instruments) {
+    instrumentFromStepTap((id-100)/8,target,count);
   } else if (page()==Page::slots) {
     silence();
     cInstrument=target;

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1f
+
+Uppspelningsfixen i 0.2.7.1d bekräftad av användaren på telefon. Simulerad tilldelning via Instr testad på steg 16 med korttryck, dubbeltryck, oförändrat grannsteg och avbruten tilldelning efter spårbyte. På telefon återstår provlyssning, val under uppspelning, återgång till steg 16, Undo och kontroll av oförändrad tonhöjd, volym och FX.
+
 # AMBR 0.2.7.1d
 
 Felet reproducerades med T1 igång och T2 tillagt under uppspelning. Före rättningen var T2 stoppat. Efter rättningen klarade de fyra AMBR-testerna 561 kontroller inklusive fas över varvgränsen, inaktiv annan Song-rad och renderad PCM på nytt respektive befintligt spår.

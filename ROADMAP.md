@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1d
+14 december 2026 · Android · Arbetsversion 0.2.7.1f
 
 ## Målet
 
@@ -77,6 +77,10 @@ Song, Chain och Phrase på övre raden. Sample, Instr och Mixer under. Prova sna
 ### 0.2.7.1d – nya spår under uppspelning
 
 Kontrollera att nya spår ansluter i takt till pågående Song utan omstart.
+
+### 0.2.7.1f – tilldelning i vanliga Instr
+
+Dubbeltryck på instrumentcellen öppnar Instr. Korttryck provspelar och dubbeltryck på ett inlagt ljud tilldelar till steget. Utvärdera före nästa version.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 
