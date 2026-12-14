@@ -11,7 +11,7 @@ const char* touchInputName();
 #include "meter_display.h"
 #include "synth/multimode_filter.h"
 void touchEditStep(int,int);
-void touchImportWav(const char*);
+void touchImportWav(const char*,bool);
 void touchInvalidate();
 void touchRegionChanged();
 bool takeImportedWav(char*,int);
@@ -301,6 +301,7 @@ static void sampler(bool fresh) {
 }
 
 #include "touch_capture.inc"
+#include "touch_quick_wav.inc"
 
 void pollImport() {
   if (timedPreview && std::chrono::steady_clock::now()>=previewEnd) silence();
@@ -308,10 +309,15 @@ void pollImport() {
   if (!takeImportedWav(name,sizeof(name))) return;
   int requested=importTarget;
   importTarget=-1;
-  if ((requested>=0 && (page()!=importOrigin || !prepareBlank(requested))) ||
-      page()!=Page::sampler || recording() || fileGetDefaultDirectory(root,sizeof(root)) ||
+  if (recording() || (requested<0 && page()!=Page::sampler) || fileGetDefaultDirectory(root,sizeof(root)) ||
       snprintf(path,sizeof(path),"%s/samples/%s",root,name)>=int(sizeof(path))) {
     screenMessage(MESSAGE_TIME,"Imported to samples");
+    return;
+  }
+  if (requested>=0) {
+    if (!quickWav(importOrigin,requested,path))
+      screenMessage(MESSAGE_TIME_ERROR,"Could not assign WAV");
+    touchInvalidate();
     return;
   }
   silence();
@@ -324,11 +330,7 @@ void pollImport() {
     screenApplyPending();
     if (cInstrument==previous || page()!=Page::sampler) return;
   }
-  touchImportWav(path);
-  if (requested>=0) {
-    screenApplyPending();
-    returnTake();
-  }
+  touchImportWav(path,true);
   touchInvalidate();
 }
 

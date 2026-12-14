@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1b
+
+quickWav använder den befintliga laddaren utan att öppna Sample. Den kontrollerar vy och tom målplats vid återkomst. Vid misslyckad avkodning återställs den nya platsen. Line In behåller sitt inspelningsflöde.
+
 # AMBR 0.2.7.1
 
 Pekredigering går genom touchEditStep med befintlig historik och skrivskydd för delade fraser. touch_note.h ändrar endast not, instrument och volym. Snabba tryck på olika noter slutför föregående val före nästa träff. Vid stopp används en separat förhandslyssning på upp till 500 ms. Play använder Song även från Phrase och Chain. Instrumentradering anropar originalets setInstrumentType via touchSelectType och lämnar referenser och filer kvar.

@@ -8,7 +8,7 @@
 enum class InstrumentType { none, Synth, Sample };
 struct SelectionItem { const char* label; int value,childCount; };
 struct Instrument { InstrumentType type; char name[16]; int volume;
-  struct { struct { int pitch; } sample; } chip;
+  struct { struct { int pitch,frameCount; } sample; } chip;
 };
 static struct { struct { Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
 static struct { const char* uiName; } definition{"Synth"};
@@ -52,7 +52,12 @@ bool selected(int) { return false; }
 static int trackSound[8],track=0,*pSongTrack=&track;
 static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;
 static Dock tools=Dock::closed;
-Page page() { return Page::phrase; }
+static Page activePage=Page::phrase;
+Page page() { return activePage; }
+static void touchImportWav(const char* path,bool editor) {
+  assert(!editor);
+  state.project.instruments[cInstrument].chip.sample.frameCount=strcmp(path,"bad") ? 100:0;
+}
 static int touchPhraseIndex() { return 0; }
 static void touchSelectStep(int row,int field) { assert(field==1); selectedStep=row; }
 static void touchEditStep(int action,int id) {
@@ -60,6 +65,7 @@ static void touchEditStep(int action,int id) {
   state.project.phrases[0].rows[selectedStep].instrument=id;
 }
 #include "touch_step_instruments.inc"
+#include "touch_quick_wav.inc"
 }
 int main() {
   using namespace touch;
@@ -118,5 +124,18 @@ int main() {
   slotTypeTap(3);
   assert(steps[15].instrument==13 && steps[14].instrument==0 && slotRow==-1);
   assert(currentScreen==&screenPhrase && state.project.instruments[13].type==InstrumentType::Synth);
+  openStepInstruments(10);
+  activePage=Page::slots;
+  assert(!quickWav(Page::slots,12,"kick"));
+  assert(!quickWav(Page::slots,14,"bad"));
+  assert(steps[15].instrument==13 && cInstrument==13 && slotRow==15);
+  assert(state.project.instruments[14].type==InstrumentType::none);
+  assert(quickWav(Page::slots,14,"kick"));
+  assert(currentScreen==&screenPhrase && steps[15].instrument==14 && steps[14].instrument==0);
+  assert(trackSound[0]==14 && slotRow==-1);
+  activePage=Page::instruments;
+  assert(!quickWav(Page::slots,15,"stale"));
+  assert(quickWav(Page::instruments,15,"snare"));
+  assert(currentScreen==&screenInstrument && cInstrument==15 && steps[15].instrument==14);
   puts("Direct instrument selection passed (mock catalog)");
 }

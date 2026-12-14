@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1a
+14 december 2026 · Android · Arbetsversion 0.2.7.1b
 
 ## Målet
 
@@ -65,6 +65,10 @@ I 0.2.6 markerar långtryck i Song en cell. Innan långtryck får öppna Chain f
 ### 0.2.7.1a – läsbar rytm i Phrase
 
 Fyra färggrupper följer stegen även vid rullning. Prova på telefon före nästa instrumentversion.
+
+### 0.2.7.1b – snabb WAV-import
+
+Ladda enstaka ljud direkt i Phrase eller Instr. Öppna Sample vid behov. Verifiera på telefon före nästa instrumentversion.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 

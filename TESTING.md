@@ -1,3 +1,9 @@
+# AMBR 0.2.7.1b
+
+Användaren bekräftar på telefon i den föregående testserien att volym, notradering, Undo och instrumentradering fungerar. Exakt bygge ej angivet.
+
+Simulerad WAV-import godkänd för rätt steg, ledig plats, upptagen plats, ogiltig fil och ändrad ursprungsvy. På telefon återstår att välja två WAV-filer från Instr, en från Phrase på steg 16 och därefter öppna rätt sample med rubriken. Prova även avbruten filväljare och import från Sample.
+
 # AMBR 0.2.7.1a
 
 Layouttestet kontrollerar alla nio rullpositioner, fyra separata grupper och taktmarkeringarna. Lägsta beräknade textkontrast för grupperna är 7,56 mot 1. På telefon återstår att rulla ett steg i taget, växla sida och kontrollera att färgerna följer stegen även under uppspelning.

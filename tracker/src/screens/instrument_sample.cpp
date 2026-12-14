@@ -332,8 +332,9 @@ ScreenData screenInstrumentSample = {
 };
 
 #ifdef ANDROID_BUILD
-void touchImportWav(const char* path) {
+void touchImportWav(const char* path,bool editor) {
   onSampleLoaded(path);
+  if (!editor) return;
   screenApplyPending();
   screenSetup(&screenSampleSettings,cInstrument);
 }

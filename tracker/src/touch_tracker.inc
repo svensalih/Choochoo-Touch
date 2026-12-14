@@ -121,6 +121,8 @@ static const char* trackerCell(Page v,int r,int c) {
       snprintf(line,sizeof(line),"Track %d    Row %d    %d BPM",*pSongTrack+1,*pSongRow+1,int(p.tickRate*2.5f+.5f));
     else if (v==Page::chain)
       snprintf(line,sizeof(line),"Track %d    Row %d    Chain %d",*pSongTrack+1,*pSongRow+1,ref);
+    else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
+      snprintf(line,sizeof(line),"T%d  Ch %d  Ph %d   Sample %02d",*pSongTrack+1,ref,touchPhraseIndex(),cInstrument);
     else snprintf(line,sizeof(line),"Tr %d   Chain %d   Phrase %d",*pSongTrack+1,ref,touchPhraseIndex());
     return line;
   }
@@ -258,6 +260,12 @@ static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
   if (r==0) { switchLevel(v,c); return; }
+  if (v==Page::phrase && r==1 && tools==Dock::closed &&
+      p.instruments[cInstrument].type==InstrumentType::Sample) {
+    silence();
+    screenSetup(&screenSampleSettings,cInstrument);
+    return;
+  }
   if (r==1 || r==2) return;
   if (r==14) {
     if (c==2) tools=tools==Dock::menu ? Dock::closed:Dock::menu;

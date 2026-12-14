@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1b
+
+Direkt WAV-import från tom plats i Instr eller Phrase utan automatisk öppning av samplern. Tryck på Sample i Phrase-rubriken för valt sample.
+
 # AMBR 0.2.7.1a
 
 Phrase använder stegets nummer för bakgrundsfärgen. Linjer markerar steg 01, 05, 09 och 13.

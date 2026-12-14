@@ -681,3 +681,5 @@ Alla användarvyer ska följa AMBR:s designsystem. Normala arbetsuppgifter ska k
 Play startar alla spår från vald Song-rad med hänsyn till mute och solo. Förhandslyssning är separat. Vid ny not fylls saknad volym med 100. Dubbeltryck på noten rensar not, instrument och volym. Effekter ska finnas kvar. Instrumentradering kräver bekräftelse och varning vid användning.
 
 I Phrase grupperas de 16 stegen visuellt i fyra grupper om fyra. Använd separata bakgrundsfärger och linjer på steg 01, 05, 09 och 13 oavsett rullposition. Grupperingen påverkar inte uppspelning eller timing.
+
+WAV-import från en tom instrumentplats ska behålla ursprungsvyn. Sample öppnas vid behov med ett tryck. Uttrycklig import från samplern stannar i samplern.
