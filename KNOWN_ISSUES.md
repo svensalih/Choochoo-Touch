@@ -1,3 +1,9 @@
+# AMBR 0.2.7
+
+- Spårval kan skapa tom Chain och Phrase redan vid navigering. Ångra vid behov. En befintlig kedja utan fras öppnas i Chain.
+- Korta namn visar upp till sju tecken och kan sammanfalla. Egna sparade namn och aktivitetsindikatorer saknas. Senaste not och instrument lagras bara under sessionen.
+- WAV använder Androids filväljare. Line In, samtidiga ljud, gesttiming och ikonens maskning behöver telefonprov. Testpaketets nyckel är tillfällig.
+
 ## 0.2.6
 
 - Kabelstödet är en testkandidat. Appen behöver en inspelningskälla som Android faktiskt exponerar. Kontrollera Inputs och Refresh om den inte syns. Äldre sparade ingångsnamn kan behöva väljas om. Första behörighetsfrågan kan kräva ett nytt försök.

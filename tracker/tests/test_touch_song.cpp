@@ -59,3 +59,17 @@ TEST_CASE("Explicit chain rows link existing phrases without changing their musi
     CHECK(p->phrases[1010].rows[3].note==55);
   }
 }
+
+TEST_CASE("AMBR allocates eight independent empty tracks before any notes are written") {
+  auto p=std::make_unique<Project>();
+  projectInitAY(p.get());
+  REQUIRE(p->tracksCount==8);
+  for (int t=0;t<8;++t) {
+    REQUIRE(touch::openCell(p.get(),0,t).created);
+    int id=touch::barValue(*p,p->song[0][t],0);
+    REQUIRE(id<PROJECT_MAX_PHRASES);
+    for (int prev=0;prev<t;++prev)
+      CHECK(id!=touch::barValue(*p,p->song[0][prev],0));
+  }
+  for (int t=0;t<8;++t) CHECK_FALSE(touch::openCell(p.get(),0,t).created);
+}

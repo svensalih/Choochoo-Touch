@@ -211,9 +211,9 @@ static void draw(void) {
   gfxTitleBegin();
 #ifdef ANDROID_BUILD
   gfxSetFgColor(appSettings.colorScheme.textTitles);
-  gfxTitlePrint(9, 5, "CHOOCHOO TOUCH");
+  gfxTitlePrint(3, 7, "P O C K E T   T R A C K E R");
   gfxSetFgColor(appSettings.colorScheme.textDefault);
-  gfxTitlePrint(10, 7, "VERSION 0.2.6");
+  gfxTitlePrint(10, 9, "VERSION 0.2.7");
   drawTitleMessage();
   gfxTitlePresent();
   if (!frame++) startupFirstTitlePresent();

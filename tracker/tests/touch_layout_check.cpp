@@ -40,6 +40,8 @@ int main() {
         }
       }
       if (touch::tracker(page)) assert(grid.columnsAt(0)==3);
+      if ((page==Page::phrase || page==Page::chain) && dock==touch::Dock::closed)
+        assert(grid.columnsAt(11)==4 && grid.columnsAt(12)==4);
       for (int y=grid.y(0);y<grid.y(15);++y) {
         int row=(grid.hit(0,y)-100)/8;
         assert(row>=0 && row<15 && grid.columnsAt(row)>0);

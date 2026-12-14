@@ -274,7 +274,12 @@ static void doNewProject(void) {
   exportResetFolderTracking();
   settingsSave();
   screensInitAll();
+#ifdef ANDROID_BUILD
+  extern void ambrNewPhrase();
+  ambrNewPhrase();
+#else
   screenSetup(projectReturnScreen, 0);
+#endif
 }
 
 void projectCreateNewFromScreen(const AppScreen* returnScreen) {

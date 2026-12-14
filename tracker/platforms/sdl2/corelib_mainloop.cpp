@@ -365,7 +365,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
   touch::InstrumentHold hold;
   touch::TapPair pair;
-  int cableSlot=-1;
+  int tapTarget=-1;
   touch::Page downPage=touch::Page::detail;
   struct StickFinger { SDL_FingerID fingerId; } stickFingers[2] = {{-1}, {-1}};
 #endif
@@ -419,11 +419,11 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
   auto checkInstrumentHold = [&](Uint32 now) {
     if (!gesture.active || gesture.moved || gesture.startCol!=-1 || !hold.fire(now)) return;
-    if (cableSlot>=0 && touch::page()==downPage &&
-        touch::cableTarget(gesture.startRow)==cableSlot) {
+    if (tapTarget>=0 && touch::page()==downPage &&
+        touch::gestureTarget(gesture.startRow)==tapTarget) {
       gesture.moved=4;
       pair={};
-      touch::startCable(cableSlot);
+      touch::specialTap(gesture.startRow,tapTarget,3);
     } else if (downPage==touch::Page::song && touch::page()==downPage) {
       gesture.moved=4;
       touch::markSong(gesture.startRow);
@@ -737,15 +737,21 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         touchPosition(event.tfinger, &dx, &dy);
 #ifdef ANDROID_BUILD
         extern int touchPanelHit(int, int);
+        // Finish a pending track change before a fast note tap can hit the old track.
+        if (!gesture.active && touch::isTrackTarget(pair.target) && pair.page==touch::page() &&
+            !pair.matches(touchPanelHit(dx,dy),pair.target,pair.page,event.tfinger.timestamp)) {
+          touch::specialTap(pair.id,pair.target,1);
+          pair={};
+        }
         const int action = touchPanelHit(dx,dy);
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
           downPage=touch::page();
-          cableSlot=touch::cableTarget(action);
+          tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp);
-          if (cableSlot>=0 || (downPage==touch::Page::song && action>=124 && action<188 &&
+          if (tapTarget>=0 || (downPage==touch::Page::song && action>=124 && action<188 &&
               (action-100)%8>0)) hold.pending=true;
-          if (!pair.matches(action,cableSlot,downPage,event.tfinger.timestamp)) pair={};
+          if (!pair.matches(action,tapTarget,downPage,event.tfinger.timestamp)) pair={};
           continue;
         }
         int stick = -1; // Touch uses the panel instead of the controller overlay.
@@ -929,12 +935,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
           if (gesture.startCol==-1) {
             if (gesture.moved==4) touch::finishCable();
-            else if (!gesture.moved && cableSlot>=0 && downPage!=touch::Page::sampler &&
-                     downPage==touch::page() && touch::cableTarget(gesture.startRow)==cableSlot) {
-              if (pair.matches(gesture.startRow,cableSlot,downPage,hold.started)) {
+            else if (!gesture.moved && tapTarget>=0 && downPage!=touch::Page::sampler &&
+                     downPage==touch::page() && touch::gestureTarget(gesture.startRow)==tapTarget) {
+              if (pair.matches(gesture.startRow,tapTarget,downPage,hold.started)) {
                 pair={};
-                touch::importSlot(cableSlot);
-              } else pair={gesture.startRow,cableSlot,downPage,event.tfinger.timestamp};
+                touch::specialTap(gesture.startRow,tapTarget,2);
+              } else pair={gesture.startRow,tapTarget,downPage,event.tfinger.timestamp};
               gesture.moved=1;
             } else pair={};
           }
@@ -1061,8 +1067,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
     checkInstrumentHold(SDL_GetTicks());
     if (!gesture.active && pair.target>=0 && SDL_GetTicks()-pair.time>=270u) {
-      if (touch::page()==pair.page && touch::cableTarget(pair.id)==pair.target)
-        sendTouch(MainLoopEvent::touchTap,-1,pair.id,0);
+      if (touch::page()==pair.page && touch::gestureTarget(pair.id)==pair.target)
+        touch::specialTap(pair.id,pair.target,1);
       pair={};
     }
 #endif

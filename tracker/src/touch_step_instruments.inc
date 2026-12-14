@@ -23,13 +23,13 @@ static const char* slotText(int r,int c) {
     snprintf(text,sizeof(text),"Instruments %02d - %02d",slotTop,slotTop+9);
     return text;
   }
-  if (r==2) return "Choose instrument";
+  if (r==2) return "Tap to hear   2x to use";
   if (r==14) return "Cancel";
-  if (r==13) return "None: hold REC / double WAV";
+  if (r==13) return "Tap WAV  Hold Line In  2x Type";
   int id=slotTop+r-3;
   const auto& p=chipnomadState->project;
   auto& sound=p.instruments[id];
-  const char* name=sound.type==InstrumentType::none ? "None":sound.name[0] ?
+  const char* name=sound.type==InstrumentType::none ? "-----":sound.name[0] ?
     sound.name:getInstrumentDefinition(sound.type)->uiName;
   snprintf(text,sizeof(text),"%c %02d    %.24s",
     p.phrases[slotPhrase].rows[slotRow].instrument==id ? '>':' ',id,name);
@@ -43,11 +43,12 @@ static void assignSlot() {
   if (currentScreen!=&screenPhrase || touchPhraseIndex()!=slotPhrase) return;
   touchSelectStep(row,1);
   touchEditStep(4,cInstrument);
+  trackSound[*pSongTrack]=cInstrument;
   appPublishProjectEdit();
 }
 
 static void slotTap(int r,int c) {
-  if (r==14) { cInstrument=slotPrevious; slotRow=-1; return; }
+  if (r==14) { silence(); cInstrument=slotPrevious; slotRow=-1; return; }
   if (r==1 && c!=1) { scroll(c ? 10:-10); return; }
   if (r<3 || r>12) return;
   cInstrument=slotTop+r-3;

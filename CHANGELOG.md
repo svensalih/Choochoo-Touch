@@ -1,3 +1,9 @@
+# AMBR 0.2.7
+
+- Ny Android-ikon och uppstart med POCKET TRACKER. Nytt testpaket .touch027.
+- Nytt projekt öppnas i Phrase. Direkt spårbyte i Chain och Phrase, kortnamn, mute och solo.
+- Tryck på tom notcell med valt ljud för att sätta spårets senaste not. Tom instrumentplats har korttryck för WAV, långtryck för Line In och dubbeltryck för typ.
+
 # ChooChoo Touch 0.2.6 – test av kassettinspelning
 
 - None har kort tryck för typ, dubbeltryck för WAV och långtryck för kabelinspelning. Från Phrase kopplas en lyckad tagning eller import till utgångssteget.

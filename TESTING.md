@@ -1,3 +1,13 @@
+# AMBR 0.2.7
+
+Automatiskt godkänt lokalt med simulerade ingångar, instrumentval, geometri och åtta oberoende tomma spår (53 kontroller). Emulator och fysisk enhet återstår.
+
+1. Öppna AMBR och välj New. Kontrollera Phrase och två spårrader.
+2. Håll på Instr i steg 1. Tryck på en tom plats och välj en kick i WAV-format. Tryck på Note på steg 1 och 5.
+3. Byt till T2. Lägg en snare på steg 5. Prova gemensam uppspelning från Song och bekräfta att båda hörs. Lägg till hi-hat, synt via dubbeltryck och ett prov från Line In på separata spår.
+4. Kontrollera att snabba spårbyten bevarar rad och ljud. Dubbeltryck för mute och håll för solo. Upprepa för att återställa. Kontrollera instrumentförhandslyssning och avbruten import.
+5. Spara, stäng och öppna igen. Kontrollera noter, spår och ljud. Prova bortkoppling av Line In utan övergång till mikrofon.
+
 # 0.2.6 – godkännandeprov för kassett
 
 scripts/test-touch-input.sh har godkänts lokalt med simulerade ingångar, inklusive en mikrofon med USB i produktnamnet, ingen kabel, flera kablar, dubbelnamn, sparad källa, linjeingång och trådbundet headset. Dubbeltryckets tid, cell och vy samt befintliga långtrycks- och instrumentprov ingår.

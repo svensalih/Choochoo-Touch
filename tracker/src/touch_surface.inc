@@ -33,6 +33,9 @@ static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
 static const char* typeRow(int);
 static const char* instrumentRow(int,int);
 
+static int trackSound[PROJECT_MAX_TRACKS];
+void resetSounds() { std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
 Dock dock() { return tools; }
@@ -203,7 +206,7 @@ const char* cell(int r,int c) {
     if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":"";
     int t=mixBank+c;
     if (t>=p.tracksCount) return "";
-    if (r==2) return number("Tr %d",t+1);
+    if (r==2) return trackLabel(t);
     if (r==3) return number("%d%%",p.trackVolume[t]);
     if (r<10) return "";
     if (r==10) return p.trackPan[t]==128 ? "Pan C":number("Pan %+d",p.trackPan[t]-128);
@@ -500,5 +503,69 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   appPublishProjectEdit();
   touchInvalidate();
   return true;
+}
+}
+
+void ambrNewPhrase() {
+  touch::resetTracker();
+  touch::songTop=touch::stepTop=touch::stepField=0;
+  touchSelectSong(0,0);
+  screenSetup(&screenSong,0);
+  touch::selectTrack(touch::Page::detail,0);
+}
+
+namespace touch {
+// Keep track and instrument identities distinct while waiting for a second tap.
+bool isTrackTarget(int target) {
+  return target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS;
+}
+int gestureTarget(int id) {
+  if (id<100) return -1;
+  int row=(id-100)/8,col=(id-100)%8;
+  auto v=page();
+  if ((v==Page::phrase || v==Page::chain) && tools==Dock::closed &&
+      (row==11 || row==12) && col<4) {
+    int t=(row-11)*4+col;
+    return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
+  }
+  if (v==Page::phrase && row>=3 && row<=10 && col==2)
+    return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
+  if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
+  return cableTarget(id);
+}
+
+void specialTap(int id,int target,int count) {
+  if (target<0 || gestureTarget(id)!=target) return;
+  if (target>=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS) {
+    int r=(id-100)/8;
+    if (count==1) activate(r,2);
+    else if (count==3) openStepInstruments(r);
+    else {
+      int row=stepTop+r-3;
+      int sound=chipnomadState->project.phrases[touchPhraseIndex()].rows[row].instrument;
+      if (sound>=PROJECT_MAX_INSTRUMENTS) openStepInstruments(r);
+      else {
+        touchSelectStep(row,1);
+        cInstrument=sound;
+        navigate(3);
+      }
+    }
+  } else if (target>=PROJECT_MAX_INSTRUMENTS) {
+    int t=target-PROJECT_MAX_INSTRUMENTS;
+    if (count==1) selectTrack(page(),t);
+    else if (count==2) audioManager.toggleTrackMute(t);
+    else audioManager.toggleTrackSolo(t);
+  } else if (cableTarget(id)==target) {
+    if (count==1) importSlot(target);
+    else if (count==2) activate((id-100)/8,0);
+    else startCable(target);
+  } else if (page()==Page::slots) {
+    silence();
+    cInstrument=target;
+    if (count==1) listen();
+    else if (count==2) assignSlot();
+    else navigate(3);
+  }
+  touchInvalidate();
 }
 }

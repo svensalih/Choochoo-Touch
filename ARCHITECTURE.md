@@ -1,3 +1,7 @@
+# AMBR 0.2.7
+
+Spårval återanvänder openCell och originalets Song-markör. Väljaren delar rad 11–12 med tillfälliga verktyg. TapPair väntar 270 ms på ett andra tryck. En annan cell slutför väntande spårbyte innan nästa träff beräknas. Långtryck efter 450 ms. Spårminnet återställs i screensInitAll. Efter laddning härleds namn från första giltiga instrumentet från aktuell Song-rad. Ingen ändring av filformatet eller ljudmotorn.
+
 ## 0.2.6 – kabel och gestval
 
 SDL skiljer kort tryck, dubbeltryck inom 270 ms på samma tomma plats och långtryck efter 450 ms. Övriga celler behåller sin befintliga tryckhantering. touch_capture.inc återanvänder inspelaren och WAV-laddaren. Stegets index och fras sparas för återgång.

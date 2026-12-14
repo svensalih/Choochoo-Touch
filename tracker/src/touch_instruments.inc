@@ -81,19 +81,19 @@ static const char* instrumentRow(int r,int c) {
   }
   if (r==2) {
     snprintf(line,sizeof(line),"%02d   Type    %.30s",cInstrument,
-      inst.type==InstrumentType::none ? "None":getInstrumentDefinition(inst.type)->uiName);
+      inst.type==InstrumentType::none ? "-----":getInstrumentDefinition(inst.type)->uiName);
     return caption(line);
   }
   if (r<=9) {
     int index=instrumentTop+r-3;
     auto& slot=p.instruments[index];
-    const char* name=slot.type==InstrumentType::none ? "None":
+    const char* name=slot.type==InstrumentType::none ? "-----":
       slot.name[0] ? slot.name:getInstrumentDefinition(slot.type)->uiName;
     snprintf(line,sizeof(line),"%c %02d    %.24s",index==cInstrument ? '>':' ',index,name);
     return caption(line);
   }
   if (r==14) return !c ? "Pool":c==1 ? "Parameters":selected(30) ? "Stop":"Play";
-  if (inst.type==InstrumentType::none) return r==10 ? "None: hold REC / double WAV":"";
+  if (inst.type==InstrumentType::none) return r==10 ? "Tap WAV  Hold Line In  2x Type":"";
   if (r==10) return number("Volume    %d",inst.volume);
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
   if (r==12 && touchFilter()) return number("Cutoff    %d Hz",int(touchFilter()->filterCutoffHz));

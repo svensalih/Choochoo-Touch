@@ -53,6 +53,9 @@ static int mutateReferenceValid = 0;
 static void mutateCaptureReference(int startRow, int endRow);
 
 static uint8_t lastNote = 48;
+#ifdef ANDROID_BUILD
+static uint8_t trackNote[PROJECT_MAX_TRACKS];
+#endif
 static uint8_t lastInstrument = 0;
 
 static uint16_t lastVolume = PHRASE_VOLUME_MAX;
@@ -126,6 +129,9 @@ static void init(void) {
   canonicalEditPending = false;
   lastBarTranspose = 0;
   lastNote = 48;
+#ifdef ANDROID_BUILD
+  std::fill_n(trackNote,PROJECT_MAX_TRACKS,48);
+#endif
   lastInstrument = 0;
   lastVolume = PHRASE_VOLUME_MAX;
   lastFX = {FX_ID_EMPTY, 0};
@@ -318,6 +324,9 @@ int phraseScreenRecordMidi(uint8_t note, uint8_t instrument, uint8_t velocity) {
   note = noteLockSnap(note, 0);
   midiRecordStep(chipnomadState->project.phrases[phraseIdx], screen.cursorRow, note, instrument, velocity);
   lastNote = note;
+#ifdef ANDROID_BUILD
+  trackNote[*pSongTrack]=note;
+#endif
   lastInstrument = instrument;
   lastVolume = velocity;
   projectModified = 1;
@@ -2203,6 +2212,7 @@ void touchEditStep(int action,int value) {
   if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
   if (action==3) step.volume=value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127);
   if (action==4) step.instrument=value;
+  if (action==5) { step.note=trackNote[*pSongTrack]; step.instrument=value; lastInstrument=value; }
   projectModified=1;
   canonicalFinishEdit();
   fullRedraw();

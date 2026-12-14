@@ -236,7 +236,13 @@ void screenClearMessage(void) {
   gfxClearRect(0, 19, 40, 1);
 }
 
+#ifdef ANDROID_BUILD
+namespace touch { void resetSounds(); }
+#endif
 void screensInitAll(void) {
+#ifdef ANDROID_BUILD
+  touch::resetSounds();
+#endif
   screenSong.init();
   screenGroovebox.init();
   screenChain.init();

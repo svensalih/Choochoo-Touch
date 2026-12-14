@@ -48,6 +48,7 @@ void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
 #include "touch_instruments.inc"
+static int trackSound[8],track=0,*pSongTrack=&track;
 static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;
 static Dock tools=Dock::closed;
 Page page() { return Page::phrase; }
@@ -62,7 +63,7 @@ static void touchEditStep(int action,int id) {
 int main() {
   using namespace touch;
   instrumentTop=121;
-  assert(strstr(instrumentRow(9,0),"None"));
+  assert(strstr(instrumentRow(9,0),"-----"));
   instrumentTap(9,0);
   assert(cInstrument==127 && pickerSlot==127 && !changes);
   typeTap(14);
@@ -98,6 +99,7 @@ int main() {
   openStepInstruments(10);
   slotTap(5,0);
   assert(steps[15].instrument==12 && slotRow==-1 && cInstrument==12);
+  assert(trackSound[0]==12);
   openStepInstruments(10);
   slotTap(6,0);
   slotTypeTap(14);

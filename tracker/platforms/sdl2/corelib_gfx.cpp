@@ -448,6 +448,9 @@ void gfxImageDrawCrop(const GfxImage* image, int sourceX, int sourceY,
   isDirty = 1;
 }
 
+#ifdef ANDROID_BUILD
+#include "ambr_title.inc"
+#endif
 void gfxTitleBegin(void) {
   if (!titleLogicalSizeActive) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
@@ -466,6 +469,9 @@ void gfxTitleBegin(void) {
   SDL_SetRenderDrawColor(renderer, 5, 12, 31, 255);
 #endif
   SDL_RenderClear(renderer);
+#ifdef ANDROID_BUILD
+  ambrTitle();
+#endif
   isDirty = 1;
 }
 

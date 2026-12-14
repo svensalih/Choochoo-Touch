@@ -8,11 +8,86 @@ static int barCount() {
   return 16;
 }
 
+// Cached only for the current editing session. Reconstruct from the arrangement
+// after loading, without changing the original project's binary layout.
+static int soundFor(int t) {
+  auto& p=chipnomadState->project;
+  auto valid=[&](int i) { return i>=0 && i<PROJECT_MAX_INSTRUMENTS &&
+    p.instruments[i].type!=InstrumentType::none; };
+  int& sound=trackSound[t];
+  if (valid(sound)) return sound;
+  for (int i=0;i<PROJECT_MAX_LENGTH;++i) {
+    int ref=p.song[(*pSongRow+i)%PROJECT_MAX_LENGTH][t];
+    if (ref>=PROJECT_MAX_CHAINS) continue;
+    int count=p.viewMode==ViewMode::simplified ? std::min(16,int(p.patterns[ref].length)):16;
+    for (int b=0;b<count;++b) {
+      int id=barValue(p,ref,b);
+      if (id>=PROJECT_MAX_PHRASES) continue;
+      for (auto& s:p.phrases[id].rows)
+        if (valid(s.instrument)) return sound=s.instrument;
+    }
+  }
+  return sound=-1;
+}
+
+static const char* trackLabel(int t) {
+  auto& p=chipnomadState->project;
+  if (t<0 || t>=p.tracksCount) return "";
+  int id=soundFor(t);
+  static char text[24];
+  const char* prefix=audioManager.trackStates[t]==TRACK_MUTED ? "M ":
+    audioManager.trackStates[t]==TRACK_SOLO ? "S ":"";
+  if (id<0) snprintf(text,sizeof(text),"%sT%d",prefix,t+1);
+  else {
+    auto& inst=p.instruments[id];
+    const char* name=inst.name[0] ? inst.name:getInstrumentDefinition(inst.type)->uiName;
+    snprintf(text,sizeof(text),"%s%.7s",prefix,name);
+  }
+  return caption(text);
+}
+
+static void restoreSound(int t) {
+  auto& p=chipnomadState->project;
+  int sound=soundFor(t);
+  if (sound<0) {
+    sound=0;
+    while (sound<PROJECT_MAX_INSTRUMENTS-1 && p.instruments[sound].type!=InstrumentType::none) ++sound;
+  }
+  cInstrument=sound;
+}
+
+static void selectTrack(Page v,int t) {
+  auto& p=chipnomadState->project;
+  if (t<0 || t>=p.tracksCount) return;
+  int row=*pSongRow,step=v==Page::phrase ? touchPhraseRow():0;
+  auto dest=openCell(&p,row,t);
+  int ref=p.song[row][t];
+  if (ref>=PROJECT_MAX_CHAINS) { screenMessage(MESSAGE_TIME_ERROR,"No free track slot"); return; }
+  int bar=*pChainRow;
+  if (bar<0 || bar>=16 || (p.viewMode==ViewMode::simplified && bar>=p.patterns[ref].length) ||
+      barValue(p,ref,bar)>=PROJECT_MAX_PHRASES) bar=std::max(0,dest.bar);
+  touchSelectSong(row,t);
+  bank=t/4*4;
+  *pChainRow=bar;
+  chainTop=bar/8*8;
+  tools=Dock::closed;
+  if (dest.created) { projectModified=1; appPublishProjectEdit(); }
+  restoreSound(t);
+  chainView=v==Page::chain || dest.bar<0;
+  screenSetup(chainView ? &screenSong:&screenPhrase,chainView ? 0:-2);
+  screenApplyPending();
+  if (currentScreen==&screenPhrase && touchPhraseIndex()>=0) {
+    stepTop=step/8*8;
+    touchSelectStep(step,stepField);
+  }
+}
+
 static int selectedRow(Page v) {
   return v==Page::song ? *pSongRow:v==Page::chain ? *pChainRow:touchPhraseRow();
 }
 
 static bool trackerFocus(Page v,int r,int c) {
+  if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return (r-11)*4+c==*pSongTrack;
   if (!r) return c==(v==Page::song ? 0:v==Page::chain ? 1:2);
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
@@ -27,6 +102,7 @@ static bool referenceField(Page v) {
 }
 
 static const char* trackerCell(Page v,int r,int c) {
+  if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return trackLabel((r-11)*4+c);
   auto& p=chipnomadState->project;
   int ref=chainId();
   if (!r) {
@@ -77,7 +153,7 @@ static const char* trackerCell(Page v,int r,int c) {
     return v==Page::chain && chainField ? "Reset":"Clear";
   }
   if (r==2) {
-    if (v==Page::song) return !c ? "Row":bank+c<=p.tracksCount ? number("Tr %d",bank+c):"";
+    if (v==Page::song) return !c ? "Row":bank+c<=p.tracksCount ? trackLabel(bank+c-1):"";
     if (v==Page::chain) return !c ? "Row":c==1 ? "Phrase":"Transp";
     static const char* heads[]={"Step","Note","Instr","Volume"};
     return heads[c];
@@ -116,6 +192,7 @@ static void switchLevel(Page v,int tab) {
     screenSetup(&screenSong,0);
     return;
   }
+  if (chainId()==EMPTY_VALUE_16 && v==Page::song) { selectTrack(tab==1 ? Page::chain:Page::detail,*pSongTrack); return; }
   if (!barCount()) { screenMessage(MESSAGE_TIME,"Select a Song cell and New"); return; }
   if (*pChainRow<0 || *pChainRow>=barCount()) *pChainRow=0;
   if (tab==1) {
@@ -169,7 +246,7 @@ static void saveCell(Page v,bool alternate) {
   } else {
     if (stepField==1 && value==EMPTY_VALUE_16) value=EMPTY_VALUE_8;
     touchEditStep(stepField==1 ? 4:3,value);
-    if (stepField==1 && value<PROJECT_MAX_INSTRUMENTS) cInstrument=value;
+    if (stepField==1 && value<PROJECT_MAX_INSTRUMENTS) trackSound[*pSongTrack]=cInstrument=value;
   }
   projectModified=1;
   appPublishProjectEdit();
@@ -177,6 +254,7 @@ static void saveCell(Page v,bool alternate) {
 }
 
 static void trackerTap(Page v,int r,int c) {
+  if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
   if (r==0) { switchLevel(v,c); return; }
   if (r==1 || r==2) return;
@@ -239,7 +317,10 @@ static void trackerTap(Page v,int r,int c) {
       p.tickRate=bpm*.4f;
       projectModified=1;
       appPublishProjectEdit();
-    } else if (tools==Dock::piano) press(pianoKey(r,c));
+    } else if (tools==Dock::piano) {
+      press(pianoKey(r,c));
+      trackSound[*pSongTrack]=cInstrument;
+    }
     else if (tools==Dock::numeric) {
       if (r==12) {
         if (c==1) tools=Dock::closed;
@@ -258,6 +339,7 @@ static void trackerTap(Page v,int r,int c) {
     int track=c ? bank+c-1:*pSongTrack;
     if (track!=*pSongTrack || row!=*pSongRow) *pChainRow=chainTop=chainField=0;
     touchSelectSong(row,track);
+    restoreSound(track);
     draft=chainId();
   } else if (v==Page::chain) {
     *pChainRow=row;
@@ -267,6 +349,14 @@ static void trackerTap(Page v,int r,int c) {
     stepField=std::max(0,c-1);
     touchSelectStep(row,stepField);
     auto& step=p.phrases[touchPhraseIndex()].rows[row];
+    if (c==1 && step.note==EMPTY_VALUE_8 && p.instruments[cInstrument].type!=InstrumentType::none) {
+      int id=step.instrument<PROJECT_MAX_INSTRUMENTS ? step.instrument:cInstrument;
+      touchEditStep(5,id);
+      trackSound[*pSongTrack]=cInstrument=id;
+      appPublishProjectEdit();
+      tools=Dock::closed;
+      return;
+    }
     draft=stepField==1 ? (step.instrument==EMPTY_VALUE_8 ? cInstrument:step.instrument):
       (step.volume==EMPTY_VALUE_16 ? 100:step.volume);
   }

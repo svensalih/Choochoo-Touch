@@ -410,7 +410,7 @@ bool touchArmCable() {
   audioInputManager.enumerate();
   int index=chooseCable(audioInputManager,preferred);
   if (index<0) {
-    screenMessage(MESSAGE_TIME_ERROR,index==-2 ? "Choose cable in Inputs":"No cable input. Check Inputs");
+    screenMessage(MESSAGE_TIME_ERROR,index==-2 ? "Select Line In in Inputs":"No Line In. Check Inputs");
     return false;
   }
   // An old armed index may belong to a different device after a hot plug.
@@ -421,7 +421,7 @@ bool touchArmCable() {
   int result=audioInputManager.arm(index);
   androidRequireCable(false);
   if (result!=0) {
-    screenMessage(MESSAGE_TIME_ERROR,"Check cable and audio permission");
+    screenMessage(MESSAGE_TIME_ERROR,"Check Line In and permission");
     return false;
   }
   appSettings.audioInputEnabled=1;

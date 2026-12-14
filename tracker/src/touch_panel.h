@@ -44,7 +44,7 @@ struct Surface {
       if (!r || r==14) return 3;
       if (r==1) return 1;
       if (r>=11 && r<=12) {
-        if (tools==Dock::closed) return 0;
+        if (tools==Dock::closed) return mode==Page::song ? 0:4;
         if (tools==Dock::step) return 3;
         if (tools==Dock::piano) return r==11 ? 5:7;
         if (tools==Dock::menu || tools==Dock::bpm) return 4;
@@ -69,7 +69,7 @@ struct Surface {
   }
   int y(int r) const {
     int units=r*8;
-    if (tracker(mode) && tools==Dock::closed && r>3 && r<13)
+    if (mode==Page::song && tools==Dock::closed && r>3 && r<13)
       units=24+10*(std::min(r,11)-3);
     return height/40 + (height-height/20)*units/(count*8);
   }
@@ -87,6 +87,9 @@ void activate(int row,int col);
 void scroll(int delta);
 void openStepInstruments(int row);
 int cableTarget(int id);
+int gestureTarget(int id);
+bool isTrackTarget(int target);
+void specialTap(int id,int target,int count);
 void markSong(int id);
 void startCable(int target);
 void finishCable();
