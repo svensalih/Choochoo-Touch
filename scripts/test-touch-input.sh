@@ -12,3 +12,5 @@ c++ -std=c++17 -Isrc tests/touch_layout_check.cpp -o build/touch_layout_check
 build/touch_layout_check
 c++ -std=c++17 -Isrc tests/touch_instrument_check.cpp -o build/touch_instrument_check
 build/touch_instrument_check
+c++ -std=c++17 -Isrc -I../chipnomad_lib tests/touch_chain_check.cpp -o build/touch_chain_check
+build/touch_chain_check

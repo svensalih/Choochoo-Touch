@@ -40,7 +40,7 @@ int main() {
     using touch::Page;
     for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::slots, Page::instruments}) {
-      for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step}) {
+      for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {
         for (int r=3;r<=9;++r) {

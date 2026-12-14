@@ -1,3 +1,7 @@
+# AMBR 0.2.7.3
+
+ChainCopy håller en ögonblicksbild av Chain eller Pattern inklusive dolda värden och referenser. Återställs vid screensInitAll. Paste och Duplicate använder befintlig spårallokering och grupperar Song och den nya platsen i en ångring. Samplets grundton beräknas som i updateSampleVoices. Skivade samplingar behåller tidigare notval för att inte byta slice. Ingen ändring av ljudmotor eller projektformat.
+
 # AMBR 0.2.7.2
 
 WavBrowser öppnas endast för touch-wav. SAF-frågor körs på en separat tråd. En generationsräknare avvisar sena resultat. MediaPlayer spelar direkt från URI och frigörs vid byte, paus och avslut. WavTap har separat tillstånd för korta samplingar. Importen behåller tidigare synkron kopiering och sampleReady. Stora filer kan därför blockera gränssnittet vid import. Recent anger kopierade filer, inte bekräftad avkodning. Borttagning av favorit tar bort genvägen och behåller läsåtkomst för Recent.

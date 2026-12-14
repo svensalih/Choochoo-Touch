@@ -1,3 +1,9 @@
+# AMBR 0.2.7.3
+
+002. Preview följer projektets grundton för oskivade samples. Tidigare spelades not 36 även när grundtonen var 48.
+
+001. Långtryck i Song öppnar en tillfällig meny. Mark behåller tidigare markering. Duplicate kopierar till nästa lediga rad nedanför på samma spår. Copy och Paste skapar en självständig Chain i vald tom cell. Ändringar inne i en delad Phrase hörs i båda.
+
 # AMBR 0.2.7.2
 
 Korttryck provspelar WAV. Dubbeltryck på samma fil importerar via befintligt instrumentflöde. Favorites sparar mappar och Recent visar de 24 senaste kopierade filerna.

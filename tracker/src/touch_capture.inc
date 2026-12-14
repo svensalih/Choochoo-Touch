@@ -75,9 +75,7 @@ void markSong(int id) {
   int row=songTop+(id-100)/8-3,track=bank+(id-100)%8-1;
   auto& p=chipnomadState->project;
   if (row<0 || row>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount) return;
-  EditHistoryScope edit("Song highlight");
-  if (!editHistoryCapture(EditObject::song)) return;
-  p.songHighlight[row][track]^=1;
-  projectModified=1;
+  trackerTap(Page::song,(id-100)/8,(id-100)%8);
+  tools=Dock::chains;
   touchInvalidate();
 }

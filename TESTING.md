@@ -1,3 +1,9 @@
+# AMBR 0.2.7.3
+
+scripts/test-touch-input.sh godkänd lokalt för grundtonsberäkning, simulerade Chain- och Pattern-åtgärder, tomma och upptagna mål, slut på platser, delade Phrase-nummer, transponering och peklayout. Ljud, riktig historik och fysisk pekskärm återstår.
+
+På telefon, jämför en två sekunder lång WAV vid 44,1 och 48 kHz samt en mikrofoninspelning med Preview och en lång C-4 i Phrase. Använd grundinställningar utan loop eller effekter. Kontrollera tonhöjd och längd. Prova Duplicate, Copy och Paste under spelning, Mark, Undo, Redo och återöppning av projektet. Kontrollera att byte av Phrase-nummer är lokalt men redigering i delad Phrase hörs överallt.
+
 # AMBR 0.2.7.2
 
 Automatiskt godkänt lokalt för WavTapCheck och scripts/test-touch-input.sh. Ingen emulator eller telefon testad för denna version. På telefon, välj Add folder och en undermapp. Prova snabba byten, korta ljud, stopp via filnamnet, avbrott via Back, dubbeltryck under uppspelning och Undo. Kontrollera att endast vald WAV importeras. Testa även File, Recent, omstart, borttagen fil och långtryck på favorit.

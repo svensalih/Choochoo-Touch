@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.2
+14 december 2026 · Android · Arbetsversion 0.2.7.3
 
 ## Målet
 
@@ -86,7 +86,12 @@ Dubbeltryck på instrumentcellen öppnar Instr. Korttryck provspelar och dubbelt
 
 Instrumentflödet i 0.2.7.1f godkänt av användaren. Första delen av 0.2.8 tidigareläggs enligt användarens prioritering. Mappval, favoriter, senaste importer och provlyssning före direktimport. Sökning över flera mappar och sparad bläddringsposition återstår i 0.2.8.
 
-### Efter 0.2.7.2 – sammanhängande instrumentvy
+### 0.2.7.3 – telefonprov
+
+- 002. Sample och Instr använder projektets grundton för oskivade samplingar. Jämför mikrofon och WAV med Phrase på samma ton.
+- 001. Långtryck på Chain-cellen i Song öppnar Copy, Paste, Duplicate, Mark, Undo och Done. Spela kopian, ändra dess transponering och kontrollera att originalet är oförändrat.
+
+### Efter 0.2.7.3 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

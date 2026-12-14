@@ -1,3 +1,5 @@
+#include "touch_chain.h"
+#include "synth/sample_voice.h"
 #include "touch_instrument_return.h"
 #include <chrono>
 // The same page and row definitions drive rendering and hit testing.
@@ -39,7 +41,8 @@ static const char* instrumentRow(int,int);
 
 static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
-void resetSounds() { instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+static ChainCopy chainCopy;
+void resetSounds() { chainCopy.ready=false; instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -81,7 +84,10 @@ static void listen() {
     return;
   }
   audition=true;
-  audioManager.previewMidiNote(36,100);
+  auto& inst=p.instruments[cInstrument];
+  int note=inst.type==InstrumentType::Sample && !sampleActsAsSliced(&inst.chip.sample)
+    ? sampleRoot(p.pitchTable):36;
+  audioManager.previewMidiNote(note,100);
 }
 
 static void enterNote(int action,int value) {

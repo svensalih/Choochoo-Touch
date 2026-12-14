@@ -133,6 +133,10 @@ static const char* trackerCell(Page v,int r,int c) {
     return !c ? "1-8":c==1 ? "9-16":"Undo";
   }
   if (r>=11) {
+    if (tools==Dock::chains) {
+      const char* items[]={"Copy","Paste","Duplicate","Mark","Undo","Done"};
+      return items[(r-11)*3+c];
+    }
     if (tools==Dock::step) {
       static const char* edits[]={"Copy","Paste","Delete","Undo","Redo","Done"};
       return edits[(r-11)*3+c];
@@ -251,6 +255,7 @@ static void saveCell(Page v,bool alternate) {
   tools=Dock::closed;
 }
 
+#include "touch_chain.inc"
 static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
@@ -306,6 +311,7 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (r>=11) {
+    if (tools==Dock::chains) { chainAction((r-11)*3+c); return; }
     if (tools==Dock::step) {
       tools=Dock::closed;
       if (r==11) { touchEditStep(c,0); appPublishProjectEdit(); }
