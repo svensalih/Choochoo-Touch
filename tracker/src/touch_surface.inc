@@ -42,7 +42,8 @@ static const char* instrumentRow(int,int);
 static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
-void resetSounds() { chainCopy.ready=false; instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+static PhraseCopy phraseCopy;
+void resetSounds() { chainCopy.ready=phraseCopy.ready=false; instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;

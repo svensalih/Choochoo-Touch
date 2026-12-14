@@ -75,3 +75,45 @@ inline bool writeBar(Project& p,int ref,int bar,bool transpose,int value) {
   return true;
 }
 }
+
+namespace touch {
+// Snapshot all 16 steps. Instruments remain ordinary project references.
+struct PhraseCopy {
+  Phrase data{};
+  int transpose=0;
+  bool ready=false;
+
+  bool capture(const Project& p,int ref,int row) {
+    int id=barValue(p,ref,row);
+    if (id>=PROJECT_MAX_PHRASES) return false;
+    data=p.phrases[id];
+    transpose=barValue(p,ref,row,true);
+    ready=true;
+    return true;
+  }
+
+  int paste(Project& p,int ref,int row,int track,bool duplicate) const {
+    if (!ready || ref<0 || ref>=PROJECT_MAX_CHAINS || track<0 || track>=p.tracksCount ||
+        row<0 || row>=16) return -1;
+    bool simple=p.viewMode==ViewMode::simplified;
+    int count=simple ? p.patterns[ref].length:16;
+    if (duplicate) {
+      ++row;
+      while (row<count && row<16 && barValue(p,ref,row)!=EMPTY_VALUE_16) ++row;
+    }
+    // Append at most one bar. Never overwrite hidden pattern data.
+    if (row>=16 || row>count || barValue(p,ref,row)!=EMPTY_VALUE_16 ||
+        (row==count && barValue(p,ref,row,true)!=0)) return -1;
+    EditHistoryScope edit(duplicate ? "Duplicate phrase":"Paste phrase");
+    if (!editHistoryCapture(&p,simple ? EditObject::pattern:EditObject::chain,ref)) return -1;
+    int id=findEmptyPhraseForTrack(&p,track);
+    if (id==EMPTY_VALUE_16) return -1;
+    p.phrases[id]=data;
+    if (simple) {
+      if (row==count) ++p.patterns[ref].length;
+      p.patterns[ref].bars[row]={uint16_t(id),uint8_t(transpose)};
+    } else p.chains[ref].rows[row]={uint16_t(id),uint8_t(transpose)};
+    return row;
+  }
+};
+}

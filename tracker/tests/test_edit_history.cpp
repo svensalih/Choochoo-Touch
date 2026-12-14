@@ -335,3 +335,44 @@ TEST_CASE_FIXTURE(HistoryFixture, "Undo remapping consumes repeats and releases 
   CHECK(editHistoryInput({InputDeviceType::logical, keyRedo}, false));
   CHECK(project().phrases[0].rows[0].note == 61);
 }
+
+#include "touch_song.h"
+TEST_CASE_FIXTURE(HistoryFixture,"Phrase copy preserves music and shares only instrument references") {
+  auto& p=project();
+  for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
+    editHistoryClear();
+    p.viewMode=mode;
+    chainClear(&p.chains[7]);
+    patternClear(&p.patterns[7]);
+    p.patterns[7].length=2;
+    REQUIRE(touch::writeBar(p,7,0,false,12));
+    REQUIRE(touch::writeBar(p,7,0,true,-5));
+    REQUIRE(touch::writeBar(p,7,1,false,13));
+    auto& step=p.phrases[12].rows[15];
+    step.note=48; step.instrument=3; step.volume=97; step.fx[2].value=121;
+    touch::PhraseCopy clip;
+    REQUIRE(clip.capture(p,7,0));
+    step.note=52;
+    CHECK(clip.paste(p,7,1,0,false)==-1);
+    CHECK(clip.paste(p,7,15,0,true)==-1);
+    REQUIRE(clip.paste(p,7,0,0,true)==2);
+    int id=touch::barValue(p,7,2);
+    REQUIRE(id<PROJECT_MAX_PHRASES);
+    CHECK(id!=12);
+    CHECK(touch::barValue(p,7,2,true)==-5);
+    REQUIRE(editHistoryUndo());
+    CHECK(touch::barValue(p,7,2)==EMPTY_VALUE_16);
+    CHECK(p.patterns[7].length==2);
+    REQUIRE(editHistoryRedo());
+    CHECK(touch::barValue(p,7,2)==id);
+    auto& copy=p.phrases[id].rows[15];
+    CHECK(copy.note==48);
+    CHECK(copy.volume==97);
+    CHECK(copy.instrument==3);
+    CHECK(copy.fx[2].value==121);
+    copy.note=65;
+    CHECK(step.note==52);
+    REQUIRE(clip.paste(p,7,3,0,false)==3);
+    CHECK(touch::barValue(p,7,3)!=id);
+  }
+}

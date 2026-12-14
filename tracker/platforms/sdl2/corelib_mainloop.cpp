@@ -427,6 +427,10 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     } else if (downPage==touch::Page::song && touch::page()==downPage) {
       gesture.moved=4;
       touch::markSong(gesture.startRow);
+    } else if (downPage==touch::Page::chain && touch::page()==downPage) {
+      gesture.moved=4;
+      pair={};
+      touch::openPhraseActions(gesture.startRow);
     } else if (touch::page()==touch::Page::phrase && downPage==touch::Page::phrase) {
       gesture.moved=4; // Consume motion and release after opening the list.
       touch::openStepInstruments((gesture.startRow-100)/8);
@@ -749,8 +753,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           downPage=touch::page();
           tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp);
-          if (tapTarget>=0 || (downPage==touch::Page::song && action>=124 && action<188 &&
-              (action-100)%8>0)) hold.pending=true;
+          if (tapTarget>=0 || (action>=124 && action<188 &&
+              ((downPage==touch::Page::song && (action-100)%8>0) ||
+               (downPage==touch::Page::chain && (action-100)%8==1)))) hold.pending=true;
           if (!pair.matches(action,tapTarget,downPage,event.tfinger.timestamp)) pair={};
           continue;
         }

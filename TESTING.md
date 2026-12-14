@@ -1,3 +1,7 @@
+# AMBR 0.2.7.4
+
+Automatiska tester i test_edit_history.cpp för båda visningslägena omfattar ledig rad, upptaget mål, sista raden, ögonblicksbild, delade instrumentnummer, volym, FX, transponering, Undo och Redo. På telefon återstår långtryck kontra scroll, kopiering mellan Chains, Duplicate över rad 8, notändring i kopian, Delete följt av Undo och Redo samt sparning och återöppning under normala förhållanden.
+
 # AMBR 0.2.7.3
 
 scripts/test-touch-input.sh godkänd lokalt för grundtonsberäkning, simulerade Chain- och Pattern-åtgärder, tomma och upptagna mål, slut på platser, delade Phrase-nummer, transponering och peklayout. Ljud, riktig historik och fysisk pekskärm återstår.

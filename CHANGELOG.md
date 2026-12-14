@@ -1,3 +1,7 @@
+# AMBR 0.2.7.4
+
+Långtryck på Phrase-numret i Chain öppnar Copy, Paste, Duplicate, Delete, Undo och Done. Redo visas under menyn. Duplicate söker nästa tomma rad nedanför. Paste på en tom rad skapar ett nytt Phrase-nummer. Delete tar bort referensen. Korttryck på befintliga celler fungerar som tidigare.
+
 # AMBR 0.2.7.3
 
 002. Preview följer projektets grundton för oskivade samples. Tidigare spelades not 36 även när grundtonen var 48.

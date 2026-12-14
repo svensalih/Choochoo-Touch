@@ -101,6 +101,13 @@ static bool referenceField(Page v) {
   return v==Page::song || (v==Page::chain && !chainField);
 }
 
+static bool appendTarget(int row) {
+  auto& p=chipnomadState->project;
+  int ref=chainId();
+  return phraseCopy.ready && p.viewMode==ViewMode::simplified && ref<PROJECT_MAX_PATTERNS &&
+    row<16 && row==barCount() && barValue(p,ref,row)==EMPTY_VALUE_16 && !barValue(p,ref,row,true);
+}
+
 static const char* trackerCell(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return trackLabel((r-11)*4+c);
   auto& p=chipnomadState->project;
@@ -128,13 +135,14 @@ static const char* trackerCell(Page v,int r,int c) {
     return entries[(r-11)*4+c];
   }
   if (r==13) {
+    if (v==Page::chain && tools==Dock::chains && c==2) return "Redo";
     if (tools==Dock::piano) return !c ? "Oct -":c==1 ? "Oct +":"Done";
     if (v==Page::song) return !c ? "Rows -":c==1 ? "Rows +":p.tracksCount<=4 ? "":bank ? "Tr 1-4":"Tr 5-8";
     return !c ? "1-8":c==1 ? "9-16":"Undo";
   }
   if (r>=11) {
     if (tools==Dock::chains) {
-      const char* items[]={"Copy","Paste","Duplicate","Mark","Undo","Done"};
+      const char* items[]={"Copy","Paste","Duplicate",v==Page::chain ? "Delete":"Mark","Undo","Done"};
       return items[(r-11)*3+c];
     }
     if (tools==Dock::step) {
@@ -161,7 +169,7 @@ static const char* trackerCell(Page v,int r,int c) {
     return heads[c];
   }
   int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
-  if (v==Page::chain && row>=barCount()) return "";
+  if (v==Page::chain && row>=barCount()) return c==1 && appendTarget(row) ? "Paste":"";
   int track=v==Page::song && c ? bank+c-1:*pSongTrack;
   if (track>=p.tracksCount) return "";
   auto& play=chipnomadGetPlaybackStatus(chipnomadState)->tracks[track];
@@ -256,6 +264,7 @@ static void saveCell(Page v,bool alternate) {
 }
 
 #include "touch_chain.inc"
+#include "touch_phrase_actions.inc"
 static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
@@ -294,6 +303,11 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (r==13) {
+    if (v==Page::chain && tools==Dock::chains && c==2) {
+      tools=Dock::closed;
+      press(12);
+      return;
+    }
     if (tools==Dock::piano) {
       if (c==2) tools=Dock::closed;
       else press(32+c);
@@ -311,7 +325,12 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (r>=11) {
-    if (tools==Dock::chains) { chainAction((r-11)*3+c); return; }
+    if (tools==Dock::chains) {
+      int action=(r-11)*3+c;
+      if (v==Page::chain) phraseAction(action);
+      else if (v==Page::song) chainAction(action);
+      return;
+    }
     if (tools==Dock::step) {
       tools=Dock::closed;
       if (r==11) { touchEditStep(c,0); appPublishProjectEdit(); }
@@ -350,6 +369,10 @@ static void trackerTap(Page v,int r,int c) {
     restoreSound(track);
     draft=chainId();
   } else if (v==Page::chain) {
+    if (row>=barCount()) {
+      if (c==1 && appendTarget(row)) pastePhrase(phraseCopy,row,false);
+      return;
+    }
     *pChainRow=row;
     chainField=c==2;
     draft=barValue(p,chainId(),row,chainField);

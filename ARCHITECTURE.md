@@ -1,3 +1,7 @@
+# AMBR 0.2.7.4
+
+PhraseCopy sparar alla 16 steg och radens transponering separat från Chain-urklippet. Instrumenten delas via sina nummer. Befintlig allokering reserverar en ledig Phrase i samma historikpost som Chain eller Pattern. I förenklat läge får nästa tomma rad efter sista aktiva raden texten Paste när urklippet har innehåll. Dolda referenser skrivs aldrig över. Projektbyte tömmer urklippet via resetSounds.
+
 # AMBR 0.2.7.3
 
 ChainCopy håller en ögonblicksbild av Chain eller Pattern inklusive dolda värden och referenser. Återställs vid screensInitAll. Paste och Duplicate använder befintlig spårallokering och grupperar Song och den nya platsen i en ångring. Samplets grundton beräknas som i updateSampleVoices. Skivade samplingar behåller tidigare notval för att inte byta slice. Ingen ändring av ljudmotor eller projektformat.

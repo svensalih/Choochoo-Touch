@@ -116,6 +116,7 @@ int gestureTarget(int id);
 bool finishBeforeNextTap(int target);
 void specialTap(int id,int target,int count);
 void markSong(int id);
+void openPhraseActions(int id);
 void startCable(int target);
 void finishCable();
 void importSlot(int target);
