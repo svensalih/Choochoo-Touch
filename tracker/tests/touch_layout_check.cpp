@@ -1,6 +1,15 @@
 #include "touch_panel.h"
 #include <cassert>
 int main() {
+  for (int top=0;top<=8;++top) {
+    for (int r=3;r<=10;++r) {
+      int step=touch::phraseStep(top,r);
+      assert(step==top+r-3);
+      assert(touch::startsBeat(step)==(step==0 || step==4 || step==8 || step==12));
+      for (int other=0;other<16;++other)
+        assert((touch::beatColor(step)==touch::beatColor(other))==(step/4==other/4));
+    }
+  }
   assert(touch::scale(-1,320,127)==0 && touch::scale(320,320,127)==127);
   assert(touch::scale(50,101,100)==50);
   touch::TapPair pair{124,0,touch::Page::slots,100};

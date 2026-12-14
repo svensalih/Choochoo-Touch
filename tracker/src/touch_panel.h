@@ -33,6 +33,11 @@ enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, cha
 enum class Dock { closed, numeric, piano, menu, bpm, step };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 Dock dock();
+int phraseTop();
+constexpr int phraseStep(int top,int row) { return top+row-3; }
+constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
+constexpr int beatColor(int step) { return beatColors[step/4]; }
+constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
 struct Surface {
   int width, height;

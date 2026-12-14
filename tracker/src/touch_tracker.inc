@@ -1,5 +1,6 @@
 // Included in namespace touch. Song stays the backing screen for the chain list:
 // it keeps the same song cursor in classic and pattern projects.
+int phraseTop() { return stepTop; }
 static int chainId() { return chipnomadState->project.song[*pSongRow][*pSongTrack]; }
 static int barCount() {
   auto& p=chipnomadState->project;
@@ -94,7 +95,7 @@ static bool trackerFocus(Page v,int r,int c) {
   if (r<3 || r>10 || !c) return false;
   if (v==Page::song) return songTop+r-3==*pSongRow && bank+c-1==*pSongTrack;
   if (v==Page::chain) return chainTop+r-3==*pChainRow && c==chainField+1;
-  return stepTop+r-3==touchPhraseRow() && c==stepField+1;
+  return phraseStep(stepTop,r)==touchPhraseRow() && c==stepField+1;
 }
 
 static bool referenceField(Page v) {
@@ -158,7 +159,7 @@ static const char* trackerCell(Page v,int r,int c) {
     static const char* heads[]={"Step","Note","Instr","Volume"};
     return heads[c];
   }
-  int row=r-3+(v==Page::song ? songTop:v==Page::chain ? chainTop:stepTop);
+  int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
   if (v==Page::chain && row>=barCount()) return "";
   int track=v==Page::song && c ? bank+c-1:*pSongTrack;
   if (track>=p.tracksCount) return "";
@@ -333,7 +334,7 @@ static void trackerTap(Page v,int r,int c) {
     }
     return;
   }
-  int row=r-3+(v==Page::song ? songTop:v==Page::chain ? chainTop:stepTop);
+  int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
   if (v==Page::song) {
     int track=c ? bank+c-1:*pSongTrack;
     if (track!=*pSongTrack || row!=*pSongRow) *pChainRow=chainTop=chainField=0;

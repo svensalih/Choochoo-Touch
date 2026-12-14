@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1a
+
+Layouttestet kontrollerar alla nio rullpositioner, fyra separata grupper och taktmarkeringarna. Lägsta beräknade textkontrast för grupperna är 7,56 mot 1. På telefon återstår att rulla ett steg i taget, växla sida och kontrollera att färgerna följer stegen även under uppspelning.
+
 # AMBR 0.2.7.1
 
 Samtliga 1 331 lokala tester godkändes för c3209f46. APK-kontrollerna för signatur v2/v3, zipalign 16 KB och filintegritet godkändes. GitHub [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/49280223667) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/49280223745) godkändes. Ingen emulator eller fysisk enhet har testats här.

@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1
+14 december 2026 · Android · Arbetsversion 0.2.7.1a
 
 ## Målet
 
@@ -61,6 +61,10 @@ I 0.2.6 markerar långtryck i Song en cell. Innan långtryck får öppna Chain f
 - Ny not får 100 om volym saknas. Prova snabba följder, bevarad manuell volym, provspelning vid stopp och dubbeltryck med ångring.
 - Play startar arrangemanget från aktuell Song-rad. Kontrollera mute, solo, loop och ljud vid vybyte.
 - Välj ett instrument under Instr. Delete kräver bekräftelse. Kontrollera varningen för referenser och att originalfilen finns kvar.
+
+### 0.2.7.1a – läsbar rytm i Phrase
+
+Fyra färggrupper följer stegen även vid rullning. Prova på telefon före nästa instrumentversion.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1a
+
+Phrase använder stegets nummer för bakgrundsfärgen. Linjer markerar steg 01, 05, 09 och 13.
+
 # AMBR 0.2.7.1
 
 - Gemensam Play för alla spår i pekvyerna.
