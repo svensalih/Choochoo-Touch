@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1c
+
+Automatiska layouttester för sex flikar på fem skärmstorlekar med kontroll av hörn och mittpunkter. På telefon återstår att välja steg 15, växla till Mixer och tillbaka till Phrase, kontrollera markör och rullposition samt lyssna efter avbrott. Prova samma sak med Sample och Instr.
+
 # AMBR 0.2.7.1b
 
 Användaren bekräftar på telefon i den föregående testserien att volym, notradering, Undo och instrumentradering fungerar. Exakt bygge ej angivet.

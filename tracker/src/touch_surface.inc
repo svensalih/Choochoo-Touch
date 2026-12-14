@@ -35,8 +35,9 @@ static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
 static const char* typeRow(int);
 static const char* instrumentRow(int,int);
 
+static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
-void resetSounds() { std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+void resetSounds() { savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -201,15 +202,12 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::slots) return slotText(r,c);
   if (v==Page::types) return typeRow(r);
   if (v==Page::instruments) return instrumentRow(r,c);
   if (tracker(v)) return trackerCell(v,r,c);
   const int i=r-3;
-  if (r==0) {
-    static const char* tabs[]={"Song","Phrase","Sample","Instr","Mixer"};
-    return tabs[c];
-  }
   if (r==1) {
     static const char* transport[]={"Play","Stop","Rec","Loop","BPM"};
     if (c==4) return number("%d BPM",(int)(p.tickRate*2.5f+.5f));
@@ -265,6 +263,7 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (!r && hasTabs(v)) return tabPages[c]==v;
   if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (v==Page::types) {
@@ -273,7 +272,7 @@ bool focus(int r,int c) {
   }
   if (v==Page::instruments) return r>=3 && r<=9 && instrumentTop+r-3==cInstrument;
   if (tracker(v)) return trackerFocus(v,r,c);
-  if (!r) return c==(int)v-1;
+
   if (r==1) return (c==0 && selected(30)) || (c==2 && recording()) || (c==3 && loop) || (c==4 && tempo);
   int i=r-3;
   if (v==Page::mixer) return r==13 && c==mixBank/4;
@@ -339,7 +338,7 @@ static void navigate(int tab) {
   mixBank=0;
   resetTracker();
   if (recording()) return;
-  if (!tracker(page()) && focus(0,tab)) return;
+  if (page()==tabPages[tab ? tab+1:0]) return;
   leaveSample();
   switch (tab) {
     case 0: screenSetup(&screenSong,0); break;
@@ -395,6 +394,28 @@ void activate(int r,int c) {
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
+  if (!r && hasTabs(v)) {
+    if (recording() || tabPages[c]==v) return;
+    if (v==Page::phrase) {
+      savedPhrase=touchPhraseIndex();
+      savedStep=touchPhraseRow();
+      savedTop=stepTop;
+      savedField=stepField;
+    }
+    tempo=false;
+    if (c>=3) navigate(c-1);
+    else {
+      silence();
+      leaveSample();
+      switchLevel(v,c);
+      if (c==2 && currentScreen==&screenPhrase && savedPhrase>=0 && touchPhraseIndex()==savedPhrase) {
+        stepTop=savedTop;
+        stepField=savedField;
+        touchSelectStep(savedStep,savedField);
+      }
+    }
+    return;
+  }
   if (v==Page::slots) { slotTap(r,c); return; }
   if (v==Page::types) {
     if (slotRow>=0) slotTypeTap(r);
@@ -407,7 +428,7 @@ void activate(int r,int c) {
   if (r==1) { transport(c); return; }
   if (recording() && (r!=10 || c)) return;
   silence();
-  if (!r) { tempo=false; navigate(c); return; }
+
   if (r==14 && tempo) {
     static const int changes[]={-5,-1,1,5};
     if (appSettings.clockSource!=ClockSource::internal) { screenMessage(MESSAGE_TIME,"External clock"); return; }

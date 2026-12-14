@@ -683,3 +683,7 @@ Play startar alla spår från vald Song-rad med hänsyn till mute och solo. För
 I Phrase grupperas de 16 stegen visuellt i fyra grupper om fyra. Använd separata bakgrundsfärger och linjer på steg 01, 05, 09 och 13 oavsett rullposition. Grupperingen påverkar inte uppspelning eller timing.
 
 WAV-import från en tom instrumentplats ska behålla ursprungsvyn. Sample öppnas vid behov med ett tryck. Uttrycklig import från samplern stannar i samplern.
+
+## Huvudnavigation från 0.2.7.1c
+
+Det senaste önskemålet ersätter målet om högst fem flikar. Visa Song, Chain, Phrase över Sample, Instr, Mixer med direktåtkomst och synlig aktiv flik. Skydda pågående inspelning från oavsiktliga vybyten.

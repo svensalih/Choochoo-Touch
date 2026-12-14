@@ -32,6 +32,9 @@ namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots };
 enum class Dock { closed, numeric, piano, menu, bpm, step };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
+constexpr Page tabPages[]={Page::song,Page::chain,Page::phrase,Page::sampler,Page::instruments,Page::mixer};
+constexpr const char* tabNames[]={"Song","Chain","Phrase","Sample","Instr","Mixer"};
+inline bool hasTabs(Page v) { return tracker(v) || v==Page::sampler || v==Page::instruments || v==Page::mixer || v==Page::inputs; }
 Dock dock();
 int phraseTop();
 constexpr int phraseStep(int top,int row) { return top+row-3; }
@@ -45,8 +48,9 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (!r && hasTabs(mode)) return 6;
     if (tracker(mode)) {
-      if (!r || r==14) return 3;
+      if (r==14) return 3;
       if (r==1) return 1;
       if (r>=11 && r<=12) {
         if (tools==Dock::closed) return mode==Page::song ? 0:4;
@@ -76,12 +80,28 @@ struct Surface {
     int units=r*8;
     if (mode==Page::song && tools==Dock::closed && r>3 && r<13)
       units=24+10*(std::min(r,11)-3);
-    return height/40 + (height-height/20)*units/(count*8);
+    int extra=hasTabs(mode) ? 8:0;
+    return height/40 + (height-height/20)*(units+(r ? extra:0))/(count*8+extra);
+  }
+  struct Rect { int left,top,right,bottom; };
+  Rect bounds(int r,int c) const {
+    if (!r && hasTabs(mode)) {
+      int mid=(y(0)+y(1))/2;
+      return {width*(c%3)/3,c<3 ? y(0):mid,width*(c%3+1)/3,c<3 ? mid:y(1)};
+    }
+    return {x(r,c),y(r),x(r,c+1),y(r+1)};
   }
   int hit(int px,int py) const {
     if (px<0 || px>=width || py<y(0) || py>=y(count)) return -1;
     int r=0,c=0;
     while (r+1<count && py>=y(r+1)) ++r;
+    if (!r && hasTabs(mode)) {
+      for (int i=0;i<6;++i) {
+        auto b=bounds(r,i);
+        if (px>=b.left && px<b.right && py>=b.top && py<b.bottom) return 100+i;
+      }
+      return -1;
+    }
     while (c+1<columnsAt(r) && px>=x(r,c+1)) ++c;
     return 100+r*8+c;
   }

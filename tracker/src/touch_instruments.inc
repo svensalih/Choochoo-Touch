@@ -103,7 +103,6 @@ static const char* instrumentRow(int r,int c) {
   auto& p=chipnomadState->project;
   auto& inst=p.instruments[cInstrument];
   static char line[80];
-  if (!r) return c==0 ? "Song":c==1 ? "Chain":"Phrase";
   if (r==1) {
     if (!c) return instrumentTop ? "<":"";
     if (c==2) return instrumentTop+7<PROJECT_MAX_INSTRUMENTS ? ">":"";
@@ -141,7 +140,6 @@ static void instrumentTap(int r,int c) {
   auto& p=chipnomadState->project;
   bool wasListening=audition;
   silence();
-  if (!r) { switchLevel(Page::instruments,c); return; }
   if (r==1) { if (c!=1) scroll(c ? 7:-7); return; }
   if (r==2) { if (c) confirmDelete(); else chooseType(); return; }
   if (r<=9) {

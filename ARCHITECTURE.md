@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1c
+
+Surface::bounds delar rubrikytan i två rader och tre kolumner. Ritning och pektest använder samma rektanglar. De sex flikarna har egna ID inom den befintliga rubrikraden. Valdialogerna behåller sina egna kontroller.
+
 # AMBR 0.2.7.1b
 
 quickWav använder den befintliga laddaren utan att öppna Sample. Den kontrollerar vy och tom målplats vid återkomst. Vid misslyckad avkodning återställs den nya platsen. Line In behåller sitt inspelningsflöde.

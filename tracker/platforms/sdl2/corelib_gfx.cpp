@@ -1983,16 +1983,15 @@ static void drawTouchPanel() {
   } else clearHUDBackground();
   const int gap=std::max(1,physicalW/320);
   for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
-    int y=expanded ? full.y(r) : small.y(r);
-    int end=expanded ? full.y(r+1) : small.y(r+1);
-    auto x=[&](int c){return expanded ? full.x(r,c) : small.x(r,c);};
+
     for (int c=0;c<(expanded ? full.columnsAt(r) : touch::columns(r));++c) {
       int id=r*5+c;
       const char* text=expanded ? touch::cell(r,c) : touch::label(id);
       if (!text || !*text) continue;
       if (expanded && full.mode==touch::Page::phrase && r==11 && c && touch::slider(r,c)>=0) continue;
       bool active=expanded ? touch::focus(r,c) : touch::selected(id);
-      SDL_Rect box{x(c)+gap,y+gap,x(c+1)-x(c)-2*gap,end-y-2*gap};
+      auto b=expanded ? full.bounds(r,c) : touch::Surface::Rect{small.x(r,c),small.y(r),small.x(r,c+1),small.y(r+1)};
+      SDL_Rect box{b.left+gap,b.top+gap,b.right-b.left-2*gap,b.bottom-b.top-2*gap};
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (r==2 || (sheet && r==1));
       bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;

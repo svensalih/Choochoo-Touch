@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1b
+14 december 2026 · Android · Arbetsversion 0.2.7.1c
 
 ## Målet
 
@@ -12,7 +12,7 @@ SPECIFICATION.md innehåller grundkraven. Den här planen ändrar ordningen och 
 
 - Behåll originalets ljudmotor, effekter, instrument, låtformat och musikaliska beteende. Dokumentera och testa nödvändiga avvikelser. Kontrollera beroenden enligt LICENSE_NOTES.md före tillägg. Ableton Link förblir undantaget tills rättigheterna är klarlagda.
 - Android i stående läge, offline, utan konton, annonser eller abonnemang. Amber Terminal med läsbar text, hög kontrast, få ramar, synlig markör och andra signaler än färg. Sikta på 48 dp och justerbar text och radhöjd.
-- Tre textflikar i trackern. Tryck på texten eller cellen. Visa verktyg när de behövs. Ingen obligatorisk Edit, SHIFT, D-pad eller knappkombination. Bevara spår, rad, markering och scrollposition vid återgång.
+- Sex textflikar i två rader. Tryck på texten eller cellen. Visa verktyg när de behövs. Ingen obligatorisk Edit, SHIFT, D-pad eller knappkombination. Bevara spår, rad, markering och scrollposition vid återgång.
 - Endast kort tryck, långtryck och dubbeltryck som tryckgester. Aldrig trippeltryck. Två olika val, exempelvis öppna listan och välja en fil, är separata handlingar. Undvik även onödiga mellanvyer. Scrollning, dragning och nypzoom är komplement. Viktiga funktioner ska ha åtkomliga alternativ.
 - Koala är referens för snabbt arbete med ljud. ChooChoo styr hur musiken lagras och spelas. Instrumentplatser ersätter behovet av en separat padvy.
 - Line In ansluts med användarens befintliga 3,5 mm till USB-C-kabel. Den fungerar enligt användaren i Koala. Androids identifiering, faktiskt kanalantal, nivåer och fördröjning måste mätas i Touch. Inget antagande om stereo eller viss enhetsmodell.
@@ -69,6 +69,10 @@ Fyra färggrupper följer stegen även vid rullning. Prova på telefon före nä
 ### 0.2.7.1b – snabb WAV-import
 
 Ladda enstaka ljud direkt i Phrase eller Instr. Öppna Sample vid behov. Verifiera på telefon före nästa instrumentversion.
+
+### 0.2.7.1c – sex huvudflikar
+
+Song, Chain och Phrase på övre raden. Sample, Instr och Mixer under. Prova snabba byten under uppspelning.
 
 ### 0.2.7.2 – sammanhängande instrumentvy
 

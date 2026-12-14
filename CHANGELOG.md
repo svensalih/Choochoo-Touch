@@ -1,3 +1,7 @@
+# AMBR 0.2.7.1c
+
+Direktåtkomst till Mixer, Instr och Sample från samma flikrad under Song, Chain och Phrase. Återgång till samma Phrase återställer steg och rullposition.
+
 # AMBR 0.2.7.1b
 
 Direkt WAV-import från tom plats i Instr eller Phrase utan automatisk öppning av samplern. Tryck på Sample i Phrase-rubriken för valt sample.

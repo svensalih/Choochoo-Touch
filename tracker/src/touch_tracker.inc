@@ -89,7 +89,6 @@ static int selectedRow(Page v) {
 
 static bool trackerFocus(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return (r-11)*4+c==*pSongTrack;
-  if (!r) return c==(v==Page::song ? 0:v==Page::chain ? 1:2);
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
   if (r<3 || r>10 || !c) return false;
@@ -106,10 +105,6 @@ static const char* trackerCell(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return trackLabel((r-11)*4+c);
   auto& p=chipnomadState->project;
   int ref=chainId();
-  if (!r) {
-    static const char* tabs[]={"Song","Chain","Phrase"};
-    return tabs[c];
-  }
   if (r==1) {
     static char line[64];
     if (tools==Dock::bpm) return number("Tempo   %d BPM",int(p.tickRate*2.5f+.5f));
@@ -195,7 +190,7 @@ static void switchLevel(Page v,int tab) {
     screenSetup(&screenSong,0);
     return;
   }
-  if (chainId()==EMPTY_VALUE_16 && v==Page::song) { selectTrack(tab==1 ? Page::chain:Page::detail,*pSongTrack); return; }
+  if (chainId()==EMPTY_VALUE_16) { selectTrack(tab==1 ? Page::chain:Page::detail,*pSongTrack); return; }
   if (!barCount()) { screenMessage(MESSAGE_TIME,"Select a Song cell and New"); return; }
   if (*pChainRow<0 || *pChainRow>=barCount()) *pChainRow=0;
   if (tab==1) {
@@ -259,7 +254,6 @@ static void saveCell(Page v,bool alternate) {
 static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
-  if (r==0) { switchLevel(v,c); return; }
   if (v==Page::phrase && r==1 && tools==Dock::closed &&
       p.instruments[cInstrument].type==InstrumentType::Sample) {
     silence();

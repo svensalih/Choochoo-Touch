@@ -48,7 +48,15 @@ int main() {
           assert(grid.hit(1,grid.y(r))==grid.hit(l.width-1,grid.y(r+1)-1));
         }
       }
-      if (touch::tracker(page)) assert(grid.columnsAt(0)==3);
+      if (touch::hasTabs(page)) {
+        assert(grid.columnsAt(0)==6);
+        for (int i=0;i<6;++i) {
+          auto b=grid.bounds(0,i);
+          assert(b.left==l.width*(i%3)/3);
+          assert(b.top==(i<3 ? grid.y(0):(grid.y(0)+grid.y(1))/2));
+          assert(grid.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+i);
+        }
+      }
       if ((page==Page::phrase || page==Page::chain) && dock==touch::Dock::closed)
         assert(grid.columnsAt(11)==4 && grid.columnsAt(12)==4);
       for (int y=grid.y(0);y<grid.y(15);++y) {
@@ -59,8 +67,9 @@ int main() {
       assert(grid.hit(-1,grid.y(1))==-1 && grid.hit(l.width,grid.y(1))==-1);
       for (int r=0; r<grid.count; ++r) {
         for (int c=0; c<grid.columnsAt(r); ++c) {
-          assert(grid.hit(grid.x(r,c),grid.y(r))==100+r*8+c);
-          assert(grid.hit(grid.x(r,c+1)-1,grid.y(r+1)-1)==100+r*8+c);
+          auto b=grid.bounds(r,c);
+          assert(grid.hit(b.left,b.top)==100+r*8+c);
+          assert(grid.hit(b.right-1,b.bottom-1)==100+r*8+c);
         }
       }
       }
