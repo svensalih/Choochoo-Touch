@@ -109,3 +109,41 @@ Tidigarelagda funktioner provas igen i sin huvudversion. En prototyp räknas int
 - Ljudtråden får inte blockeras av gränssnitt, sökning eller avkodning. Nuvarande importpaus och filkopiering på UI-tråden ska bort innan snabb provlyssning godkänns.
 - Börja arbetet med stabil signering och uppdateringsprov redan under 0.2. Håll privata nycklar utanför källkoden. Tills dess kan parallella testpaket ha separata privata mappar. Säkerhetskopiera före avinstallation.
 - Uppdatera ROADMAP, CHANGELOG, TESTING, BUILD, ARCHITECTURE, KNOWN_ISSUES och vid behov LICENSE_NOTES. Varje avvikelse eller borttaget grundkrav kräver dokumenterat beslut. Fortsätt inte automatiskt till nästa större fas.
+
+## Detaljkrav för ett snabbt arbetsflöde
+
+Dessa prov är del av godkännandet av respektive etapp. De beskriver mål, inte verifierad funktion på telefon. Vid konflikt gäller de senaste önskemålen om direkttryck, tre trackerflikar och inga trippeltryck.
+
+### Från ljud till musik
+
+| Prov med behörigheter redan klara | Mål från angiven startpunkt |
+|---|---|
+| Synlig None till startad kabelinspelning | Ett långtryck. Släpp för stopp. Alternativt tryck för start och stopp i samplern. |
+| Instr i Phrase till kabelinspelning | Håll på Instr, håll på None. Förvald källa, inga T1–T8 på vägen. |
+| Instr i Phrase till samplebibliotek | Håll på Instr, välj Browse samples. |
+| Instr i Phrase till senast använda ljud | Håll på Instr, tryck på ett namn under Recent. |
+| Instr i Phrase till senaste skärminspelning | Visa senaste klippet direkt i ljudlistan. Håll på Instr och tryck på klippet. Hela listan nås via Screen recordings. |
+| Synlig favoritmapp till innehåll | Ett tryck. Långtryck på en mapp lägger till eller tar bort favorit. |
+| Synlig fil till förhandslyssning | Ett tryck. Nästa ljud avbryter föregående omedelbart. |
+| Synlig fil till instrument i aktuellt steg | Ett dubbeltryck eller tillgängligt direktval. Långtryck öppnar ljudet i vågformseditorn. |
+| Ny tagning till redigering | Gör Preview, Trim, Normalize, Chop, Use as instrument och Record again tillgängliga på samma arbetsyta. Bevara föregående tagning. |
+
+Mät tiden från tryck till hörbart ljud, antalet vybyten, väntetid och feltryck. Mät separat för första gången och upprepade val. Prova lokala filer, stora mappar och en frånkopplad lagringsenhet. Redovisa systemdialoger separat. Det ska gå att börja en ny uppgift med en hand och utan att läsa manualen.
+
+### Bibliotek och återgång
+
+- Instrumentlistan ska visa både använda platser och lediga None. Direktvägar till fil, inspelning, senaste ljud, skärminspelning, ny synt och sparat instrument. Visa befintliga namn med nummer. Öppna befintligt ljud för redigering med långtryck. Tilldela ett nytt ljud till ursprungscellen först när det är användbart.
+- Visa sparade mappar och genvägar till Hämtade filer, egna inspelningar och skärminspelningar. Kom ihåg senaste mapp, sökning, sortering och scrollposition. Favoriter för mappar och enskilda filer. Ingen obligatorisk kopiering av hela biblioteket. Visa filnamn, längd och vågform. För video även datum och klockslag.
+- Låt ett beat fortsätta spela. Prova tre olika kickar på samma position utan att skriva över ljudet. Tillfällig lyssning i låten ska kunna skiljas från separat provlyssning. Avbryt återställer ursprungsljudet. Dubbeltryck behåller det valda ljudet. Informera om delning och erbjud egen kopia.
+- Markera flera filer och välj Load as instruments. Bevara ordning och hoppa över upptagna platser. Visa platsbrist innan ändring. Testa med kick, snare, två hi-hats och clap.
+- Efter val, avbrott, fel eller stängning ska samma Song-rad, spår, Chain-rad, Phrase, steg, kolumn och scrollposition finnas kvar. Ingen extra tilldelning i en annan vy. Om noten var tom får appen inte hitta på en ton.
+
+### Redigera på själva cellen
+
+- Normalvyn visar aktuell position, valt instrument, spelmarkör, not, instrument, volym och valbar effekt. Visa Play, Stop, tempo och meny diskret. Sikta på 12 läsbara rader när utrymmet räcker. Åtta är bättre om text eller pekytor annars blir för små. Ersätt permanenta sidval med scrollning och ett åtkomligt alternativ.
+- Numeriska fält får en liten tillfällig redigerare nära cellen. Pil för ett steg, håll för upprepning, dra för snabb ändring och tryck på värdet för sifferinmatning. En giltig ändring ska kunna sparas när nästa cell väljs, med Undo. Tryck utanför stänger. Behåll explicit bekräftelse vid risk att skriva över ljud. Nuvarande OK och Cancel är en övergångslösning.
+- I Song och Chain väljer kort tryck nummer. Målet för långtryck är att öppna befintligt innehåll eller skapa och öppna en ledig referens i ett steg. Visa delade referenser och alternativ för oberoende kopia. Bevara funktionen markering vid flytten.
+- Kort tryck på not visar notval med provlyssning. Långtryck kan visa utökat piano. Prova fyra kickar på steg 1, 5, 9 och 13 med fyra tangenttryck och steglängd 4. Volym får direktvärde och reglage. Effekter väljs med läsbara namn och värden i korrekta enheter. Långtryck öppnar fördjupning.
+- Kort tryck på radnummer väljer steg. Håll för sammanhangsmeny. Dra över radnummer för block, svep mellan spår och scrolla vertikalt utan oavsiktlig värdeändring. Visa bara relevanta kommandon efter markering. Blockmenyn omfattar Copy, Paste, Delete, Duplicate, Transpose, Randomize, Reverse, Interpolate och Shift up/down där de är musikaliskt relevanta.
+- Instrumentredigeraren ska vara en parameterlista med direkttryck på namn, typ, sample, volym, pan, pitch, finstämning, start, slut, loop, ADSR, filter och effekter. Anpassa rader och enheter efter instrumenttyp. Visa avancerade parametrar vid behov. Provlyssna utan att lämna redigeringen.
+- Samplern ska prioritera vågform, tidsvärden, källa och provlyssning. Mixern ska kunna användas medan musiken går. Den gemensamma menyn grupperar Project, Sound, Edit och Settings med direktval för projekt, ljud, Undo, Redo, Audio, MIDI och Appearance. Vanliga uppgifter får inte kräva gamla kontrollpanelen.
