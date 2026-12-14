@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.1f
+14 december 2026 · Android · Arbetsversion 0.2.7.2
 
 ## Målet
 
@@ -82,7 +82,11 @@ Kontrollera att nya spår ansluter i takt till pågående Song utan omstart.
 
 Dubbeltryck på instrumentcellen öppnar Instr. Korttryck provspelar och dubbeltryck på ett inlagt ljud tilldelar till steget. Utvärdera före nästa version.
 
-### 0.2.7.2 – sammanhängande instrumentvy
+### 0.2.7.2 – WAV-lista för telefonprov
+
+Instrumentflödet i 0.2.7.1f godkänt av användaren. Första delen av 0.2.8 tidigareläggs enligt användarens prioritering. Mappval, favoriter, senaste importer och provlyssning före direktimport. Sökning över flera mappar och sparad bläddringsposition återstår i 0.2.8.
+
+### Efter 0.2.7.2 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

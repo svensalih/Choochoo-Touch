@@ -1,3 +1,7 @@
+# AMBR 0.2.7.2
+
+Automatiskt godkänt lokalt för WavTapCheck och scripts/test-touch-input.sh. Ingen emulator eller telefon testad för denna version. På telefon, välj Add folder och en undermapp. Prova snabba byten, korta ljud, stopp via filnamnet, avbrott via Back, dubbeltryck under uppspelning och Undo. Kontrollera att endast vald WAV importeras. Testa även File, Recent, omstart, borttagen fil och långtryck på favorit.
+
 # AMBR 0.2.7.1f
 
 Uppspelningsfixen i 0.2.7.1d bekräftad av användaren på telefon. Simulerad tilldelning via Instr testad på steg 16 med korttryck, dubbeltryck, oförändrat grannsteg och avbruten tilldelning efter spårbyte. På telefon återstår provlyssning, val under uppspelning, återgång till steg 16, Undo och kontroll av oförändrad tonhöjd, volym och FX.

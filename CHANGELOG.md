@@ -1,3 +1,7 @@
+# AMBR 0.2.7.2
+
+Korttryck provspelar WAV. Dubbeltryck på samma fil importerar via befintligt instrumentflöde. Favorites sparar mappar och Recent visar de 24 senaste kopierade filerna.
+
 # AMBR 0.2.7.1f
 
 Behåller vanliga Instr i stället för experimentet med en separat lista i 0.2.7.1e. Provlyssna med korttryck och dubbeltryck för att välja när Instr öppnats från Phrase.

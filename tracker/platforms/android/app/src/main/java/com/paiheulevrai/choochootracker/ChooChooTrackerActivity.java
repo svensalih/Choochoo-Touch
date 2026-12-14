@@ -651,6 +651,7 @@ public final class ChooChooTrackerActivity extends SDLActivity {
     }
 
     @Override protected void onPause() {
+        if (wavBrowser != null) wavBrowser.stop();
         startForegroundService(new Intent(this, BackgroundAudioService.class));
         super.onPause();
     }
@@ -665,6 +666,7 @@ public final class ChooChooTrackerActivity extends SDLActivity {
                 midiManager.unregisterDeviceCallback(midiDeviceCallback);
             try { unregisterReceiver(usbReceiver); } catch (IllegalArgumentException ignored) { }
         }
+        if (wavBrowser != null) wavBrowser.dismiss();
         super.onDestroy();
     }
 
@@ -1022,8 +1024,17 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         return new FileOutputStream(destination);
     }
 
+    private WavBrowser wavBrowser;
+
     public void openDocument(String mimeType, String relativeDirectory) {
         runOnUiThread(() -> {
+            if ("touch-wav".equals(relativeDirectory)) {
+                if (wavBrowser == null || !wavBrowser.isShowing()) {
+                    wavBrowser = new WavBrowser(this);
+                    wavBrowser.show();
+                }
+                return;
+            }
             importDirectory = relativeDirectory;
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1037,6 +1048,12 @@ public final class ChooChooTrackerActivity extends SDLActivity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == WavBrowser.FOLDER || requestCode == WavBrowser.FILE) {
+            if (wavBrowser != null && wavBrowser.isShowing() && resultCode == RESULT_OK
+                    && data != null && data.getData() != null)
+                wavBrowser.picked(requestCode, data.getData());
+            return;
+        }
         if (requestCode == PICK_FOLDER) {
             waitingForFolder = false;
             if (resultCode != RESULT_OK || data == null || data.getData() == null) {
@@ -1065,12 +1082,16 @@ public final class ChooChooTrackerActivity extends SDLActivity {
             return;
         }
         if (requestCode != OPEN_DOCUMENT) return;
-        Uri uri = data.getData();
-        String name = "import";
-        try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+        copyDocument(data.getData(), importDirectory, null);
+    }
+
+    boolean copyDocument(Uri uri, String importDirectory, String displayName) {
+        String name = displayName;
+        if (name == null) name = "import";
+        if (displayName == null) try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (column >= 0) name = cursor.getString(column);
+                if (column >= 0 && !cursor.isNull(column)) name = cursor.getString(column);
             }
         } catch (Exception ignored) { }
         name = name.replaceAll("[^A-Za-z0-9._ -]", "_");
@@ -1081,7 +1102,7 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         if (!(samples ? lowerName.endsWith(".wav") : lowerName.endsWith(".cct") || lowerName.endsWith(".fur"))) {
             android.widget.Toast.makeText(this, samples ? "Choose a .wav file" : "Choose a .cct or .fur file",
                 android.widget.Toast.LENGTH_SHORT).show();
-            return;
+            return false;
         }
         if (direct) {
             String stem = name.substring(0, Math.min(42, name.length() - 4));
@@ -1095,9 +1116,10 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         } catch (Exception error) {
             android.widget.Toast.makeText(this, "Import failed. Check file access and free space.",
                 android.widget.Toast.LENGTH_LONG).show();
-            return;
+            return false;
         }
         if (direct) sampleReady(name);
+        return true;
     }
 
     // SDL opens capture on a worker. Request permission on the UI thread

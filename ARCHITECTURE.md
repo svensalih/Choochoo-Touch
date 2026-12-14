@@ -1,3 +1,7 @@
+# AMBR 0.2.7.2
+
+WavBrowser öppnas endast för touch-wav. SAF-frågor körs på en separat tråd. En generationsräknare avvisar sena resultat. MediaPlayer spelar direkt från URI och frigörs vid byte, paus och avslut. WavTap har separat tillstånd för korta samplingar. Importen behåller tidigare synkron kopiering och sampleReady. Stora filer kan därför blockera gränssnittet vid import. Recent anger kopierade filer, inte bekräftad avkodning. Borttagning av favorit tar bort genvägen och behåller läsåtkomst för Recent.
+
 # AMBR 0.2.7.1f
 
 InstrumentReturn håller reda på ursprungscell och rullposition oberoende av provlyssnat instrument. Kontrollera spår, Song-rad, Chain-rad och Phrase före tilldelning via assignSlot. Huvudflikarna lämnar tilldelningsläget.

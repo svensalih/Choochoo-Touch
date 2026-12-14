@@ -1,12 +1,12 @@
 # Bygg och installera AMBR
 
-## Installation av 0.2.7.1f
+## Installation av 0.2.7.2
 
-Testversionen kan ligga bredvid 0.2.7.1d, 0.2.7.1c, 0.2.7.1b, 0.2.7.1a, 0.2.7.1, 0.2.7, 0.2.6, 0.2.5, 0.2.4, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1 (suffix .test) och originalet. Välj AMBR 0.2.7.1f i startmenyn. Privat lagring delas inte mellan apparna. Börja med ett nytt testprojekt. Använd kopior av befintliga projekt och WAV-filer i en separat mapp. Inställningar från en äldre delad mapp kan återställa tidigare färger.
+Testversionen kan ligga bredvid 0.2.7.1f, 0.2.7.1d, 0.2.7.1c, 0.2.7.1b, 0.2.7.1a, 0.2.7.1, 0.2.7, 0.2.6, 0.2.5, 0.2.4, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1 (suffix .test) och originalet. Välj AMBR 0.2.7.2 i startmenyn. Privat lagring delas inte mellan apparna. Börja med ett nytt testprojekt. Använd kopior av befintliga projekt och WAV-filer i en separat mapp. Inställningar från en äldre delad mapp kan återställa tidigare färger.
 
-Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.touch0271f.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
+Testpaketet kräver Android 8.0 eller senare och ARM64. Öppna APK-filen via telefonens filhanterare. Tillåt vid behov installation från just den appen och stäng sedan av tillståndet. Alternativt anslut med USB-felsökning och kör `adb install tracker/build/se.svensalih.choochootouch.touch0272.apk`. Välj en separat arbetsmapp eller använd privat lagring. Behåll originalappen.
 
-Test-ID är `se.svensalih.choochootouch.touch0271f`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
+Test-ID är `se.svensalih.choochootouch.touch0272`. Varje automatiskt testbygge får en ny tillfällig nyckel. Exportera dina projekt och samples före avinstallation. Android raderar privat lagring vid avinstallation. En ny test-APK med annat certifikat kan inte uppdatera en tidigare installation.
 
 ## Linux och CI
 
@@ -26,7 +26,7 @@ bash scripts/touch-apk.sh
 make -C tracker -f Makefile.test -j4
 ```
 
-Android.yml kör motsvarande steg vid push, pull request och manuell start. Hämta zip från Actions → AMBR APK → körning → Artifacts → AMBR-0.2.7.1f-arm64 och packa upp. Kontrollera även teststeget efter uppladdningen. Lokalt ligger APK under tracker/build. Skriptet använder aapt2, javac, d8, zipalign och apksigner direkt för store-resurserna. Vid ändrade manifest, varianter eller beroenden behöver skript och Gradle hållas synkroniserade. Gradle är inte verifierat för 0.2.
+Android.yml kör motsvarande steg vid push, pull request och manuell start. Hämta zip från Actions → AMBR APK → körning → Artifacts → AMBR-0.2.7.2-arm64 och packa upp. Kontrollera även teststeget efter uppladdningen. Lokalt ligger APK under tracker/build. Skriptet använder aapt2, javac, d8, zipalign och apksigner direkt för store-resurserna. Vid ändrade manifest, varianter eller beroenden behöver skript och Gradle hållas synkroniserade. Gradle är inte verifierat för 0.2.
 
 ## Uppdateringsbar distribution
 
