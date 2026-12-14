@@ -933,8 +933,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             gfxGetPhysicalSize(&width,&height);
             hold.motion(px-gesture.startX,py-gesture.startY,width);
             if (touchPanelHit(px,py)==gesture.startRow) checkInstrumentHold(event.tfinger.timestamp);
-            if ((!gesture.moved && touch::adjust(gesture.startRow,gesture.startX,px,py,width,height,true)) ||
-                touchPanelHit(px,py) != gesture.startRow) gesture.moved = 1;
+            bool adjusted=!gesture.moved &&
+                touch::adjust(gesture.startRow,gesture.startX,px,py,width,height,true);
+            gesture.moved=touch::releaseMotion(gesture.moved,gesture.startRow,touchPanelHit(px,py),adjusted);
           }
 #endif
 #ifdef ANDROID_BUILD

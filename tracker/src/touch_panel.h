@@ -119,6 +119,11 @@ void markSong(int id);
 void openPhraseActions(int id);
 void startCable(int target);
 void finishCable();
+// A fired hold owns finger-up even when it opens a different page. Only
+// a pending tap can turn into a drag or be cancelled by a different hit.
+constexpr int releaseMotion(int moved,int start,int hit,bool adjusted) {
+  return moved ? moved : int(adjusted || start!=hit);
+}
 void importSlot(int target);
 struct TapPair {
   int id=-1,target=-1;

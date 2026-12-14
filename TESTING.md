@@ -1,3 +1,7 @@
+# AMBR 0.2.7.7
+
+I simulerad inspelning från Phrase används nu träffytor före och efter vybyte vid samma koordinat. Även släpp utanför ytan, oförändrad träffyta och vanliga tryck testas. På telefon, håll en tom plats, vänta tills Sample visas, släpp utan att flytta fingret. Kontrollera stopp, återgång till samma rad och provlyssning. Upprepa med lätt förflyttning och efter radering.
+
 # AMBR 0.2.7.6
 
 scripts/test-touch-input.sh testar med simulerade enheter hur tre tagningar på samma instrumentplats efter radering återvänder till steg 16 med steg 15 oförändrat. Även byte av ljudkälla, Cancel, fristående Instr och layout ingår.

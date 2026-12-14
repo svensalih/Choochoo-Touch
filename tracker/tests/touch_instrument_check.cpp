@@ -202,6 +202,9 @@ int main() {
   track=1;
   instrumentFromStepTap(5,12,2);
   assert(steps[15].instrument==13 && instrumentReturn.row==-1);
+  assert(releaseMotion(0,124,125,false)==1);
+  assert(releaseMotion(0,124,124,false)==0);
+  assert(releaseMotion(0,124,124,true)==1);
   track=0;
   for (int take=0;take<3;++take) {
     currentScreen=&screenPhrase;
@@ -217,7 +220,12 @@ int main() {
     assert(slotRow==15 && !sourceOwner);
     startCable(16);
     assert(recording() && heldSlot==16);
-    finishCable();
+    Surface before{360,800,Page::slots},after{360,800,Page::sampler};
+    const int x=280,y=before.y(9)+8;
+    int start=before.hit(x,y);
+    int end=take==0 ? after.hit(x,y):take==1 ? -1:start;
+    if (!take) assert(start!=end);
+    if (releaseMotion(4,start,end,false)==4) finishCable();
     assert(currentScreen==&screenPhrase && selectedStep==15 && steps[15].instrument==16);
     assert(steps[14].instrument==0 && heldSlot==-1);
     resetCompletedTake(rec,16,16,true,path);

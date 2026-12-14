@@ -379,6 +379,7 @@ static void transport(int c) {
   if (c==1) { silence(); press(31); return; }
   if (c==2) {
     silence();
+    if (heldSlot>=0) { finishCable(); return; }
     if (recording()) { press(16); return; }
     if (page()!=Page::sampler) { navigate(2); return; }
     if (!chipnomadState->project.instruments[cInstrument].chip.sample.frameCount && !strcmp(touchTakeLabel(),"Rec")) {

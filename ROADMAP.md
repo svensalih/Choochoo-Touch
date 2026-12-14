@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.6
+14 december 2026 · Android · Arbetsversion 0.2.7.7
 
 ## Målet
 
@@ -106,7 +106,11 @@ Användaren godkände Duplicate, Copy, Paste, Delete, Undo och arbetsflödet i 0
 
 Notgester i 0.2.7.5 godkända på telefon. Åtgärda blockerad tagning efter raderat instrument. Välj ingång i instrumentlistan utan att byta arbetsvy. Prova på telefon före etapp C.
 
-### Efter 0.2.7.6 – sammanhängande instrumentvy
+### 0.2.7.7 – släpp efter vybyte
+
+Telefonrapport från Phrase om fortsatt inspelning efter släpp. Behåll utlösande långtryck över vybytet. Prova på telefon innan nästa etapp.
+
+### Efter 0.2.7.7 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

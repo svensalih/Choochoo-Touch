@@ -1,3 +1,7 @@
+# AMBR 0.2.7.7
+
+Vid SDL_FINGERUP kunde en ändrad träffyta skriva över det utlösta långtrycket med en dragrörelse. releaseMotion bevarar en redan hanterad gest så att finishCable körs för samma finger oberoende av ny träffyta.
+
 # AMBR 0.2.7.6
 
 Vid öppning av en tom sampler återställs en avslutad inspelningssession även om platsnumret är samma. Endast sökvägen i inspelningssessionen töms. Den tidigare WAV-filen raderas inte av återställningen. Ingångslistan ligger ovanpå den aktuella vyn. Valet sparar enhetsnamn via befintliga inställningar. Vid inspelning kontrolleras vald enhet på nytt. En otillgänglig sparad ingång ska inte ersättas med mikrofonen.

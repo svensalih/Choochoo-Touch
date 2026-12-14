@@ -1,3 +1,7 @@
+# AMBR 0.2.7.7
+
+Släpp avslutar snabbinspelningen även när Sample har öppnats och fingret nu ligger över en annan cell. Stop på inspelningsraden använder samma avslut under snabbinspelning.
+
 # AMBR 0.2.7.6
 
 En raderad instrumentplats kan användas igen för snabbinspelning. Tryck på Input i listan från Phrase eller i Instr för att välja ingång. Efter släpp återgår du till ursprungsraden eller till Instr vid fristående inspelning. En avslutad snabbinspelning visar inte längre <bad> när ljudingången stängs.
