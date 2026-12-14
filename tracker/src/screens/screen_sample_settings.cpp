@@ -197,7 +197,7 @@ static uint32_t loopStartDisplayFrame(const InstrumentSample* sample) {
 //   complete --PLAY tap------------> editor playback (sample's loop/Region)
 //   complete --CLEAR tap------------> idle (WAV deleted, sample unloaded)
 
-enum class RecordState : int { idle, armed, recording, complete };
+#include "../touch_session.h"
 
 static RecordState recordState = RecordState::idle;
 static int recordSource = (int)AudioInputSource::none;
@@ -270,7 +270,7 @@ static const char* recordSourceLabel(int source) {
     int deviceIndex = audioInputManager.armedDeviceIndex(slot);
     char name[AUDIO_DEVICE_NAME_LENGTH + 1];
     if (deviceIndex < 0 || audioInputManager.deviceName(deviceIndex, name, sizeof(name)))
-      return "<bad>";
+      return "Input offline";
     snprintf(deviceBuf, sizeof(deviceBuf), "%.12s", name);
     return deviceBuf;
   }
@@ -2449,11 +2449,10 @@ static void setup(int input) {
   // keeps its state and instrument; a fresh entry binds to this
   // instrument. An audition left running from a previous session must not
   // keep playing.
-  if (recordState == RecordState::idle || recordInstrument != cInstrument) {
 #ifdef ANDROID_BUILD
-    if (recordInstrument != cInstrument && recordState==RecordState::complete)
-      recordState=RecordState::idle;
+  resetCompletedTake(recordState,recordInstrument,cInstrument,sample->frameCount!=0,recordFilePath);
 #endif
+  if (recordState == RecordState::idle || recordInstrument != cInstrument) {
     recordInstrument = cInstrument;
     recordSource = (int)AudioInputSource::none;
     recordFilePath[0] = 0;
@@ -2861,6 +2860,9 @@ bool touchStartCable() {
   return recordState==RecordState::recording;
 }
 void touchFinishExternal() {
-  if (recordState==RecordState::recording && recordSourceIsExternal(recordSource)) recordStop();
+  if (recordState==RecordState::recording && recordSourceIsExternal(recordSource)) {
+    recordStop();
+    recordSource=(int)AudioInputSource::none;
+  }
 }
 #endif

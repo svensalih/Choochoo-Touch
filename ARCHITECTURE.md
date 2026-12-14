@@ -1,3 +1,7 @@
+# AMBR 0.2.7.6
+
+Vid öppning av en tom sampler återställs en avslutad inspelningssession även om platsnumret är samma. Endast sökvägen i inspelningssessionen töms. Den tidigare WAV-filen raderas inte av återställningen. Ingångslistan ligger ovanpå den aktuella vyn. Valet sparar enhetsnamn via befintliga inställningar. Vid inspelning kontrolleras vald enhet på nytt. En otillgänglig sparad ingång ska inte ersättas med mikrofonen.
+
 # AMBR 0.2.7.5
 
 Nottryck använder befintlig separat förhandslyssning i högst två sekunder. Saknad stegvolym ger 100. Effekter och tidigare steg simuleras inte. Vald ingång matchas mot sparat enhetsnamn. Namnkollisioner får Android-ID och kan behöva väljas om efter återanslutning. Utan sparat val prioriteras en entydig kabel, annars en ensam mikrofon om ingen kabel finns. Vid saknad vald ingång avbryts snabbstarten. Android verifierar fortfarande routning vid läsning.

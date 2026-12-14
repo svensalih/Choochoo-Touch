@@ -1,3 +1,9 @@
+# AMBR 0.2.7.6
+
+scripts/test-touch-input.sh testar med simulerade enheter hur tre tagningar på samma instrumentplats efter radering återvänder till steg 16 med steg 15 oförändrat. Även byte av ljudkälla, Cancel, fristående Instr och layout ingår.
+
+Telefonprov återstår. Långtryck på instrumentcellen i Phrase. Välj Input längst ner, sedan Mic. Håll en tom plats, släpp och provspela noten. Radera instrumentet i Instr. Upprepa på samma not och samma plats. Kontrollera att ny tagning hörs. Prova Line In, urkoppling, återstart och att inspelning i fristående Instr återgår till listan.
+
 # AMBR 0.2.7.5
 
 Automatiska kontroller av enhetsval med simulerade ingångar, gemensam stereofaktor, fullskalig PCM, tystnadsskydd och sparat normaliseringsval. Separat lokalt prov av notgester med simulerad ljudmotor.

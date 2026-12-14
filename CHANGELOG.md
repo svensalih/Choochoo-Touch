@@ -1,3 +1,7 @@
+# AMBR 0.2.7.6
+
+En raderad instrumentplats kan användas igen för snabbinspelning. Tryck på Input i listan från Phrase eller i Instr för att välja ingång. Efter släpp återgår du till ursprungsraden eller till Instr vid fristående inspelning. En avslutad snabbinspelning visar inte längre <bad> när ljudingången stängs.
+
 # AMBR 0.2.7.5
 
 Korttryck på befintlig not provspelar, dubbeltryck öppnar notval och långtryck rensar. Håll en tom instrumentplats för mikrofon eller Line In. Input visar nivå och CLIP under inspelning. Inspelningar får instrumentvolym 100. Menu → Settings → Norm On/Off växlar automatisk normalisering.

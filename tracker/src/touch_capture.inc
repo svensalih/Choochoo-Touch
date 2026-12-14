@@ -1,5 +1,6 @@
 // Kept on the SDL thread. Only blank slots may be filled by these gestures.
 static int heldSlot=-1,returnRow=-1,returnPhrase=-1,importTarget=-1;
+static Page captureOrigin=Page::detail;
 static Page importOrigin=Page::detail;
 static void assignSlot();
 
@@ -19,11 +20,18 @@ static bool prepareBlank(int target) {
   if (target<0 || target>=PROJECT_MAX_INSTRUMENTS || recording()) return false;
   auto v=page();
   returnRow=-1;
+  captureOrigin=v;
   if (v==Page::sampler) return target==cInstrument &&
     !chipnomadState->project.instruments[target].chip.sample.frameCount;
   if ((v!=Page::slots && v!=Page::instruments) ||
       chipnomadState->project.instruments[target].type!=InstrumentType::none) return false;
   if (v==Page::slots) { returnRow=slotRow; returnPhrase=slotPhrase; slotRow=-1; }
+  if (v==Page::instruments && instrumentReturn.row>=0) {
+    returnRow=instrumentReturn.row;
+    returnPhrase=instrumentReturn.phrase;
+    stepTop=instrumentReturn.top;
+    instrumentReturn.row=-1;
+  }
   cInstrument=target;
   touchCreateSampler();
   screenApplyPending();
@@ -33,7 +41,14 @@ static bool prepareBlank(int target) {
 static void returnTake() {
   int row=returnRow;
   returnRow=-1;
-  if (row<0 || !chipnomadState->project.instruments[cInstrument].chip.sample.frameCount) return;
+  if (!chipnomadState->project.instruments[cInstrument].chip.sample.frameCount) return;
+  if (row<0) {
+    if (captureOrigin==Page::instruments) {
+      screenSetup(&screenInstrument,cInstrument);
+      screenApplyPending();
+    }
+    return;
+  }
   screenSetup(&screenPhrase,-2);
   screenApplyPending();
   if (currentScreen!=&screenPhrase || touchPhraseIndex()!=returnPhrase) return;

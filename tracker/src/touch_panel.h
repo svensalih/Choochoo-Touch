@@ -29,7 +29,7 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources };
 enum class Dock { closed, numeric, piano, menu, bpm, step, chains };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 constexpr Page tabPages[]={Page::song,Page::chain,Page::phrase,Page::sampler,Page::instruments,Page::mixer};
@@ -63,7 +63,7 @@ struct Surface {
       return mode==Page::song ? 5:mode==Page::chain ? 3:4;
     }
     if (mode==Page::slots) return r==1 ? 3:1;
-    if (mode==Page::types) return 1;
+    if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;

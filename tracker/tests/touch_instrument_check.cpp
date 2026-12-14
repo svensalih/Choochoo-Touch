@@ -1,6 +1,7 @@
 // Exercise the Android instrument view with a small catalog and no audio device.
 #include "../../chipnomad_lib/project_constants.h"
 #include "touch_panel.h"
+#include "touch_session.h"
 #include "touch_instrument_return.h"
 #include <cassert>
 #include <cstdio>
@@ -11,7 +12,7 @@ struct SelectionItem { const char* label; int value,childCount; };
 struct Instrument { InstrumentType type; char name[16]; int volume;
   struct { struct { int pitch,frameCount; } sample; } chip;
 };
-static struct { struct { Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
+static struct { struct { int tracksCount; Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
 static struct { const char* uiName; } definition{"Synth"};
 static auto getInstrumentDefinition(InstrumentType) { return &definition; }
 static struct { bool filterEnabled; int filterCharacter,filterCutoffHz; } filter;
@@ -71,6 +72,53 @@ static int pos,*pSongRow=&pos,*pChainRow=&pos;
 static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument; instrumentTop=10; }
 #include "touch_instrument_return.inc"
 #include "touch_quick_wav.inc"
+static constexpr int AUDIO_DEVICE_NAME_LENGTH=127,AUDIO_INPUT_MAX_ARMED=8,MESSAGE_TIME_ERROR=1;
+static struct {
+  int audioInputArmed[8],audioInputDeviceCount;
+  char audioInputDeviceNames[2][128];
+} appSettings;
+static struct {
+  void enumerate() {}
+  int deviceCount() {return 2;}
+  void disarmAll() {}
+  int deviceName(int i,char* out,int n) {
+    if (i<0 || i>=2) return 1;
+    snprintf(out,n,"%s",i ? "USB | recorder":"Mic | phone");
+    return 0;
+  }
+} audioInputManager;
+static int sourceTop,songTop,bank;
+static Screen* sourceOwner;
+static int settingsSave(){return 0;}
+static void screenMessage(int,const char*){assert(false);}
+#include "touch_sources.inc"
+static RecordState rec=RecordState::idle;
+static int last=-1;
+static char path[64];
+static bool recording(){return rec==RecordState::recording;}
+static bool touchArmCable(){return true;}
+static void touchCreateSampler(){
+  auto& sound=state.project.instruments[cInstrument];
+  sound={}; sound.type=InstrumentType::Sample;
+  resetCompletedTake(rec,last,cInstrument,sound.chip.sample.frameCount!=0,path);
+  last=cInstrument;
+  screenSetup(&screenSampleSettings,cInstrument);
+  activePage=Page::sampler;
+}
+static bool touchStartCable(){
+  if (rec!=RecordState::idle || *path) return false;
+  rec=RecordState::recording;
+  strcpy(path,"recording.wav");
+  return true;
+}
+static void touchFinishExternal(){
+  assert(recording());
+  rec=RecordState::complete;
+  state.project.instruments[cInstrument].chip.sample.frameCount=400;
+}
+static void fileImportDocument(const char*,const char*){}
+static void trackerTap(Page,int,int){}
+#include "touch_capture.inc"
 }
 int main() {
   using namespace touch;
@@ -154,5 +202,34 @@ int main() {
   track=1;
   instrumentFromStepTap(5,12,2);
   assert(steps[15].instrument==13 && instrumentReturn.row==-1);
-  puts("Direct instrument selection passed (mock catalog)");
+  track=0;
+  for (int take=0;take<3;++take) {
+    currentScreen=&screenPhrase;
+    activePage=Page::phrase;
+    openStepInstruments(10);
+    activePage=Page::slots;
+    openSources();
+    assert(strstr(sourceRow(2),"Mic") && strstr(sourceRow(3),"USB"));
+    sourceTap(take==1 ? 3:2);
+    assert(!sourceOwner && slotRow==15 && strstr(sourceLabel(),take==1 ? "USB":"Mic"));
+    openSources();
+    sourceTap(14);
+    assert(slotRow==15 && !sourceOwner);
+    startCable(16);
+    assert(recording() && heldSlot==16);
+    finishCable();
+    assert(currentScreen==&screenPhrase && selectedStep==15 && steps[15].instrument==16);
+    assert(steps[14].instrument==0 && heldSlot==-1);
+    resetCompletedTake(rec,16,16,true,path);
+    assert(rec==RecordState::complete && *path);
+    currentScreen=&screenInstrument;
+    instrumentTap(2,1);
+    typeTap(10);
+    assert(touchCurrentType()==0);
+  }
+  activePage=Page::instruments;
+  startCable(16);
+  finishCable();
+  assert(currentScreen==&screenInstrument && cInstrument==16);
+  puts("Repeat recording and direct input selection passed (mock devices)");
 }

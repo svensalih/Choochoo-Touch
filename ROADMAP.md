@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.5
+14 december 2026 · Android · Arbetsversion 0.2.7.6
 
 ## Målet
 
@@ -102,7 +102,11 @@ Användaren godkände Duplicate, Copy, Paste, Delete, Undo och arbetsflödet i 0
 - B. Snabbinspelning med vald mikrofon eller Line In, nivåmätning, klippvarning och instrumentvolym 100. Normalisera inspelningar till −1 dBFS som standard med sparat val i Settings. Skydda tystnad och brus. Ändra inte importer.
 - C. Spara WAV och projekt, återställningskopia och snabb åtkomst till egna inspelningar.
 
-### Efter 0.2.7.5 – sammanhängande instrumentvy
+### 0.2.7.6 – upprepad snabbinspelning
+
+Notgester i 0.2.7.5 godkända på telefon. Åtgärda blockerad tagning efter raderat instrument. Välj ingång i instrumentlistan utan att byta arbetsvy. Prova på telefon före etapp C.
+
+### Efter 0.2.7.6 – sammanhängande instrumentvy
 
 - Ersätt Parameters och Tools i vanliga flöden med direkttryck, läsbara enheter och expanderbara grupper för envelope, filter och effekter. Behåll åtkomst till musikegenskaper under flytten.
 - Samla instrumentval, namnbyte, byte av ljudkälla, duplicering och radering. Kontrollera ångring, delade ljud och återgång till vald cell.

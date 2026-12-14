@@ -33,6 +33,8 @@ int touchCurrentType();
 void touchSelectType(int);
 bool touchSoundReferenced(int);
 namespace touch {
+static const AppScreen* sourceOwner;
+static int sourceTop;
 static InstrumentReturn instrumentReturn;
 static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
 static const char* slotText(int,int);
@@ -44,7 +46,7 @@ static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
 static PhraseCopy phraseCopy;
-void resetSounds() { chainCopy.ready=phraseCopy.ready=false; instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+void resetSounds() { sourceOwner=nullptr; chainCopy.ready=phraseCopy.ready=false; instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -109,7 +111,11 @@ static void enterNote(int action,int value) {
   previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
 }
 
+#include "touch_sources.inc"
+
 Page page() {
+  if (sourceOwner && currentScreen==sourceOwner) return Page::sources;
+  sourceOwner=nullptr;
   if (currentScreen!=&screenInstrument || detailed==currentScreen) instrumentReturn.row=-1;
   if (!appHasProject() || !currentScreen || charEditIsOpen()) return Page::detail;
   if (detailed && detailed != currentScreen) detailed = nullptr;
@@ -197,6 +203,7 @@ static void leaveSample() {
 void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
+    case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-11)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
@@ -215,6 +222,10 @@ const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
   if (!r && hasTabs(v)) return tabNames[c];
+  if (v==Page::sources) return sourceRow(r);
+  if (v==Page::slots && r==13) return sourceLabel();
+  if (v==Page::instruments && r==1 && c==1)
+    return instrumentReturn.row>=0 ? number("Input  2x step %02d",instrumentReturn.row+1):sourceLabel();
   if (v==Page::slots) return slotText(r,c);
   if (v==Page::types) return typeRow(r);
   if (v==Page::instruments) return instrumentRow(r,c);
@@ -262,7 +273,10 @@ const char* cell(int r,int c) {
     auto& inst=p.instruments[cInstrument];
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
-  if (r==3) return recording() ? touchInputMeter():caption(touchInputName());
+  if (r==3) {
+    if (recording()) return touchInputMeter();
+    return !strcmp(touchInputName(),"-") ? sourceLabel():caption(touchInputName());
+  }
   if (r==10) return c ? "Preview":recording() ? "Stop":p.instruments[cInstrument].chip.sample.frameCount ? "New recording":"Record";
   if (r==11) return c ? "Use as Instrument":"Import Audio";
   if (r==12) return c ? "Load WAV":"New slot";
@@ -434,6 +448,12 @@ void activate(int r,int c) {
         touchSelectStep(savedStep,savedField);
       }
     }
+    return;
+  }
+  if (v==Page::sources) { sourceTap(r); return; }
+  if ((v==Page::slots && r==13) || (v==Page::instruments && r==1 && c==1) ||
+      (v==Page::sampler && r==3 && !recording() && !strcmp(touchInputName(),"-"))) {
+    openSources();
     return;
   }
   if (v==Page::slots) { slotTap(r,c); return; }
