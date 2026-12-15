@@ -349,6 +349,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
   // Set specific values that shouldn't be zero
+  track->liveSong = track->liveChain = track->liveStep = -1;
   track->songRow = EMPTY_VALUE_16;
   track->chainRow = 0;
   track->phraseRow = 0;
@@ -1041,6 +1042,9 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
       track->note.pitchBase = note;
       // Accent is deliberately derived from this row, never from sticky volume.
       track->note.accent = volume == PHRASE_VOLUME_MAX;
+      track->liveSong = track->songRow;
+      track->liveChain = track->chainRow;
+      track->liveStep = track->phraseRow;
       track->note.noteTriggered = 1;
       if (track->note.instrument != EMPTY_VALUE_8 &&
           p->instruments[track->note.instrument].type == InstrumentType::AChChid)

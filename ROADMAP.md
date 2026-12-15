@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12
+14 december 2026 · Android · Arbetsversion 0.2.7.12a
 
 ## Målet
 
@@ -137,6 +137,10 @@ Live Preview godkänd på telefon i 0.2.7.11a. Nästa telefonprov gäller fri ha
 ### 0.2.7.12 – FX i Phrase
 
 Time Stretch fick positiv återkoppling på telefon. Nu finns 0–3 effektkolumner, effektval, decimalvärden och Table-kommandon. Testa tryck, läsbarhet, radering, ångring och uppspelning innan nästa etapp. Se [effektkatalogen](FX_CATALOG.md).
+
+### 0.2.7.12a – Live FX
+
+Direkt redigering utan OK, provlyssning på stoppad transport och en ångring per reglagegest. Utvärdera på telefon före Tables.
 
 ### Nästa etapper efter utvärdering
 

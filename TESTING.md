@@ -1,3 +1,14 @@
+# AMBR 0.2.7.12a – Live FX
+
+Fem riktade tester för FX och förhandslyssning godkända med 6 097 kontroller. Testerna omfattar direktinmatning, grannceller, notposition, panoreringsvärden och ackumulerad volym. scripts/test-touch-input.sh godkänt.
+
+Telefonprov återstår. Använd ett långt WAV-ljud på steg 1 och ett annat på steg 9.
+
+1. Stoppa låten. Välj FX + och PAN på steg 1. Lyssna i hörlurar medan du drar. Tryck på värdet för att spela om.
+2. Starta låten. Dubbeltryck på PAN. Dra medan steg 1 klingar. Kontrollera att steg 9 och övriga spår förblir opåverkade. Prova även SVL och SCF med aktivt filter.
+3. Tryck i tom yta. Kontrollera värdet i Phrase och ångra hela dragningen med ett Undo. Testa också sifferinmatning, långtryck för radering och återöppning av sparat projekt.
+4. Kontrollera SPL 1 vid nästa passage. Lyssna efter avbrott och kontrollera att Stop fungerar.
+
 # AMBR 0.2.7.12
 
 Lokalt godkända riktade tester omfattar träffytor med noll till tre FX-kolumner på fem skärmstorlekar samt effektval med ursprungliga kommandon och instrumenttyper. Testerna av effektväljaren använder simulerad skrivning till en fras och kontrollerar decimalinmatning, avbrott och radering med bevarade grannceller. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.

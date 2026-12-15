@@ -296,6 +296,8 @@ static uint8_t touchFXInstrument(int){return 0;}
 static void touchInvalidate(){}
 static void appPublishProjectEdit(){}
 static void transport(int){}
+static void silence(){}
+static void hearFX(int,int,uint8_t,FXCell,bool,bool){}
 static const char* number(const char* fmt,int n) {
   static char text[48]; snprintf(text,sizeof(text),fmt,n); return text;
 }
@@ -338,7 +340,7 @@ TEST_CASE("Touch FX offers the original groups and keeps the full command ID") {
   CHECK(*commands.rbegin()>255);
 }
 
-TEST_CASE("Touch FX keypad, cancel and erase keep the two neighbouring lanes") {
+TEST_CASE("Touch FX live keypad, exit and erase keep the two neighbouring lanes") {
   PopupSession session;
   auto& project=chipnomadState->project;
   getInstrumentFunctions(InstrumentType::Sample).init(&project.instruments[0]);
@@ -358,14 +360,16 @@ TEST_CASE("Touch FX keypad, cancel and erase keep the two neighbouring lanes") {
   editor.tap(6,1);
   editor.tap(6,1);
   CHECK(editor.value.value==255);
-  editor.tap(12,1);
+  CHECK(editor.phrase==0);
   CHECK(step.fx[1].command==fxARP);
   CHECK(step.fx[1].value==255);
   editor.open(15,1,2);
   REQUIRE(editor.numeric);
   editor.tap(8,0);
+  CHECK(step.fx[1].value==254);
   editor.tap(14,2);
-  CHECK(step.fx[1].value==255);
+  CHECK(editor.phrase==-1);
+  CHECK(step.fx[1].value==254);
   editor.open(15,1,3);
   CHECK(step.fx[1].command==FX_ID_EMPTY);
   CHECK(step.fx[0].value==12);

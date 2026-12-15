@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12a – Live FX
+
+Direkt ändring under en klingande not gäller PAN, TPN, VOL, SVL, SCF, SRS, SCF2/3, SRS2/3, SSP och SPT där instrumentet stöder dem. Övriga effekter, byte från en tidigare effekt och radering kan behöva nästa genomspelning för full verkan. En rad utan egen not ger ingen automatisk förhandslyssning. Korta ljud kan hinna ta slut under dragningen. Tryck då på värdet. Separat förhandslyssning återger inte hela mixen eller andra spår.
+
 # AMBR 0.2.7.12
 
 Tre samtidiga FX-kolumner gör cellerna smalare. Standard är noll vid start. Välj en eller två vid behov. För sammansatta värden används det kombinerade decimaltalet. Den nya vyn redigerar befintliga Table-kommandon. Själva tabelleditorn är fortfarande originalets. En bekräftad ändring hörs när uppspelaren läser steget nästa gång.

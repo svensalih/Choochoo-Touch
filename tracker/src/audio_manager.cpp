@@ -627,6 +627,15 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   return result;
 }
 
+void previewEffectRow(const PhraseRow* step, FXCell cell, bool restart) {
+  if (!ayPreviewState) return;
+  if (restart) {
+    PhraseRow copy=*step;
+    copy.instrument=0;
+    chipnomadQueuePlaybackStartPhraseRow(ayPreviewState,0,&copy);
+  } else chipnomadQueueLiveFX(ayPreviewState,0,-1,0,0,cell);
+}
+
 bool refreshInstrumentPreview(Instrument* instrument) {
   if (!ayPreviewState || !instrument || instrument!=previewSource) return true;
   return publishPreviewControls(ayPreviewState,*instrument);

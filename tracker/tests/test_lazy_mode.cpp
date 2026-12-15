@@ -270,6 +270,49 @@ struct LazyEngine {
 
 }  // namespace
 
+TEST_CASE("Live preview FX change pan without restarting or accumulating volume") {
+  EngineSample sample;
+  sample.init(44100);
+  LazyEngine engine(sample.s,0);
+  engine.startPreview(0);
+  engine.render(1764);
+  auto& track=engine.state->playbackState.tracks[0];
+  auto* voice=engine.state->sampleVoices[0][0];
+  double start=voice->playbackFrame();
+  CHECK_FALSE(chipnomadQueueLiveFX(engine.state,0,-1,0,0,{fxTBL,1}));
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,-1,0,0,{fxPAN,200}));
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,-1,0,0,{fxVOL,2}));
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,-1,0,0,{fxVOL,3}));
+  engine.render(1764);
+  CHECK(track.note.fx[fxPAN].fxValue==200);
+  CHECK(track.note.fx[fxVOL].acc==3);
+  CHECK(voice->playbackFrame()>start+1500);
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,0,0,1,{fxPAN,40}));
+  engine.render(1764);
+  CHECK(track.note.fx[fxPAN].fxValue==200);
+}
+
+TEST_CASE("Live preview FX target only the sounding song step") {
+  EngineSample sample;
+  sample.init(44100);
+  LazyEngine engine(sample.s,0);
+  auto& p=engine.state->project;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  auto& row=p.phrases[0].rows[0];
+  row.note=48;
+  row.instrument=0;
+  row.volume=100;
+  REQUIRE(chipnomadQueueProjectRefresh(engine.state));
+  REQUIRE(chipnomadQueuePlaybackStartSong(engine.state,0,0,0));
+  engine.render(1764);
+  auto& track=engine.state->playbackState.tracks[0];
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,0,0,0,{fxPAN,200}));
+  REQUIRE(chipnomadQueueLiveFX(engine.state,0,0,0,1,{fxPAN,20}));
+  engine.render(1764);
+  CHECK(track.note.fx[fxPAN].fxValue==200);
+}
+
 TEST_CASE("Live preview changes filter and pitch without restarting the sample") {
   EngineSample sample;
   sample.init(44100);

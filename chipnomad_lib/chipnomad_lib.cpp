@@ -530,6 +530,23 @@ class AudioCommandQueue {
         case kQueuePhrase: playbackQueuePhrase(playback, command.a, command.b, command.c); break;
         case kStartLiveChain: playbackStartLiveChain(playback, command.a, command.b); break;
         case kQueueLiveChain: playbackQueueLiveChain(playback, command.a, command.b, command.c); break;
+        case kLiveFX: {
+          if (command.a < 0 || command.a >= playback->p->tracksCount) break;
+          auto& track = playback->tracks[command.a];
+          if (track.mode == PlaybackMode::none || track.mode == PlaybackMode::stopped) break;
+          if (command.b < 0) {
+            if (track.mode != PlaybackMode::phraseRow) break;
+          } else if (track.mode == PlaybackMode::phraseRow || track.liveSong != command.b ||
+                     track.liveChain != command.c || track.liveStep != command.d) break;
+          const auto& cell = command.row.fx[0];
+          if (cell.command == fxVOL) {
+            // Replace the previous offset instead of accumulating each slider event.
+            auto& vol = track.note.fx[fxVOL];
+            if (vol.isOn) vol.acc -= (int8_t)vol.fxValue;
+          }
+          initFX(playback, command.a, &cell, nullptr, -1);
+          break;
+        }
         case kQueueLiveScene:
           for (int t = 0; t < playback->p->tracksCount; ++t) {
             int c = playback->p->song[command.a][t];
@@ -658,7 +675,7 @@ class AudioCommandQueue {
   struct AudioCommand { uint8_t type; int a, b, c, d; uint64_t timestamp; PhraseRow row; InstrumentOPLL patch; InstrumentOPL opl; InstrumentSimpleChip simple; InstrumentDX7 dx7; InstrumentFourOp fourOp; InstrumentSID sid; InstrumentMonk monk; };
   // kStartPhraseRowFull is appended after upstream's preview commands so the
   // raw command IDs 14/15/16 used by applyCommands keep their meaning.
-  enum CommandType { kStartSong, kStartChain, kStartPhrase, kStartPhraseRow, kQueuePhrase, kPreviewNote, kStopPreview, kClearTrackFX, kStartLiveChain, kQueueLiveChain, kSetScale, kChipPreview, kOPLPreview, kSimplePreview, kStartPhraseRowFull = 17, kStartSongIfStopped, kMonkPreview, kQueueLiveScene };
+  enum CommandType { kStartSong, kStartChain, kStartPhrase, kStartPhraseRow, kQueuePhrase, kPreviewNote, kStopPreview, kClearTrackFX, kStartLiveChain, kQueueLiveChain, kSetScale, kChipPreview, kOPLPreview, kSimplePreview, kStartPhraseRowFull = 17, kStartSongIfStopped, kMonkPreview, kQueueLiveScene, kLiveFX };
   static constexpr unsigned int kSlotCount = 3;
   static constexpr unsigned int kCommandCapacity = 64;
   struct MidiRecordCommand { int a, b, c, d; uint64_t timestamp; };
@@ -2320,6 +2337,22 @@ int chipnomadQueuePlaybackStartPhrase(ChipNomadState* state, int trackIdx, int s
     return state && state->audioCommands ? state->audioCommands->pushPendingStart(songRow, chainRow, loop, waitUntilMicros, PlaybackMode::phrase, trackIdx) : 0;
   return state && state->audioCommands ? state->audioCommands->pushCommand(2, trackIdx, songRow, chainRow, loop) : 0;
 }
+bool chipnomadLiveFX(FXId command) {
+  switch (command) {
+    case fxPAN: case fxTPN: case fxVOL: case fxSVL:
+    case fxSCF: case fxSRS: case fxSCF2: case fxSRS2:
+    case fxSCF3: case fxSRS3: case fxSSP: case fxSPT: return true;
+    default: return false;
+  }
+}
+
+int chipnomadQueueLiveFX(ChipNomadState* state, int track, int song, int chain, int step, FXCell cell) {
+  if (!state || !state->audioCommands || !chipnomadLiveFX(cell.command)) return 0;
+  PhraseRow data{};
+  data.fx[0] = cell;
+  return state->audioCommands->pushCommand(21, track, song, chain, step, &data);
+}
+
 int chipnomadQueuePlaybackStartPhraseRow(ChipNomadState* state, int trackIdx, const PhraseRow* row) {
   return state && state->audioCommands && row ? state->audioCommands->pushCommand(3, trackIdx, 0, 0, 0, row) : 0;
 }

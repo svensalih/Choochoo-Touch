@@ -125,13 +125,31 @@ static const char* caption(const char*);
 void chooseType();
 #include "touch_sound.inc"
 static void transport(int);
+static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start,bool finish) {
+  if (selected(30)) {
+    if (audition) silence();
+    chipnomadQueueLiveFX(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,row,value);
+    return;
+  }
+  auto& project=chipnomadState->project;
+  auto& step=project.phrases[phrase].rows[row];
+  if (step.note>=project.pitchTable.length || instrument>=PROJECT_MAX_INSTRUMENTS || !step.volume) return;
+  if (!timedPreview) {
+    silence();
+    if (audioManager.preparePreviewInstrument(&project,instrument,nullptr)) return;
+    audition=timedPreview=true;
+    start=true;
+  }
+  previewEffectRow(&step,value,start || (finish && !chipnomadLiveFX(value.command)));
+  previewEnd=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+}
 #include "touch_fx.inc"
 
 Page page() {
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
       return fxEditor.numeric?Page::fxValue:Page::fxPick;
-    fxEditor.phrase=-1;
+    fxEditor.close();
   }
   if (soundSlot<0 || currentScreen!=&screenInstrument || soundSlot!=cInstrument ||
       chipnomadState->project.instruments[cInstrument].type==InstrumentType::none) soundSlot=-1;
@@ -477,7 +495,11 @@ static void phraseHistory(bool redo) {
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
-      c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
+      c>=Surface{1,1,v,tools}.columnsAt(r)) return;
+  if (!*cell(r,c)) {
+    if (v==Page::fxValue) fxEditor.close();
+    return;
+  }
   auto& p=chipnomadState->project;
   if (v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
   if (r==2 && v==Page::sampler && !recording() && p.instruments[cInstrument].chip.sample.frameCount) {
@@ -632,6 +654,9 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (v==Page::fxValue && r==4) {
     fxEditor.value.value=fxEditor.low+scale(x,w,fxEditor.high-fxEditor.low);
     fxEditor.replaceDigit=true;
+    editHistoryGesture(!finish);
+    fxEditor.apply(false,finish);
+    if (finish) editHistoryGesture(false);
     touchInvalidate();
     return true;
   }

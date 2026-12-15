@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12a – Live FX
+
+I Phrase sparas effektval, siffror och reglage direkt. När låten står still spelas noten automatiskt. Tryck på värdet eller Preview för att höra den igen. Tryck på Phrase eller ett tomt område i värdevyn för att återgå. Undo i Phrase ångrar en dragning.
+
 # AMBR 0.2.7.12
 
 I Phrase visar FX + en kolumn till. Hide döljer samtliga. Tryck på ett kolumnnamn för att dölja den kolumnen och de till höger. Korttryck på en cell väljer kommando, dubbeltryck på en fylld cell går till värdet och långtryck rensar cellen. Reglage och sifferfält använder decimaler. OK skriver värdet och Cancel avbryter. Uppspelning kan fortsätta under redigering.

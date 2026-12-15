@@ -7,10 +7,35 @@ struct EffectEditor {
   bool numeric=false,replaceDigit=true;
 
   int low=0,high=255;
-  void editValue() {
+  void editValue(bool changed=false) {
     numeric=true;
     replaceDigit=true;
     touchFXLimits(instrument,value.command,low,high);
+    if (changed) apply();
+    else hearFX(phrase,row,instrument,value,true,true);
+  }
+
+  void close() {
+    silence();
+    phrase=-1;
+    touchInvalidate();
+  }
+
+  void apply(bool start=true,bool finish=true) {
+    FXCell cell=value;
+    cell.value=std::clamp(int(cell.value),low,high);
+    auto old=chipnomadState->project.phrases[phrase].rows[row].fx[column];
+    if (old.command!=cell.command || old.value!=cell.value) {
+      if (!touchWriteFX(phrase,row,column,cell)) {
+        value=old;
+        screenMessage(MESSAGE_TIME_ERROR,"Cannot edit this step");
+        close();
+        return;
+      }
+      appPublishProjectEdit();
+      phrase=touchPhraseIndex();
+    }
+    if (phrase>=0) hearFX(phrase,row,instrument,cell,start,finish);
   }
 
   void list(int category) {
@@ -23,7 +48,7 @@ struct EffectEditor {
   void save(FXCell cell) {
     if (touchWriteFX(phrase,row,column,cell)) {
       appPublishProjectEdit();
-      phrase=-1;
+      close();
     } else screenMessage(MESSAGE_TIME_ERROR,"Cannot edit this step");
     touchInvalidate();
   }
@@ -61,7 +86,7 @@ struct EffectEditor {
       snprintf(line,sizeof(line),"< Phrase    Step %02d    FX %d",row+1,column+1);
       return line;
     }
-    if (r==14) return !c?"Play":c==1?"Stop":"Cancel";
+    if (r==14) return !c?"Play":c==1?"Stop":"Phrase";
     if (!numeric) {
       if (r==1) return group<0?"Choose effect group":fxGroups[group].name;
       if (r>=2 && r<=11) {
@@ -101,20 +126,26 @@ struct EffectEditor {
     }
     if (r==9) return "Backspace";
     if (r==10) return "Choose effect";
-    if (r==12) return c?"OK":"Clear FX";
+    if (r==12) return c?"Preview":"Clear FX";
     return "";
   }
 
   void tap(int r,int c) {
-    if (!r || (r==14 && c==2)) { phrase=-1; return; }
+    if (!r || (r==14 && c==2)) { close(); return; }
     if (r==14) { transport(c); return; }
     if (!numeric) {
       if (r>=2 && r<=11 && top+r-2<count) {
         int item=entries[top+r-2];
         if (group<0) { list(item); return; }
-        if (value.command!=item) value={FX_ID_EMPTY,0};
+        bool changed=value.command!=item;
+        if (changed) {
+          value={FX_ID_EMPTY,0};
+          if (item==fxPAN || item==fxTPN) value.value=128;
+          if (item==fxSVL || item==fxSCF) value.value=255;
+          if (item==fxSSP) value.value=51;
+        }
         selectInstrumentFX(&value,FXId(item),instrument);
-        if (value.command==item) editValue();
+        if (value.command==item) editValue(changed);
         replaceDigit=true;
       } else if (r==12) top=std::clamp(top+(c?10:-10),0,std::max(0,count-1));
       else if (r==13) {
@@ -135,16 +166,10 @@ struct EffectEditor {
         replaceDigit=false;
       }
     } else if (r==9) { value.value/=10; replaceDigit=false; }
-    else if (r==10) list(-1);
-    else if (r==12) {
-      if (c) {
-        auto& old=chipnomadState->project.phrases[phrase].rows[row].fx[column];
-        if (old.command==value.command && old.value==value.value) { phrase=-1; return; }
-        value.value=std::clamp(int(value.value),low,high);
-        selectInstrumentFX(&value,value.command,instrument);
-        save(value);
-      } else save({FX_ID_EMPTY,0});
-    }
+    else if (r==10) { list(-1); return; }
+    else if (r==12 && !c) { save({FX_ID_EMPTY,0}); return; }
+    else if (r!=2 && r!=12) { close(); return; }
+    apply();
   }
 };
 static EffectEditor fxEditor;

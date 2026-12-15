@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12a – Live FX
+
+EffectEditor skriver via touchWriteFX och följer nytt frasindex efter isolering. editHistoryGesture samlar en reglagegest. Ljudtråden tar emot Live FX via den befintliga kommandokön. Spår och notens ursprung i Song, Chain och Phrase avgränsar uppdateringen. Stoppad transport använder en separat förhandslyssning med radens effekter och instrument på plats 0. Uppspelningspositionen för den aktiva noten ingår bara i körminnet. Projektformatet är oförändrat.
+
 # AMBR 0.2.7.12
 
 PhraseRow har tre FXCell med 16-bitars kommando-ID och ett värde på åtta bitar. effectColumns styr endast visningen. Kommandon och värden visas på separata rader i samma cell. EffectEditor lagrar ett utkast tills OK. touchFXList använder originalets grupp- och instrumentfilter och återställer den äldre väljarens tillstånd. Instrument söks med lookupInstrument från aktuell rad. touchWriteFX använder canonicalWritable, historik och canonicalFinishEdit precis som övriga stegredigeringar. Uppspelaren och projektformatet är oförändrade. Se [FX_CATALOG.md](FX_CATALOG.md).
