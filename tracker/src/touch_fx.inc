@@ -6,12 +6,92 @@ struct EffectEditor {
   FXCell value{FX_ID_EMPTY,0};
   bool cleared=false,numeric=false,replaceDigit=true;
 
+  bool help=false;
+  static bool bipolar(FXId cmd) {
+    return cmd==fxREP || cmd==fxPIT || cmd==fxPBN || cmd==fxSPT || cmd==fxVOL || cmd==fxFIN || cmd==fxPRD || cmd==fxVSL;
+  }
+  static int display(FXCell cell) {
+    return bipolar(cell.command) ? int(int8_t(cell.value)):int(cell.value);
+  }
+  const char* tip() const {
+    switch (value.command) {
+      case fxSLI: return "Choose a slice instead of using note pitch. Enable slice mode and try 1 for the first slice.";
+      case fxRNS: return "Play a random slice. Enable slicing and repeat the note to vary a loop.";
+      case fxSST: case fxSTA: return "Move the sample start. Raise it gradually to skip the attack on this hit.";
+      case fxSEN: return "Set the sample end. Lower it to shorten the tail. Keep it after the start.";
+      case fxLST: return "Offset the loop start. Enable a loop and try small changes to its length.";
+      case fxOFF: return "Release the note after a number of ticks. Try 2 with a long release envelope.";
+      case fxKIL: return "Cut the note completely after a number of ticks. Try 2 for a short stab.";
+      case fxTIC: return "Control table speed in ticks. Try 1 for fast changes or 4 for slower movement.";
+      case fxTHO: case fxTXH: return "Jump to a table row. Use 0 for the first row or 8 for the ninth.";
+      case fxGRV: return "Select a groove for this track. Choose an existing groove number to change its rhythm.";
+      case fxGGR: return "Apply a groove to all tracks. Use an existing groove number at the start of a bar.";
+      case fxPRO: return "Set the chance of a step playing. Try 50 for occasional hits or 100 for every pass.";
+      case fxREP: return "Repeat the previous effect with a signed change per row. Use 0 to stop repeating.";
+      case fxRTO: return "Set the stopping value for REP. Put it after the repeat starts to limit the sweep.";
+      case fxBEG: return "Start a transition from the previous effect in this column. Use BEG for the curve and END for the target.";
+      case fxEND: return "Finish a transition. Enter the target value in the same column as BEG.";
+      case fxPIT: return "Offset pitch in semitones. Try +7 for a fifth or -12 for an octave down.";
+      case fxPBN: return "Bend pitch over time. Try +1 to rise or -1 to fall. The bend rate depends on the instrument.";
+      case fxFIN: return "Fine tune a note. Try a small positive or negative offset for a detuned layer.";
+      case fxPRD: return "Offset the chip tone period. Try a small change and listen for a tuning shift.";
+      case fxVSL: return "Slide volume over time. Try -1 for a fade or +1 for a swell.";
+      case fxSPT: return "Shift sample pitch. Try -12 for one octave down or +12 for one octave up.";
+      case fxVOL: return "Change relative volume. Start at 0. Try -1 to soften the note or +1 to accent it.";
+      case fxPAN: case fxTPN: return "Move the sound left or right. Use 0 for left, 128 for center and 255 for right.";
+      case fxDEL: return "Delay the note by ticks. Try 1 for a slightly late hit. Keep it shorter than the step.";
+      case fxRET: return "Repeat the note. Try a short interval for a drum roll.";
+      case fxSLP: return "Choose sample playback. Try 0 for forward, 1 for reverse or 2 for a loop.";
+      case fxSCF: return "Set filter cutoff. Enable the filter and lower the value to soften a low-pass sound.";
+      case fxSRS: return "Emphasize the cutoff frequency. Raise slowly with the filter enabled.";
+      case fxSVL: return "Set sample level. Try 128 for roughly half of full gain.";
+      case fxSSP: return "Change sample speed. Use 51 for normal speed or 102 for double speed.";
+      case fxTBL: case fxTBX: return "Start a table on this step. Choose the table number or 255 to turn it off.";
+      default: break;
+    }
+    const char* name=touchFXName(instrument,value.command);
+    const char* body=name ? strchr(name,'\n'):nullptr;
+    static char guide[320];
+    // Skip legacy hexadecimal range lines in the compact touch view.
+    int n=0;
+    while (body && *body && n<180) {
+      ++body;
+      int len=strcspn(body,"\n");
+      if (len && strcspn(body,"0123456789")>=size_t(len))
+        n+=snprintf(guide+n,sizeof(guide)-n,"%.*s ",std::min(len,110),body);
+      body+=len;
+    }
+    snprintf(guide+n,sizeof(guide)-n,"Set %.*s on this step. Adjust within %d to %d and listen on the next pass.",
+      int(std::min(size_t(26),strcspn(name?name:"","\n"))),name?name:"",low,high);
+    return guide;
+  }
+  const char* helpLine(int r) const {
+    if (!r) return "< Back to value";
+    if (r==1) return title(value.command);
+    if (r==13) return "Back to value";
+    if (r<2 || r>11) return "";
+    static char line[32];
+    auto p=tip();
+    for (int i=2;i<=r;i++) {
+      int n=std::min(28,int(strlen(p)));
+      if (n==28 && p[n] && p[n]!=' ') {
+        int split=n;
+        while (split && p[split]!=' ') --split;
+        if (split) n=split;
+      }
+      snprintf(line,sizeof(line),"%.*s",n,p);
+      p+=n;
+      while (*p==' ') ++p;
+    }
+    return line;
+  }
   int low=0,high=255;
   void editValue(bool changed=false) {
     cleared=false;
     numeric=true;
     replaceDigit=true;
     touchFXLimits(instrument,value.command,low,high);
+    if (bipolar(value.command)) { low=-128; high=127; }
     if (changed) apply();
     else hearFX(phrase,row,instrument,value,true,true);
   }
@@ -24,7 +104,7 @@ struct EffectEditor {
 
   void apply(bool start=true,bool finish=true) {
     FXCell cell=value;
-    cell.value=std::clamp(int(cell.value),low,high);
+    cell.value=uint8_t(std::clamp(display(cell),low,high));
     auto old=chipnomadState->project.phrases[phrase].rows[row].fx[column];
     if (old.command!=cell.command || old.value!=cell.value) {
       if (!touchWriteFX(phrase,row,column,cell)) {
@@ -61,6 +141,7 @@ struct EffectEditor {
   }
 
   void open(int step,int lane,int taps) {
+    help=false;
     phrase=touchPhraseIndex();
     if (phrase<0) return;
     row=step;
@@ -88,6 +169,7 @@ struct EffectEditor {
   }
 
   const char* text(int r,int c) const {
+    if (help && r!=14) return helpLine(r);
     static char line[64];
     if (!r) {
       snprintf(line,sizeof(line),"< Phrase    Step %02d    FX %d",row+1,column+1);
@@ -105,17 +187,21 @@ struct EffectEditor {
       if (r==13) return group>=0?"< Groups":value.command<fxTotalCount?"Edit current value":"";
       return "";
     }
-    if (r==1) return title(value.command);
+    if (r==1) {
+      snprintf(line,sizeof(line),"%.25s  (i)",title(value.command));
+      return line;
+    }
     if (r==2 && cleared) return "Cleared - adjust to set";
-    if (r==2) return number("Value    %d",value.value);
+    if (r==2) return number(bipolar(value.command) ? "Value    %+d":"Value    %d",display(value));
     if (r==3) {
+      if (bipolar(value.command)) return value.command==fxSPT || value.command==fxPIT ?
+        "Semitones   +/-":"Change sign   +/-";
       int n=value.value;
       switch (value.command) {
         case fxSLP: {
           static const char* modes[]={"Forward","Reverse","Loop","Ping pong","Loop fade","Ping pong fade"};
           return n<6?modes[n]:"";
         }
-        case fxSPT: return number("%+d semitones",int(int8_t(n)));
         case fxTBL: case fxTBX: return n==255?"Off":number("Table %d",n);
         case fxTHO: case fxTXH: return number("Table row %d",(n&15)+1);
         case fxTIC: case fxDEL: case fxOFF: case fxKIL: return number("%d ticks",n);
@@ -139,6 +225,8 @@ struct EffectEditor {
   }
 
   void tap(int r,int c) {
+    if (help && r!=14) { help=false; return; }
+    if (numeric && r==1) { help=true; return; }
     if (!r || (r==14 && c==2)) { close(); return; }
     if (r==14) { transport(c); return; }
     if (!numeric) {
@@ -165,15 +253,20 @@ struct EffectEditor {
     if (r>=5 && r<=8) {
       int key=(r-5)*3+c;
       if (key==9 || key==11) {
-        value.value=std::clamp(int(value.value)+(key==9?-1:1),low,high);
+        value.value=std::clamp(display(value)+(key==9?-1:1),low,high);
         replaceDigit=true;
       } else {
-        int next=(replaceDigit?0:10*value.value)+(key==10?0:key+1);
-        if (next<=high) value.value=next;
+        int next=(replaceDigit?0:10*abs(display(value)))+(key==10?0:key+1);
+        if (display(value)<0) next=-next;
+        if (next>=low && next<=high) value.value=next;
         else screenMessage(MESSAGE_TIME,"Maximum %d",high);
         replaceDigit=false;
       }
-    } else if (r==9) { value.value/=10; replaceDigit=false; }
+    } else if (r==3 && bipolar(value.command)) {
+      if (display(value)==-128) { screenMessage(MESSAGE_TIME,"Maximum 127"); return; }
+      value.value=uint8_t(-display(value));
+      replaceDigit=true;
+    } else if (r==9) { value.value=display(value)/10; replaceDigit=false; }
     else if (r==10) { list(-1); return; }
     else if (r==12 && !c) { clear(true); return; }
     else if (cleared && (r==2 || r==12)) {

@@ -349,6 +349,8 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
   // Set specific values that shouldn't be zero
+  track->earlyRow = -1;
+  track->latePending = false;
   track->liveSong = track->liveChain = track->liveStep = -1;
   track->songRow = EMPTY_VALUE_16;
   track->chainRow = 0;
@@ -1130,6 +1132,20 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
   }
 }
 
+// Only move musical note rows. Structural commands and DEL keep their own clock.
+static bool timedNote(const Project* p, const PhraseRow& row) {
+  if (row.note >= p->pitchTable.length) return false;
+  for (const auto& cell : row.fx) {
+    switch (cell.command) {
+      case FX_ID_EMPTY: case fxPAN: case fxTPN: case fxVOL: case fxSVL:
+      case fxSCF: case fxSRS: case fxSPT: case fxSSP: case fxSLP:
+      case fxSST: case fxSEN: case fxSLI: case fxTBL: case fxTBX: break;
+      default: return false;
+    }
+  }
+  return true;
+}
+
 void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
   if (!skipDelCheck) track->frameCounter = 0;
@@ -1162,6 +1178,12 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
       int phraseRow = track->phraseRow;
       Phrase* phrase = &p->phrases[phraseIdx];
       PhraseRow* currentRow = &phrase->rows[phraseRow];
+      if (!skipDelCheck && currentRow->timing == 1 && timedNote(p,*currentRow) &&
+          !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
+          track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
+        track->latePending = true;
+        return;
+      }
 
       PhraseRow effective = skipDelCheck ? track->currentPhraseRow : resolvePhraseFX(state, trackIdx, currentRow);
       currentRow = &effective;
@@ -2377,6 +2399,8 @@ static void applyQueuedTrack(PlaybackState* state, int trackIdx) {
   track.mode = track.queue.mode;
   track.songRow = track.queue.songRow;
   track.chainRow = track.queue.chainRow;
+  track.earlyRow = -1;
+  track.latePending = false;
   track.phraseRow = track.queue.phraseRow;
   track.loop = track.queue.loop;
   track.queue.mode = PlaybackMode::none;
@@ -2500,9 +2524,29 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
             // Go to the next phrase row
             track->speedPhase -= threshold;
             track->frameCounter = 0;
+            int early = track->earlyRow;
+            track->earlyRow = -1;
+            track->latePending = false;
             moveToNextPhraseRow(state, trackIdx);
             skipZeroGrooveRows(state, trackIdx);
+            if (early != track->phraseRow) readPhraseRow(state, trackIdx, 0);
+          } else if (track->latePending) {
             readPhraseRow(state, trackIdx, 0);
+            track->latePending = false;
+          } else if (track->phraseRow < 15 && grooveValue >= 3 &&
+                     track->speedRatio == (p->signedTrackSpeed ? 0 : 9) &&
+                     track->speedPhase + (p->signedTrackSpeed ? 1 : speedNumerator[9]) == threshold &&
+                     track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
+                     !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
+            // Look ahead inside this phrase only. Keep the visible playhead on the grid.
+            int next = track->phraseRow + 1;
+            auto* row = phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,next);
+            if (row && row->timing == -1 && timedNote(state->p,*row)) {
+              track->earlyRow = next;
+              ++track->phraseRow;
+              readPhraseRow(state,trackIdx,0);
+              --track->phraseRow;
+            }
           }
         }
       }

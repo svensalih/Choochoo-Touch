@@ -328,6 +328,10 @@ TEST_CASE("Touch FX offers the original groups and keeps the full command ID") {
       for (int i=0;i<n;++i) {
         REQUIRE(items[i]<fxTotalCount);
         CHECK(std::string(editor.title(items[i])).size()>4);
+        editor.instrument=0;
+        editor.value={FXId(items[i]),0};
+        touchFXLimits(0,editor.value.command,editor.low,editor.high);
+        CHECK(std::string(editor.helpLine(2)).size()>0);
         available.insert(items[i]);
         commands.insert(items[i]);
       }
@@ -386,4 +390,28 @@ TEST_CASE("Touch FX live keypad, exit and erase keep the two neighbouring lanes"
   CHECK(step.fx[0].value==12);
   CHECK(step.fx[2].value==140);
   CHECK(step.note==48);
+}
+
+TEST_CASE("Touch FX help preserves the cell and signed pitch crosses zero") {
+  PopupSession session;
+  auto& project=chipnomadState->project;
+  getInstrumentFunctions(InstrumentType::Sample).init(&project.instruments[0]);
+  auto& editor=touchFxTest::fxEditor;
+  auto& cell=project.phrases[0].rows[1].fx[0];
+  cell={fxSPT,0};
+  editor.open(1,0,2);
+  editor.tap(1,0);
+  REQUIRE(editor.help);
+  CHECK(std::string(editor.text(2,0)).find("pitch")!=std::string::npos);
+  editor.tap(0,0);
+  CHECK_FALSE(editor.help);
+  CHECK(cell.value==0);
+  editor.tap(8,0);
+  CHECK(cell.value==255);
+  CHECK(editor.display(cell)==-1);
+  editor.tap(3,0);
+  CHECK(editor.display(cell)==1);
+  editor.tap(3,0);
+  editor.tap(8,2);
+  CHECK(cell.value==0);
 }

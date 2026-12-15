@@ -126,6 +126,8 @@ struct PlaybackTrackState {
 
   // Origin of the sounding note, independent of the advancing playhead.
   int liveSong, liveChain, liveStep;
+  int earlyRow;
+  bool latePending;
   // Groove
   uint8_t grooveIdx;
   int grooveRow;

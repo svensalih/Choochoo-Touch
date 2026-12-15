@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "live_preview.h"
 // Phase 3 (LAZY slice mode) engine-level tests. The UI layer
 // (screen_sample_settings.cpp) is not part of the test build; what cannot be
@@ -311,6 +312,37 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   REQUIRE(chipnomadQueueLiveFX(engine.state,0,0,0,1,{fxPAN,20}));
   engine.render(1764);
   CHECK(track.note.fx[fxPAN].fxValue==200);
+}
+
+TEST_CASE("Timing moves the note one tick and keeps the playhead on grid") {
+  for (int timing : {-1,0,1}) {
+    EngineSample sample;
+    sample.init(44100);
+    LazyEngine engine(sample.s,0);
+    auto& p=engine.state->audioProject;
+    p.song[0][0]=0;
+    p.chains[0].rows[0].phrase=0;
+    p.grooves[0].speed[0]=p.grooves[0].speed[1]=6;
+    auto& row=p.phrases[0].rows[1];
+    row.note=48;
+    row.instrument=0;
+    row.volume=100;
+    row.timing=timing;
+    auto& state=engine.state->playbackState;
+    playbackStartSong(&state,0,0,0);
+    int triggers=0;
+    for (int tick=0;tick<10;tick++) {
+      playbackNextFrame(engine.state);
+      auto& track=state.tracks[0];
+      CHECK(track.phraseRow==tick/6);
+      if (track.note.noteTriggered) {
+        ++triggers;
+        CHECK(tick==6+timing);
+        track.note.noteTriggered=0;
+      }
+    }
+    CHECK(triggers==1);
+  }
 }
 
 TEST_CASE("Live preview changes filter and pitch without restarting the sample") {
@@ -652,3 +684,24 @@ TEST_CASE("LAZY preview survives the PLAY release (app-level guard)") {
 //     and the preview does not arm the LAZY playback-drop.
 
 }  // TEST_SUITE("lazy_mode")
+
+TEST_CASE("Timing round trips without using an FX lane") {
+  auto* state=chipnomadCreate();
+  auto& p=state->project;
+  projectInitAY(&p);
+  auto& rows=p.phrases[0].rows;
+  for (int i=0;i<3;i++) {
+    rows[i].note=48;
+    rows[i].timing=i-1;
+    rows[i].fx[2]={fxPAN,130};
+  }
+  REQUIRE(projectSave(&p,"tests/test_timing.cnm")==0);
+  projectInitAY(&p);
+  REQUIRE(projectLoad(&p,"tests/test_timing.cnm")==0);
+  for (int i=0;i<3;i++) {
+    CHECK(rows[i].timing==i-1);
+    CHECK(rows[i].fx[2].command==fxPAN);
+  }
+  chipnomadDestroy(state);
+  std::remove("tests/test_timing.cnm");
+}

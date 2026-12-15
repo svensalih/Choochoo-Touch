@@ -409,6 +409,7 @@ struct PhraseRow {
   // Phrase volume is 00-7F; FFFF means an omitted/inherited volume in memory.
   uint16_t volume;
   FXCell fx[3];
+  int8_t timing; // Optional AMBR offset in engine ticks.
 };
 
 struct Phrase {

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12c – Timing och FX-hjälp
+
+PhraseRow har ett separat timingfält i tick. Textprojekt får ett valfritt suffix timing=-1 eller timing=1. Saknat suffix ger noll. Värdet tar ingen FX-plats. Uppspelningen läser nästa lämpliga notrad ett tick i förväg eller väntar ett tick och behåller den ordinarie spelmarkören. Tidiga rader hoppas över vid själva steggränsen. Ljudmotorns befintliga bytevärden för effekter behålls. Touch visar signerade offsetvärden. Hjälpen återanvänder instrumentets befintliga beskrivning och kompletterar med exempel för vanliga effekter.
+
 # AMBR 0.2.7.12a – Live FX
 
 EffectEditor skriver via touchWriteFX och följer nytt frasindex efter isolering. editHistoryGesture samlar en reglagegest. Ljudtråden tar emot Live FX via den befintliga kommandokön. Spår och notens ursprung i Song, Chain och Phrase avgränsar uppdateringen. Stoppad transport använder en separat förhandslyssning med radens effekter och instrument på plats 0. Uppspelningspositionen för den aktiva noten ingår bara i körminnet. Projektformatet är oförändrat.

@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12c – Timing och FX-hjälp
+
+Timing är ett första test på ±1 tick vid normal spårhastighet med minst tre tick per steg. Early gäller inom frasen från steg 2 och kan utebli vid områdesloop, köat byte eller pågående DEL. Rader med exempelvis DEL, HOP och villkor behåller ordinarie timing. Testa först med en ren not. Äldre appar kan tappa det nya suffixet vid omsparning. Använd projektkopior. Specialeffekter har ibland bara parameternamn och ett generellt råd om värdeområdet. PAN har kvar 128 som mittpunkt.
+
 # AMBR 0.2.7.12a – Live FX
 
 Direkt ändring under en klingande not gäller PAN, TPN, VOL, SVL, SCF, SRS, SCF2/3, SRS2/3, SSP och SPT där instrumentet stöder dem. Övriga effekter, byte från en tidigare effekt och radering kan behöva nästa genomspelning för full verkan. En rad utan egen not ger ingen automatisk förhandslyssning. Korta ljud kan hinna ta slut under dragningen. Tryck då på värdet. Separat förhandslyssning återger inte hela mixen eller andra spår.

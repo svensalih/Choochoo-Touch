@@ -56,7 +56,7 @@ struct Surface {
     }
     if (tracker(mode)) {
       if (r==14) return 3;
-      if (r==1) return 1;
+      if (r==1) return mode==Page::phrase && tools==Dock::piano ? 3:1;
       if (r>=11 && r<=12) {
         if (tools==Dock::closed) return mode==Page::song ? 0:4;
         if (tools==Dock::step || tools==Dock::chains) return 3;

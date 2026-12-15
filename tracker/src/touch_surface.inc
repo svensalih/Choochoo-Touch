@@ -148,7 +148,7 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
 Page page() {
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
-      return fxEditor.numeric?Page::fxValue:Page::fxPick;
+      return fxEditor.numeric && !fxEditor.help?Page::fxValue:Page::fxPick;
     fxEditor.close();
   }
   if (soundSlot<0 || currentScreen!=&screenInstrument || soundSlot!=cInstrument ||
@@ -243,7 +243,7 @@ static void leaveSample() {
 void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
-    case Page::fxPick: fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
+    case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
@@ -618,7 +618,7 @@ void activate(int r,int c) {
 int slider(int r,int c) {
   auto& p=chipnomadState->project;
   auto v=page();
-  if (v==Page::fxValue && r==4) return scale(fxEditor.value.value-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
+  if (v==Page::fxValue && r==4) return scale(EffectEditor::display(fxEditor.value)-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
   if (v==Page::sound && r==13 && c==1) {
     auto field=soundValue(soundRow);
     if (!field.label || field.high<=field.low) return -1;

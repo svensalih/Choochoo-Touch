@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12b
+14 december 2026 · Android · Arbetsversion 0.2.7.12c
 
 ## Målet
 
@@ -145,6 +145,10 @@ Direkt redigering utan OK, provlyssning på stoppad transport och en ångring pe
 ### 0.2.7.12b – Clear FX
 
 Behåll värdevyn vid radering. Utvärdera tydligare visning av signerade värden och microtiming före vidare ändringar.
+
+### 0.2.7.12c – Timing och FX-hjälp
+
+Testa ±1 tick, signerade värden och engelsk hjälp vid behov. Utvärdera frasgränser, fler tidssteg och specialeffekternas tips före Tables.
 
 ### Nästa etapper efter utvärdering
 

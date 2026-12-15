@@ -2222,6 +2222,7 @@ void touchEditStep(int action,int value) {
     lastInstrument=step.instrument;
   }
   if (action==7) touch::clearNote(step);
+  if (action==8) step.timing=std::clamp(value,-1,1);
   projectModified=1;
   canonicalFinishEdit();
   fullRedraw();

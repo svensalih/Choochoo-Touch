@@ -88,6 +88,8 @@ static int selectedRow(Page v) {
 }
 
 static bool trackerFocus(Page v,int r,int c) {
+  if (v==Page::phrase && r==1 && tools==Dock::piano && touchPhraseIndex()>=0)
+    return chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing==c-1;
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return (r-11)*4+c==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
@@ -114,6 +116,8 @@ static const char* trackerCell(Page v,int r,int c) {
   int ref=chainId();
   if (r==1) {
     static char line[64];
+    if (v==Page::phrase && tools==Dock::piano)
+      return !c ? "Early -1":c==1 ? "Timing 0":"Late +1";
     if (tools==Dock::bpm) return number("Tempo   %d BPM",int(p.tickRate*2.5f+.5f));
     if (tools==Dock::numeric) {
       const char* field=v==Page::song ? "Chain":v==Page::chain ? (chainField ? "Transpose":"Phrase"):
@@ -180,6 +184,11 @@ static const char* trackerCell(Page v,int r,int c) {
     play.songRow==(v==Page::song ? row:*pSongRow);
   if (v!=Page::song) active=active && play.chainRow==(v==Page::chain ? row:*pChainRow);
   if (v==Page::phrase) active=active && play.phraseRow==row;
+  if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
+    auto offset=p.phrases[touchPhraseIndex()].rows[row].timing;
+    if (offset==-1) return number(active ? ">%02d-":"%02d-",row+1);
+    if (offset==1) return number(active ? ">%02d+":"%02d+",row+1);
+  }
   if (!c) return number(active ? "> %02d":"%02d",row+1);
   if (v==Page::song) {
     int id=p.song[row][track];
@@ -196,7 +205,7 @@ static const char* trackerCell(Page v,int r,int c) {
     auto cell=step.fx[c-4];
     if (cell.command>=fxTotalCount) return "---";
     static char label[16];
-    snprintf(label,sizeof(label),"%s %d",fxNames[cell.command].name,cell.value);
+    snprintf(label,sizeof(label),"%s %d",fxNames[cell.command].name,EffectEditor::display(cell));
     return label;
   }
   if (c==1) return step.note==EMPTY_VALUE_8 ? "---":caption(noteName(&p,step.note));
@@ -278,6 +287,15 @@ static void saveCell(Page v,bool alternate) {
 static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
+  if (v==Page::phrase && r==1 && tools==Dock::piano) {
+    if (touchPhraseIndex()<0) return;
+    auto& note=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    if (note.note>=p.pitchTable.length) { screenMessage(MESSAGE_TIME,"Choose a note first"); return; }
+    if (c==0 && !touchPhraseRow()) { screenMessage(MESSAGE_TIME,"No earlier step in phrase"); return; }
+    touchEditStep(8,c-1);
+    appPublishProjectEdit();
+    return;
+  }
   if (v==Page::phrase && r==1 && tools==Dock::closed &&
       p.instruments[cInstrument].type==InstrumentType::Sample) {
     silence();

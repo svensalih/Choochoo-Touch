@@ -730,6 +730,9 @@ static int projectLoadPhrases(FILE* file, Project* p) {
       if (strlen(line) < 21) return 1;
       // Note
       p->phrases[idx].rows[c].note = scanNote(line, p);
+      const char* timing = strstr(line," timing=");
+      p->phrases[idx].rows[c].timing = timing && !strcmp(timing," timing=-1") ? -1 :
+        timing && !strcmp(timing," timing=1") ? 1 : 0;
       // Instrument
       p->phrases[idx].rows[c].instrument = scanByteOrEmpty(line + 4);
       // Volume
@@ -1934,7 +1937,7 @@ static int projectSavePhrases(FILE* file, Project* project) {
     if (!phraseIsEmpty(project, c)) {
       fprintf(file, "### Phrase %X\n\n```\n", c);
       for (int d = 0; d < 16; d++) {
-        fprintf(file, "%s %s %s %s %s %s %s %s %s\n",
+        fprintf(file, "%s %s %s %s %s %s %s %s %s",
           noteName(project, project->phrases[c].rows[d].note),
           byteToHexOrEmpty(project->phrases[c].rows[d].instrument),
           volumeToHexOrEmpty(project->phrases[c].rows[d].volume),
@@ -1945,6 +1948,10 @@ static int projectSavePhrases(FILE* file, Project* project) {
           fxSaveName(project->phrases[c].rows[d].fx[2].command),
           byteToHex(project->phrases[c].rows[d].fx[2][1])
         );
+        const auto& row = project->phrases[c].rows[d];
+        if (row.note < project->pitchTable.length && (row.timing == -1 || row.timing == 1))
+          fprintf(file, " timing=%d", int(row.timing));
+        fputc('\n',file);
       }
       fprintf(file, "```\n");
     }
