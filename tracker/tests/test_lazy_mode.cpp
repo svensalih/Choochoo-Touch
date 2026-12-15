@@ -345,6 +345,37 @@ TEST_CASE("Timing moves the note up to five ticks and keeps the playhead on grid
   }
 }
 
+TEST_CASE("Timing anticipates step one exactly once across phrase, chain and song boundaries") {
+  for (int mode=0;mode<5;mode++) {
+    EngineSample sample;
+    sample.init(44100);
+    LazyEngine engine(sample.s,0);
+    auto& p=engine.state->audioProject;
+    p.song[0][0]=0;
+    p.chains[0].rows[0].phrase=0;
+    if (mode==1) p.chains[0].rows[1].phrase=1;
+    if (mode==2) { p.song[1][0]=1; p.chains[1].rows[0].phrase=1; }
+    for (int i=0;i<2;++i) {
+      auto& row=p.phrases[i].rows[0];
+      row.note=48+i; row.instrument=0; row.volume=100; row.timing=-3;
+    }
+    auto& state=engine.state->playbackState;
+    if (mode==3) playbackStartPhrase(&state,0,0,0,1);
+    else playbackStartSong(&state,0,0,mode!=4);
+    for (int tick=0;tick<102;++tick) {
+      playbackNextFrame(engine.state);
+      auto& t=state.tracks[0];
+      CHECK(bool(t.note.noteTriggered)==(tick==0 || (tick==93 && mode!=4)));
+      if (tick==93 && mode!=4) {
+        CHECK(t.phraseRow==15);
+        CHECK(t.liveSong==(mode==2));
+        CHECK(t.liveChain==(mode==1));
+      }
+      t.note.noteTriggered=0;
+    }
+  }
+}
+
 TEST_CASE("Timing keeps adjacent delayed and early notes in order") {
   EngineSample sample;
   sample.init(44100);

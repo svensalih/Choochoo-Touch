@@ -297,7 +297,7 @@ static void setTiming(int ticks) {
   if (phrase<0 || row<0 || row>=16) return;
   auto& rows=p.phrases[phrase].rows;
   if (rows[row].note>=p.pitchTable.length) return;
-  int low=row ? -5+std::clamp(int(rows[row-1].timing),0,5):0;
+  int low=row ? -5+std::clamp(int(rows[row-1].timing),0,5):-5;
   int high=row<15 ? 5+std::clamp(int(rows[row+1].timing),-5,0):5;
   int next=std::clamp(ticks,low,high);
   if (next==rows[row].timing) return;
@@ -312,7 +312,6 @@ static void trackerTap(Page v,int r,int c) {
     if (touchPhraseIndex()<0) return;
     auto& note=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
     if (note.note>=p.pitchTable.length) { screenMessage(MESSAGE_TIME,"Choose a note first"); return; }
-    if (c==0 && !touchPhraseRow()) { screenMessage(MESSAGE_TIME,"No earlier step in phrase"); return; }
     setTiming(c==1 ? 0 : int(note.timing)+c-1);
     return;
   }
