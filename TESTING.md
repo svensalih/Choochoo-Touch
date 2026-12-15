@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12b
+
+Fem riktade tester godkända. Kontrollera på telefon att Clear FX behåller vyn, Preview lämnar cellen tom, en ny siffra aktiverar effekten igen och långtryck i Phrase fortfarande rensar direkt.
+
 # AMBR 0.2.7.12a – Live FX
 
 Fem riktade tester för FX och förhandslyssning godkända med 6 097 kontroller. Testerna omfattar direktinmatning, grannceller, notposition, panoreringsvärden och ackumulerad volym. scripts/test-touch-input.sh godkänt.

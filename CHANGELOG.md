@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12b
+
+Clear FX rensar cellen och behåller reglaget. Preview återställer inte effekten. Ny inmatning aktiverar effekten igen.
+
 # AMBR 0.2.7.12a – Live FX
 
 I Phrase sparas effektval, siffror och reglage direkt. När låten står still spelas noten automatiskt. Tryck på värdet eller Preview för att höra den igen. Tryck på Phrase eller ett tomt område i värdevyn för att återgå. Undo i Phrase ångrar en dragning.

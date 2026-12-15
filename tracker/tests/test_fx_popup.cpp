@@ -370,7 +370,18 @@ TEST_CASE("Touch FX live keypad, exit and erase keep the two neighbouring lanes"
   editor.tap(14,2);
   CHECK(editor.phrase==-1);
   CHECK(step.fx[1].value==254);
+  editor.open(15,1,2);
+  editor.tap(12,0);
+  CHECK(editor.phrase==0);
+  CHECK(editor.numeric);
+  CHECK(editor.cleared);
+  editor.tap(12,1);
+  CHECK(step.fx[1].command==FX_ID_EMPTY);
+  editor.tap(5,1);
+  CHECK(step.fx[1].command==fxARP);
+  CHECK(step.fx[1].value==2);
   editor.open(15,1,3);
+  CHECK(editor.phrase==-1);
   CHECK(step.fx[1].command==FX_ID_EMPTY);
   CHECK(step.fx[0].value==12);
   CHECK(step.fx[2].value==140);

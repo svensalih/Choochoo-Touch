@@ -4,10 +4,11 @@ struct EffectEditor {
   uint8_t instrument=EMPTY_VALUE_8;
   int entries[fxTotalCount]{};
   FXCell value{FX_ID_EMPTY,0};
-  bool numeric=false,replaceDigit=true;
+  bool cleared=false,numeric=false,replaceDigit=true;
 
   int low=0,high=255;
   void editValue(bool changed=false) {
+    cleared=false;
     numeric=true;
     replaceDigit=true;
     touchFXLimits(instrument,value.command,low,high);
@@ -35,6 +36,7 @@ struct EffectEditor {
       appPublishProjectEdit();
       phrase=touchPhraseIndex();
     }
+    cleared=false;
     if (phrase>=0) hearFX(phrase,row,instrument,cell,start,finish);
   }
 
@@ -45,10 +47,15 @@ struct EffectEditor {
     count=touchFXList(instrument,group,entries,fxTotalCount);
   }
 
-  void save(FXCell cell) {
+  void clear(bool stay) {
+    FXCell cell{FX_ID_EMPTY,0};
     if (touchWriteFX(phrase,row,column,cell)) {
       appPublishProjectEdit();
-      close();
+      phrase=touchPhraseIndex();
+      if (stay && phrase>=0) {
+        silence();
+        cleared=replaceDigit=true;
+      } else close();
     } else screenMessage(MESSAGE_TIME_ERROR,"Cannot edit this step");
     touchInvalidate();
   }
@@ -64,7 +71,7 @@ struct EffectEditor {
     value=chipnomadState->project.phrases[phrase].rows[row].fx[column];
     instrument=touchFXInstrument(row);
     if (instrument>=PROJECT_MAX_INSTRUMENTS) instrument=EMPTY_VALUE_8;
-    if (taps==3) { save({FX_ID_EMPTY,0}); return; }
+    if (taps==3) { clear(false); return; }
     list(-1);
     if (taps==2 && value.command<fxTotalCount) editValue();
     replaceDigit=true;
@@ -99,6 +106,7 @@ struct EffectEditor {
       return "";
     }
     if (r==1) return title(value.command);
+    if (r==2 && cleared) return "Cleared - adjust to set";
     if (r==2) return number("Value    %d",value.value);
     if (r==3) {
       int n=value.value;
@@ -167,7 +175,11 @@ struct EffectEditor {
       }
     } else if (r==9) { value.value/=10; replaceDigit=false; }
     else if (r==10) { list(-1); return; }
-    else if (r==12 && !c) { save({FX_ID_EMPTY,0}); return; }
+    else if (r==12 && !c) { clear(true); return; }
+    else if (cleared && (r==2 || r==12)) {
+      hearFX(phrase,row,instrument,{FX_ID_EMPTY,0},true,true);
+      return;
+    }
     else if (r!=2 && r!=12) { close(); return; }
     apply();
   }

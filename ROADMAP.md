@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12a
+14 december 2026 · Android · Arbetsversion 0.2.7.12b
 
 ## Målet
 
@@ -141,6 +141,10 @@ Time Stretch fick positiv återkoppling på telefon. Nu finns 0–3 effektkolumn
 ### 0.2.7.12a – Live FX
 
 Direkt redigering utan OK, provlyssning på stoppad transport och en ångring per reglagegest. Utvärdera på telefon före Tables.
+
+### 0.2.7.12b – Clear FX
+
+Behåll värdevyn vid radering. Utvärdera tydligare visning av signerade värden och microtiming före vidare ändringar.
 
 ### Nästa etapper efter utvärdering
 
