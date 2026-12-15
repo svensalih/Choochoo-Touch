@@ -1,6 +1,7 @@
 #include "touch_panel.h"
 #include <cassert>
 int main() {
+  for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
   for (int top=0;top<=8;++top) {
     for (int r=3;r<=10;++r) {
       int step=touch::phraseStep(top,r);

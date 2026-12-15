@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12e – Utökad Timing
+
+Dra på Timing-raden för att välja värde direkt. Timing går från −5 till +5 tick. Dubbeltryck på en not öppnar fortfarande pianot. Earlier och Later ändrar ett tick per tryck. Tryck på värdet i mitten för att återställa. Vid standardgroove är tre tick ett halvt steg. Hjälpen i effektlistan från 12d ingår.
+
 # AMBR 0.2.7.12d
 
 Tryck på förkortningen i effektlistan för hjälp, eller på namnet för direktval. Back to effects återgår till samma plats. Use this effect väljer effekten. Hjälpen finns även kvar i värdevyn.

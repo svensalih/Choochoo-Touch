@@ -1,3 +1,9 @@
+# AMBR 0.2.7.12e – Utökad Timing
+
+Nio riktade tester godkända, inklusive alla elva tidslägen, två överlappande noter och sparning av ±5. Kontrollera på telefon att ett drag åt vänster eller höger ändrar värdet och att Undo återställer hela dragningen.
+
+Testa med två korta trumljud på samma rad på två spår, exempelvis steg 5. Dubbeltryck på den ena noten. Tryck Later tre gånger och jämför med noll genom ett tryck på mittvärdet. Upprepa med Earlier. Testa ±5 och kontrollera att pianot fortfarande ändrar tonhöjd. Spara och öppna igen. Telefonprov återstår.
+
 # AMBR 0.2.7.12d
 
 Åtta riktade tester och scripts/test-touch-input.sh godkända. På telefon, öppna en fylld FX-cell, bläddra och tryck på en annan förkortning. Kontrollera att Back to effects bevarar position och tidigare effekt. Jämför Use this effect med ett direkttryck på namnet.

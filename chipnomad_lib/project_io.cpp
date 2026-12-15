@@ -731,8 +731,9 @@ static int projectLoadPhrases(FILE* file, Project* p) {
       // Note
       p->phrases[idx].rows[c].note = scanNote(line, p);
       const char* timing = strstr(line," timing=");
-      p->phrases[idx].rows[c].timing = timing && !strcmp(timing," timing=-1") ? -1 :
-        timing && !strcmp(timing," timing=1") ? 1 : 0;
+      char* end = nullptr;
+      long offset = timing ? strtol(timing+8,&end,10) : 0;
+      p->phrases[idx].rows[c].timing = end && !*end && offset>=-5 && offset<=5 ? int(offset) : 0;
       // Instrument
       p->phrases[idx].rows[c].instrument = scanByteOrEmpty(line + 4);
       // Volume
@@ -1949,7 +1950,7 @@ static int projectSavePhrases(FILE* file, Project* project) {
           byteToHex(project->phrases[c].rows[d].fx[2][1])
         );
         const auto& row = project->phrases[c].rows[d];
-        if (row.note < project->pitchTable.length && (row.timing == -1 || row.timing == 1))
+        if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
         fputc('\n',file);
       }

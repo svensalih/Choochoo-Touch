@@ -350,7 +350,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
 
   // Set specific values that shouldn't be zero
   track->earlyRow = -1;
-  track->latePending = false;
+  track->latePending = 0;
   track->liveSong = track->liveChain = track->liveStep = -1;
   track->songRow = EMPTY_VALUE_16;
   track->chainRow = 0;
@@ -1178,10 +1178,11 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
       int phraseRow = track->phraseRow;
       Phrase* phrase = &p->phrases[phraseIdx];
       PhraseRow* currentRow = &phrase->rows[phraseRow];
-      if (!skipDelCheck && currentRow->timing == 1 && timedNote(p,*currentRow) &&
+      if (!skipDelCheck && currentRow->timing > 0 && currentRow->timing <= 5 && timedNote(p,*currentRow) &&
           !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
-        track->latePending = true;
+        track->latePending = std::min(int(currentRow->timing),
+          int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
         return;
       }
 
@@ -2400,7 +2401,7 @@ static void applyQueuedTrack(PlaybackState* state, int trackIdx) {
   track.songRow = track.queue.songRow;
   track.chainRow = track.queue.chainRow;
   track.earlyRow = -1;
-  track.latePending = false;
+  track.latePending = 0;
   track.phraseRow = track.queue.phraseRow;
   track.loop = track.queue.loop;
   track.queue.mode = PlaybackMode::none;
@@ -2526,22 +2527,26 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
             track->frameCounter = 0;
             int early = track->earlyRow;
             track->earlyRow = -1;
-            track->latePending = false;
+            track->latePending = 0;
             moveToNextPhraseRow(state, trackIdx);
             skipZeroGrooveRows(state, trackIdx);
             if (early != track->phraseRow) readPhraseRow(state, trackIdx, 0);
           } else if (track->latePending) {
-            readPhraseRow(state, trackIdx, 0);
-            track->latePending = false;
-          } else if (track->phraseRow < 15 && grooveValue >= 3 &&
+            // A delayed hit takes priority over an overlapping early hit.
+            if (track->speedPhase >= uint32_t(track->latePending)) {
+              readPhraseRow(state, trackIdx, 0);
+              track->latePending = 0;
+            }
+          } else if (track->earlyRow < 0 && track->phraseRow < 15 && grooveValue >= 3 &&
                      track->speedRatio == (p->signedTrackSpeed ? 0 : 9) &&
-                     track->speedPhase + (p->signedTrackSpeed ? 1 : speedNumerator[9]) == threshold &&
+                     threshold - track->speedPhase <= 5 &&
                      track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
                      !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
             // Look ahead inside this phrase only. Keep the visible playhead on the grid.
             int next = track->phraseRow + 1;
             auto* row = phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,next);
-            if (row && row->timing == -1 && timedNote(state->p,*row)) {
+            if (row && row->timing < 0 && row->timing >= -5 &&
+                threshold - track->speedPhase <= uint32_t(-row->timing) && timedNote(state->p,*row)) {
               track->earlyRow = next;
               ++track->phraseRow;
               readPhraseRow(state,trackIdx,0);

@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12d
+14 december 2026 · Android · Arbetsversion 0.2.7.12e
 
 ## Målet
 
@@ -153,6 +153,10 @@ Testa ±1 tick, signerade värden och engelsk hjälp vid behov. Utvärdera frasg
 ### 0.2.7.12d – Hjälp i effektlistan
 
 Utvärdera separata tryckytor för förklaring och direktval på telefon.
+
+### 0.2.7.12e – Utökad Timing
+
+Utvärdera ett halvt steg och hela området ±5 tick vid standardgroove.
 
 ### Nästa etapper efter utvärdering
 

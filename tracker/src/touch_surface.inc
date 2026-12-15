@@ -648,6 +648,15 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
+  if (v==Page::phrase && tools==Dock::piano && (id-100)/8==1) {
+    static bool dragging=false;
+    if (!dragging && abs(x-startX)<std::max(6,w/40)) return false;
+    dragging=!finish;
+    editHistoryGesture(!finish);
+    setTiming(scale(x,w,10)-5);
+    if (finish) editHistoryGesture(false);
+    return true;
+  }
   if (v==Page::detail || tracker(v) || recording()) return false;
   Surface grid{w,h,v};
   int r=(id-100)/8,c=(id-100)%8;

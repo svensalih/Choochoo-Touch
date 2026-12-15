@@ -89,7 +89,7 @@ static int selectedRow(Page v) {
 
 static bool trackerFocus(Page v,int r,int c) {
   if (v==Page::phrase && r==1 && tools==Dock::piano && touchPhraseIndex()>=0)
-    return chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing==c-1;
+    return 1+std::clamp(int(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing),-1,1)==c;
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return (r-11)*4+c==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
@@ -116,8 +116,15 @@ static const char* trackerCell(Page v,int r,int c) {
   int ref=chainId();
   if (r==1) {
     static char line[64];
-    if (v==Page::phrase && tools==Dock::piano)
-      return !c ? "Early -1":c==1 ? "Timing 0":"Late +1";
+    if (v==Page::phrase && tools==Dock::piano) {
+      if (c!=1) return !c ? "Earlier":"Later";
+      if (touchPhraseIndex()<0) return "Timing";
+      int ticks=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing;
+      if (!ticks) return "Timing 0";
+      bool half=abs(ticks)==3 && p.grooves[0].speed[0]==6 && p.grooves[0].speed[1]==6 &&
+                p.grooves[0].speed[2]==EMPTY_VALUE_8;
+      return number(half ? "%+d (1/2)":"%+d ticks",ticks);
+    }
     if (tools==Dock::bpm) return number("Tempo   %d BPM",int(p.tickRate*2.5f+.5f));
     if (tools==Dock::numeric) {
       const char* field=v==Page::song ? "Chain":v==Page::chain ? (chainField ? "Transpose":"Phrase"):
@@ -186,8 +193,8 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase) active=active && play.phraseRow==row;
   if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
     auto offset=p.phrases[touchPhraseIndex()].rows[row].timing;
-    if (offset==-1) return number(active ? ">%02d-":"%02d-",row+1);
-    if (offset==1) return number(active ? ">%02d+":"%02d+",row+1);
+    if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
+    if (offset>0) return number(active ? ">%02d+":"%02d+",row+1);
   }
   if (!c) return number(active ? "> %02d":"%02d",row+1);
   if (v==Page::song) {
@@ -284,6 +291,20 @@ static void saveCell(Page v,bool alternate) {
 
 #include "touch_chain.inc"
 #include "touch_phrase_actions.inc"
+static void setTiming(int ticks) {
+  int phrase=touchPhraseIndex(),row=touchPhraseRow();
+  auto& p=chipnomadState->project;
+  if (phrase<0 || row<0 || row>=16) return;
+  auto& rows=p.phrases[phrase].rows;
+  if (rows[row].note>=p.pitchTable.length) return;
+  int low=row ? -5+std::clamp(int(rows[row-1].timing),0,5):0;
+  int high=row<15 ? 5+std::clamp(int(rows[row+1].timing),-5,0):5;
+  int next=std::clamp(ticks,low,high);
+  if (next==rows[row].timing) return;
+  touchEditStep(8,next);
+  appPublishProjectEdit();
+  touchInvalidate();
+}
 static void trackerTap(Page v,int r,int c) {
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
@@ -292,8 +313,7 @@ static void trackerTap(Page v,int r,int c) {
     auto& note=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
     if (note.note>=p.pitchTable.length) { screenMessage(MESSAGE_TIME,"Choose a note first"); return; }
     if (c==0 && !touchPhraseRow()) { screenMessage(MESSAGE_TIME,"No earlier step in phrase"); return; }
-    touchEditStep(8,c-1);
-    appPublishProjectEdit();
+    setTiming(c==1 ? 0 : int(note.timing)+c-1);
     return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::closed &&

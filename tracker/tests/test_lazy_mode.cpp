@@ -314,8 +314,8 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   CHECK(track.note.fx[fxPAN].fxValue==200);
 }
 
-TEST_CASE("Timing moves the note one tick and keeps the playhead on grid") {
-  for (int timing : {-1,0,1}) {
+TEST_CASE("Timing moves the note up to five ticks and keeps the playhead on grid") {
+  for (int timing=-5;timing<=5;++timing) {
     EngineSample sample;
     sample.init(44100);
     LazyEngine engine(sample.s,0);
@@ -331,7 +331,7 @@ TEST_CASE("Timing moves the note one tick and keeps the playhead on grid") {
     auto& state=engine.state->playbackState;
     playbackStartSong(&state,0,0,0);
     int triggers=0;
-    for (int tick=0;tick<10;tick++) {
+    for (int tick=0;tick<12;tick++) {
       playbackNextFrame(engine.state);
       auto& track=state.tracks[0];
       CHECK(track.phraseRow==tick/6);
@@ -342,6 +342,31 @@ TEST_CASE("Timing moves the note one tick and keeps the playhead on grid") {
       }
     }
     CHECK(triggers==1);
+  }
+}
+
+TEST_CASE("Timing keeps adjacent delayed and early notes in order") {
+  EngineSample sample;
+  sample.init(44100);
+  LazyEngine engine(sample.s,0);
+  auto& p=engine.state->audioProject;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  p.grooves[0].speed[0]=p.grooves[0].speed[1]=6;
+  for (int i=0;i<2;++i) {
+    auto& row=p.phrases[0].rows[i];
+    row.note=48+i;
+    row.instrument=0;
+    row.volume=100;
+    row.timing=i ? -3:3;
+  }
+  auto& state=engine.state->playbackState;
+  playbackStartSong(&state,0,0,0);
+  for (int tick=0;tick<12;++tick) {
+    playbackNextFrame(engine.state);
+    auto& track=state.tracks[0];
+    CHECK(bool(track.note.noteTriggered)==(tick==3 || tick==4));
+    track.note.noteTriggered=0;
   }
 }
 
@@ -692,14 +717,14 @@ TEST_CASE("Timing round trips without using an FX lane") {
   auto& rows=p.phrases[0].rows;
   for (int i=0;i<3;i++) {
     rows[i].note=48;
-    rows[i].timing=i-1;
+    rows[i].timing=(i-1)*5;
     rows[i].fx[2]={fxPAN,130};
   }
   REQUIRE(projectSave(&p,"tests/test_timing.cnm")==0);
   projectInitAY(&p);
   REQUIRE(projectLoad(&p,"tests/test_timing.cnm")==0);
   for (int i=0;i<3;i++) {
-    CHECK(rows[i].timing==i-1);
+    CHECK(rows[i].timing==(i-1)*5);
     CHECK(rows[i].fx[2].command==fxPAN);
   }
   chipnomadDestroy(state);

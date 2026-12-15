@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12e – Utökad Timing
+
+Standardgroove har sex tick per steg. Markeringen 1/2 utgår från projektets standardgroove och kan vara missvisande vid groovebyte. Kortare steg och angränsande noter kan begränsa förskjutningen. Tidigareläggning gäller från steg 2 inom en fras. Begränsningarna för DEL, specialkommandon, spårhastighet och områdesloop från 12c kvarstår. 12c och 12d förstår bara ±1. Spara kopior.
+
 # AMBR 0.2.7.12c – Timing och FX-hjälp
 
 Timing är ett första test på ±1 tick vid normal spårhastighet med minst tre tick per steg. Early gäller inom frasen från steg 2 och kan utebli vid områdesloop, köat byte eller pågående DEL. Rader med exempelvis DEL, HOP och villkor behåller ordinarie timing. Testa först med en ren not. Äldre appar kan tappa det nya suffixet vid omsparning. Använd projektkopior. Specialeffekter har ibland bara parameternamn och ett generellt råd om värdeområdet. PAN har kvar 128 som mittpunkt.

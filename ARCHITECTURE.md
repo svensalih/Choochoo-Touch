@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12e – Utökad Timing
+
+Timing använder samma valfria projektsuffix som 12c. Originalvärdena −1, 0 och +1 behåller sin betydelse. Motorn jämför återstående tick med nästa nots försprång och sparar måltick för en fördröjd not. Två överlappande noter prioriteras i radordning.
+
 # AMBR 0.2.7.12c – Timing och FX-hjälp
 
 PhraseRow har ett separat timingfält i tick. Textprojekt får ett valfritt suffix timing=-1 eller timing=1. Saknat suffix ger noll. Värdet tar ingen FX-plats. Uppspelningen läser nästa lämpliga notrad ett tick i förväg eller väntar ett tick och behåller den ordinarie spelmarkören. Tidiga rader hoppas över vid själva steggränsen. Ljudmotorns befintliga bytevärden för effekter behålls. Touch visar signerade offsetvärden. Hjälpen återanvänder instrumentets befintliga beskrivning och kompletterar med exempel för vanliga effekter.
