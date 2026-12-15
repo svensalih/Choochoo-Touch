@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12d
+
+Tryck på förkortningen i effektlistan för hjälp, eller på namnet för direktval. Back to effects återgår till samma plats. Use this effect väljer effekten. Hjälpen finns även kvar i värdevyn.
+
 # AMBR 0.2.7.12c – Timing och FX-hjälp
 
 Dubbeltryck på en not i Phrase för Early -1, Timing 0 eller Late +1. Ett tecken vid radnumret visar förskjutningen. SPT, PIT, PBN, FIN, PRD, VOL, REP och VSL visar signerade värden med noll i mitten. Tryck på +/- i textraden för att byta tecken. Tryck på effektnamnet (i) för engelsk hjälp. Clear FX behåller reglaget.

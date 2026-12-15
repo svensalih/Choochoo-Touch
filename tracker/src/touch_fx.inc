@@ -7,6 +7,8 @@ struct EffectEditor {
   bool cleared=false,numeric=false,replaceDigit=true;
 
   bool help=false;
+  int helpRow=0;
+  FXCell beforeHelp{FX_ID_EMPTY,0};
   static bool bipolar(FXId cmd) {
     return cmd==fxREP || cmd==fxPIT || cmd==fxPBN || cmd==fxSPT || cmd==fxVOL || cmd==fxFIN || cmd==fxPRD || cmd==fxVSL;
   }
@@ -66,9 +68,9 @@ struct EffectEditor {
     return guide;
   }
   const char* helpLine(int r) const {
-    if (!r) return "< Back to value";
+    if (!r) return numeric ? "< Back to value":"< Back to effects";
     if (r==1) return title(value.command);
-    if (r==13) return "Back to value";
+    if (r==13) return numeric ? "Back to value":"Use this effect";
     if (r<2 || r>11) return "";
     static char line[32];
     auto p=tip();
@@ -181,7 +183,13 @@ struct EffectEditor {
       if (r>=2 && r<=11) {
         int i=top+r-2;
         if (i>=count) return "";
-        return group<0?fxGroups[entries[i]].name:title(entries[i]);
+        if (group<0) return fxGroups[entries[i]].name;
+        auto cmd=entries[i];
+        if (!c) return fxNames[cmd].name;
+        const char* name=touchFXName(instrument,cmd);
+        if (!name || !*name) return fxNames[cmd].name;
+        snprintf(line,sizeof(line),"%.*s",int(strcspn(name,"\r\n")),name);
+        return line;
       }
       if (r==12) return !c?(top?"Previous":""):(top+10<count?"Next":"");
       if (r==13) return group>=0?"< Groups":value.command<fxTotalCount?"Edit current value":"";
@@ -225,7 +233,15 @@ struct EffectEditor {
   }
 
   void tap(int r,int c) {
-    if (help && r!=14) { help=false; return; }
+    if (help && r!=14) {
+      help=false;
+      if (numeric) return;
+      value=beforeHelp;
+      if (r!=13) return;
+      // Use the same selection path as tapping the full name.
+      r=helpRow;
+      c=1;
+    }
     if (numeric && r==1) { help=true; return; }
     if (!r || (r==14 && c==2)) { close(); return; }
     if (r==14) { transport(c); return; }
@@ -233,6 +249,15 @@ struct EffectEditor {
       if (r>=2 && r<=11 && top+r-2<count) {
         int item=entries[top+r-2];
         if (group<0) { list(item); return; }
+        if (!c) {
+          beforeHelp=value;
+          helpRow=r;
+          help=true;
+          value={FXId(item),0};
+          touchFXLimits(instrument,value.command,low,high);
+          if (bipolar(value.command)) { low=-128; high=127; }
+          return;
+        }
         bool changed=value.command!=item;
         if (changed) {
           value={FX_ID_EMPTY,0};

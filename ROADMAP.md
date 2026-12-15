@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12c
+14 december 2026 · Android · Arbetsversion 0.2.7.12d
 
 ## Målet
 
@@ -149,6 +149,10 @@ Behåll värdevyn vid radering. Utvärdera tydligare visning av signerade värde
 ### 0.2.7.12c – Timing och FX-hjälp
 
 Testa ±1 tick, signerade värden och engelsk hjälp vid behov. Utvärdera frasgränser, fler tidssteg och specialeffekternas tips före Tables.
+
+### 0.2.7.12d – Hjälp i effektlistan
+
+Utvärdera separata tryckytor för förklaring och direktval på telefon.
 
 ### Nästa etapper efter utvärdering
 

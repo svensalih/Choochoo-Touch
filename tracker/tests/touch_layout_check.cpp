@@ -49,7 +49,7 @@ int main() {
     }
     touch::effectColumns=0;
     for (auto page : {Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
-                      Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxValue}) {
+                      Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
       for (auto dock:{touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {

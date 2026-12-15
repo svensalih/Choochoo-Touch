@@ -29,7 +29,7 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxValue };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue };
 inline int effectColumns=0;
 enum class Dock { closed, numeric, piano, menu, bpm, step, chains };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
@@ -50,7 +50,8 @@ struct Surface {
   static constexpr int count = 15;
   int columnsAt(int r) const {
     if (!r && hasTabs(mode)) return 6;
-    if (mode==Page::fxPick || mode==Page::fxValue) {
+    if (mode==Page::fxList && r>=2 && r<=11) return 2;
+    if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {
       if (r==14 || (mode==Page::fxValue && r>=5 && r<=8)) return 3;
       return r==12?2:1;
     }
@@ -78,6 +79,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))
       return c==1 ? width/6:width-width/6;

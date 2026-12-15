@@ -148,7 +148,8 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
 Page page() {
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
-      return fxEditor.numeric && !fxEditor.help?Page::fxValue:Page::fxPick;
+      return fxEditor.help ? Page::fxPick : fxEditor.numeric ? Page::fxValue :
+        fxEditor.group>=0 ? Page::fxList : Page::fxPick;
     fxEditor.close();
   }
   if (soundSlot<0 || currentScreen!=&screenInstrument || soundSlot!=cInstrument ||
@@ -243,7 +244,7 @@ static void leaveSample() {
 void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
-    case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
+    case Page::fxList: case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
@@ -262,7 +263,7 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
-  if (v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
+  if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return sourceRow(r);
@@ -334,7 +335,7 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
-  if (v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
+  if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
@@ -501,7 +502,7 @@ void activate(int r,int c) {
     return;
   }
   auto& p=chipnomadState->project;
-  if (v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
+  if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
   if (r==2 && v==Page::sampler && !recording() && p.instruments[cInstrument].chip.sample.frameCount) {
     storageSlot=cInstrument;
     androidStorage(4,p.instruments[cInstrument].name);

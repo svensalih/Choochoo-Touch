@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12d
+
+Åtta riktade tester och scripts/test-touch-input.sh godkända. På telefon, öppna en fylld FX-cell, bläddra och tryck på en annan förkortning. Kontrollera att Back to effects bevarar position och tidigare effekt. Jämför Use this effect med ett direkttryck på namnet.
+
 # AMBR 0.2.7.12c – Timing och FX-hjälp
 
 Åtta riktade tester godkända för Timing, Touch FX och Live preview. De kontrollerar bland annat en enda notstart vid tick 5, 6 eller 7 på steg 2 vid sex tick per steg, oförändrad spelmarkör, sparad timing med FX, engelska hjälprader samt byte av tecken vid noll. scripts/test-touch-input.sh godkänt.
