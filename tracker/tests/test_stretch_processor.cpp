@@ -558,3 +558,20 @@ TEST_CASE("StretchProcessor mode 2 descending hard-wraps like mode 1") {
   }
   CHECK(energy > 0.0);
 }
+
+TEST_CASE("StretchProcessor keeps eight bars and adds six bars at 120 BPM") {
+  auto data=makeSine(440.0,48000,2.0);
+  InstrumentSample sample=makeSample(data,48000);
+  for (int mode:{6,7}) {
+    StretchProcessor stretch;
+    stretch.init(48000.0,false);
+    stretch.configure(&sample,mode,48.0f,0.0f,0,255,sample.loopMode);
+    stretch.noteOn();
+    std::vector<float> scratch(512);
+    auto result=renderAll(stretch,scratch.data(),256);
+    int target=(mode==6?16:12)*48000;
+    CHECK(result.finite);
+    CHECK(result.deactivated);
+    CHECK(std::abs(double(result.frames)-target)<1024);
+  }
+}

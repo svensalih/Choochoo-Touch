@@ -1,3 +1,9 @@
+# AMBR 0.2.7.11b
+
+Time Stretch återanvänder speedPercent, stretchMode och speedAlgorithm i InstrumentSample. Sync av ger fri hastighet 1–500 procent. Vid Sync på styr 24, 48, 96, 192, 384, 576 eller 768 tick längden. Fyra slag per takt. Filkod 6 betyder fortfarande åtta takter. Ny kod 7 betyder sex takter. Pekvyn sorterar dessa musikaliskt. Motorn använder Signalsmith för synk. Övergång mellan motorernas två läspositioner kan förskjuta positionen under spelning. Ingen ny PCM-kopia krävs för en ändring. Skivade ljud behåller sina markörer och använder Granular.
+
+Vid outputSeek förbrukar Signalsmith även inputLatency ramar. När ljudkällan tar slut matar motorn motsvarande antal nollramar innan den tömmer utgången. Detta ändrar längden på engångsljud i Clean och Sync. Kallstart utan förläsning får ingen kompensation.
+
 # AMBR 0.2.7.11a
 
 Preview spelar en kopia på plats 0 i en separat ljudmotor. SDL samlar ändringar per bildruta. refreshInstrumentPreview kontrollerar källinstrumentet och publishPreviewControls kopierar enbart reglagevärden. Motorns ordinarie kö byter parameteruppsättning utan ny not eller ny PCM-buffert. Vid upptagen kö görs ett nytt försök nästa bildruta. Stop rensar kopplingen.

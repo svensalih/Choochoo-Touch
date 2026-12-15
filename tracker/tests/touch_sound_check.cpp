@@ -45,6 +45,27 @@ int main() {
   assert(s.start==70 && s.end==71 && s.loopStart==70);
   for (int i=0;i<5;i++) { assert(s.loopMode==i); soundTap(9,0); }
   assert(s.loopMode==0);
+  s.speedPercent=100;
+  soundTap(10,1);
+  assert(soundGroup==SoundGroup::stretch && soundRow==3);
+  changeSound(3,150);
+  soundTap(6,0);
+  assert(s.speedPercent==150 && s.speedAlgorithm==1);
+  soundTap(4,0);
+  assert(soundRow==5 && s.stretchMode==3 && !soundValue(3).label);
+  for (int code:{4,5,7,6,1,2,3}) {
+    soundTap(5,0);
+    assert(s.stretchMode==code);
+  }
+  soundTap(6,0);
+  soundTap(4,0);
+  assert(!s.stretchMode && s.speedAlgorithm==1 && s.speedPercent==150);
+  soundTap(8,0);
+  assert(s.speedPercent==100);
+  s.slice=8;
+  soundTap(4,0);
+  assert(!s.stretchMode && s.slice==8);
+  s.slice=0;
   soundTap(10,0);
   changeSound(3,255);
   assert(s.attack==255 && strstr(soundText(3,0),"5000.00 ms"));

@@ -23,7 +23,7 @@ class StretchProcessor {
 
   void init(double outputSampleRate, bool cheap);
   // stretchMode: 0 = off, 1 = 1 beat, 2 = 2 beats, 3 = 1 bar, 4 = 2 bars,
-  // 5 = 4 bars, 6 = 8 bars. tickRateHz is the project tick rate (BPM =
+  // 5 = 4 bars, 6 = 8 bars, 7 = 6 bars. tickRateHz is the project tick rate (BPM =
   // tickRateHz * 60 / 24). pitchSemitones is the voice's transposition in
   // semitones (applied by the stretcher so playback speed stays 1:1).
   // loopMode is the EFFECTIVE playback mode (0 one-shot, 1 loop, 2 loop
@@ -67,6 +67,7 @@ class StretchProcessor {
   uint32_t sourceEndFrame_ = 0;
   double sourcePosition_ = 0.0;
   double sourceStep_ = 1.0;
+  size_t pendingInputLatency_ = 0;
   double sourceDirection_ = 1.0;
   bool sourceReverse_ = false;
   // Configured window direction (marker order). sourceReverse_ above is

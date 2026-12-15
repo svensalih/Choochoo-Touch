@@ -1,3 +1,15 @@
+# AMBR 0.2.7.11b
+
+Automatiska prov omfattar tryck på Stretch, fri hastighet, återställning till 100 procent, alla synklängder, skydd för slices, projektsparning, uppdatering av aktiv Preview samt rendering vid 120 BPM. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.
+
+Alla 22 riktade StretchProcessor-tester godkända lokalt. Innan korrigeringen missade sex och åtta takter målet med 16 896 respektive 22 784 ramar vid 48 kHz. Efter korrigeringen understiger båda avvikelserna 1 024 ramar vid 120 BPM.
+
+Telefonprov återstår.
+
+1. Ladda en melodisk loop. Välj Instr → Sound → Stretch. Starta Preview och jämför Speed 50, 100 och 150 procent utan att ändra Pitch. Prova Granular och Clean. Kontrollera Reset.
+2. Slå på Sync. Jämför en och två takter i Phrase. Ändra projektets BPM och kontrollera att tiden följer tempot. Vid 120 BPM motsvarar sex takter tolv sekunder och åtta takter sexton sekunder.
+3. Slå av Sync och kontrollera att Speed och Quality återkommer. Prova Undo. Spara med sex takter och öppna igen. Kontrollera att skivade instrument behåller sina markörer.
+
 # AMBR 0.2.7.11a
 
 Riktat motortest Live preview godkänt. Ett pågående ljud dämpades av ett lågpassfilter vid 100 Hz. Efter filteravstängning och +12 halvtoner ökade signalen och uppspelningspositionen fortsatte med dubbel hastighet. Byte av PCM-pekare avvisades. scripts/test-touch-input.sh godkänt. På telefon, använd ett långt eller loopat ljud, starta Preview en gång och svep Cutoff, Pitch, Pan och Volume. Kontrollera även att öppning av Sound och filter av/på inte avbryter ljudet.

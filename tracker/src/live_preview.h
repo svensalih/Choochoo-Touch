@@ -11,6 +11,9 @@ inline bool publishPreviewControls(ChipNomadState* preview, Instrument& source) 
     if (to.data!=from.data) return false;
     to.pitch=from.pitch;
     to.fineTune=from.fineTune;
+    to.speedPercent=from.speedPercent;
+    to.speedAlgorithm=from.speedAlgorithm;
+    to.stretchMode=from.stretchMode;
     to.start=from.start;
     to.end=from.end;
     to.loopStart=from.loopStart;

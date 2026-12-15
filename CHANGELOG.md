@@ -1,3 +1,9 @@
+# AMBR 0.2.7.11b
+
+Instr → Sound → Stretch visar Speed, Sync, Length och Quality för sampleinstrument. Välj mellan Granular och Clean vid fri hastighet. Synk använder Clean och följer projektets tempo. Sex takter är nytt. Hastighet, längd och algoritm skickas till aktiv Preview.
+
+Korrigerad längd vid avslut av engångsljud i Clean och Sync. Motorn hinner nu behandla de återstående ljudramarna efter förläsningen.
+
 # AMBR 0.2.7.11a
 
 Pågående Preview följer reglagen i Instr och Sound. Att öppna Sound, växla filter eller flytta ett reglage i instrumentlistan avbryter inte längre provlyssningen.

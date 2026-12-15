@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.11a
+14 december 2026 · Android · Arbetsversion 0.2.7.11b
 
 ## Målet
 
@@ -129,6 +129,10 @@ Instr → Sound samlar parametrar för sampleinstrument och gemensamma inställn
 ### 0.2.7.11a – uppdatera pågående Preview
 
 Instrumentflödet fick positiv återkoppling, men reglagen krävde ny provlyssning. Instrumentlistan och Sound skickar nu ändringar till samma pågående röst. Kontrollera på telefon före nästa etapp.
+
+### 0.2.7.11b – Time Stretch
+
+Live Preview godkänd på telefon i 0.2.7.11a. Nästa telefonprov gäller fri hastighet, synk till BPM, kvalitetsval och Live Preview i Instr → Sound → Stretch. Utvärdera före FX i Phrase.
 
 ### Nästa etapper efter utvärdering
 

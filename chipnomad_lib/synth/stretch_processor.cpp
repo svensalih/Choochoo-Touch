@@ -159,8 +159,8 @@ void StretchProcessor::configure(const InstrumentSample* sample, uint8_t stretch
   if (stretchMode != 0) {
     // Target duration: stretchMode musical divisions at the current tempo.
     // 24 ticks = 1 beat, 96 ticks = 1 bar (4 beats).
-    static const uint32_t kTargetTicks[7] = {0, 24, 48, 96, 192, 384, 768};
-    uint32_t targetTicks = kTargetTicks[stretchMode <= 6 ? stretchMode : 0];
+    static const uint32_t kTargetTicks[8] = {0, 24, 48, 96, 192, 384, 768, 576};
+    uint32_t targetTicks = kTargetTicks[stretchMode <= 7 ? stretchMode : 0];
     targetSeconds = (double)targetTicks / ((double)tickRateHz > 0.0 ? (double)tickRateHz : 50.0);
   } else {
     // Speed mode keeps pitch steady and changes duration, matching the dirty
@@ -201,6 +201,7 @@ void StretchProcessor::configure(const InstrumentSample* sample, uint8_t stretch
 }
 
 void StretchProcessor::noteOn() {
+  pendingInputLatency_ = 0;
   if (!configured_ || !stretch_) {
     active_ = false;
     return;
@@ -279,6 +280,9 @@ void StretchProcessor::noteOn() {
     };
     Chan operator[](int c) const { return Chan{data, channels, start, end, step, reverse, (uint32_t)c}; }
   };
+  // outputSeek reads ahead by inputLatency in addition to the output pre-roll.
+  // Feed that many silent input frames before flushing the output tail.
+  pendingInputLatency_ = s->inputLatency();
   s->outputSeek(SeekIn{sampleData_, sampleChannels_, sourceStartFrame_, sourceEndFrame_,
                        sourceStep_, sourceReverse_}, (int)seekLength);
   // outputSeek consumed `seekLength` source frames at the live read rate;
@@ -396,6 +400,7 @@ bool StretchProcessor::process(float* out, size_t frames) {
         }
       }
       if (exhausted) {
+        if (pendingInputLatency_) { --pendingInputLatency_; exhausted = false; }
         for (size_t c = 0; c < kMaxChannels; ++c) inBuf_[(size_t)i * kMaxChannels + c] = 0.0f;
         continue;
       }
@@ -549,6 +554,7 @@ bool StretchProcessor::process(float* out, size_t frames) {
 }
 
 void StretchProcessor::reset() {
+  pendingInputLatency_ = 0;
   inputAccumulator_ = 0.0;
   sourcePosition_ = 0.0;
   sourceDirection_ = 1.0;

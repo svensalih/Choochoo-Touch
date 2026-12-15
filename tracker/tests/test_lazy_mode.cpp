@@ -301,6 +301,16 @@ TEST_CASE("Live preview changes filter and pitch without restarting the sample")
   start=voice->playbackFrame();
   CHECK(energy()>before*0.3);
   CHECK(voice->playbackFrame()>start+3400);
+  source.chip.sample.speedPercent=130;
+  source.chip.sample.speedAlgorithm=1;
+  source.chip.sample.stretchMode=7;
+  REQUIRE(publishPreviewControls(engine.state,source));
+  engine.render(1764);
+  const auto& live=engine.state->audioProject.instruments[0].chip.sample;
+  CHECK(live.speedPercent==130);
+  CHECK(live.speedAlgorithm==1);
+  CHECK(live.stretchMode==7);
+  CHECK(voice->active());
   source.chip.sample.data=nullptr;
   CHECK_FALSE(publishPreviewControls(engine.state,source));
 }

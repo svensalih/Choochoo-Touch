@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11b
+
+Äldre versioner kan läsa sex takter som avstängd synk. Arbeta med en kopia. I den nya vyn är Sync och Clean spärrade när slicing är aktivt. Originalmotorns Clean begränsar tidsförhållandet till mellan 1/32 och 64 gånger källans längd. Mycket korta ljud kanske därför inte fyller en lång taktindelning. Byte mellan Granular och Clean kan höras eftersom de har separata läspositioner.
+
 # AMBR 0.2.7.11a
 
 Preview uppdaterar en aktiv röst. Ett avslutat engångsljud upprepas inte automatiskt. Använd Loop för korta ljud under justering. Ny Attack hörs tydligast vid nästa anslag. WAV-byte och Undo stoppar provlyssning.

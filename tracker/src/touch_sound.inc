@@ -1,6 +1,13 @@
 // The instrument list owns selection. This view only edits the selected slot.
-enum class SoundGroup { basic, envelope, filter, replace };
+enum class SoundGroup { basic, envelope, filter, stretch, replace };
 static SoundGroup soundGroup;
+// Preserve the original file code 6 for eight bars.
+static constexpr uint8_t stretchCodes[]={1,2,3,4,5,7,6};
+static const char* const stretchNames[]={"1 beat","2 beats","1 bar","2 bars","4 bars","6 bars","8 bars"};
+static int stretchIndex(uint8_t code) {
+  for (int i=0;i<7;i++) if (stretchCodes[i]==code) return i;
+  return 2;
+}
 static int soundSlot=-1, soundRow=3;
 
 static void openSound() {
@@ -17,7 +24,11 @@ struct SoundValue {
 static SoundValue soundValue(int row) {
   auto& inst=chipnomadState->project.instruments[cInstrument];
   auto* post=touchFilter();
-  if (soundGroup==SoundGroup::envelope && post) {
+  if (soundGroup==SoundGroup::stretch && inst.type==InstrumentType::Sample) {
+    auto& s=inst.chip.sample;
+    if (row==3 && !s.stretchMode) return {"Speed",s.speedPercent,1,500};
+    if (row==5 && s.stretchMode && !s.slice) return {"Length",stretchIndex(s.stretchMode),0,6};
+  } else if (soundGroup==SoundGroup::envelope && post) {
     switch (row) {
       case 3: return {"Attack",post->attack};
       case 4: return {"Decay",post->decay};
@@ -67,6 +78,13 @@ static const char* soundText(int r,int c) {
     snprintf(text,sizeof(text),"WAV   %.23s",*path?(slash?slash+1:path):"Choose file");
     return caption(text);
   }
+  if (r==10 && c==1) {
+    if (!sample) return "";
+    if (soundGroup==SoundGroup::stretch) return "- Stretch";
+    auto& s=inst.chip.sample;
+    if (s.stretchMode) return "+ Stretch Sync";
+    return s.speedPercent==100?"+ Stretch":number("Stretch %d%%",s.speedPercent);
+  }
   if (r==10) return !post?"":soundGroup==SoundGroup::envelope?"- Envelope":"+ Envelope";
   if (r==11) return !post?"":soundGroup==SoundGroup::filter?"- Filter":
     post->filterEnabled?"+ Filter   On":"+ Filter   Off";
@@ -75,7 +93,22 @@ static const char* soundText(int r,int c) {
   if (r==13) {
     auto field=soundValue(soundRow);
     if (!field.label) return "";
+    if (c==1 && soundGroup==SoundGroup::stretch)
+      return soundRow==5?stretchNames[field.value]:number("%d%%",field.value);
     return !c?"-":c==2?"+":number("%d",field.value);
+  }
+  if (sample && soundGroup==SoundGroup::stretch) {
+    auto& s=inst.chip.sample;
+    if (r==3) return s.stretchMode?"Speed   Auto":number("Speed   %d%%",s.speedPercent);
+    if (r==4) return s.slice?"Sync unavailable on slices":s.stretchMode?"Sync   On":"Sync   Off";
+    if (r==5 && s.stretchMode && !s.slice) {
+      snprintf(text,sizeof(text),"Length   %s",stretchNames[stretchIndex(s.stretchMode)]);
+      return text;
+    }
+    if (r==6) return s.slice || (!s.stretchMode && !s.speedPercent)?"Quality   Granular":
+      s.stretchMode?"Quality   Clean (Sync)":s.speedAlgorithm?"Quality   Clean":"Quality   Granular";
+    if (r==8 && !s.stretchMode && s.speedPercent!=100) return "Reset speed to 100%";
+    return "";
   }
   if (soundGroup==SoundGroup::filter && post) {
     static const char* styles[]={"Off","Clean","Classic","Aggro","Acid","Roar","Snarl","Snarl"};
@@ -133,6 +166,15 @@ static void changeSound(int r,int value) {
       if (r==9) s.loopMode=(s.loopMode+1)%5;
       if ((r==7 || r==8) && (s.loopStart<s.start || s.loopStart>s.end)) s.loopStart=s.start;
     }
+  } else if (soundGroup==SoundGroup::stretch && inst.type==InstrumentType::Sample) {
+    auto& s=inst.chip.sample;
+    if (r==3 && !s.stretchMode) s.speedPercent=value;
+    else if (r==4 && !s.slice) {
+      s.stretchMode=s.stretchMode?0:3;
+      soundRow=s.stretchMode?5:3;
+    } else if (r==5 && s.stretchMode && !s.slice) s.stretchMode=stretchCodes[value];
+    else if (r==6 && !s.stretchMode && !s.slice && s.speedPercent) s.speedAlgorithm=!s.speedAlgorithm;
+    else return;
   } else if (post && soundGroup==SoundGroup::envelope && r>=3 && r<=7) {
     uint8_t* fields[]={&post->attack,&post->decay,&post->sustain,&post->release,&post->envelopeShape};
     *fields[r-3]=value;
@@ -169,6 +211,12 @@ static void soundTap(int r,int c) {
     if (r==5) importSlot(cInstrument);
     return;
   }
+  if (soundGroup==SoundGroup::stretch && r>=3 && r<=9) {
+    if (r==5 && soundValue(5).label) changeSound(5,(soundValue(5).value+1)%7);
+    else if (r==4 || r==6) changeSound(r,0);
+    else if (r==8) changeSound(3,100);
+    return;
+  }
   if (r==2 || r==10 || r==11) {
     if (r==2 && soundGroup==SoundGroup::basic) {
       silence();
@@ -177,9 +225,9 @@ static void soundTap(int r,int c) {
       else { soundSlot=-1; chooseType(); }
       return;
     }
-    auto next=r==10?SoundGroup::envelope:r==11?SoundGroup::filter:SoundGroup::basic;
+    auto next=r==10?(c?SoundGroup::stretch:SoundGroup::envelope):r==11?SoundGroup::filter:SoundGroup::basic;
     soundGroup=next==soundGroup?SoundGroup::basic:next;
-    soundRow=soundGroup==SoundGroup::filter?7:3;
+    soundRow=soundGroup==SoundGroup::filter?7:soundGroup==SoundGroup::stretch && soundValue(5).label?5:3;
   } else if (r==12) { silence(); soundSlot=-1; press(18); }
   else if (r==13) {
     auto field=soundValue(soundRow);

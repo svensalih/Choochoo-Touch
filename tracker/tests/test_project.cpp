@@ -439,6 +439,10 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   getInstrumentFunctions(InstrumentType::Sample).init(&saved.instruments[0]);
   saved.instruments[0].chip.sample.slice = 16;
   saved.instruments[0].chip.sample.fineTune = -37;
+  getInstrumentFunctions(InstrumentType::Sample).init(&saved.instruments[1]);
+  saved.instruments[1].chip.sample.stretchMode = 7;
+  saved.instruments[1].chip.sample.speedAlgorithm = 1;
+  saved.instruments[1].chip.sample.speedPercent = 145;
   const char* path = "build/tests/sample_slice_io.cct";
   REQUIRE(projectSave(&saved, path) == 0);
   INFO(projectFileError);
@@ -446,6 +450,9 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   CHECK(loaded.instruments[0].type == InstrumentType::Sample);
   CHECK(loaded.instruments[0].chip.sample.slice == 16);
   CHECK(loaded.instruments[0].chip.sample.fineTune == -37);
+  CHECK(loaded.instruments[1].chip.sample.stretchMode == 7);
+  CHECK(loaded.instruments[1].chip.sample.speedAlgorithm == 1);
+  CHECK(loaded.instruments[1].chip.sample.speedPercent == 145);
 
   FILE* in = std::fopen(path, "r");
   REQUIRE(in != nullptr);

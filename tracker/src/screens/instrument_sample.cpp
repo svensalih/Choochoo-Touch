@@ -17,7 +17,7 @@ static constexpr int editLabelX = kColumnNameX[1];
 static constexpr int editLabelWidth = 8;
 static Bitmap* samplePreviewBitmap;
 static int samplePreviewWidth, samplePreviewHeight;
-static const char* stretchLabels[] = {"Off", "1 beat", "2 beats", "1 bar", "2 bars", "4 bars", "8 bars"};
+static const char* stretchLabels[] = {"Off", "1 beat", "2 beats", "1 bar", "2 bars", "4 bars", "8 bars", "6 bars"};
 
 static void updateSamplePreview(const InstrumentSample* sample) {
   int width = 32;
@@ -199,7 +199,7 @@ static void drawField(int col, int row, CellState state) {
     }
     case 4: if(!col) gfxPrintf(sourceValueX,8,"%+d st",sample->pitch); break;
     case 5:
-      if (!col) gfxPrint(sourceValueX, 9, stretchLabels[sample->stretchMode <= 6 ? sample->stretchMode : 0]);
+      if (!col) gfxPrint(sourceValueX, 9, stretchLabels[sample->stretchMode <= 7 ? sample->stretchMode : 0]);
       break;
     case 6: if(!col) { static const char* m[]={"Off","Loop","Loop X","Ping","Ping X"}; gfxPrint(sourceValueX,10,m[sample->loopMode<=4?sample->loopMode:0]); } break;
     case 7:
@@ -240,8 +240,8 @@ static int onEdit(int col, int row, CellEditAction action) {
     case 4: handled=!col?editSigned8(action,&sample->pitch,12,-48,48):0; break;
     case 5: {
       if (col) return 0;
-      uint8_t index = sample->stretchMode <= 6 ? sample->stretchMode : 0;
-      handled = edit8noLast(action, &index, 1, 0, 6);
+      uint8_t index = sample->stretchMode <= 7 ? sample->stretchMode : 0;
+      handled = edit8noLast(action, &index, 1, 0, 7);
       if (handled) {
         sample->stretchMode = index;
         // Stretch and Slice are mutually exclusive: enabling one disables

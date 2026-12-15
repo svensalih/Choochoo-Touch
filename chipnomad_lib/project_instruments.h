@@ -484,7 +484,7 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   // Slice sentinel (see sample_voice.h): 0 off, 1..64 EQUAL, 65..128 AUTO,
   // 129..192 LAZY (value - 64/128 is the slice count).
   uint8_t slice;
-  uint8_t stretchMode; // 0: off, 1: 1 beat, 2: 2 beats, 3: 1 bar, 4: 2 bars, 5: 4 bars, 6: 8 bars
+  uint8_t stretchMode; // 0: off, 1: 1 beat, 2: 2 beats, 3: 1 bar, 4: 2 bars, 5: 4 bars, 6: 8 bars, 7: 6 bars
   uint8_t speedAlgorithm; // 0: dirty granular playback, 1: clean Signalsmith stretch
   uint8_t autoSensitivity; // AUTO transient detection strength, 1..99 (50 = default)
   // Manual slice boundaries in frames (start of each slice; the last slice

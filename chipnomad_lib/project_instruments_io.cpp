@@ -434,7 +434,7 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   if (sample->loopMode > 4) sample->loopMode = 0;
   sample->slice = sampleNormalizeSliceEx(sample->slice);
   if (sample->autoSensitivity < 1 || sample->autoSensitivity > 99) sample->autoSensitivity = 50;
-  if (sample->stretchMode > 6) sample->stretchMode = 0;
+  if (sample->stretchMode > 7) sample->stretchMode = 0;
   if (sample->speedAlgorithm > 1) sample->speedAlgorithm = 0;
   return 0;
 }
@@ -1177,7 +1177,7 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
     }
     fprintf(file, "\n");
   }
-  fprintf(file, "- Sample stretch: %hhu\n", sample->stretchMode > 6 ? 0 : sample->stretchMode);
+  fprintf(file, "- Sample stretch: %hhu\n", sample->stretchMode > 7 ? 0 : sample->stretchMode);
   fprintf(file, "- Speed algo: %hhu\n", sample->speedAlgorithm > 1 ? 0 : sample->speedAlgorithm);
   saveVoicePostSettings(file, sample);
   return 0;
