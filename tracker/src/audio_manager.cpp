@@ -5,6 +5,7 @@
 #include <limits.h>
 #include <string.h>
 #include "audio_manager.h"
+#include "live_preview.h"
 #include "edit_history.h"
 #include "app.h"
 #include "audio_input_manager.h"
@@ -33,6 +34,7 @@ static SCWFVoice scwfPreviewVoice;
 static InstrumentSCWF scwfPreview;
 static InstrumentBYOWTBL byowtblPreview;
 static ChipNomadState* ayPreviewState;
+static const Instrument* previewSource;
 static int previewMode;
 static int byowtblPreviewOscillator;
 static uint64_t byowtblPreviewFrames;
@@ -92,6 +94,7 @@ static void stopSamplePreview(void) {
   freeSCWFPreview();
   if (ayPreviewState) chipnomadDestroy(ayPreviewState);
   ayPreviewState = NULL;
+  previewSource = nullptr;
   previewMode = PREVIEW_NONE;
   byowtblPreviewFrames = 0;
   midiPreview = false;
@@ -615,9 +618,18 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   chipnomadInitChips(ayPreviewState, aSampleRate, NULL, 1);
   int result = chipnomadReserveRenderBuffers(ayPreviewState, aBufferSize);
   if (result) stopSamplePreview();
-  else { previewMode = PREVIEW_AY; midiPreview = true; }
+  else {
+    previewMode = PREVIEW_AY;
+    midiPreview = true;
+    previewSource = patch ? nullptr : &source->instruments[instrument];
+  }
   resume();
   return result;
+}
+
+bool refreshInstrumentPreview(Instrument* instrument) {
+  if (!ayPreviewState || !instrument || instrument!=previewSource) return true;
+  return publishPreviewControls(ayPreviewState,*instrument);
 }
 
 static void previewMidiNote(uint8_t note, uint8_t velocity) {

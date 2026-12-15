@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.11
+14 december 2026 · Android · Arbetsversion 0.2.7.11a
 
 ## Målet
 
@@ -125,6 +125,10 @@ Tryck på projektnamnet i Song för att spara eller öppna senaste projekt. Test
 ### 0.2.7.11 – Sound, redo för telefonprov
 
 Instr → Sound samlar parametrar för sampleinstrument och gemensamma inställningar för övriga ljud. Kontrollera direktval, WAV-byte, Envelope, Filter och genvägen till rätt Table. More behåller avancerade originalfunktioner. Utvärdera innan nästa etapp.
+
+### 0.2.7.11a – uppdatera pågående Preview
+
+Instrumentflödet fick positiv återkoppling, men reglagen krävde ny provlyssning. Instrumentlistan och Sound skickar nu ändringar till samma pågående röst. Kontrollera på telefon före nästa etapp.
 
 ### Nästa etapper efter utvärdering
 

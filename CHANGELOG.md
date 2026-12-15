@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11a
+
+Pågående Preview följer reglagen i Instr och Sound. Att öppna Sound, växla filter eller flytta ett reglage i instrumentlistan avbryter inte längre provlyssningen.
+
 # AMBR 0.2.7.11
 
 Instr → Sound ersätter Parameters. Tryck på ett värde och justera med reglaget eller minus och plus. Sampleinstrument har WAV-byte med bekräftelse, Pitch, Fine tune, Start, End och fem looplägen. Volume och Pan finns även för andra instrument. Envelope och Filter visas om instrumentet använder motorns gemensamma kontroller. Table öppnar instrumentets standardtabell. More behåller originalets specialfunktioner.

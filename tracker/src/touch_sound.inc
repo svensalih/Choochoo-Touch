@@ -156,6 +156,7 @@ static void changeSound(int r,int value) {
       case 8: post->filterResonance=value; break;
     }
   }
+  previewDirty=audition;
   projectModified=1;
   appPublishProjectEdit();
   touchInvalidate();

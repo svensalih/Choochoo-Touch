@@ -1,3 +1,4 @@
+#include "live_preview.h"
 // Phase 3 (LAZY slice mode) engine-level tests. The UI layer
 // (screen_sample_settings.cpp) is not part of the test build; what cannot be
 // automated here (marker rendering, key handling, the tap-PLAY/EDIT-drop
@@ -268,6 +269,41 @@ struct LazyEngine {
 };
 
 }  // namespace
+
+TEST_CASE("Live preview changes filter and pitch without restarting the sample") {
+  EngineSample sample;
+  sample.init(44100);
+  for (int i=0;i<44100;i++) sample.data[i]=i%16<8?12000:-12000;
+  LazyEngine engine(sample.s,0);
+  Instrument source=engine.state->project.instruments[0];
+  engine.startPreview(0);
+  auto energy=[&]() {
+    std::vector<float> audio(2*1764);
+    chipnomadRender(engine.state,audio.data(),1764);
+    double sum=0;
+    for (float v : audio) sum+=v*v;
+    return sum;
+  };
+  engine.render(1764);
+  double before=energy();
+  REQUIRE(before>0);
+  auto* voice=engine.state->sampleVoices[0][0];
+  double start=voice->playbackFrame();
+  source.chip.sample.filterCutoffHz=100;
+  REQUIRE(publishPreviewControls(engine.state,source));
+  engine.render(1764);
+  CHECK(energy()<before*0.1);
+  CHECK(voice->playbackFrame()>start+3400);
+  source.chip.sample.filterEnabled=0;
+  source.chip.sample.pitch=12;
+  REQUIRE(publishPreviewControls(engine.state,source));
+  engine.render(1764);
+  start=voice->playbackFrame();
+  CHECK(energy()>before*0.3);
+  CHECK(voice->playbackFrame()>start+3400);
+  source.chip.sample.data=nullptr;
+  CHECK_FALSE(publishPreviewControls(engine.state,source));
+}
 
 TEST_CASE("Sample fine tuning adds cents to the instrument pitch") {
   auto position=[](int semitones,int cents) {

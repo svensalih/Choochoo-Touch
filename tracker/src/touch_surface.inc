@@ -73,12 +73,14 @@ void resetTracker() {
 static bool loop = true;
 static bool tempo;
 static bool audition;
+static bool previewDirty;
 static std::chrono::steady_clock::time_point previewEnd;
 static bool timedPreview;
 static void silence() {
   if (audition) audioManager.stopSamplePreview();
   timedPreview=false;
   audition=false;
+  previewDirty=false;
 }
 static void listen() {
   silence();
@@ -341,6 +343,9 @@ static void sampler(bool fresh) {
 
 static int storageSlot=-1;
 void pollImport() {
+  // Coalesce slider motion and retry if the audio snapshot queue was busy.
+  if (previewDirty && audition && refreshInstrumentPreview(&chipnomadState->project.instruments[cInstrument]))
+    previewDirty=false;
   int action;
   std::string value;
   if (takeStorageChoice(action,value) && !recording()) {
@@ -625,7 +630,7 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     p.trackPan[mixBank+c]=abs(pan-128)<9 ? 128:pan;
   } else if (v==Page::instruments && slider(r,c)>=0) {
     auto& inst=p.instruments[cInstrument];
-    silence();
+    previewDirty=audition;
     int value=scale(x,w,255);
     if (r==10) inst.volume=value;
     if (r==11) inst.chip.sample.pitch=scale(x,w,96)-48;

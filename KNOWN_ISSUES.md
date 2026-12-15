@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11a
+
+Preview uppdaterar en aktiv röst. Ett avslutat engångsljud upprepas inte automatiskt. Använd Loop för korta ljud under justering. Ny Attack hörs tydligast vid nästa anslag. WAV-byte och Undo stoppar provlyssning.
+
 # AMBR 0.2.7.11
 
 Table och More leder till äldre vyer i denna version. Finjustering i cent gäller sampleinstrument. Äldre programversioner kan ignorera det valfria fältet och förlora finstämningen vid omsparning. En del syntar använder egna envelope- och filtermodeller och redigeras vidare via More. WAV-byte gäller hela instrumentplatsen, inklusive alla fraser som använder den.

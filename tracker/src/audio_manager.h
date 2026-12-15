@@ -44,6 +44,7 @@ struct AudioManager {
 
 // Singleton AudioManager struct
 extern AudioManager audioManager;
+bool refreshInstrumentPreview(Instrument* instrument);
 
 // Track state constants
 #define TRACK_NORMAL 0

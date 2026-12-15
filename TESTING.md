@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11a
+
+Riktat motortest Live preview godkänt. Ett pågående ljud dämpades av ett lågpassfilter vid 100 Hz. Efter filteravstängning och +12 halvtoner ökade signalen och uppspelningspositionen fortsatte med dubbel hastighet. Byte av PCM-pekare avvisades. scripts/test-touch-input.sh godkänt. På telefon, använd ett långt eller loopat ljud, starta Preview en gång och svep Cutoff, Pitch, Pan och Volume. Kontrollera även att öppning av Sound och filter av/på inte avbryter ljudet.
+
 # AMBR 0.2.7.11
 
 Lokalt godkända riktade tester omfattar touch_sound_check med simulerad navigering, layout på fem skärmstorlekar, projekt med −37 cent och saknat finstämningsfält samt rendering av +50 cent och +1 halvton med −50 cent. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.

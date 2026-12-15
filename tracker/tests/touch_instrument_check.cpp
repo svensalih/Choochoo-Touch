@@ -40,7 +40,7 @@ static bool projectModified;
 static void appPublishProjectEdit() {}
 namespace touch {
 static int pickerSlot=-1,category=-1,pendingType=-1,typeTop,instrumentTop;
-static bool extraControls,audition;
+static bool extraControls,audition,previewDirty;
 static const char* caption(const char* x) { return x; }
 static const char* number(const char*,int) { return "0"; }
 static void silence() { audition=false; }

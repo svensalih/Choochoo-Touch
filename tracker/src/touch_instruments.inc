@@ -139,8 +139,10 @@ static const char* instrumentRow(int r,int c) {
 
 static void instrumentTap(int r,int c) {
   auto& p=chipnomadState->project;
+  if (r==14 && c==1) { openSound(); return; }
+  if (r==13 && c==1) previewDirty=audition;
   bool wasListening=audition;
-  silence();
+  if (r!=13 || c!=1) silence();
   if (r==1) { if (c!=1) scroll(c ? 7:-7); return; }
   if (r==2) { if (c) confirmDelete(); else chooseType(); return; }
   if (r<=9) {
@@ -163,7 +165,6 @@ static void instrumentTap(int r,int c) {
   }
   if (r==14) {
     if (!c) press(17);
-    else if (c==1) openSound();
     else transport(selected(30) ? 1:0);
   }
 }

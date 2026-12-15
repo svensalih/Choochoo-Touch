@@ -1,3 +1,7 @@
+# AMBR 0.2.7.11a
+
+Preview spelar en kopia på plats 0 i en separat ljudmotor. SDL samlar ändringar per bildruta. refreshInstrumentPreview kontrollerar källinstrumentet och publishPreviewControls kopierar enbart reglagevärden. Motorns ordinarie kö byter parameteruppsättning utan ny not eller ny PCM-buffert. Vid upptagen kö görs ett nytt försök nästa bildruta. Stop rensar kopplingen.
+
 # AMBR 0.2.7.11
 
 Page::sound delar instrumentval och flikar med Instr. touch_sound.inc kopplar rader till motorns värden och ändringshistorik. WAV-byte använder filväljarens befintliga återanrop och kräver samma aktiva plats när resultatet kommer tillbaka. Ändringen gäller alla noter på instrumentet. Table använder originalets navigering till cInstrument och skapar ingen ny tabellreferens.

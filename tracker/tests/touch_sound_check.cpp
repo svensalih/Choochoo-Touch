@@ -6,7 +6,7 @@
 
 static struct { struct { Instrument instruments[2]; } project; } state,*chipnomadState=&state;
 static int cInstrument=1,command,imported=-1;
-static bool audition,projectModified,extraControls;
+static bool previewDirty,audition,projectModified,extraControls;
 const InstrumentDefinition* getInstrumentDefinition(InstrumentType) {assert(false); return nullptr;}
 static InstrumentVoicePostSettings* touchFilter() {return &state.project.instruments[1].chip.sample;}
 static constexpr int FILTER_CUTOFF_MIN_HZ=20,FILTER_CUTOFF_MAX_HZ=20000;
@@ -61,6 +61,9 @@ int main() {
   assert(imported==1);
   soundTap(14,1);
   assert(audition);
+  soundTap(11,0);
+  changeSound(7,800);
+  assert(previewDirty && audition);
   soundTap(12,0);
   assert(command==18 && !audition && soundSlot==-1);
   puts("Instrument sound controls passed");
