@@ -2227,3 +2227,24 @@ void touchEditStep(int action,int value) {
   fullRedraw();
 }
 #endif
+
+#ifdef ANDROID_BUILD
+uint8_t touchFXInstrument(int row) {
+  return lookupInstrument(&chipnomadState->project,*pSongRow,*pChainRow,row,*pSongTrack);
+}
+
+bool touchWriteFX(int phrase,int row,int column,FXCell value) {
+  if (touchPhraseIndex()!=phrase || !phraseRows || screen.selectMode ||
+      row<0 || row>=16 || column<0 || column>=3 ||
+      (value.command!=FX_ID_EMPTY && value.command>=fxTotalCount)) return false;
+  auto previous=phraseRows[row].fx[column];
+  if (previous.command==value.command && previous.value==value.value) return true;
+  EditHistoryScope edit("Phrase FX");
+  if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
+  phraseRows[row].fx[column]=value;
+  projectModified=1;
+  canonicalFinishEdit();
+  fullRedraw();
+  return true;
+}
+#endif

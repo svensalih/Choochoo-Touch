@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12
+
+I Phrase visar FX + en kolumn till. Hide döljer samtliga. Tryck på ett kolumnnamn för att dölja den kolumnen och de till höger. Korttryck på en cell väljer kommando, dubbeltryck på en fylld cell går till värdet och långtryck rensar cellen. Reglage och sifferfält använder decimaler. OK skriver värdet och Cancel avbryter. Uppspelning kan fortsätta under redigering.
+
 # AMBR 0.2.7.11b
 
 Instr → Sound → Stretch visar Speed, Sync, Length och Quality för sampleinstrument. Välj mellan Granular och Clean vid fri hastighet. Synk använder Clean och följer projektets tempo. Sex takter är nytt. Hastighet, längd och algoritm skickas till aktiv Preview.

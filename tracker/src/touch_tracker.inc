@@ -165,7 +165,10 @@ static const char* trackerCell(Page v,int r,int c) {
   if (r==2) {
     if (v==Page::song) return !c ? "Row":bank+c<=p.tracksCount ? trackLabel(bank+c-1):"";
     if (v==Page::chain) return !c ? "Row":c==1 ? "Phrase":"Transp";
-    static const char* heads[]={"Step","Note","Instr","Volume"};
+    if (c>=4) return number("FX %d",c-3);
+    static const char* heads[]={"FX +","Note","Instr","Volume"};
+    if (!c && effectColumns==3) return "Hide";
+    if (c==3 && effectColumns) return "Vol";
     return heads[c];
   }
   int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
@@ -189,6 +192,13 @@ static const char* trackerCell(Page v,int r,int c) {
     return id==EMPTY_VALUE_16 ? "--":number(c==2 ? "%+d":"%02d",id);
   }
   auto& step=p.phrases[touchPhraseIndex()].rows[row];
+  if (c>=4 && c<7) {
+    auto cell=step.fx[c-4];
+    if (cell.command>=fxTotalCount) return "---";
+    static char label[16];
+    snprintf(label,sizeof(label),"%s %d",fxNames[cell.command].name,cell.value);
+    return label;
+  }
   if (c==1) return step.note==EMPTY_VALUE_8 ? "---":caption(noteName(&p,step.note));
   if (c==2) return step.instrument==EMPTY_VALUE_8 ? "--":number("%02d",step.instrument);
   return step.volume==EMPTY_VALUE_16 ? "--":number("%d",step.volume);
@@ -275,6 +285,14 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::song && r==1 && tools==Dock::closed) songMenu();
+  if (v==Page::phrase && r==2) {
+    if (!c) effectColumns=(effectColumns+1)%4;
+    if (c>=4) effectColumns=c-4;
+  }
+  if (v==Page::phrase && r>=3 && r<=10 && c>=4) {
+    if (c<4+effectColumns) fxEditor.open(phraseStep(stepTop,r),c-4,1);
+    return;
+  }
   if (r==1 || r==2) return;
   if (r==14) {
     if (c==2) tools=tools==Dock::menu ? Dock::closed:Dock::menu;

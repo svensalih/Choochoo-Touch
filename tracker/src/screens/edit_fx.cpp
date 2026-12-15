@@ -932,3 +932,81 @@ int fxEditInput(int keys, int tapCount, FXCell* fx, FXCell* lastFX) {
 
   return 0;
 }
+
+#if defined(ANDROID_BUILD) || defined(TEST)
+// Reuse the original picker without changing its selection or table context.
+int touchFXList(uint8_t instrument,int group,int* entries,int capacity) {
+  auto oldInstrument=currentInstrumentIdx;
+  auto oldTable=currentIsTable;
+  currentInstrumentIdx=instrument;
+  currentIsTable=0;
+  int count=0;
+  for (int i=0;i<fxGroupCount && count<capacity;i++) {
+    auto& g=fxGroups[i];
+    if ((group>=0 && group!=i) || !groupApplies(g,getCurrentInstrumentType())) continue;
+    if (group<0) {
+      if (visibleFXCount(&g)) entries[count++]=i;
+    } else {
+      for (int j=0;count<capacity;j++) {
+        const auto* entry=visibleFXAt(&g,j);
+        if (!entry) break;
+        if (entry->fx<fxTotalCount) entries[count++]=entry->fx;
+      }
+    }
+  }
+  currentInstrumentIdx=oldInstrument;
+  currentIsTable=oldTable;
+  return count;
+}
+#endif
+
+#if defined(ANDROID_BUILD) || defined(TEST)
+void touchFXLimits(uint8_t instrument,FXId command,int& low,int& high) {
+  low=0;
+  high=255;
+  if (command==fxSLP) high=5;
+  if (command==fxSPD && !chipnomadState->project.signedTrackSpeed) high=16;
+  if (command==fxPRO) high=100;
+  if (command==fxTHO || command==fxTXH) high=15;
+  randomFXLimits(instrument,command,low,high);
+}
+#endif
+
+#if defined(ANDROID_BUILD) || defined(TEST)
+const char* touchFXName(uint8_t instrument,FXId command) {
+  NativeFXInfo native{};
+  if (nativeInfo(instrument,command,native) && native.label && *native.label)
+    return native.label;
+  if (command>=fxMMD && command<=fxMRS) {
+    static const char* names[]={"Model","Waves","Interval","Amount","Flow","Feedback","Shaper","Filter cutoff","Resonance"};
+    return names[command-fxMMD];
+  }
+  if (command>=fxSMDL && command<=fxSRS3) {
+    static const char* names[]={"Model","Decay","Modulation","Parameter A","Parameter B","Motion","Parameter C","Filter cutoff","Resonance"};
+    return names[command-fxSMDL];
+  }
+  if (command>=fxBWF && command<=fxB80RS) {
+    static const char* names[]={"Waveform","Sub waveform","Sub level","Drive","Glide","Filter cutoff","Resonance"};
+    return names[command-fxBWF];
+  }
+  if (command>=fxL1C && command<=fxL3V) {
+    static const char* names[]={"Layer 1 tuning","Layer 1 volume","Layer 2 tuning","Layer 2 volume","Layer 3 tuning","Layer 3 volume"};
+    return names[command-fxL1C];
+  }
+  if (command>=fxMC1 && command<=fxMC4) {
+    static const char* names[]={"MIDI control 1","MIDI control 2","MIDI control 3","MIDI control 4"};
+    return names[command-fxMC1];
+  }
+  switch (command) {
+    case fxATY: return "Tie";
+    case fxLST: return "Loop start offset";
+    case fxBEG: return "Begin transition";
+    case fxEND: return "Transition target";
+    case fxMRT: return "Retrigger modulation";
+    case fxMKL: return "Bypass modulation";
+    case fxMLG: return "MIDI legato";
+    case fxMLN: return "MIDI note length";
+  }
+  return helpFXDescription(FX(command),instrument);
+}
+#endif

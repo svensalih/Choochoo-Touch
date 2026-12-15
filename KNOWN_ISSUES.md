@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12
+
+Tre samtidiga FX-kolumner gör cellerna smalare. Standard är noll vid start. Välj en eller två vid behov. För sammansatta värden används det kombinerade decimaltalet. Den nya vyn redigerar befintliga Table-kommandon. Själva tabelleditorn är fortfarande originalets. En bekräftad ändring hörs när uppspelaren läser steget nästa gång.
+
 # AMBR 0.2.7.11b
 
 Äldre versioner kan läsa sex takter som avstängd synk. Arbeta med en kopia. I den nya vyn är Sync och Clean spärrade när slicing är aktivt. Originalmotorns Clean begränsar tidsförhållandet till mellan 1/32 och 64 gånger källans längd. Mycket korta ljud kanske därför inte fyller en lång taktindelning. Byte mellan Granular och Clean kan höras eftersom de har separata läspositioner.

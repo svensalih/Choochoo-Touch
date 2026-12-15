@@ -1,3 +1,7 @@
+# AMBR 0.2.7.12
+
+PhraseRow har tre FXCell med 16-bitars kommando-ID och ett värde på åtta bitar. effectColumns styr endast visningen. Kommandon och värden visas på separata rader i samma cell. EffectEditor lagrar ett utkast tills OK. touchFXList använder originalets grupp- och instrumentfilter och återställer den äldre väljarens tillstånd. Instrument söks med lookupInstrument från aktuell rad. touchWriteFX använder canonicalWritable, historik och canonicalFinishEdit precis som övriga stegredigeringar. Uppspelaren och projektformatet är oförändrade. Se [FX_CATALOG.md](FX_CATALOG.md).
+
 # AMBR 0.2.7.11b
 
 Time Stretch återanvänder speedPercent, stretchMode och speedAlgorithm i InstrumentSample. Sync av ger fri hastighet 1–500 procent. Vid Sync på styr 24, 48, 96, 192, 384, 576 eller 768 tick längden. Fyra slag per takt. Filkod 6 betyder fortfarande åtta takter. Ny kod 7 betyder sex takter. Pekvyn sorterar dessa musikaliskt. Motorn använder Signalsmith för synk. Övergång mellan motorernas två läspositioner kan förskjuta positionen under spelning. Ingen ny PCM-kopia krävs för en ändring. Skivade ljud behåller sina markörer och använder Granular.

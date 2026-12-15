@@ -1,3 +1,15 @@
+# AMBR 0.2.7.12
+
+Lokalt godkända riktade tester omfattar träffytor med noll till tre FX-kolumner på fem skärmstorlekar samt effektval med ursprungliga kommandon och instrumenttyper. Testerna av effektväljaren använder simulerad skrivning till en fras och kontrollerar decimalinmatning, avbrott och radering med bevarade grannceller. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.
+
+Telefonprov återstår.
+
+1. Öppna en Phrase med ett tydligt asymmetriskt WAV-ljud. Tryck FX + och sedan en tom FX-cell på notraden. Välj Sample FX → SPL Sample Playback FX, ange 1 och tryck OK. Kontrollera baklängesljud vid nästa passage.
+2. Dubbeltryck på cellen, ange 0 och välj först Cancel. Kontrollera att 1 står kvar. Upprepa med OK under uppspelning.
+3. Visa tre kolumner. Lägg till exempelvis PAN och DEL. Långtryck på mitteneffekten. Kontrollera not, instrument och andra effekter. Prova Undo och Redo.
+4. Välj Sequencer FX och bläddra till TBL eller TBX. Använd en befintlig tabell med känt ljud. Dölj kolumnerna och kontrollera att effekten hörs. Spara, öppna och visa kolumnerna igen.
+5. Kontrollera att nottryck, instrumentval, solo och mute fortfarande fungerar på båda sidorna av frasen.
+
 # AMBR 0.2.7.11b
 
 Automatiska prov omfattar tryck på Stretch, fri hastighet, återställning till 100 procent, alla synklängder, skydd för slices, projektsparning, uppdatering av aktiv Preview samt rendering vid 120 BPM. Kör bash scripts/test-touch-input.sh och make -C tracker -f Makefile.test -j4.

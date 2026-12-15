@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstring>
 #include "doctest.h"
 #include "chipnomad_lib.h"
 #include "corelib_gfx.h"
@@ -279,4 +281,94 @@ TEST_CASE("MONK exposes all sixteen controls together without a duplicate envelo
     fxEditInput(0, 1, &selected, &last);
     CHECK(selected.command == (table ? fxTPN : fxEUC)); // Track FX directly precedes Trigger FX.
   }
+}
+
+int touchFXList(uint8_t,int,int*,int);
+const char* touchFXName(uint8_t,FXId);
+void touchFXLimits(uint8_t,FXId,int&,int&);
+namespace touchFxTest {
+enum class Dock { closed };
+static Dock tools;
+static int stepField;
+static int touchPhraseIndex(){return 0;}
+static void touchSelectStep(int,int){}
+static uint8_t touchFXInstrument(int){return 0;}
+static void touchInvalidate(){}
+static void appPublishProjectEdit(){}
+static void transport(int){}
+static const char* number(const char* fmt,int n) {
+  static char text[48]; snprintf(text,sizeof(text),fmt,n); return text;
+}
+static bool touchWriteFX(int phrase,int row,int lane,FXCell value) {
+  chipnomadState->project.phrases[phrase].rows[row].fx[lane]=value;
+  return true;
+}
+#include "touch_fx.inc"
+}
+
+TEST_CASE("Touch FX offers the original groups and keeps the full command ID") {
+  PopupSession session;
+  auto& project=chipnomadState->project;
+  auto& editor=touchFxTest::fxEditor;
+  std::set<int> commands;
+  for (int type=1;type<int(InstrumentType::totalCount);++type) {
+    if (type==14 || type==15) continue;
+    getInstrumentFunctions(InstrumentType(type)).init(&project.instruments[0]);
+    insertSelect(&project.trackInserts[3][0],insertRotary);
+    insertSelect(&project.trackInserts[3][1],insertCompressor);
+    int groups[fxTotalCount],items[fxTotalCount];
+    int count=touchFXList(0,-1,groups,fxTotalCount);
+    REQUIRE(count>=2);
+    std::set<int> available;
+    for (int g=0;g<count;g++) {
+      int n=touchFXList(0,groups[g],items,fxTotalCount);
+      REQUIRE(n>0);
+      for (int i=0;i<n;++i) {
+        REQUIRE(items[i]<fxTotalCount);
+        CHECK(std::string(editor.title(items[i])).size()>4);
+        available.insert(items[i]);
+        commands.insert(items[i]);
+      }
+    }
+    CHECK(available.count(fxTBL));
+    CHECK(available.count(fxTBX));
+    CHECK(available.count(fxTIC));
+    if (type==int(InstrumentType::Sample)) CHECK(available.count(fxSLP));
+  }
+  CHECK(*commands.rbegin()>255);
+}
+
+TEST_CASE("Touch FX keypad, cancel and erase keep the two neighbouring lanes") {
+  PopupSession session;
+  auto& project=chipnomadState->project;
+  getInstrumentFunctions(InstrumentType::Sample).init(&project.instruments[0]);
+  auto& editor=touchFxTest::fxEditor;
+  auto& step=project.phrases[0].rows[15];
+  step.note=48;
+  step.fx[0]={fxTBL,12};
+  step.fx[1]={FX_ID_EMPTY,0};
+  step.fx[2]={fxTBX,140};
+  editor.open(15,1,1);
+  REQUIRE_FALSE(editor.numeric);
+  editor.tap(2,0);
+  REQUIRE(editor.group==0);
+  editor.tap(2,0);
+  REQUIRE(editor.numeric);
+  editor.tap(5,1);
+  editor.tap(6,1);
+  editor.tap(6,1);
+  CHECK(editor.value.value==255);
+  editor.tap(12,1);
+  CHECK(step.fx[1].command==fxARP);
+  CHECK(step.fx[1].value==255);
+  editor.open(15,1,2);
+  REQUIRE(editor.numeric);
+  editor.tap(8,0);
+  editor.tap(14,2);
+  CHECK(step.fx[1].value==255);
+  editor.open(15,1,3);
+  CHECK(step.fx[1].command==FX_ID_EMPTY);
+  CHECK(step.fx[0].value==12);
+  CHECK(step.fx[2].value==140);
+  CHECK(step.note==48);
 }

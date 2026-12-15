@@ -2028,7 +2028,16 @@ static void drawTouchPanel() {
           continue;
         }
       }
-      panelText(box,text,color,list && r>=2 && r<=12);
+      if (full.mode==touch::Page::phrase && r>=3 && r<=10 && c>=4 &&
+          strlen(text)>4 && text[3]==' ') {
+        // Keep the command and its decimal value legible even with three lanes.
+        char code[4]={text[0],text[1],text[2],0};
+        SDL_Rect half=box;
+        half.h/=2;
+        panelText(half,code,color);
+        half.y+=half.h;
+        panelText(half,text+4,color);
+      } else panelText(box,text,color,list && r>=2 && r<=12);
       if (active) {
         SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
         setColor(color);

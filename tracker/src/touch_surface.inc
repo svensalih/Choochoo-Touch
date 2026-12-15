@@ -1,4 +1,10 @@
 #include "touch_chain.h"
+#include "screens/help.h"
+const char* touchFXName(uint8_t,FXId);
+void touchFXLimits(uint8_t,FXId,int&,int&);
+int touchFXList(uint8_t,int,int*,int);
+uint8_t touchFXInstrument(int);
+bool touchWriteFX(int,int,int,FXCell);
 #include "synth/sample_voice.h"
 #include "touch_instrument_return.h"
 #include <chrono>
@@ -118,8 +124,15 @@ static const char* number(const char*,int);
 static const char* caption(const char*);
 void chooseType();
 #include "touch_sound.inc"
+static void transport(int);
+#include "touch_fx.inc"
 
 Page page() {
+  if (fxEditor.phrase>=0) {
+    if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
+      return fxEditor.numeric?Page::fxValue:Page::fxPick;
+    fxEditor.phrase=-1;
+  }
   if (soundSlot<0 || currentScreen!=&screenInstrument || soundSlot!=cInstrument ||
       chipnomadState->project.instruments[cInstrument].type==InstrumentType::none) soundSlot=-1;
   if (sourceOwner && currentScreen==sourceOwner) return Page::sources;
@@ -212,6 +225,7 @@ static void leaveSample() {
 void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::closed) return;
   switch (page()) {
+    case Page::fxPick: fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
@@ -230,6 +244,7 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return sourceRow(r);
@@ -301,6 +316,7 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
@@ -463,6 +479,7 @@ void activate(int r,int c) {
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r) || !*cell(r,c)) return;
   auto& p=chipnomadState->project;
+  if (v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
   if (r==2 && v==Page::sampler && !recording() && p.instruments[cInstrument].chip.sample.frameCount) {
     storageSlot=cInstrument;
     androidStorage(4,p.instruments[cInstrument].name);
@@ -579,6 +596,7 @@ void activate(int r,int c) {
 int slider(int r,int c) {
   auto& p=chipnomadState->project;
   auto v=page();
+  if (v==Page::fxValue && r==4) return scale(fxEditor.value.value-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
   if (v==Page::sound && r==13 && c==1) {
     auto field=soundValue(soundRow);
     if (!field.label || field.high<=field.low) return -1;
@@ -611,6 +629,12 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   Surface grid{w,h,v};
   int r=(id-100)/8,c=(id-100)%8;
   auto& p=chipnomadState->project;
+  if (v==Page::fxValue && r==4) {
+    fxEditor.value.value=fxEditor.low+scale(x,w,fxEditor.high-fxEditor.low);
+    fxEditor.replaceDigit=true;
+    touchInvalidate();
+    return true;
+  }
   if (v==Page::sound && r==13 && c==1 && slider(r,c)>=0) {
     auto field=soundValue(soundRow);
     auto b=grid.bounds(r,c);
@@ -665,6 +689,7 @@ void ambrNewPhrase() {
 namespace touch {
 // Keep track and instrument identities distinct while waiting for a second tap.
 static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
+static constexpr int effectBase=noteBase+16;
 bool finishBeforeNextTap(int target) {
   return target>=noteBase || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
 }
@@ -677,6 +702,8 @@ int gestureTarget(int id) {
     int t=(row-11)*4+col;
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
   }
+  if (v==Page::phrase && row>=3 && row<=10 && col>=4 && col<4+effectColumns)
+    return effectBase+(stepTop+row-3)*3+col-4;
   if (v==Page::phrase && row>=3 && row<=10 && col==1)
     return noteBase+stepTop+row-3;
   if (v==Page::phrase && row>=3 && row<=10 && col==2)
@@ -689,6 +716,10 @@ int gestureTarget(int id) {
 
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
+  if (target>=effectBase) {
+    fxEditor.open((target-effectBase)/3,(target-effectBase)%3,count);
+    return;
+  }
   if (target>=noteBase) {
     int row=target-noteBase;
     auto& p=chipnomadState->project;

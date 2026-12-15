@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.11b
+14 december 2026 · Android · Arbetsversion 0.2.7.12
 
 ## Målet
 
@@ -134,9 +134,12 @@ Instrumentflödet fick positiv återkoppling, men reglagen krävde ny provlyssni
 
 Live Preview godkänd på telefon i 0.2.7.11a. Nästa telefonprov gäller fri hastighet, synk till BPM, kvalitetsval och Live Preview i Instr → Sound → Stretch. Utvärdera före FX i Phrase.
 
+### 0.2.7.12 – FX i Phrase
+
+Time Stretch fick positiv återkoppling på telefon. Nu finns 0–3 effektkolumner, effektval, decimalvärden och Table-kommandon. Testa tryck, läsbarhet, radering, ångring och uppspelning innan nästa etapp. Se [effektkatalogen](FX_CATALOG.md).
+
 ### Nästa etapper efter utvärdering
 
-- 0.2.7.12. FX i Phrase med valbara kolumner, läsbara namn och decimalvärden.
 - 0.2.7.13. Pekanpassad tabelleditor med kopiering, duplicering och radering.
 - 0.2.8. Sampler, vågform och chopping.
 - 0.2.9. Mixer och resampling.
