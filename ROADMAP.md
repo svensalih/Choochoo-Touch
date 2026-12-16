@@ -14,7 +14,7 @@ SPECIFICATION.md innehåller grundkraven. Den här planen ändrar ordningen och 
 - Android i stående läge, offline, utan konton, annonser eller abonnemang. Amber Terminal med läsbar text, hög kontrast, få ramar, synlig markör och andra signaler än färg. Sikta på 48 dp och justerbar text och radhöjd.
 - Sex textflikar i två rader. Tryck på texten eller cellen. Visa verktyg när de behövs. Ingen obligatorisk Edit, SHIFT, D-pad eller knappkombination. Bevara spår, rad, markering och scrollposition vid återgång.
 - Endast kort tryck, långtryck och dubbeltryck som tryckgester. Aldrig trippeltryck. Två olika val, exempelvis öppna listan och välja en fil, är separata handlingar. Undvik även onödiga mellanvyer. Scrollning, dragning och nypzoom är komplement. Viktiga funktioner ska ha åtkomliga alternativ.
-- Koala är referens för snabbt arbete med ljud. ChooChoo styr hur musiken lagras och spelas. Instrumentplatser ersätter behovet av en separat padvy.
+- Koala är referens för snabbt arbete med ljud. ChooChoo styr hur musiken lagras och spelas. Chops väljs med noter i Phrase på ett och samma instrument.
 - Line In ansluts med användarens befintliga 3,5 mm till USB-C-kabel. Den fungerar enligt användaren i Koala. Androids identifiering, faktiskt kanalantal, nivåer och fördröjning måste mätas i Touch. Inget antagande om stereo eller viss enhetsmodell.
 - Ingen automatisk övergång från kabel till mikrofon. Visa vald och verifierad källa. Vid frånkoppling ska appen stoppa och bevara användbar inspelning. Inspelningsbehörighet begärs när den behövs. T1–T8 är interna spår och hör hemma under resampling.
 
@@ -162,6 +162,25 @@ Utvärdera ett halvt steg och hela området ±5 tick vid standardgroove.
 
 På användarens begäran provas trimning, fyra sätt att dela ljud, videoimport och Earlier på steg 1 före Tables. Utvärdera på telefon. Tables ligger kvar i planen. Zoom, detaljerad redigering och automatisk frasgenerering återstår i samplern.
 
+### 0.2.8 Preview 2 – Chopping → Phrase
+
+Nästa prioritet efter telefonprovet av Preview 1. Behåll Song → Chain → Phrase. Ändra noten för att byta chop. Behåll instrumentnumret och samma ljuddata under hela arbetet.
+
+**Återanvänd från Preview 1**
+
+- Motorn använder notindex modulo antalet delar. I ett vanligt kromatiskt projekt ger C-0 del 1, C#0 del 2 och D-0 del 3. Efter sista delen börjar serien om. Behåll befintliga projekts beteende.
+- Equal, Threshold, Lazy och Manual delar uppspelningskod. En och samma sampling används av samtliga delar. Vanliga instrument utan uppdelning spelar kromatiskt.
+- Behåll regionlyssningen i vågformsöversikten. Behåll SPT för separat tonhöjd och SLI för att välja en annan del på ett steg. SLI 0 återgår till notval.
+
+**Förbättra i den här ordningen**
+
+1. Gör alla delar valbara direkt i Phrase. Visa notnamn och delnummer i den befintliga notväljaren, exempelvis C-0 · 1/16. Visa en markering när SLI styr valet. Provspela rätt del vid notval och tryck på en befintlig not, även med ärvt instrument. Jämför med faktisk uppspelning när SPT eller SLI används.
+2. Verifiera 4, 8, 16, 32, 64 och 128 delar. Equal har dessa val. Övriga metoder lagrar högst 64 redigerbara delar i Preview 1. Utöka lagring och redigering till 128 med bakåtkompatibel läsning. Antalet i Threshold följer detekterade anslag. Lazy och Manual följer användarens markeringar.
+3. Säkerställ en unik stigande not per del. Prova korta nottabeller, skalfilter och transponering. Om projektets notområde tar slut behöver notväljaren egna utökade notpositioner för de återstående delarna. Spara valet utan att skriva över befintliga effekter, kräva en ledig FX-kolumn eller ändra den globala stämningen.
+4. Verifiera att instrumentfil och projekt var för sig återställer delning, markörer och notval. Säkerställ att ångra, kopiera och duplicera en Phrase bevarar kopplingen till instrumentet. Kontrollera även att avstängd chopping återger normal kromatisk uppspelning.
+
+**Godkänn när** samma not ger samma del i vågformsöversikt, notväljare och Phrase efter sparning och återöppning. Testa första, sista och två angränsande delar, särskilt 64, 65 och 128. Kontrollera även ett projekt med kort nottabell och alla tre FX-kolumner upptagna. Ingen extra instrumentplats ska gå åt.
+
 ### Nästa etapper efter utvärdering
 
 - 0.2.7.13. Pekanpassad tabelleditor med kopiering, duplicering och radering.
@@ -217,8 +236,8 @@ Välj mellan lediga instrument och fördelning på separata lediga spår.
 ### 0.5 – vågform och sampling till fraser
 
 - Prioritera en kort väg från ny tagning till trim, markerad förhandslyssning och ångra. Inför zoom, scrollning, dragbara markörer, zero-crossing, start och slut, loopgränser, crop, normalize, reverse och fades.
-- Fyra separata arbetsflöden. Equal med 2, 4, 8, 16, 32 eller eget antal och valfri nollgenomgång. Lazy med markering i realtid och ångra. Auto med känslighet. Manual med flyttbara punkter.
-- **Godkänn när** ett beat kan delas, korrigeras, spelas per slice och kopplas till noter eller instrument. Skapa en ordnad eller tom fras. Bevara originalet och dela ljuddata där möjligt.
+- Fyra separata arbetsflöden. Equal med 2, 4, 8, 16, 32, 64, 128 eller eget antal och valfri nollgenomgång. Lazy med markering i realtid och ångra. Threshold (Auto) med känslighet. Manual med flyttbara punkter.
+- **Godkänn när** ett beat kan delas, korrigeras, spelas per slice och kopplas till stigande noter i samma instrument. Skapa en ordnad eller tom fras. Bevara originalet och dela ljuddata.
 
 ## Återstående huvudversioner
 

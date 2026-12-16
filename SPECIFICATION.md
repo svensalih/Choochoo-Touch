@@ -346,8 +346,11 @@ Följande fyra chopping-metoder ska vara separata och lättillgängliga funktion
 
 ### Gemensamma funktioner
 
-- Tilldela slices till noter.
-- Tilldela slices till separata instrument.
+- Reviderat enligt användarens tillägg efter 0.2.8 Preview 1. Alla chops hör till ett instrument och använder samma originalsampling. Det ersätter det tidigare kravet på separata instrument per slice. Inga pads eller padbanker.
+- Tilldela varje chop en egen stigande not. Samma ordning gäller Equal, Threshold (Auto), Lazy och Manual. Stöd 4, 8, 16, 32, 64 och 128 delar. Alla ska gå att välja även vid kortare notområde.
+- Ändrad not i Phrase väljer motsvarande chop. Provlyssna vid notval och genom att trycka på regionen i vågformen. Visa gärna chopnummer med notnamnet.
+- Återanvänd befintlig slice-motor. Behåll separat Pitch FX, alternativt val via Slice FX och kromatisk uppspelning för odelade instrument.
+- Spara tilldelningen i både instrument och projekt.
 - Spela upp enskilda slices direkt.
 - Automatiskt skapa en phrase som spelar upp slices i ordning.
 - Möjlighet att arrangera om slices i sequencern.
