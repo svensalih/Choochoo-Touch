@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 1
+
+1 352 automatiska tester godkända lokalt. Riktade prov omfattar steg 1 över frasgränser, sista delen i Equal 128, projektläsning, manuella punkter, Undo och tröskeldetektering på syntetiskt ljud. Androids WAV-huvud kontrollerat för mono/stereo vid 44,1 och 48 kHz. Pektester med simulerade enheter godkända.
+
+På telefon, välj Sample → Import Audio → Screen recordings. Välj kort MP4 med hörbart ljud. Tryck för att lyssna och dubbeltryck för att ladda. Kontrollera tonhöjd, längd och avbrott. Testa också en video utan ljud. Öppna Trim / Chop och dra start och slut. Prova alla delningar från 4 till 128, Threshold → Detect, Lazy → Cut under uppspelning och Manual → tryck på vågformen. Prova att flytta, radera och ångra punkter. Spara och öppna igen. Testa Earlier −3 på steg 1 i en loop. Telefon och emulator återstår.
+
 # AMBR 0.2.7.12e – Utökad Timing
 
 Nio riktade tester godkända, inklusive alla elva tidslägen, två överlappande noter och sparning av ±5. Kontrollera på telefon att ett drag åt vänster eller höger ändrar värdet och att Undo återställer hela dragningen.

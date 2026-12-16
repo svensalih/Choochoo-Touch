@@ -296,3 +296,48 @@ TEST_CASE("Undo restores slice state after detection") {
   sampleOpFreeUndo(&undo); // frees the pre-undo buffer
   free(sample.data);       // the buffer the undo handed back to the sample
 }
+
+#include "touch_chop.h"
+TEST_CASE("Touch chop keeps PCM and supports threshold, gaps, manual points and undo") {
+  InstrumentSample s;
+  std::vector<int16_t> pcm;
+  makeOnsetSample(&s,pcm,48000,{4800,16800,28800,40800},{9600,21600,33600,45600});
+  const auto original=pcm;
+  touch::ChopMarks before;
+  before.take(s);
+  REQUIRE(touch::thresholdChop(s,50));
+  CHECK(sampleDecodeSliceMode(s.slice)==sliceModeAuto);
+  CHECK(sampleDecodeSliceCount(s.slice)>=4);
+  before.restore(s);
+  CHECK(s.slice==0);
+  s.start=32;
+  s.end=210;
+  CHECK(touch::cutAt(s,100,1)<0);
+  REQUIRE(touch::cutAt(s,16000,960)==1);
+  CHECK(s.sliceBounds[0]==sampleMarkerToStartFrame(s.frameCount,32));
+  CHECK(touch::cutAt(s,16100,960)<0);
+  CHECK(touch::cutAt(s,16100,1)==2);
+  CHECK(touch::cutAt(s,11000,1)==1);
+  CHECK(s.sliceBounds[2]==16000);
+  CHECK(s.data==pcm.data());
+  CHECK(original==pcm);
+}
+
+TEST_CASE("Touch chop reaches all 128 equal parts including final playback") {
+  InstrumentSample s;
+  std::vector<int16_t> pcm;
+  makeOnsetSample(&s,pcm,48000,{0},{48000});
+  for (int n : {4,8,16,32,64,128}) {
+    REQUIRE(sampleSliceInitEven(&s,sliceModeEqual,n)==n);
+    CHECK(sampleDecodeSliceCount(s.slice)==n);
+    CHECK(sampleDecodeSliceMode(s.slice)==sliceModeEqual);
+    for (int i=0;i<n;++i) CHECK(sampleSliceStartFrame(&s,i,0,255)==48000*i/n);
+  }
+  CHECK(sampleSliceDelete(&s,127)==-1);
+  CHECK(sampleSliceNudge(&s,100,1)==-1);
+  SampleVoice voice;
+  voice.init(48000);
+  voice.configure(&s,0,1,100,0,255,0,20000,0,0,0,255,0,128,128,127);
+  voice.noteOn();
+  CHECK(voice.playbackFrame()==47625);
+}

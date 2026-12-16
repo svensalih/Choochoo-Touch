@@ -110,7 +110,7 @@ void sampleSliceFrames(uint32_t frameCount, uint8_t sliceCount, uint8_t sliceInd
 //   1..64    EQUAL with that many slices (legacy values 2/4/8/16/32 stay valid)
 //   65..128  AUTO with (value - 64) slices
 //   129..192 LAZY with (value - 128) slices
-//   193..255 reserved (loads as off)
+//   254      AMBR EQUAL 128, computed without stored bounds. Other high values reserved.
 enum SliceMode : uint8_t {
   sliceModeOff = 0,
   sliceModeEqual = 1,
@@ -118,7 +118,7 @@ enum SliceMode : uint8_t {
   sliceModeLazy = 3,
 };
 
-// Builds a sentinel from a mode and count (count clamped to 1..64; off
+// Builds a sentinel from a mode and count (count clamped to 1..64 except Equal 128; off
 // always yields 0 regardless of count).
 uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count);
 SliceMode sampleDecodeSliceMode(uint8_t slice);

@@ -27,7 +27,7 @@ final class WavBrowser extends Dialog {
     private final ArrayList<Entry> favorites, recent;
     private MediaPlayer player;
     private final WavTap taps = new WavTap();
-    private int generation;
+    private volatile int generation;
 
     private static class Entry {
         final Uri uri;
@@ -69,7 +69,17 @@ final class WavBrowser extends Dialog {
         }
         TextView recordings = row("Recordings");
         recordings.setOnClickListener(v -> recordings());
-        panel.addView(recordings);
+        LinearLayout sources=new LinearLayout(host);
+        sources.addView(recordings,new LinearLayout.LayoutParams(0,-2,1));
+        TextView video=row("Screen recordings");
+        video.setOnClickListener(v -> {
+            stop();
+            Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
+                .addCategory(Intent.CATEGORY_OPENABLE);
+            host.startActivityForResult(intent,FILE);
+        });
+        sources.addView(video,new LinearLayout.LayoutParams(0,-2,1));
+        panel.addView(sources);
         panel.addView(title = row(""));
         title.setBackgroundColor(0xff30251a);
         panel.addView(list = new ListView(host), new LinearLayout.LayoutParams(-1,0,1));
@@ -172,8 +182,8 @@ final class WavBrowser extends Dialog {
                         favorites.add(0,e);
                         save("folders",favorites);
                         open(e);
-                    } else if (isWav(e.name)) showRows("Selected file",Collections.singletonList(e));
-                    else status.setText("Choose a WAV file");
+                    } else if (isMedia(e.name)) showRows("Selected file",Collections.singletonList(e));
+                    else status.setText("Choose audio or video");
                 });
             } catch (Exception ex) { failed(request); }
         });
@@ -183,6 +193,51 @@ final class WavBrowser extends Dialog {
         host.runOnUiThread(() -> {
             if (request == generation) status.setText("Unavailable · Choose again via Favorites or File");
         });
+    }
+
+    private static boolean isMedia(String name) {
+        String lower=name.toLowerCase(Locale.ROOT);
+        for (String ext:new String[]{".wav",".mp4",".webm",".mkv",".mov",".3gp",".m4a",".aac",".mp3",".ogg",".flac"})
+            if (lower.endsWith(ext)) return true;
+        return false;
+    }
+
+    private void extract(Entry e) {
+        int request=++generation;
+        status.setText("Extracting audio… Tap to cancel");
+        status.setOnClickListener(v -> { ++generation; stop(); });
+        worker.execute(() -> {
+            java.io.File tmp=null;
+            try {
+                tmp=java.io.File.createTempFile("ambr-", ".wav",host.getCacheDir());
+                AudioExtract.decode(host,e.uri,tmp,()->request!=generation || Thread.currentThread().isInterrupted());
+                if (request!=generation) return;
+                String stem=e.name.substring(0,Math.min(42,e.name.lastIndexOf('.'))).replaceAll("[^A-Za-z0-9._ -]","_");
+                String name=stem+"-"+UUID.randomUUID().toString().substring(0,12)+".wav";
+                try (java.io.InputStream in=new java.io.FileInputStream(tmp);
+                     java.io.OutputStream out=host.createWorkspaceFile("samples",name)) {
+                    byte[] buf=new byte[32768];
+                    for (int n;(n=in.read(buf))!=-1;) out.write(buf,0,n);
+                }
+                host.runOnUiThread(()->{
+                    if (generation!=request || !isShowing()) return;
+                    ChooChooTrackerActivity.sampleReady(name);
+                    remember(e);
+                });
+            } catch (Exception ex) {
+                host.runOnUiThread(()->{
+                    if (generation==request) status.setText("Check audio track, format or size (64 MB decoded)");
+                });
+            } finally { if (tmp!=null) tmp.delete(); }
+        });
+    }
+
+    private void remember(Entry e) {
+        recent.removeIf(f -> f.uri.equals(e.uri));
+        recent.add(0,e);
+        if (recent.size()>24) recent.remove(24);
+        save("recent",recent);
+        dismiss();
     }
 
     private static boolean isWav(String name) {
@@ -203,7 +258,7 @@ final class WavBrowser extends Dialog {
                 while (c.moveToNext()) {
                     boolean dir = Document.MIME_TYPE_DIR.equals(c.getString(2));
                     String name = c.getString(1);
-                    if (name != null && (dir || isWav(name)))
+                    if (name != null && (dir || isMedia(name)))
                         rows.add(new Entry(DocumentsContract.buildDocumentUriUsingTree(folder.uri,c.getString(0)),name,dir));
                 }
                 rows.sort(Comparator.comparing((Entry e) -> !e.folder).thenComparing(e -> e.name,String.CASE_INSENSITIVE_ORDER));
@@ -218,7 +273,7 @@ final class WavBrowser extends Dialog {
         ++generation;
         stop();
         title.setText(label);
-        if (entries.isEmpty()) status.setText("No WAV files");
+        if (entries.isEmpty()) status.setText("No audio or video files");
         list.setOnItemLongClickListener(null);
         list.setAdapter(new ArrayAdapter<Entry>(host,android.R.layout.simple_list_item_1,entries) {
             @Override public View getView(int index, View recycled, ViewGroup parent) {
@@ -236,6 +291,7 @@ final class WavBrowser extends Dialog {
     }
 
     private void tap(Entry e) {
+        ++generation;
         long now = SystemClock.uptimeMillis();
         boolean load = taps.select(e,now,ViewConfiguration.getDoubleTapTimeout());
         release();
@@ -243,13 +299,8 @@ final class WavBrowser extends Dialog {
             if (e.recording) {
                 ChooChooTrackerActivity.sampleReady("Recordings/"+e.name);
                 dismiss();
-            } else if (host.copyDocument(e.uri,"touch-wav",e.name)) {
-                recent.removeIf(f -> f.uri.equals(e.uri));
-                recent.add(0,e);
-                if (recent.size()>24) recent.remove(24);
-                save("recent",recent);
-                dismiss();
-            }
+            } else if (!isWav(e.name)) extract(e);
+            else if (host.copyDocument(e.uri,"touch-wav",e.name)) remember(e);
             return;
         }
         status.setText("■  " + e.name);

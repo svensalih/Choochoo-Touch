@@ -1033,7 +1033,7 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         return new java.io.FileInputStream(path);
     }
 
-    private java.io.OutputStream createWorkspaceFile(String directory, String name) throws IOException {
+    java.io.OutputStream createWorkspaceFile(String directory, String name) throws IOException {
         if (safWorkspace != null) {
             int fd = safWorkspace.open(directory + "/" + name, "wt");
             if (fd < 0) throw new IOException("cannot create " + name);

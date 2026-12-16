@@ -895,8 +895,8 @@ static void updateSamplePreview(const InstrumentSample* sample, const SampleEdit
   // visual separation (color coding TBD); its start marker is drawn
   // brighter (255) than the others (160).
   gfxBitmapClear(markers);
-  const int boundsPopulated = sample->sliceBounds[0] != 0 ||
-    (slices > 1 && sample->sliceBounds[1] != 0);
+  const int boundsPopulated = slices <= PROJECT_SAMPLE_MAX_SLICES &&
+      (sample->sliceBounds[0] != 0 || (slices > 1 && sample->sliceBounds[1] != 0));
   if (slices) {
     for (int i = 0; i < slices; ++i) {
       uint32_t position;
@@ -1461,14 +1461,14 @@ static void settingsDoSaveToProject(void) {
 // empty bounds array fall back to the even division of the loop region.
 static void settingsDoSaveToSample(void) {
   InstrumentSample* sample = currentSample();
-  uint32_t cueFrames[PROJECT_SAMPLE_MAX_SLICES];
+  uint32_t cueFrames[128];
   uint8_t cueCount = 0;
   const uint8_t count = sampleDecodeSliceCount(sample->slice);
   if (count > 0) {
     const uint32_t startFrame = sampleMarkerToStartFrame(sample->frameCount, sample->start);
     const uint32_t endFrame = sampleMarkerToEndFrame(sample->frameCount, sample->end);
-    const int boundsPopulated = sample->sliceBounds[0] != 0 ||
-      (count > 1 && sample->sliceBounds[1] != 0);
+    const int boundsPopulated = count <= PROJECT_SAMPLE_MAX_SLICES &&
+      (sample->sliceBounds[0] != 0 || (count > 1 && sample->sliceBounds[1] != 0));
     for (uint8_t i = 0; i < count; ++i) {
       if (boundsPopulated) {
         cueFrames[cueCount++] = sample->sliceBounds[i];
@@ -2869,6 +2869,13 @@ const char* touchInputMeter() {
 #endif
 
 #ifdef ANDROID_BUILD
+void touchChopRedraw(int index) {
+  currentSlice=index;
+  auto* sample=currentSample();
+  zoomOutFull(sample,&editorView);
+  settingsClampCurrentSlice(sample);
+  drawSamplePreview();
+}
 void touchRegionChanged() {
   auto* sample=currentSample();
   zoomOutFull(sample,&editorView);

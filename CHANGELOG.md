@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 1
+
+Sample → Trim / Chop öppnar verktyg för trimning, Equal, Threshold, Lazy och Manual. Tryck på vågformen i översikten för att höra en slice. Import Audio → Screen recordings öppnar Androids videoväljare. Steg 1 stöder Earlier vid normala frasövergångar och loopar.
+
 # AMBR 0.2.7.12e – Utökad Timing
 
 Dra på Timing-raden för att välja värde direkt. Timing går från −5 till +5 tick. Dubbeltryck på en not öppnar fortfarande pianot. Earlier och Later ändrar ett tick per tryck. Tryck på värdet i mitten för att återställa. Vid standardgroove är tre tick ett halvt steg. Hjälpen i effektlistan från 12d ingår.

@@ -187,3 +187,18 @@ TEST_CASE("Slice sentinel project save and load") {
 }
 
 } // TEST_SUITE
+
+TEST_CASE("Touch chop 128 survives project IO without aliasing Auto 64") {
+  Project saved,loaded;
+  projectInit(&loaded);
+  prepareSampleProject(saved);
+  auto& s=saved.instruments[0].chip.sample;
+  sampleSliceInitEven(&s,sliceModeEqual,128);
+  const char* path="build/tests/eq128.cct";
+  REQUIRE(projectSave(&saved,path)==0);
+  REQUIRE(projectLoad(&loaded,path)==0);
+  CHECK(sampleDecodeSliceCount(loaded.instruments[0].chip.sample.slice)==128);
+  CHECK(sampleDecodeSliceCount(128)==64);
+  CHECK(sampleDecodeSliceMode(128)==sliceModeAuto);
+  std::remove(path);
+}

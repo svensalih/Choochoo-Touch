@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 1
+
+Trim och uppdelning ändrar instrumentets markörer. Originalets PCM behålls. De senaste 64 ändringarna ligger i en lokal historik medan editorn är öppen. Equal 128 använder den tidigare reserverade koden 254 med beräknade gränser. Övriga lägen behåller 64 lagrade punkter. Lazy läser positionen under ljudlås från en separat förhandslyssning. Threshold använder spektralflöde med omvänd känslighetsskala. MediaExtractor och MediaCodec avkodar första ljudspåret på filväljarens arbetstråd via temporär PCM16-WAV och lämnar över till befintlig import. Ingen ny extern bibliotekslicens. Steg 1 kan läsas i slutet av föregående fras utan att den synliga spelmarkören flyttas.
+
 # AMBR 0.2.7.12e – Utökad Timing
 
 Timing använder samma valfria projektsuffix som 12c. Originalvärdena −1, 0 och +1 behåller sin betydelse. Motorn jämför återstående tick med nästa nots försprång och sparar måltick för en fördröjd not. Två överlappande noter prioriteras i radordning.

@@ -627,6 +627,14 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   return result;
 }
 
+int previewSampleFrame() {
+  audioLock();
+  auto* voice=ayPreviewState ? ayPreviewState->sampleVoices[0][0]:nullptr;
+  int result=voice && voice->active() ? int(voice->playbackFrame()):-1;
+  audioUnlock();
+  return result;
+}
+
 void previewEffectRow(const PhraseRow* step, FXCell cell, bool restart) {
   if (!ayPreviewState) return;
   if (restart) {

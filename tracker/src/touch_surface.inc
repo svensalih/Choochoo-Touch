@@ -1,3 +1,4 @@
+#include "touch_chop.h"
 #include "touch_chain.h"
 #include "screens/help.h"
 const char* touchFXName(uint8_t,FXId);
@@ -24,6 +25,7 @@ void touchEditStep(int,int);
 void touchImportWav(const char*,bool);
 void touchInvalidate();
 void touchRegionChanged();
+void touchChopRedraw(int);
 bool takeImportedWav(char*,int);
 InstrumentVoicePostSettings* touchFilter();
 
@@ -144,8 +146,11 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
   previewEnd=std::chrono::steady_clock::now()+std::chrono::seconds(3);
 }
 #include "touch_fx.inc"
+static bool recording();
+#include "touch_chop.inc"
 
 Page page() {
+  if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
       return fxEditor.help ? Page::fxPick : fxEditor.numeric ? Page::fxValue :
@@ -319,13 +324,15 @@ const char* cell(int r,int c) {
     auto& inst=p.instruments[cInstrument];
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
+  if (v==Page::sampler && chop.active() && r>=3)
+    return chop.text(p.instruments[cInstrument].chip.sample,r,c);
   if (r==3) {
     if (recording()) return touchInputMeter();
     return !strcmp(touchInputName(),"-") ? sourceLabel():caption(touchInputName());
   }
   if (r==10) return c ? "Preview":recording() ? (inputWaitingForSignal() ? "Cancel":"Stop"):p.instruments[cInstrument].chip.sample.frameCount ? "New recording":"Record";
   if (r==11) return c ? "Use as Instrument":"Import Audio";
-  if (r==12) return c ? "Load WAV":"New slot";
+  if (r==12) return c ? (p.instruments[cInstrument].chip.sample.frameCount ? "Trim / Chop":"Load WAV"):"New slot";
   if (r==13) {
     static const char* actions[]={"Inputs","Mic/USB","Source","Stop"};
     return actions[c];
@@ -503,6 +510,11 @@ void activate(int r,int c) {
   }
   auto& p=chipnomadState->project;
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
+  if (v==Page::sampler && chop.active() && r>=3 && r<=13) {
+    chop.tap(p.instruments[cInstrument].chip.sample,r,c);
+    touchInvalidate();
+    return;
+  }
   if (r==2 && v==Page::sampler && !recording() && p.instruments[cInstrument].chip.sample.frameCount) {
     storageSlot=cInstrument;
     androidStorage(4,p.instruments[cInstrument].name);
@@ -607,7 +619,12 @@ void activate(int r,int c) {
     else importSlot(-1);
   }
   if (r==12) {
-    if (c) press(18);
+    if (c && p.instruments[cInstrument].chip.sample.frameCount) {
+      auto& sample=p.instruments[cInstrument].chip.sample;
+      if (sample.start>=sample.end) { screenMessage(MESSAGE_TIME,"Set forward region first"); return; }
+      chop.open(sample);
+      touchChopRedraw(0);
+    } else if (c) press(18);
     else { leaveSample(); sampler(true); }
   }
   if (r==13) {
@@ -697,8 +714,19 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   } else if (v==Page::sampler && r>=4 && r<10) {
     auto& sample=p.instruments[cInstrument].chip.sample;
     if (!sample.frameCount || sample.start>=sample.end) return true;
+    if (chop.active() && chop.mode!=ChopEditor::trim) {
+      if (finish) chop.wave(sample,x,w);
+      return true;
+    }
+    if (sample.slice) {
+      if (finish) screenMessage(MESSAGE_TIME,"Trim / Chop to edit slices");
+      return true;
+    }
     static int handle=-1;
-    if (handle<0) handle=scale(startX,w,255)>(sample.start+sample.end)/2;
+    if (handle<0) {
+      if (chop.active()) chop.remember(sample);
+      handle=scale(startX,w,255)>(sample.start+sample.end)/2;
+    }
     int pos=scale(x,w,255);
     if (handle) sample.end=std::max(pos,sample.start+1);
     else sample.start=std::min(pos,sample.end-1);

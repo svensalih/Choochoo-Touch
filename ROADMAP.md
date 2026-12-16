@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.7.12e
+14 december 2026 · Android · Arbetsversion 0.2.8 Preview 1
 
 ## Målet
 
@@ -157,6 +157,10 @@ Utvärdera separata tryckytor för förklaring och direktval på telefon.
 ### 0.2.7.12e – Utökad Timing
 
 Utvärdera ett halvt steg och hela området ±5 tick vid standardgroove.
+
+### 0.2.8 Preview 1 – tillfälligt samplerprov
+
+På användarens begäran provas trimning, fyra sätt att dela ljud, videoimport och Earlier på steg 1 före Tables. Utvärdera på telefon. Tables ligger kvar i planen. Zoom, detaljerad redigering och automatisk frasgenerering återstår i samplern.
 
 ### Nästa etapper efter utvärdering
 

@@ -44,6 +44,7 @@ struct AudioManager {
 
 // Singleton AudioManager struct
 extern AudioManager audioManager;
+int previewSampleFrame();
 void previewEffectRow(const PhraseRow* step, FXCell cell, bool restart);
 bool refreshInstrumentPreview(Instrument* instrument);
 

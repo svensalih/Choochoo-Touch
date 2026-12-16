@@ -100,11 +100,12 @@ void SampleVoice::init(float outputSampleRate) {
 uint8_t sampleNormalizeSlice(uint8_t slice) {
   // Accept any count 1..64: EQUAL/AUTO use power-of-2 counts, but LAZY
   // slices are hand-placed and may use any count.
-  if (slice >= 1 && slice <= 64) return slice;
+  if (slice == 128 || (slice >= 1 && slice <= 64)) return slice;
   return 0;
 }
 
 uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count) {
+  if (mode == sliceModeEqual && count == 128) return 254;
   if (mode == sliceModeOff) return 0;
   if (count < 1) count = 1;
   if (count > 64) count = 64;
@@ -118,7 +119,7 @@ uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count) {
 
 SliceMode sampleDecodeSliceMode(uint8_t slice) {
   if (slice == 0) return sliceModeOff;
-  if (slice <= 64) return sliceModeEqual;
+  if (slice <= 64 || slice == 254) return sliceModeEqual;
   if (slice <= 128) return sliceModeAuto;
   if (slice <= 192) return sliceModeLazy;
   return sliceModeOff; // 193..255 reserved
@@ -126,7 +127,7 @@ SliceMode sampleDecodeSliceMode(uint8_t slice) {
 
 uint8_t sampleDecodeSliceCount(uint8_t slice) {
   switch (sampleDecodeSliceMode(slice)) {
-    case sliceModeEqual: return slice;
+    case sliceModeEqual: return slice == 254 ? 128 : slice;
     case sliceModeAuto: return (uint8_t)(slice - 64);
     case sliceModeLazy: return (uint8_t)(slice - 128);
     default: return 0;
@@ -134,7 +135,7 @@ uint8_t sampleDecodeSliceCount(uint8_t slice) {
 }
 
 uint8_t sampleNormalizeSliceEx(uint8_t slice) {
-  if (slice <= 192) return slice;
+  if (slice <= 192 || slice == 254) return slice;
   return 0;
 }
 
@@ -171,6 +172,12 @@ static void sampleSliceLoopRegion(const InstrumentSample* sample, uint8_t start,
 
 uint8_t sampleSliceInitEven(InstrumentSample* sample, SliceMode mode, uint8_t count) {
   if (!sample) return 0;
+  if (mode == sliceModeEqual && count == 128) {
+    // Implicit boundaries only. Keep the existing 64 editable points intact in size.
+    memset(sample->sliceBounds,0,sizeof(sample->sliceBounds));
+    sample->slice=sampleEncodeSlice(mode,count);
+    return count;
+  }
   if (count < 1) count = 1;
   if (count > PROJECT_SAMPLE_MAX_SLICES) count = PROJECT_SAMPLE_MAX_SLICES;
   uint32_t loopStart = 0;
@@ -197,7 +204,7 @@ uint8_t sampleSliceInitLazy(InstrumentSample* sample) {
 int sampleSliceSplit(InstrumentSample* sample, uint8_t index) {
   if (!sample) return -1;
   const uint8_t count = sampleSliceBoundCount(sample);
-  if (count == 0 || index >= count) return -1;
+  if (count == 0 || count > PROJECT_SAMPLE_MAX_SLICES || index >= count) return -1;
   if (count >= PROJECT_SAMPLE_MAX_SLICES) return -1;
   // The last slice ends at the loop end marker; use it as the right edge
   // when splitting the final slice.
@@ -221,7 +228,7 @@ int sampleSliceSplit(InstrumentSample* sample, uint8_t index) {
 int sampleSliceDelete(InstrumentSample* sample, uint8_t index) {
   if (!sample) return -1;
   const uint8_t count = sampleSliceBoundCount(sample);
-  if (count == 0 || index >= count) return -1;
+  if (count == 0 || count > PROJECT_SAMPLE_MAX_SLICES || index >= count) return -1;
   if (count == 1) {
     // Deleting the last slice turns slicing off; keep the bounds in memory
     // so toggling back to a mode can restore them (plan §4.2 task 2).
@@ -290,7 +297,7 @@ int sampleSliceInsertAtFrameGapped(InstrumentSample* sample, uint32_t frame,
 int32_t sampleSliceNudge(InstrumentSample* sample, uint8_t index, int32_t delta) {
   if (!sample) return -1;
   const uint8_t count = sampleSliceBoundCount(sample);
-  if (count == 0 || index >= count) return -1;
+  if (count == 0 || count > PROJECT_SAMPLE_MAX_SLICES || index >= count) return -1;
   uint32_t loopEnd = sample->frameCount;
   if (sample->frameCount > 0) {
     uint32_t loopStart = 0;
@@ -313,7 +320,7 @@ int32_t sampleSliceStartFrame(const InstrumentSample* sample, uint8_t index,
   if (count == 0 || index >= count) return -1;
   // Populated bounds win; legacy samples (all bounds zero) fall back to the
   // even division of the loop region.
-  if (sample->sliceBounds[0] != 0 || (count > 1 && sample->sliceBounds[1] != 0)) {
+  if (count <= PROJECT_SAMPLE_MAX_SLICES && (sample->sliceBounds[0] != 0 || (count > 1 && sample->sliceBounds[1] != 0))) {
     return (int32_t)sample->sliceBounds[index];
   }
   uint32_t loopStart = 0;
@@ -388,7 +395,7 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
 
     const int boundsPopulated = sample_->sliceBounds[0] != 0 ||
       (sliceCount > 1 && sample_->sliceBounds[1] != 0);
-    if (boundsPopulated && sliceIndex < sliceCount) {
+    if (sliceCount <= PROJECT_SAMPLE_MAX_SLICES && boundsPopulated && sliceIndex < sliceCount) {
       // Stored boundaries: this slice starts at its bound and ends at the
       // next bound (the loop end for the last slice).
       startFrame_ = sample_->sliceBounds[sliceIndex];

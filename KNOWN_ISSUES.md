@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 1
+
+Testversion. 128 gäller endast Equal och kräver en ny AMBR-läsare. Övriga lägen har högst 64 delar. Threshold analyserar upp till 60 sekunder och kan göra gränssnittet tillfälligt trögt. Stretch inaktiveras vid chopping. Trim är icke-destruktiv med 256 markörlägen. Off tar bort aktiv uppdelning före ny trimning. Lazy kan påverkas av ljudlatens. Projektkopior rekommenderas.
+
+Androids avkodare måste stödja ljudspåret. Första ljudspåret, mono/stereo PCM16, högst 64 MiB avkodat. Skyddade filer och videor utan ljudspår kan inte importeras. Steg 1 spelas på slaget vid första start. Earlier kräver en föregående spelad rad och gäller inte alla områdesloopar eller köade byten.
+
 # AMBR 0.2.7.12e – Utökad Timing
 
 Standardgroove har sex tick per steg. Markeringen 1/2 utgår från projektets standardgroove och kan vara missvisande vid groovebyte. Kortare steg och angränsande noter kan begränsa förskjutningen. Tidigareläggning gäller från steg 2 inom en fras. Begränsningarna för DEL, specialkommandon, spårhastighet och områdesloop från 12c kvarstår. 12c och 12d förstår bara ±1. Spara kopior.
