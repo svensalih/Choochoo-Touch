@@ -349,6 +349,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
   // Set specific values that shouldn't be zero
+  track->soundingEQ = {};
   track->earlyRow = -1;
   track->latePending = 0;
   track->liveSong = track->liveChain = track->liveStep = -1;
@@ -1044,6 +1045,7 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
       track->note.pitchBase = note;
       // Accent is deliberately derived from this row, never from sticky volume.
       track->note.accent = volume == PHRASE_VOLUME_MAX;
+      track->soundingEQ = phraseRow->noteEQ;
       track->liveSong = track->songRow;
       track->liveChain = track->chainRow;
       track->liveStep = track->phraseRow;
@@ -1161,6 +1163,17 @@ static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& 
   return true;
 }
 
+static int grooveOffset(const Project* p,int track,int row,const PhraseRow& note,int ticks) {
+  const auto& g=p->grooveSettings;
+  int sw=note.swing ? note.swing : g.track[track] ? g.track[track] : g.global;
+  int group=sw>=150 ? 2:1;
+  int amount=sw%100;
+  int delta=0;
+  if (amount>50 && amount<=75 && (row/group)%2)
+    delta=((amount-50)*2*group*ticks+50)/100;
+  return std::clamp(int(note.timing)+delta,-5,5);
+}
+
 static bool timedNote(const Project* p, const PhraseRow& row) {
   if (row.note >= p->pitchTable.length) return false;
   for (const auto& cell : row.fx) {
@@ -1206,10 +1219,11 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
       int phraseRow = track->phraseRow;
       Phrase* phrase = &p->phrases[phraseIdx];
       PhraseRow* currentRow = &phrase->rows[phraseRow];
-      if (!skipDelCheck && currentRow->timing > 0 && currentRow->timing <= 5 && timedNote(p,*currentRow) &&
+      int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow]);
+      if (!skipDelCheck && offset>0 && timedNote(p,*currentRow) &&
           !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
-        track->latePending = std::min(int(currentRow->timing),
+        track->latePending = std::min(offset,
           int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
         return;
       }
@@ -2574,8 +2588,9 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
             int song,chain,next;
             auto* row = nextTimingPosition(state->p,trackIdx,*track,song,chain,next)
               ? phraseRowAt(state->p,trackIdx,song,chain,next) : nullptr;
-            if (row && row->timing < 0 && row->timing >= -5 &&
-                threshold - track->speedPhase <= uint32_t(-row->timing) && timedNote(state->p,*row)) {
+            int offset=row ? grooveOffset(state->p,trackIdx,next,*row,grooveValue) : 0;
+            if (row && offset<0 &&
+                threshold - track->speedPhase <= uint32_t(-offset) && timedNote(state->p,*row)) {
               int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;
               track->earlyRow = next;
               track->songRow=song;

@@ -314,6 +314,96 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   CHECK(track.note.fx[fxPAN].fxValue==200);
 }
 
+TEST_CASE("Groove swing scopes combine with earlier and later offsets") {
+  for (int scope=0;scope<3;scope++) {
+    EngineSample sample;
+    sample.init(44100);
+    LazyEngine engine(sample.s,0);
+    auto& p=engine.state->audioProject;
+    p.song[0][0]=0;
+    p.chains[0].rows[0].phrase=0;
+    auto& row=p.phrases[0].rows[1];
+    row.note=48; row.instrument=0; row.volume=100;
+    row.timing=scope-1;
+    if (scope==0) p.grooveSettings.global=67;
+    if (scope==1) p.grooveSettings.track[0]=67;
+    if (scope==2) row.swing=67;
+    auto& state=engine.state->playbackState;
+    playbackStartSong(&state,0,0,0);
+    for (int tick=0;tick<12;tick++) {
+      playbackNextFrame(engine.state);
+      auto& track=state.tracks[0];
+      CHECK(bool(track.note.noteTriggered)==(tick==8+row.timing));
+      track.note.noteTriggered=0;
+    }
+  }
+}
+TEST_CASE("Groove and three EQ levels survive project reload") {
+  auto* state=chipnomadCreate();
+  auto& p=state->project;
+  projectInitAY(&p);
+  auto& row=p.phrases[0].rows[1];
+  row.note=48; row.instrument=0; row.volume=100;
+  row.swing=159; row.timing=-2;
+  row.noteEQ.hz[1]=750; row.noteEQ.gain[1]=-9;
+  p.grooveSettings.track[4]=64;
+  p.grooveSettings.global=60;
+  p.grooveSettings.masterBypass=1;
+  p.masterEQ.bands[2].gain=5;
+  getInstrumentFunctions(InstrumentType::Sample).init(&p.instruments[0]);
+  p.instruments[0].eq=20;
+  p.eqBanks[20].bands[0].gain=8;
+  p.instruments[0].eqBypass=1;
+  const char* path="build/tests/groove2.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  projectInitAY(&p);
+  REQUIRE(projectLoad(&p,path)==0);
+  CHECK(row.swing==159); CHECK(row.timing==-2);
+  CHECK(row.noteEQ.hz[1]==750); CHECK(row.noteEQ.gain[1]==-9);
+  CHECK(p.grooveSettings.global==60); CHECK(p.grooveSettings.track[4]==64);
+  CHECK(p.grooveSettings.masterBypass==1);
+  CHECK(p.masterEQ.bands[2].gain==5);
+  CHECK(p.instruments[0].eqBypass==1); CHECK(p.eqBanks[20].bands[0].gain==8);
+  chipnomadDestroy(state);
+  std::remove(path);
+}
+
+TEST_CASE("Groove rendered Note Instrument Master EQ attenuate and bypass independently") {
+  auto energy=[](int layer,bool bypass) {
+    EngineSample sample; sample.init(44100);
+    for (int i=0;i<44100;i++) sample.data[i]=6000*std::sin(i*6.2831853/44.1);
+    sample.s.filterEnabled=0;
+    LazyEngine engine(sample.s,0);
+    auto& p=engine.state->audioProject;
+    PhraseRow row{};
+    row.instrument=0; row.note=48; row.volume=100;
+    for (auto& fx:row.fx) fx={FX_ID_EMPTY,0};
+    if (layer==3 && !bypass) row.fx[0]={fxSCF,10};
+    if (layer==0) {
+      row.noteEQ.hz[1]=1000; row.noteEQ.gain[1]=-24; row.noteEQ.bypass=bypass;
+    } else if (layer==1) {
+      p.instruments[0].eq=0; p.instruments[0].eqBypass=bypass;
+      p.eqBanks[0].bands[1].gain=-24;
+    } else if (layer==2) {
+      p.masterEQ.bands[1].gain=-24; p.grooveSettings.masterBypass=bypass;
+    }
+    chipnomadQueuePlaybackStartPhraseRow(engine.state,0,&row);
+    engine.render(1764);
+    std::vector<float> audio(3528);
+    chipnomadRender(engine.state,audio.data(),1764);
+    double sum=0;
+    for (float v:audio) sum+=v*v;
+    return sum;
+  };
+  double dry=energy(-1,false);
+  REQUIRE(dry>0);
+  for (int layer=0;layer<4;layer++) {
+    CAPTURE(layer);
+    CHECK(energy(layer,false)<dry*.15);
+    CHECK(energy(layer,true)==doctest::Approx(dry));
+  }
+}
+
 TEST_CASE("Timing moves the note up to five ticks and keeps the playhead on grid") {
   for (int timing=-5;timing<=5;++timing) {
     EngineSample sample;

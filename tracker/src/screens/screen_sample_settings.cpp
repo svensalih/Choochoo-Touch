@@ -342,7 +342,7 @@ static void recordGeneratePath(void) {
 // wrong speed). Returns 0 on success.
 static int recordOpenWriter(void) {
   recordWriter = new RecordingWavWriter();
-  if (recordWriter->open(recordFilePath, appSettings.audioSampleRate, 2, 16)) {
+  if (recordWriter->open(recordFilePath, recordSourceIsExternal(recordSource) ? audioInputManager.captureRate() : appSettings.audioSampleRate, 2, 16)) {
     delete recordWriter;
     recordWriter = nullptr;
     return -1;
@@ -380,7 +380,7 @@ static void recordStartExternal(bool signal=false) {
 #ifdef ANDROID_BUILD
   takeClipped=false;
 #endif
-  audioInputManagerStartRecording(recordWriter, slot,signal ? appSettings.audioSampleRate:0,
+  audioInputManagerStartRecording(recordWriter, slot,signal ? audioInputManager.captureRate():0,
                                   appSettings.quickThreshold,appSettings.quickStop==1);
   uiWaveformCount = 0;
   recordWaveformDirty = 1;

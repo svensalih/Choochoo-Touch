@@ -29,9 +29,9 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, menu, bpm, step, chains };
+enum class Dock { closed, numeric, piano, menu, bpm, step, chains, selection };
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 constexpr Page tabPages[]={Page::song,Page::chain,Page::phrase,Page::sampler,Page::instruments,Page::mixer};
 constexpr const char* tabNames[]={"Song","Chain","Phrase","Sample","Instr","Mixer"};
@@ -49,6 +49,7 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (mode==Page::batch) return r==0 || r==1 || r==13 ? 1:3;
     if (!r && hasTabs(mode)) return 6;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
     if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {
@@ -60,7 +61,7 @@ struct Surface {
       if (r==1) return mode==Page::phrase && tools==Dock::piano ? 3:1;
       if (r>=11 && r<=12) {
         if (tools==Dock::closed) return mode==Page::song ? 0:4;
-        if (tools==Dock::step || tools==Dock::chains) return 3;
+        if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
         if (tools==Dock::piano) return r==11 ? 5:7;
         if (tools==Dock::menu || tools==Dock::bpm) return 4;
         return r==11 ? 5:3;
@@ -79,6 +80,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (mode==Page::batch && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))

@@ -2700,3 +2700,45 @@ TEST_CASE("Beads Shape Freeze has coarse byte edits in both track and master slo
   chipnomadState = previous;
   currentScreen = previousScreen;
 }
+
+TEST_CASE("Batch insert DSP sweep on a stereo tone and a transient loop") {
+  for (int m=1;m<insertModuleCount;m++) {
+    auto& desc=insertDescriptor(m);
+    CAPTURE(std::string(desc.name));
+    int mix=-1;
+    for (int j=0;j<desc.count;j++) {
+      auto& param=desc.parameters[j];
+      if (!strcmp(param.name,"Mix") || !strcmp(param.name,"Dry / wet")) mix=j;
+    }
+    for (int source=0;source<2;source++) {
+      CAPTURE(source);
+      auto dry=signal(8192);
+      if (source) for (int i=0;i<8192;i++) {
+        float t=i%2048;
+        dry[2*i]=dry[2*i+1]=.55f*std::exp(-t/480.f)*std::cos(.016f*t+.00014f*t*t);
+      }
+      for (int amount:{0,64,128,192,255}) {
+        CAPTURE(amount);
+        InsertConfig c[2]{};
+        insertSelect(&c[0],m);
+        if (mix>=0) insertEdit(&c[0],mix,amount);
+        else if (desc.count) insertEdit(&c[0],0,amount);
+        InsertAutomation automation{};
+        BeadsPool pool;
+        InsertChain chain(48000);
+        if (m==insertBeads) chain.attachBeads(0,pool.prepare(0,48000));
+        chain.sync(c,&automation);
+        uint8_t v[2][8];
+        values(c,v);
+        auto audio=dry;
+        chain.process(audio.data(),8192,v);
+        CHECK(std::all_of(audio.begin(),audio.end(),[](float x){ return std::isfinite(x); }));
+        if (mix>=0 && amount==0) {
+          float worst=0;
+          for (size_t j=0;j<audio.size();j++) worst=std::max(worst,std::abs(audio[j]-dry[j]));
+          CHECK(worst==0);
+        }
+      }
+    }
+  }
+}

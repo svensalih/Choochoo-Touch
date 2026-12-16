@@ -1,3 +1,21 @@
+# AMBR 0.2.8 Preview 2
+
+Godkänt lokalt i riktat urval om 51 testfall och 2 379 kontroller. scripts/test-touch-input.sh gick igenom med simulerade ingångar, layout, Chain och instrument. Inget test på telefon eller emulator.
+
+- test_touch_batch kontrollerar gles markering, rytmiskt mönster, bevarade FX, timing, EQ och rekonstruktion av syntetiska mono- och stereoklipp. Rekonstruktion mäter inte separationens musikaliska kvalitet.
+- test_lazy_mode kontrollerar swingprioriteringar, projektläsning, renderad EQ per nivå med bypass och SCF när instrumentets filter är av.
+- test_sample_voice ger en halva sekund av 440 Hz från 22 050, 32 000, 44 100, 48 000 och 96 000 Hz vid tre utmatningsfrekvenser. Kontroll av källposition och perioder.
+- test_insert_fx går igenom 26 modulplatser inklusive CLAP utan extern plugin. Två syntetiska signaler och fem lägen för Mix eller första parametern. Kontroll av ändliga värden och exakt torr signal vid Mix 0. Befintliga tester täcker parametergränser, bypass och blockstorlek. Detta är inte ett lyssningsprov av varje kommando.
+
+## Telefonprov
+
+1. Börja med en projektkopia. Markera 1–8 i Phrase, välj All och Autofill med en träff vart fjärde steg. Prova gles markering och Undo. Ändra FX 1 där första raden har SPT.
+2. Jämför Swing 50 och 67 % på sextondelar med två spår. Testa spår, globalt och markering samt Inherit. Kombinera med Timing och kör Humanize först med en intensitet i taget. Spara och öppna igen.
+3. Prova EQ med Mid 1 000 Hz och −12 dB på en not, instrument och master. Jämför bypass och Reset. Prova SCF från lågt till högt med filter av. Börja på låg lyssningsvolym.
+4. Spela in tio sekunder och importera kända WAV i 44,1 och 48 kHz. Jämför tid och tonhöjd i filväljaren, Sample och Phrase vid grundnot C-4, Speed 100 %, Pitch 0 och Sync av.
+5. Exportera fyra delar ur ett kort musikklipp. Provlyssna via Recordings / Stems och ladda i fyra lediga instrument. Prova privat lagring och vald arbetsmapp. Kontrollera original och uppspelning efter omstart.
+6. Kopiera en Chain till en tom Song-cell. Ändra en Phrase-referens i kopian. Kontrollera originalet, Undo, ljud under uppspelning och sparat projekt.
+
 # AMBR 0.2.8 Preview 1
 
 1 352 automatiska tester godkända lokalt. Riktade prov omfattar steg 1 över frasgränser, sista delen i Equal 128, projektläsning, manuella punkter, Undo och tröskeldetektering på syntetiskt ljud. Androids WAV-huvud kontrollerat för mono/stereo vid 44,1 och 48 kHz. Pektester med simulerade enheter godkända.

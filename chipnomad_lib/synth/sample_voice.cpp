@@ -353,7 +353,7 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
                             int sustain, int release, int envelopeShape, uint8_t sliceCount,
                             uint8_t sliceIndex, uint8_t stretchMode, float tickRateHz,
                             uint8_t speedAlgorithm, uint8_t forceReverse, uint8_t loopStart,
-                            uint8_t xfade) {
+                            uint8_t xfade, bool filterFX) {
   sample_ = sample;
   post_.setGain(gain);
   if (!sample_ || !sample_->data || sample_->frameCount == 0) return;
@@ -475,7 +475,7 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
     if (fadeLen < 1) fadeLen = 0;
   }
   if (fadeLen != xfade_.length()) xfade_.configure(fadeLen);
-  post_.setFilter(sample_->filterEnabled != 0, sample_->filterCharacter, sample_->filterMode,
+  post_.setFilter(filterFX || sample_->filterEnabled != 0, sample_->filterCharacter, sample_->filterMode,
                   sample_->filterSlope24dB != 0, cutoffHz, resonance / 255.0f, sample_->filterColor);
   post_.setEnvelope(true, envelopeTime(attack < 0 ? sample_->attack : attack),
                     envelopeTime(decay < 0 ? sample_->decay : decay),

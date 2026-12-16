@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 2
+
+Redigering gäller en fras på ett spår. Batch använder 16 bitar och befintlig skrivisolering och historik. Humanize väljer heltalsavvikelser vid Apply. Velocity avser Phrase-volym 1–127, med 100 som bas för utelämnat värde. Tyst volym lämnas tyst. Swing lagras separat och räknas vid spelning. Rad går före spår som går före globalt värde. Inherit tar bort en lokal regel. Vid 50 % spelas raka steg. MPC förskjuter varannan sextondel och SP varannan grupp om två steg. Fördröjningen är två gånger avvikelsen från 50 % gånger gruppens längd, avrundad till tick. Note timing läggs till före begränsning till ±5 tick.
+
+Projektet lagrar valfria edit-fält på frasrader, EQ bypass på instrument och AMBR groove före EOF. Det befintliga timingfältet skrivs sist på raden. Uppspelning kopierar Note EQ vid notstart. Ett återanvänt filter per spår ligger före instrumentets EQ-bank och masterfiltret ligger på mixen. Vid redigering av en delad instrumentbank väljs en ledig bank. Nytt läge i Phrase använder befintliga textceller och tillfälliga verktyg.
+
+StemSplit arbetar på en PCM-kopia i en bakgrundstråd. Hannfönster på 1 024 sampel med 50 % överlapp. Positiv spektral förändring ger en transientmask, låga frekvenser viktas till bas och centrerat mellanregister till sång. Other får resten. Export bevarar kanalantal och frekvens och söker lediga gruppnamn i samples/Stems. Inga nya externa bibliotek eller modeller.
+
 # AMBR 0.2.8 Preview 1
 
 Trim och uppdelning ändrar instrumentets markörer. Originalets PCM behålls. De senaste 64 ändringarna ligger i en lokal historik medan editorn är öppen. Equal 128 använder den tidigare reserverade koden 254 med beräknade gränser. Övriga lägen behåller 64 lagrade punkter. Lazy läser positionen under ljudlås från en separat förhandslyssning. Threshold använder spektralflöde med omvänd känslighetsskala. MediaExtractor och MediaCodec avkodar första ljudspåret på filväljarens arbetstråd via temporär PCM16-WAV och lämnar över till befintlig import. Ingen ny extern bibliotekslicens. Steg 1 kan läsas i slutet av föregående fras utan att den synliga spelmarkören flyttas.

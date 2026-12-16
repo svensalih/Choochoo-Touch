@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 2
+
+- Swingprofilerna är tolkningar utan mätdata från MPC60 eller SP-1200. Flera procenttal kan ge samma tick. Tidigareläggning av första steget hörs först vid återkomst. Vanlig spårhastighet och minst tre tick behövs. DEL och flera avancerade FX har företräde. En markering gäller steg i en Phrase.
+- Stems är en experimentell frekvens- och transientuppdelning. Sång och instrument kan blandas, särskilt i mono. Långa ljud måste trimmas till högst 2 880 000 bildrutor (60 s vid 48 kHz). Stäng inte appen under export. Vid maxlängd i stereo behövs ungefär 55 MiB extra PCM-minne och 46 MB ledigt filutrymme.
+- Befintliga EQ-banker är begränsade. Om alla används kan en ny bank inte tilldelas. Kraftiga positiva EQ-värden kan aktivera utgångsbegränsaren.
+- Verifiera med projektkopior. Äldre appar kan tappa nya värden. Ljudkort, faktisk Android-latens, sporadisk felaktig hastighet och effektstyrka på musik är inte slutverifierade.
+
 # AMBR 0.2.8 Preview 1
 
 Testversion. 128 gäller endast Equal och kräver en ny AMBR-läsare. Övriga lägen har högst 64 delar. Threshold analyserar upp till 60 sekunder och kan göra gränssnittet tillfälligt trögt. Stretch inaktiveras vid chopping. Trim är icke-destruktiv med 256 markörlägen. Off tar bort aktiv uppdelning före ny trimning. Lazy kan påverkas av ljudlatens. Projektkopior rekommenderas.

@@ -33,7 +33,7 @@ final class WavBrowser extends Dialog {
         final Uri uri;
         final String name;
         final boolean folder;
-        boolean recording;
+        String localFolder;
         Entry(Uri uri, String name, boolean folder) {
             this.uri = uri;
             this.name = name;
@@ -67,7 +67,7 @@ final class WavBrowser extends Dialog {
                 }
             });
         }
-        TextView recordings = row("Recordings");
+        TextView recordings = row("Recordings / Stems");
         recordings.setOnClickListener(v -> recordings());
         LinearLayout sources=new LinearLayout(host);
         sources.addView(recordings,new LinearLayout.LayoutParams(0,-2,1));
@@ -120,20 +120,22 @@ final class WavBrowser extends Dialog {
 
     private void recordings() {
         path.clear();
-        showRows("Recordings",Collections.emptyList());
+        showRows("Recordings / Stems",Collections.emptyList());
         int request = generation;
         worker.execute(() -> {
-            Map<String,Uri> files = new TreeMap<>(Collections.reverseOrder());
-            host.listRecordings(files);
             List<Entry> rows = new ArrayList<>();
-            for (String name : files.keySet()) {
-                if (!isWav(name) || name.contains("/") || name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>115) continue;
-                Entry entry = new Entry(files.get(name),name,false);
-                entry.recording = true;
-                rows.add(entry);
+            for (String folder : new String[]{"Recordings","Stems"}) {
+                Map<String,Uri> files = new TreeMap<>(Collections.reverseOrder());
+                host.listSamples(files,folder);
+                for (String name : files.keySet()) {
+                    if (!isWav(name) || name.contains("/") || name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>115) continue;
+                    Entry entry = new Entry(files.get(name),name,false);
+                    entry.localFolder = folder;
+                    rows.add(entry);
+                }
             }
             host.runOnUiThread(() -> {
-                if (generation==request) showRows("Recordings",rows);
+                if (generation==request) showRows("Recordings / Stems",rows);
             });
         });
     }
@@ -296,8 +298,8 @@ final class WavBrowser extends Dialog {
         boolean load = taps.select(e,now,ViewConfiguration.getDoubleTapTimeout());
         release();
         if (load) {
-            if (e.recording) {
-                ChooChooTrackerActivity.sampleReady("Recordings/"+e.name);
+            if (e.localFolder != null) {
+                ChooChooTrackerActivity.sampleReady(e.localFolder+"/"+e.name);
                 dismiss();
             } else if (!isWav(e.name)) extract(e);
             else if (host.copyDocument(e.uri,"touch-wav",e.name)) remember(e);

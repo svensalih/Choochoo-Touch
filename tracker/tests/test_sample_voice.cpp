@@ -1534,3 +1534,25 @@ TEST_CASE("De-click: stretch kill mid-render-block fades linearly to silence") {
   for (int i = 144; i < 256; ++i) CHECK(output[2 * i] == 0.0f);
   CHECK_FALSE(voice.active());
 }
+
+TEST_CASE("Batch native pitch and elapsed frames across WAV and device rates") {
+  for (int fileHz : {22050,32000,44100,48000,96000}) {
+    std::vector<int16_t> input(fileHz);
+    for (int i=0;i<fileHz;i++) input[i]=12000*std::sin(2*M_PI*440*i/fileHz);
+    InstrumentSample sample{};
+    sample.data=input.data(); sample.sampleRate=fileHz; sample.channels=1;
+    sample.frameCount=fileHz; sample.end=sample.sustain=255;
+    SampleVoice voice;
+    for (int deviceHz : {48000,44100,96000}) {
+      voice.init(deviceHz);
+      voice.configure(&sample,0,1,100,0,255,0,20000,0);
+      voice.noteOn();
+      std::vector<float> audio(deviceHz);
+      voice.render(audio.data(),deviceHz/2);
+      CHECK(std::abs(voice.playbackFrame()-fileHz/2.)<1);
+      int cycles=0;
+      for (int i=2;i<deviceHz;i+=2) cycles+=audio[i-2]<=0 && audio[i]>0;
+      CHECK(std::abs(cycles-220)<=1);
+    }
+  }
+}

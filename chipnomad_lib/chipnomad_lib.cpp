@@ -1466,7 +1466,7 @@ static bool processLayerVoiceEQ(ChipNomadState* state, int owner, int slot, floa
     return false;
   }
   uint8_t bank = state->audioProject.instruments[lane->note.instrument].eq;
-  if (bank >= PROJECT_EQ_BANKS || !instrumentEQAudible(state->audioProject.eqBanks[bank])) {
+  if (state->audioProject.instruments[lane->note.instrument].eqBypass || bank >= PROJECT_EQ_BANKS || !instrumentEQAudible(state->audioProject.eqBanks[bank])) {
     state->layerEQActive[owner][slot] = 0;
     return false;
   }
@@ -2200,6 +2200,8 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   }
   for (int i = 0; i < PROJECT_MAX_TRACKS; i++) {
     state->trackTilt[i].init((float)sampleRate);
+    state->noteEQ[i].init((float)sampleRate);
+    state->noteEQActive[i]=0;
     state->trackEQ[i].init((float)sampleRate);
     state->trackEQActive[i] = 0;
     state->insertChains[i] = new(std::nothrow) InsertChain((float)sampleRate);
@@ -2714,7 +2716,21 @@ static int prepareRenderChunk(ChipNomadState* state, float* output, int frames,
   for (int t = 0; t < PROJECT_MAX_TRACKS; ++t) {
     const uint8_t instrument = state->playbackState.tracks[t].note.instrument;
     const uint8_t bank = instrument < PROJECT_MAX_INSTRUMENTS ? state->audioProject.instruments[instrument].eq : EMPTY_VALUE_8;
+    const auto& note=state->playbackState.tracks[t].soundingEQ;
+    bool useNote=!note.bypass && (note.gain[0] || note.gain[1] || note.gain[2]);
+    if (useNote) {
+      InstrumentEQ settings;
+      instrumentEQDefaults(&settings);
+      for (int b=0;b<3;b++) {
+        if (note.hz[b]) settings.bands[b].frequency=note.hz[b];
+        settings.bands[b].gain=note.gain[b];
+      }
+      if (!state->noteEQActive[t]) state->noteEQ[t].reset();
+      state->noteEQ[t].configure(settings);
+    }
+    state->noteEQActive[t]=useNote;
     const bool eq = t < state->audioProject.tracksCount && bank < PROJECT_EQ_BANKS &&
+      !state->audioProject.instruments[instrument].eqBypass &&
       instrumentEQAudible(state->audioProject.eqBanks[bank]);
     if (eq) {
       if (!state->trackEQActive[t]) state->trackEQ[t].reset();
@@ -2722,7 +2738,7 @@ static int prepareRenderChunk(ChipNomadState* state, float* output, int frames,
     }
     state->trackEQActive[t] = eq;
     state->insertActive[t] = state->insertChains[t] &&
-      (state->insertChains[t]->active() || (state->sidechainSourceMask & (1u << t)) || eq);
+      (state->insertChains[t]->active() || (state->sidechainSourceMask & (1u << t)) || eq || useNote);
     if (t < state->audioProject.tracksCount && trackNeedsRender(state, t) &&
         (state->insertActive[t] || state->trackTilt[t].tailActive()))
       state->trackMixMask |= 1u << t;
@@ -2768,6 +2784,7 @@ static void processTrackFilters(ChipNomadState* state, int frames) {
       for (int i = 0; i < frames * 2; ++i)
         samples[i] = tilt.process(samples[i], i & 1, value, pivot);
     }
+    if (state->noteEQActive[t]) state->noteEQ[t].process(samples,frames);
     if (state->trackEQActive[t] && state->insertActive[t])
       state->trackEQ[t].process(samples, frames);
   }
@@ -3158,7 +3175,7 @@ static void processMasterMix(ChipNomadState* state, float* output, int frames,
       const float* source = state->insertBuffer + (size_t)t * state->mixBufferSize;
       for (int i = 0; i < frames * 2; ++i) output[i] += source[i];
     }
-  const bool eq = instrumentEQAudible(state->audioProject.masterEQ);
+  const bool eq = !state->audioProject.grooveSettings.masterBypass && instrumentEQAudible(state->audioProject.masterEQ);
   if (eq) {
     if (!state->masterEQActive) state->masterEQ.reset();
     state->masterEQ.configure(state->audioProject.masterEQ);
@@ -3883,7 +3900,8 @@ static void updateSampleVoices(ChipNomadState* state) {
       voices[slot]->configure(sample, (float)voicePitchCents, gain / track->chordVoiceCount, (float)speedPercent, start, end, (uint8_t)loopMode,
                               (uint16_t)cutoff, (uint8_t)resonance, attack, decay, sustain, release, shape,
                               sliceCount, voiceSliceIndex, sample->stretchMode, project->tickRate,
-                              sample->speedAlgorithm, forceReverse, effectiveLoopStart, xfade);
+                              sample->speedAlgorithm, forceReverse, effectiveLoopStart, xfade,
+                              track->note.fx[fxSCF].isOn || track->note.fx[fxSRS].isOn);
     }
   }
 }

@@ -41,6 +41,7 @@ struct ChopEditor {
       if (mode==equal) return "Equal Chop   /   Parts";
       if (mode==manual) return moving ? "Tap to move selected cut":number("Slice %d  /  Tap wave to cut",selected+1);
       if (mode==lazy) return number("Lazy Chop  /  %d slices",sampleDecodeSliceCount(s.slice));
+      if (mode==home) return "Split stems to WAV";
       if (!s.slice) return "Trim / Chop";
       static char line[48];
       snprintf(line,sizeof(line),"Slice %d / %d   Tap to hear",selected+1,sampleDecodeSliceCount(s.slice));

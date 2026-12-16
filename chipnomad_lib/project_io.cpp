@@ -734,6 +734,18 @@ static int projectLoadPhrases(FILE* file, Project* p) {
       char* end = nullptr;
       long offset = timing ? strtol(timing+8,&end,10) : 0;
       p->phrases[idx].rows[c].timing = end && !*end && offset>=-5 && offset<=5 ? int(offset) : 0;
+      auto& step=p->phrases[idx].rows[c];
+      if (auto* extra=strstr(line," edit=")) {
+        int sw,bypass,h[3],g[3];
+        if (sscanf(extra," edit=%d,%d,%d,%d,%d,%d,%d,%d",&sw,&bypass,&h[0],&g[0],&h[1],&g[1],&h[2],&g[2])!=8) return 1;
+        step.swing=sw;
+        step.noteEQ.bypass=bypass!=0;
+        for (int b=0;b<3;++b) {
+          if ((h[b]!=0 && (h[b]<20 || h[b]>20000)) || g[b]<-30 || g[b]>30) return 1;
+          step.noteEQ.hz[b]=h[b];
+          step.noteEQ.gain[b]=g[b];
+        }
+      }
       // Instrument
       p->phrases[idx].rows[c].instrument = scanByteOrEmpty(line + 4);
       // Volume
@@ -1472,6 +1484,14 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectLoadAYWavetables(file, &p)) { projectFree(&p); return 1; }
   if (projectLoadEQBanks(file, &p)) { projectFree(&p); return 1; }
 
+  line=peekLine(file);
+  if (line && !strncmp(line,"## AMBR groove ",15)) {
+    auto& g=p.grooveSettings;
+    auto* a=g.track;
+    if (sscanf(line+15,"%hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu",
+      &g.global,&g.masterBypass,a,a+1,a+2,a+3,a+4,a+5,a+6,a+7)!=10) return 1;
+    consumeLine(file);
+  }
   if (projectFileVersion < 5) {
     auto oldCents = [](uint8_t value) {
       if (!value) return 0;
@@ -1950,6 +1970,10 @@ static int projectSavePhrases(FILE* file, Project* project) {
           byteToHex(project->phrases[c].rows[d].fx[2][1])
         );
         const auto& row = project->phrases[c].rows[d];
+        const auto& eq=row.noteEQ;
+        if (row.swing || eq.bypass || eq.hz[0] || eq.hz[1] || eq.hz[2])
+          fprintf(file," edit=%d,%d,%d,%d,%d,%d,%d,%d",row.swing,eq.bypass,
+                  eq.hz[0],eq.gain[0],eq.hz[1],eq.gain[1],eq.hz[2],eq.gain[2]);
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
         fputc('\n',file);
@@ -2140,6 +2164,14 @@ static int projectSaveInternal(FILE* file, Project* project) {
   projectSaveTables(file, project);
   projectSaveAYWavetables(file, project);
   projectSaveEQBanks(file, project);
+  auto& gs=project->grooveSettings;
+  bool custom=gs.global || gs.masterBypass;
+  for (auto v:gs.track) custom|=v!=0;
+  if (custom) {
+    fprintf(file,"## AMBR groove %d %d",gs.global,gs.masterBypass);
+    for (auto v:gs.track) fprintf(file," %d",v);
+    fprintf(file,"\n");
+  }
   fprintf(file, "EOF\n");
   return 0;
 }

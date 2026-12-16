@@ -702,3 +702,7 @@ Håll inne en tom instrumentplats för att spela in med vald mikrofon eller Line
 ## 0.2.7.8 – signalstyrd snabbinspelning
 
 Långtryck på en tom plats gör inspelaren redo. Släpp fingret och spela ljudet. Starta vid ljudsignal med upp till 100 ms förinspelning. Manuellt Stop är standard. Inställningar ger val mellan manuell stoppning, automatiskt stopp efter tystnad och tidigare hållgest. Stop före signal ska avbryta väntan utan att ersätta notens instrument.
+
+## Tillägg för trackerredigering
+
+Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat Humanize för timing och velocity samt procentuell Swing med MPC60- och SP-1200-inspirerade profiler per markering, spår eller låt. Autofill ska kunna upprepa rytmer, noter och parametervärden. Note EQ följs av Instrument EQ och Master EQ med Low, Mid, High, frekvens, gain, återställning och bypass. Granska effekternas hörbarhet och Wet/Dry individuellt med olika ljud. Kontrollera Chain-kopiering och korrekt tid och tonhöjd i hela samplingsflödet. Separera ljud lokalt till återanvändbara trummor, bas, sång och övrigt. Behåll stående Amber, decimala värden och direktredigering.

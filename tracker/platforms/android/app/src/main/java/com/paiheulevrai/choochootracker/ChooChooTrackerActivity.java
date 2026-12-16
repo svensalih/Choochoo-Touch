@@ -68,8 +68,8 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         runOnUiThread(() -> new StorageMenu(this).show(kind,name));
     }
 
-    void listRecordings(java.util.Map<String,Uri> files) {
-        String dir = "samples/Recordings";
+    void listSamples(java.util.Map<String,Uri> files, String folder) {
+        String dir = "samples/"+folder;
         if (safWorkspace != null) {
             String[] rows = safWorkspace.list(dir);
             if (rows != null) for (String row : rows) if (row.startsWith("f")) {

@@ -417,6 +417,8 @@ int projectGetTotalTracks(Project* p) {
 // Clear a single phrase with proper initialization
 void phraseClear(Phrase* phrase) {
   for (int d = 0; d < 16; d++) {
+    phrase->rows[d].noteEQ = {};
+    phrase->rows[d].swing = 0;
     phrase->rows[d].timing = 0;
     phrase->rows[d].note = EMPTY_VALUE_8;
     phrase->rows[d].instrument = EMPTY_VALUE_8;

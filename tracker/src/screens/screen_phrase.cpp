@@ -2193,7 +2193,43 @@ void touchSelectStep(int row,int col) {
 #ifdef ANDROID_BUILD
 // Whole-step operations retain effects and timing. Use the same write isolation as MIDI.
 #include "touch_note.h"
+#include "touch_batch.h"
 #include "screen_instrument.h"
+bool writeBatch(touch::Batch& b,int instrument) {
+  if (!hasPhrase || !phraseRows || screen.selectMode || !b.mask) return false;
+  auto& p=chipnomadState->project;
+  EditHistoryScope edit("Phrase selection");
+  if (b.op==touch::BatchOp::swing && b.scope) {
+    if (!editHistoryCapture(EditObject::groove)) return false;
+    auto& g=p.grooveSettings;
+    (b.scope==1 ? g.track[*pSongTrack]:g.global)=b.groove();
+  } else if (b.op==touch::BatchOp::eq && b.scope==2) {
+    if (!editHistoryCapture(EditObject::masterEQ) || !editHistoryCapture(EditObject::groove)) return false;
+    p.masterEQ=b.eq;
+    p.grooveSettings.masterBypass=b.bypass;
+  } else if (b.op==touch::BatchOp::eq && b.scope==1) {
+    if (instrument<0 || instrument>=PROJECT_MAX_INSTRUMENTS) return false;
+    auto& inst=p.instruments[instrument];
+    int bank=inst.eq;
+    bool shared=false;
+    for (int i=0;i<PROJECT_MAX_INSTRUMENTS;i++)
+      if (i!=instrument && p.instruments[i].type!=InstrumentType::none && p.instruments[i].eq==bank) shared=true;
+    if (shared || bank>=PROJECT_EQ_BANKS) bank=instrumentEQUnusedBank(&p,instrument);
+    if (bank>=PROJECT_EQ_BANKS || !editHistoryCapture(EditObject::instrumentEQ,bank) ||
+        !editHistoryCaptureModel(instrument)) return false;
+    p.eqBanks[bank]=b.eq;
+    inst.eq=bank;
+    inst.eqBypass=b.bypass;
+  } else {
+    if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
+    b.apply(phraseRows,p.pitchTable.length);
+    canonicalFinishEdit();
+  }
+  projectModified=1;
+  fullRedraw();
+  return true;
+}
+
 void touchEditStep(int action,int value) {
   static PhraseRow copied;
   static bool ready;

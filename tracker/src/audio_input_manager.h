@@ -70,6 +70,7 @@ class AudioInputManager {
   void disarmAll(void);
   // Reopen an armed capture device at the output rate. Keeps the old rate on failure.
   int reconfigureRate(int sampleRate);
+  int captureRate() const { return captureRate_; }
   int armedCount() const;
   // Returns the device index for an armed slot, or -1.
   int armedDeviceIndex(int slot) const;

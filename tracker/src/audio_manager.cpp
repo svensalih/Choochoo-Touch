@@ -612,6 +612,9 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   project.linearPitch = context.linearPitch;
   project.pitchTable = context.pitchTable;
   project.instruments[0] = patch ? *patch : source->instruments[instrument];
+  memcpy(project.eqBanks,source->eqBanks,sizeof(project.eqBanks));
+  project.masterEQ=context.masterEQ;
+  project.grooveSettings.masterBypass=context.grooveSettings.masterBypass;
   memcpy(project.tables, source->tables, sizeof(project.tables));
   project.tables[0] = source->tables[instrument];
   memcpy(project.ayWavetables, source->ayWavetables, sizeof(project.ayWavetables));

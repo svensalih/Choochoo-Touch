@@ -1,4 +1,8 @@
+#include <future>
+#include "touch_stems.h"
 #include "touch_chop.h"
+#include "touch_batch.h"
+bool writeBatch(touch::Batch&,int);
 #include "touch_chain.h"
 #include "screens/help.h"
 const char* touchFXName(uint8_t,FXId);
@@ -117,7 +121,7 @@ static void enterNote(int action,int value) {
   silence();
   if (!step.volume || audioManager.preparePreviewInstrument(&p,cInstrument,nullptr)) return;
   audition=timedPreview=true;
-  audioManager.previewMidiNote(step.note,step.volume);
+  previewEffectRow(&step,{FX_ID_EMPTY,0},true);
   previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
 }
 
@@ -147,9 +151,15 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
 }
 #include "touch_fx.inc"
 static bool recording();
+#include "touch_stems.inc"
 #include "touch_chop.inc"
+#include "touch_batch.inc"
 
 Page page() {
+  if (batchOpen) {
+    if (currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex()) return Page::batch;
+    batchOpen=false;
+  }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
@@ -268,6 +278,7 @@ void scroll(int delta) {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (v==Page::batch) return batchText(r,c);
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::sound) return soundText(r,c);
@@ -385,6 +396,8 @@ static void sampler(bool fresh) {
 
 static int storageSlot=-1;
 void pollImport() {
+  if (stems.valid() && stems.wait_for(std::chrono::seconds(0))==std::future_status::ready)
+    screenMessage(MESSAGE_TIME,stems.get()?"Saved in samples/Stems":"Stem export failed");
   // Coalesce slider motion and retry if the audio snapshot queue was busy.
   if (previewDirty && audition && refreshInstrumentPreview(&chipnomadState->project.instruments[cInstrument]))
     previewDirty=false;
@@ -509,8 +522,10 @@ void activate(int r,int c) {
     return;
   }
   auto& p=chipnomadState->project;
+  if (v==Page::batch) { batchTap(r,c); touchInvalidate(); return; }
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
   if (v==Page::sampler && chop.active() && r>=3 && r<=13) {
+    if (r==3 && chop.mode==ChopEditor::home) { splitStems(p.instruments[cInstrument].chip.sample); return; }
     chop.tap(p.instruments[cInstrument].chip.sample,r,c);
     touchInvalidate();
     return;
@@ -665,6 +680,18 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
+  if (v==Page::phrase && id>=124 && id<188 && (id-100)%8==0) {
+    Surface rows{w,h,v,tools};
+    int a=(id-100)/8,b=3;
+    while (b<10 && y>=rows.y(b+1)) ++b;
+    static bool marking=false;
+    if (a==b && !marking) return false;
+    marking=!finish;
+    batch.range(phraseStep(stepTop,a),phraseStep(stepTop,b));
+    tools=Dock::selection;
+    touchInvalidate();
+    return true;
+  }
   if (v==Page::phrase && tools==Dock::piano && (id-100)/8==1) {
     static bool dragging=false;
     if (!dragging && abs(x-startX)<std::max(6,w/40)) return false;
@@ -760,6 +787,7 @@ int gestureTarget(int id) {
   if (id<100) return -1;
   int row=(id-100)/8,col=(id-100)%8;
   auto v=page();
+  if (v==Page::phrase && tools==Dock::selection) return -1;
   if ((v==Page::phrase || v==Page::chain) && tools==Dock::closed &&
       (row==11 || row==12) && col<4) {
     int t=(row-11)*4+col;
@@ -803,7 +831,7 @@ void specialTap(int id,int target,int count) {
       } else if (step.note<p.pitchTable.length && step.instrument<PROJECT_MAX_INSTRUMENTS &&
                  step.volume && !audioManager.preparePreviewInstrument(&p,step.instrument,nullptr)) {
         audition=timedPreview=true;
-        audioManager.previewMidiNote(step.note,step.volume==EMPTY_VALUE_16 ? 100:step.volume);
+        previewEffectRow(&step,{FX_ID_EMPTY,0},true);
         previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(2000);
       }
     }

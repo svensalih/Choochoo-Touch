@@ -403,12 +403,26 @@ struct Groove {
 
 // Phrases
 
+struct StepEQ {
+  uint16_t hz[3];
+  int8_t gain[3]; // half dB
+  uint8_t bypass;
+};
+
+struct GrooveSettings {
+  // 0 inherits. 50..75 are sixteenths, 150..175 are eighths.
+  uint8_t global, track[PROJECT_MAX_TRACKS];
+  uint8_t masterBypass;
+};
+
 struct PhraseRow {
   uint8_t note;
   uint8_t instrument;
   // Phrase volume is 00-7F; FFFF means an omitted/inherited volume in memory.
   uint16_t volume;
   FXCell fx[3];
+  StepEQ noteEQ;
+  uint8_t swing;
   int8_t timing; // Optional AMBR offset in engine ticks.
 };
 
@@ -521,6 +535,7 @@ struct Project {
   uint8_t trackTilt[PROJECT_MAX_TRACKS];
   InsertConfig trackInserts[PROJECT_MAX_TRACKS][2];
   InsertConfig masterInserts[2];
+  GrooveSettings grooveSettings;
   InstrumentEQ masterEQ;
   uint16_t tiltPivotHz;
   uint8_t reverbReturn;

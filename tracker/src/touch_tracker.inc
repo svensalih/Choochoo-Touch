@@ -88,6 +88,8 @@ static int selectedRow(Page v) {
 }
 
 static bool trackerFocus(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::selection && r>=3 && r<=10)
+    return (batch.mask&(1u<<phraseStep(stepTop,r)))!=0;
   if (v==Page::phrase && r==1 && tools==Dock::piano && touchPhraseIndex()>=0)
     return 1+std::clamp(int(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing),-1,1)==c;
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return (r-11)*4+c==*pSongTrack;
@@ -111,6 +113,17 @@ static bool appendTarget(int row) {
 }
 
 static const char* trackerCell(Page v,int r,int c) {
+  if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
+  if (v==Page::phrase && tools==Dock::selection) {
+    if (r==1) return number("Selected %d  /  Tap rows",batch.count());
+    if (r==11 || r==12) {
+      static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Done"};
+      return items[(r-11)*3+c];
+    }
+    if (r==13) return !c ? "1-8":c==1 ? "9-16":"All";
+    if (r>=3 && r<=10 && !c && (batch.mask&(1u<<phraseStep(stepTop,r))))
+      return number("*%02d",phraseStep(stepTop,r)+1);
+  }
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) return trackLabel((r-11)*4+c);
   auto& p=chipnomadState->project;
   int ref=chainId();
@@ -306,6 +319,19 @@ static void setTiming(int ticks) {
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
+  if (v==Page::phrase && r==1 && tools==Dock::step) {
+    batch.mask=1u<<touchPhraseRow(); tools=Dock::selection; return;
+  }
+  if (v==Page::phrase && tools==Dock::selection && r<14) {
+    if (r>=3 && r<=10) batch.mask^=1u<<phraseStep(stepTop,r);
+    if (r==13) { if (c==2) batch.mask=0xffff; else stepTop=c*8; }
+    if (r==11 || r==12) {
+      int action=(r-11)*3+c;
+      if (action==5) tools=Dock::closed;
+      else openBatch(action);
+    }
+    return;
+  }
   if (r>=11 && r<=12 && tools==Dock::closed && v!=Page::song) { selectTrack(v,(r-11)*4+c); return; }
   auto& p=chipnomadState->project;
   if (v==Page::phrase && r==1 && tools==Dock::piano) {

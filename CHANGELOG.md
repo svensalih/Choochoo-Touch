@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 2
+
+- Dra över radnumren i Phrase eller tryck på ett radnummer och välj Select steps. Tryck på fler rader eller välj All. Timing, Humanize, Swing, Autofill och EQ visas i markeringen. Apply samlar ändringen i ett ångersteg.
+- Autofill upprepar ett antal träffar per intervall. Välj hel träff, not, instrument, volym, timing eller ett FX-värde. FX utgår från första markerade raden och skyddar andra kommandon i samma kolumn.
+- Note EQ, Instrument EQ och Master EQ har tre band, frekvens, gain, Reset och bypass. Provspelning från Phrase tar med radens effekter.
+- SCF och SRS aktiverar nu samplets filter medan kommandot är aktivt, även om filtret är av i instrumentet. Det kan ändra ljud i äldre låtar. Distortion och Doubler har exakt torr signal vid Mix 0.
+- Extern inspelning använder ingångens konfigurerade frekvens för WAV och tröskeltid. Track bounce använder motorns frekvens. Chain Copy, Paste och Duplicate återanvänds.
+- Sample → Trim / Chop → Split stems to WAV delar det trimmade området i fyra uppskattningar. Välj Recordings / Stems i filväljaren. Tryck för att lyssna och dubbeltryck för att ladda.
+
 # AMBR 0.2.8 Preview 1
 
 Sample → Trim / Chop öppnar verktyg för trimning, Equal, Threshold, Lazy och Manual. Tryck på vågformen i översikten för att höra en slice. Import Audio → Screen recordings öppnar Androids videoväljare. Steg 1 stöder Earlier vid normala frasövergångar och loopar.

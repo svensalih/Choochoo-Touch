@@ -119,6 +119,8 @@ struct ChipNomadState {
   int trackWarnings[PROJECT_MAX_TRACKS];
   TrackTilt trackTilt[PROJECT_MAX_TRACKS];
   // The EQ of the instrument each track is playing, run on the track's insert buffer.
+  InstrumentEQFilter noteEQ[PROJECT_MAX_TRACKS];
+  uint8_t noteEQActive[PROJECT_MAX_TRACKS];
   InstrumentEQFilter trackEQ[PROJECT_MAX_TRACKS];
   uint8_t trackEQActive[PROJECT_MAX_TRACKS];
   InstrumentEQFilter layerEQ[VOICE_OWNER_COUNT][CHORD_MAX_VOICES];

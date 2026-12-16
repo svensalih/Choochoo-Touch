@@ -876,6 +876,8 @@ int instrumentLoadData(FILE* file, Instrument* instrument, Project* p) {
       sscanf(line, "- Volume: %hhu", &instrument->volume);
     } else if (strncmp(line, "- Pan: ", 7) == 0) {
       sscanf(line, "- Pan: %hhu", &instrument->pan);
+    } else if (!strcmp(line,"- EQ bypass")) {
+      instrument->eqBypass=1;
     } else if (strncmp(line, "- EQ: ", 6) == 0) {
       loadInstrumentEQLine(line, instrument);
     } else if (strncmp(line, "- Transpose: ", 13) == 0) {
@@ -1346,6 +1348,7 @@ int instrumentSaveData(FILE* file, int idx, Instrument* instrument) {
   fprintf(file, "- Name: %s\n", instrument->name);
   fprintf(file, "- Type: %hhd\n", static_cast<uint8_t>(instrument->type));
   fprintf(file, "- Table speed: %hhu\n", instrument->tableSpeed);
+  if (instrument->eqBypass) fprintf(file,"- EQ bypass\n");
   fprintf(file, "- Volume: %hhu\n", instrument->volume);
   fprintf(file, "- Pan: %hhu\n", instrument->pan);
   if (instrument->eq < PROJECT_EQ_BANKS) fprintf(file, "- EQ: %u\n", instrument->eq);

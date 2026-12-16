@@ -1223,6 +1223,9 @@ struct InsertChain::Impl {
         }
       }
       const bool spatial = insertSpatialModule(s.module);
+      // Keep the delay line warm but omit the processors' output dither at zero mix.
+      const bool exactDry = (s.module == insertDoubler && !values[1]) ||
+                            (s.module == insertDistortion && !values[3]);
       const int mixParameter = spatial ? (s.module == insertCloudsReverb ? 4 :
         (s.module == insertBeadsReverb || s.module == insertPingPongDelay) ? 3 : 6) : 0;
       const int duckParameter = spatial ? insertDuckSourceParameter(s.module) : 0;
@@ -1249,7 +1252,7 @@ struct InsertChain::Impl {
           if (!std::isfinite(v)) v = 0;
           v = std::max(-32.0f, std::min(32.0f, v));
           float& dry = data[2 * (offset + i) + c];
-          dry += s.wet * (v - dry);
+          if (!exactDry) dry += s.wet * (v - dry);
         }
       }
       if (spatial && s.spatial) {

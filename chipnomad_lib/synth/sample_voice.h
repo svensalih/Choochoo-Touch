@@ -19,7 +19,7 @@ class SampleVoice {
                  int release = -1, int envelopeShape = -1, uint8_t sliceCount = 0,
                  uint8_t sliceIndex = 0, uint8_t stretchMode = 0, float tickRateHz = 50.0f,
                  uint8_t speedAlgorithm = 0, uint8_t forceReverse = 0, uint8_t loopStart = 0,
-                 uint8_t xfade = 0);
+                 uint8_t xfade = 0, bool filterFX = false);
   void noteOn();
   void noteOff();
   void kill();

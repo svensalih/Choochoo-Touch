@@ -706,6 +706,7 @@ struct Instrument {
   uint8_t transposeEnabled;
   uint8_t volume;
   uint8_t pan;
+  uint8_t eqBypass;
   uint8_t eq;  // index into Project::eqBanks, or EMPTY_VALUE_8 for none
   Modulation modulation[4];
   // Audio Input only: 0 = external live input, 1..8 = internal track 1..8.
