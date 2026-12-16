@@ -1,5 +1,7 @@
 # AMBR 0.2.8 Preview 2
 
+Lokalt slutprov för 7638c2c7 godkänt. Alla 1 359 testfall passerade utan överhopp. Android NDK byggde ARM64 för API 26 och senare. Paketet se.svensalih.choochootouch.touch028p2 klarade apksigner v2 och v3 samt unzip -t. GitHub signerar sin testfil separat.
+
 Godkänt lokalt i riktat urval om 51 testfall och 2 379 kontroller. scripts/test-touch-input.sh gick igenom med simulerade ingångar, layout, Chain och instrument. Inget test på telefon eller emulator.
 
 - test_touch_batch kontrollerar gles markering, rytmiskt mönster, bevarade FX, timing, EQ och rekonstruktion av syntetiska mono- och stereoklipp. Rekonstruktion mäter inte separationens musikaliska kvalitet.
