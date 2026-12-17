@@ -1,8 +1,12 @@
 # AMBR 0.2.8 Preview 6a
 
+Källkod [d6b95a77](https://github.com/svensalih/Choochoo-Touch/commit/d6b95a7788d50765b659a8e8f75f141c5e3fa679). Alla 1 371 lokala tester godkända. [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884419) och [Android inklusive sluttester](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884367) godkända. ARM64, versionCode 41 och minSdk 26. Signatur v2/v3, zipalign och integriteten i APK och ZIP verifierade. SHA-256 för lokalt testsignerad APK är `aaa673ac24e1d9defa7307aba9859e0522ea67a13989447dfa413a75cf6fbf92`. [GitHub ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884367/artifacts/17147822502) innehåller samma källversion med separat testsignatur.
+
 38 riktade fall med 45 222 kontroller godkända samt scripts/test-touch-input.sh. Regressionstester för ljud enbart i höger eller vänster kanal, motfas, zoom, byte mellan livebild, mono och tom plats samt tonade regioner.
 
 Ett separat lokalt prov med SDL:s mjukvarurenderare jämförde samma stereosignal med ljud enbart i höger kanal. Största höjd i en 512 × 112-bild var en pixel i Preview 6 och 103 pixlar i Preview 6a. Kontroll av utmålade pixlar godkänd i 320 × 640, 360 × 720, 720 × 1440, 1080 × 2160 och 1440 × 2880. Detta var ett isolerat renderingsprov utan Android.
+
+Kontrollsignal i stereo vid 48 kHz under fyra sekunder. En puls i vänster, två i höger, därefter tre respektive fyra i båda kanalerna. Vid avläsning av SDL-bildens pixlar med samma testdata gav Preview 6:s PCM-beräkning 1, 0, 3, 4 pulser och den korrigerade beräkningen 1, 2, 3, 4.
 
 ## Telefonprov
 
