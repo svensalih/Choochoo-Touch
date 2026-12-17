@@ -1,5 +1,12 @@
 # AMBR 0.2.8 Preview 6c
 
+Källkod [f3c1229c](https://github.com/svensalih/Choochoo-Touch/commit/f3c1229c6bd413ce93194a1ba887c375b608477c) och [Androidbygget på GitHub](https://github.com/svensalih/Choochoo-Touch/actions/runs/50168813498).
+
+- Alla 1 385 lokala tester godkända utan överhoppade fall. Även minnestesterna för Stretch och Beads, scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkändes.
+- Separat lokalt prov med projectSave och projectLoad bevarade 80, 95, 120 och 125 BPM. En isolerad kontroll av radmenyn i Phrase verifierade uppdatering av Undo och Redo när historiken ändras.
+- Lokalt ARM64-bygge för Android 8 eller senare godkänt. Paket se.svensalih.choochootouch.touch028p6c, versionskod 43. APK-signatur v2/v3, zipalign med 16 KiB, båda arkivens integritet och identisk APK i ZIP-filen kontrollerade. SHA-256 för den lokala APK-filen är `5a2b28c7cd7098eae97fadd06f2a3d38a90b294db7d1d1900d4a551a90fce629`. GitHub använder en separat testnyckel.
+- Telefonlistans 18 kryssrutor, räknare, lagring och återställning kontrollerades med simulerad webbläsarlagring. Testfilen innehåller fyra sekunder vid 48 kHz med en till fyra pulser per sekund.
+
 15 riktade tester godkända med 251 kontroller. Ett test avslöjade att Undo av en inre skärpunkt återställde zoomfönstret. Rättat och omtestat med kontroll av båda fönstergränserna. Pektesterna använder simulerade kontakter och ersätter ljudutgång och skärmritning. Ingen emulator eller fysisk enhet har använts för denna version.
 
 ### Telefonprov
