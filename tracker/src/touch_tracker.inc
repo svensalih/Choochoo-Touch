@@ -224,7 +224,7 @@ static const char* trackerCell(Page v,int r,int c) {
       return items[(r-11)*3+c];
     }
     if (tools==Dock::step) {
-      static const char* edits[]={"Copy","Paste","Delete",editHistoryCanUndo()?"Undo":"",editHistoryCanRedo()?"Redo":"","Done"};
+      const char* edits[]={"Copy","Paste","Delete",editHistoryCanUndo()?"Undo":"",editHistoryCanRedo()?"Redo":"","Done"};
       return edits[(r-11)*3+c];
     }
     if (tools==Dock::piano) return label(pianoKey(r,c));
