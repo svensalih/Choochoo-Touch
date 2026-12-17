@@ -187,8 +187,8 @@ class AudioCommandQueue {
 
   int takeStopRequest() { return stopRequested_.exchange(0, std::memory_order_acq_rel); }
 
-  int pushProject(const Project& project, int sampleRate, uint32_t maxFrames) {
-    return publishProject(project, sampleRate, maxFrames);
+  int pushProject(const Project& project, int sampleRate, uint32_t maxFrames, int index=-1, const Phrase* audition=nullptr) {
+    return publishProject(project, sampleRate, maxFrames,index,audition);
   }
 
   int pushScale(uint8_t root, ScalePreset preset) {
@@ -709,7 +709,7 @@ class AudioCommandQueue {
     }
     return -1;
   }
-  int publishProject(const Project& project, int sampleRate, uint32_t maxFrames) {
+  int publishProject(const Project& project, int sampleRate, uint32_t maxFrames, int index, const Phrase* audition) {
     int slot = findFree(projectSlots_);
     if (slot < 0) {
       int superseded = projectPublished_.exchange(-1, std::memory_order_acq_rel);
@@ -718,7 +718,9 @@ class AudioCommandQueue {
       if (slot < 0) return 0;
     }
     projectSlots_[slot].value.project = project;
-    projectSlots_[slot].value.blends.prepare(project);
+    auto& snapshot=projectSlots_[slot].value.project;
+    if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
+    projectSlots_[slot].value.blends.prepare(snapshot);
     prepareClapRuntimeSet(project, projectSlots_[slot].value.clapInstruments,
       projectSlots_[slot].value.clapInserts, sampleRate, maxFrames);
     prepareBeads(project, projectSlots_[slot].value.beads);
@@ -2287,6 +2289,12 @@ int chipnomadQueueProjectRefresh(ChipNomadState* state) {
     ? state->audioCommands->pushProject(state->project, state->sampleRate,
         (uint32_t)std::max(4096, state->mixBufferSize / 2))
     : 0;
+}
+
+int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase) {
+  return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
+    ? state->audioCommands->pushProject(state->project,state->sampleRate,
+        (uint32_t)std::max(4096,state->mixBufferSize/2),index,&phrase) : 0;
 }
 
 void chipnomadRequestClapStop(ChipNomadState* state) {

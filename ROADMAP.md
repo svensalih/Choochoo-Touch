@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.8 Preview 2
+14 december 2026 · Android · Arbetsversion 0.2.8 Preview 3
 
 ## Målet
 
@@ -161,6 +161,10 @@ Utvärdera ett halvt steg och hela området ±5 tick vid standardgroove.
 ### 0.2.8 Preview 1 – tillfälligt samplerprov
 
 På användarens begäran provas trimning, fyra sätt att dela ljud, videoimport och Earlier på steg 1 före Tables. Utvärdera på telefon. Tables ligger kvar i planen. Zoom, detaljerad redigering och automatisk frasgenerering återstår i samplern.
+
+### 0.2.8 Preview 3 – automatisk Humanize
+
+Jämför tre förslag och original under spelning. Kontrollera individuell timing och dynamik på telefon.
 
 ### 0.2.8 Preview 2 – verktyg i Phrase
 

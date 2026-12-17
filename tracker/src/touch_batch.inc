@@ -1,5 +1,6 @@
 // Temporary editor for a selection on one Phrase track.
 static Batch batch;
+static HumanChoices choices;
 static bool batchOpen;
 static int batchPhrase=-1, batchInstrument=-1;
 static void loadBatchEQ() {
@@ -32,12 +33,17 @@ static void openBatch(int op) {
   if (batchInstrument>=PROJECT_MAX_INSTRUMENTS ||
       p.instruments[batchInstrument].type==InstrumentType::none) batchInstrument=-1;
   batch.op=BatchOp(op);
+  humanMenu=batch.op==BatchOp::humanize;
   batch.instrument=batchInstrument<0 ? 0:batchInstrument;
   batch.note=row.note<p.pitchTable.length ? row.note:sampleRoot(p.pitchTable);
   batch.volume=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
   batch.scope=0;
   if (batch.fill>=5) batch.fx=row.fx[batch.fill-5];
   if (batch.op==BatchOp::eq) loadBatchEQ();
+  if (batch.op==BatchOp::humanize) {
+    choices.open(batch);
+    appPublishProjectEdit();
+  }
   batchOpen=true;
 }
 static const char* batchText(int r,int c) {
@@ -54,8 +60,14 @@ static const char* batchText(int r,int c) {
   const char* text=nullptr;
   if (batch.op==BatchOp::timing && r==2) text=number("Shift %+d ticks",batch.delta);
   if (batch.op==BatchOp::humanize) {
-    if (r==2) text=number("Timing +/- %d",batch.jitter);
-    if (r==3) text=number("Velocity +/- %d",batch.velocity);
+    if (r>=2 && r<=6) {
+      const char* labels[]={"Original","Light","Natural","Loose","New ideas"};
+      snprintf(buf,sizeof(buf),"%s%s",choices.current==r-3 ? "> ":"",labels[r-2]);
+      return buf;
+    }
+    if (choices.current<0) return "";
+    if (r==8) text=number("Timing +/- %d",batch.jitter);
+    if (r==9) text=number("Velocity +/- %d",batch.velocity);
   }
   if (batch.op==BatchOp::swing) {
     if (r==2) text=batch.scope==0?"Selection":batch.scope==1?"Track":"Global";
@@ -91,7 +103,11 @@ static const char* batchText(int r,int c) {
   return c==1 ? text:!c?"-":"+";
 }
 static void batchTap(int r,int c) {
-  if (!r || (r==14 && c==2)) { batchOpen=false; return; }
+  if (!r || (r==14 && c==2) || (r==13 && batch.op==BatchOp::humanize && choices.current<0)) {
+    batchOpen=false;
+    appPublishProjectEdit();
+    return;
+  }
   if (r==14) { transport(c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
@@ -110,8 +126,12 @@ static void batchTap(int r,int c) {
   };
   if (batch.op==BatchOp::timing) change(batch.delta,-5,5);
   if (batch.op==BatchOp::humanize) {
-    if (r==2) change(batch.jitter,0,5);
-    if (r==3) change(batch.velocity,0,64,5);
+    if (r>=2 && r<=5) choices.choose(batch,r-3);
+    if (r==6) choices.shuffle(batch);
+    if (r==8) change(batch.jitter,0,5);
+    if (r==9) change(batch.velocity,0,64,5);
+    if (choices.current>=0) choices.options[choices.current]=batch;
+    appPublishProjectEdit();
   }
   if (batch.op==BatchOp::swing) {
     if (r==2) batch.scope=(batch.scope+d+3)%3;

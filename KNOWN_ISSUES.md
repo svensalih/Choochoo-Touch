@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 3
+
+Provlyssningen gäller alla referenser till samma Phrase i ljudkopian. Redigering under provlyssning kan ändra underlaget. Samma begränsningar för timing som i Preview 2 gäller. Vid enbart en not kan en liten slumpvariation ibland låta som originalet.
+
 # AMBR 0.2.8 Preview 2
 
 - Swingprofilerna är tolkningar utan mätdata från MPC60 eller SP-1200. Flera procenttal kan ge samma tick. Tidigareläggning av första steget hörs först vid återkomst. Vanlig spårhastighet och minst tre tick behövs. DEL och flera avancerade FX har företräde. En markering gäller steg i en Phrase.

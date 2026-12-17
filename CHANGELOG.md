@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 3
+
+Humanize ger automatiskt tre förslag i Phrase. Varje markerad not får en egen timing och velocity. Växla mellan Original, Light, Natural och Loose, eller välj New ideas. Apply behåller den hörda varianten. Cancel återgår till originalet.
+
 # AMBR 0.2.8 Preview 2
 
 - Dra över radnumren i Phrase eller tryck på ett radnummer och välj Select steps. Tryck på fler rader eller välj All. Timing, Humanize, Swing, Autofill och EQ visas i markeringen. Apply samlar ändringen i ett ångersteg.

@@ -159,6 +159,7 @@ Page page() {
   if (batchOpen) {
     if (currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex()) return Page::batch;
     batchOpen=false;
+    appPublishProjectEdit();
   }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
   if (fxEditor.phrase>=0) {

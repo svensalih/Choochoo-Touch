@@ -29,7 +29,8 @@ struct Batch {
   int count() const { int n=0; for (int i=0;i<16;i++) n+=(mask>>i)&1; return n; }
   uint8_t groove() const { return amount ? amount+100*division : 0; }
   void apply(PhraseRow* rows,int length) {
-    int start=first();
+    int start=first(), firstShift=99;
+    bool varied=false;
     for (int i=start;i<16;++i) {
       if (!(mask&(1u<<i))) continue;
       auto& row=rows[i];
@@ -49,7 +50,17 @@ struct Batch {
       if (row.note>=length) continue;
       if (op==BatchOp::timing) row.timing=std::clamp(int(row.timing)+delta,-5,5);
       if (op==BatchOp::humanize) {
-        row.timing=std::clamp(int(row.timing)+randOffset(jitter),-5,5);
+        // Avoid shifting the whole selection together, even on a two-hit phrase.
+        if (jitter) {
+          int lo=std::max(-jitter,-5-int(row.timing));
+          int hi=std::min(jitter,5-int(row.timing));
+          int shift=std::clamp(randOffset(jitter),lo,hi);
+          if (!varied && shift==firstShift && lo<hi)
+            shift=shift==hi ? lo:shift+1;
+          if (firstShift==99) firstShift=shift;
+          else if (shift!=firstShift) varied=true;
+          row.timing+=shift;
+        }
         if (velocity && row.volume) {
           int v=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
           row.volume=std::clamp(v+randOffset(velocity),1,127);
@@ -63,6 +74,42 @@ struct Batch {
         row.noteEQ.bypass=bypass;
       }
     }
+  }
+};
+
+// Each variant has a stable seed. Only Apply writes to the editor project.
+struct HumanChoices {
+  Batch options[3];
+  int current=0;
+  uint32_t sequence=0x9e3779b9u;
+  void shuffle(Batch& b) {
+    for (auto& choice:options) {
+      sequence=sequence*1664525u+1013904223u;
+      choice.seed=sequence ? sequence:1;
+    }
+    if (current<0) current=0;
+    b=options[current];
+  }
+  void open(Batch& b) {
+    current=0;
+    for (int i=0;i<3;i++) {
+      options[i]=b;
+      options[i].jitter=i+1;
+      options[i].velocity=5+i*5;
+    }
+    shuffle(b);
+  }
+  void choose(Batch& b,int index) {
+    current=index;
+    if (index>=0) b=options[index];
+  }
+  Phrase preview(const Phrase& source,int length) const {
+    Phrase copy=source;
+    if (current>=0) {
+      Batch selected=options[current];
+      selected.apply(copy.rows,length);
+    }
+    return copy;
   }
 };
 }

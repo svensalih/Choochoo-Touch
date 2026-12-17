@@ -43,13 +43,14 @@ constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
 constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
+inline bool humanMenu=false;
 struct Surface {
   int width, height;
   Page mode;
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
-    if (mode==Page::batch) return r==0 || r==1 || r==13 ? 1:3;
+    if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=2 && r<=6) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
     if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {
@@ -80,7 +81,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
-    if (mode==Page::batch && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
+    if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))

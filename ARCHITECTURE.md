@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 3
+
+Varje Humanize-förslag har ett fast slumptillstånd. Vid byte skapas en ny kopia av frasen från projektet på redigeringstråden. Bara kopian i ljudkön ersätts. Apply räknar fram samma värden från den oförändrade frasen och använder befintlig historik. Två eller fler giltiga noter får minst två olika tidsförskjutningar när timing är på. Tomma rader hoppas över.
+
 # AMBR 0.2.8 Preview 2
 
 Redigering gäller en fras på ett spår. Batch använder 16 bitar och befintlig skrivisolering och historik. Humanize väljer heltalsavvikelser vid Apply. Velocity avser Phrase-volym 1–127, med 100 som bas för utelämnat värde. Tyst volym lämnas tyst. Swing lagras separat och räknas vid spelning. Rad går före spår som går före globalt värde. Inherit tar bort en lokal regel. Vid 50 % spelas raka steg. MPC förskjuter varannan sextondel och SP varannan grupp om två steg. Fördröjningen är två gånger avvikelsen från 50 % gånger gruppens längd, avrundad till tick. Note timing läggs till före begränsning till ±5 tick.

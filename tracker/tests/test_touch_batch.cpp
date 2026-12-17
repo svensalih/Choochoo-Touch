@@ -49,3 +49,61 @@ TEST_CASE("Batch stem masks reconstruct unaligned mono and stereo clips") {
     CHECK(energy[1]>energy[2]);
   }
 }
+
+TEST_CASE("Batch Humanize ideas vary individual steps and reproduce exactly on Apply") {
+  Phrase source; phraseClear(&source);
+  touch::Batch b;
+  b.op=touch::BatchOp::humanize; b.mask=0x15;
+  for (int i:{0,1,4}) { source.rows[i].note=48; source.rows[i].volume=100; }
+  touch::HumanChoices ideas;
+  ideas.open(b);
+  for (int n=0;n<100;n++) {
+    for (int choice=0;choice<3;choice++) {
+      ideas.choose(b,choice);
+      auto preview=ideas.preview(source,120);
+      CHECK(preview.rows[0].timing!=preview.rows[4].timing);
+      CHECK(preview.rows[1].timing==0);
+      CHECK(preview.rows[2].timing==0);
+      auto applied=source;
+      auto commit=b;
+      commit.apply(applied.rows,120);
+      for (int i:{0,4}) {
+        CHECK(applied.rows[i].timing==preview.rows[i].timing);
+        CHECK(applied.rows[i].volume==preview.rows[i].volume);
+        CHECK(std::abs(applied.rows[i].timing)<=choice+1);
+      }
+    }
+    ideas.choose(b,-1);
+    CHECK(ideas.preview(source,120).rows[0].volume==100);
+    auto seed=b.seed;
+    ideas.shuffle(b);
+    CHECK(b.seed!=seed);
+  }
+}
+
+#include "chipnomad_lib.h"
+#include "project_utils.h"
+TEST_CASE("Batch audition changes only the playback snapshot and restores original") {
+  auto* state=chipnomadCreate();
+  REQUIRE(state);
+  projectInitAY(&state->project);
+  auto& phrase=state->project.phrases[0];
+  phrase.rows[0].note=48;
+  phrase.rows[0].volume=100;
+  chipnomadInitChips(state,44100,nullptr);
+  auto preview=phrase;
+  preview.rows[0].timing=-2;
+  preview.rows[0].volume=78;
+  REQUIRE(chipnomadAuditionPhrase(state,0,preview));
+  float audio[512]{};
+  chipnomadRender(state,audio,256);
+  CHECK(state->audioProject.phrases[0].rows[0].timing==-2);
+  CHECK(state->audioProject.phrases[0].rows[0].volume==78);
+  CHECK(phrase.rows[0].timing==0);
+  CHECK(phrase.rows[0].volume==100);
+  REQUIRE(chipnomadQueueProjectRefresh(state));
+  chipnomadRender(state,audio,256);
+  CHECK(state->audioProject.phrases[0].rows[0].timing==0);
+  CHECK(state->audioProject.phrases[0].rows[0].volume==100);
+  chipnomadDestroy(state);
+}

@@ -248,6 +248,7 @@ int chipnomadReserveRenderBuffers(ChipNomadState* state, int frames);
 int chipnomadQueueTrackEnabled(ChipNomadState* state, const uint8_t enabled[PROJECT_MAX_TRACKS]);
 // Offline only, with the audio device paused.
 void chipnomadCollectSoundbanks(ChipNomadState* state);
+int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase);
 int chipnomadQueueProjectRefresh(ChipNomadState* state);
 // Main-thread control around audio-device pause/reconfiguration.
 void chipnomadRequestClapStop(ChipNomadState* state);

@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 3
+
+Prova i Phrase med flera markerade hi-hats. Starta Play och jämför Original, Light, Natural och Loose över flera varv. Gå tillbaka till samma variant. Prova New ideas och Cancel, sedan Apply och Undo. Testa timing och velocity var för sig med den andra på noll. Telefonprov återstår.
+
 # AMBR 0.2.8 Preview 2
 
 Lokalt slutprov för 7638c2c7 godkänt. Alla 1 359 testfall passerade utan överhopp. Android NDK byggde ARM64 för API 26 och senare. Paketet se.svensalih.choochootouch.touch028p2 klarade apksigner v2 och v3 samt unzip -t. GitHub signerar sin testfil separat.

@@ -1453,6 +1453,19 @@ void androidStorage(int,const char*);
 #include "touch_surface.inc"
 #endif
 
+static int publishPlaybackSnapshot() {
+#ifdef ANDROID_BUILD
+  if (touch::batchOpen && touch::humanMenu && touch::choices.current>=0 &&
+      touch::page()==touch::Page::batch) {
+    auto& project=chipnomadState->project;
+    int index=touch::batchPhrase;
+    auto preview=touch::choices.preview(project.phrases[index],project.pitchTable.length);
+    return chipnomadAuditionPhrase(chipnomadState,index,preview);
+  }
+#endif
+  return chipnomadQueueProjectRefresh(chipnomadState);
+}
+
 void appOnEvent(MainLoopEventData eventData) {
 #ifdef CCT_CONSOLE_CONTROLS
   if (eventData.type == MainLoopEvent::inputSourceReleased) {
@@ -1673,7 +1686,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
   case MainLoopEvent::midiInput:
     if (chipnomadState && chipnomadState->sampleRate > 0) {
       updateMidiAuditionInstrument();
-      if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) audioProjectDirty = 0;
+      if (audioProjectDirty && publishPlaybackSnapshot()) audioProjectDirty = 0;
       const PlaybackStatus* playback = nullptr;
       midiRouterProcessInput(chipnomadState->midiRouter, midiAuditionInstrument, *pSongTrack,
         appSettings.midiAutoChannel ? appSettings.midiAutoChannel - 1 : -1,
@@ -1765,7 +1778,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
     }
     if ((motionRecordChanged || midiRecordChanged) && currentScreen == &screenPhrase)
       currentScreen->fullRedraw();
-    if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) audioProjectDirty = 0;
+    if (audioProjectDirty && publishPlaybackSnapshot()) audioProjectDirty = 0;
 
 #if defined(ANDROID_BUILD) || defined(WEB_BUILD)
     refreshDynamicMidiConnections();
