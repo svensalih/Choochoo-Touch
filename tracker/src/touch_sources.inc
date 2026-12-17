@@ -1,3 +1,4 @@
+#include "touch_cable.h"
 // Display over the current list so choosing an input cannot move the Phrase cursor.
 static const char* savedSource() {
   int index=appSettings.audioInputArmed[0];
@@ -8,11 +9,13 @@ static const char* savedSource() {
 static const char* sourceLabel() {
   static char text[64];
   const char* name=savedSource();
-  snprintf(text,sizeof(text),"Input  %.22s",*name ? name:"Choose");
+  snprintf(text,sizeof(text),cableName(name) ? "Line In  %.22s":"Input  %.22s",*name ? name:"Choose");
   return text;
 }
 
+static bool resampleSources=false;
 static void openSources() {
+  resampleSources=false;
   silence();
   audioInputManager.enumerate();
   sourceTop=0;
@@ -36,7 +39,7 @@ static const char* sourceRow(int row) {
   char name[AUDIO_DEVICE_NAME_LENGTH+1]={};
   if (audioInputManager.deviceName(index,name,sizeof(name)) || !*name) return "";
   static char text[64];
-  snprintf(text,sizeof(text),"%s%.32s",!strcmp(name,savedSource()) ? "> ":"",name);
+  snprintf(text,sizeof(text),"%s%s%.25s",!strcmp(name,savedSource()) ? "> ":"",cableName(name)?"Line In  ":"",name);
   return text;
 }
 

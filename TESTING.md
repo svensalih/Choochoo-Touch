@@ -1,3 +1,18 @@
+# AMBR 0.2.8 Preview 6
+
+Lokala pektester, simulerade ingångar, Java-prov för filval och WAV-huvud samt 44 riktade testfall med 510 584 kontroller godkända. Detta omfattar bland annat återgång till steg 13, skydd mot ändrad fras, mono- och stereoutsnitt, Swing, Autofill och förslag för Humanize. Ingen fysisk enhet eller emulator har använts.
+
+## Kort telefonprov
+
+- [ ] Börja i en projektkopia. I Song, spara med Save. Ändra en not. Kontrollera stjärnan och spara från Phrase via Menu. Testa Save As och Recent.
+- [ ] På T2 steg 13, öppna Sample. Import audio/video → Screen recordings. Testa Use T2 step 13. Kontrollera instrument, scrollposition och att grannstegen är orörda. Upprepa och återvänd via Phrase utan tilldelning.
+- [ ] Tryck på ingångsraden. Välj Mic, sedan Line In. Testa signalstart på tom instrumentplats, Stop rec, Cancel och kabelurkoppling. Ingen övergång till Mic får ske. För resampling välj ett namngivet spår, tryck Record och sedan Play.
+- [ ] Testa Hear region, Trim, Equal 4 och 128. Tryck på en region. Kontrollera även Manual, Lazy, Threshold, Clear cuts och Undo.
+- [ ] Dubbeltryck på en not. Tryck på intervallet och skriv 128, välj Set. Kontrollera 1, 12, 13 och 128 med och utan Play. Testa en full FX-rad. Jämför med vågformen. Verifiera vanlig klaviatur på ett annat instrument.
+- [ ] Tryck kort, dubbelt och långt på en not. Lyssna, redigera, rensa och ångra. Kontrollera att en upprepad not inte spelas två gånger av samma korttryck.
+- [ ] Markera fyra steg. Jämför Humanize med Original. Testa Cancel, Done och Undo. Kontrollera övriga steg. Prova även tom markering. Jämför Swing 54 och 55 % vid sex tick med MPC 1/16. Kontrollera Autofill-antal.
+- [ ] Exportera full WAV och ett kortare trimmat utsnitt med olika namn. Jämför längden utanför appen. Öppna sparat projekt på nytt och kontrollera chopval och kopplade ljud.
+
 # AMBR 0.2.8 Preview 5
 
 Slutprov 772269ee. Alla 1 364 lokala tester godkända. ARM64-bygget klarade apksigner v2 och v3 samt unzip -t. GitHub CI och AMBR APK godkända. [Hämta Preview 5](https://github.com/svensalih/Choochoo-Touch/actions/runs/49978250830/artifacts/17081304322).

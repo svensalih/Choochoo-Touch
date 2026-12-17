@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 6
+
+- Telefonprov återstår. Snabb förhandslyssning kan höras även vid första trycket i ett dubbeltryck. Den totala latensen beror på telefonen. Radhöjden är fortfarande knuten till tillgänglig höjd.
+- En markerad Phrase kan användas flera gånger i låten. Alla referenser hör ändringarna. Humanize från radmenyn gäller 16 steg. Vid behov, markera ett begränsat antal först.
+- Swing visar tillskottet vid första hastigheten i grundgrooven. Variabla hastigheter, effektprioritet, individuella förskjutningar och vilka steg som spelas kan ge annat utfall. Den tidigare tickupplösningen gäller.
+- Höga chops kan behöva en ledig effektkolumn. Antalet rader i väljaren ändrar inte hur SLI, transponering eller RNS påverkar ljudet.
+- Export trimmed WAV avser hela det framåtriktade Trim-området, även om en enskild chop är vald. WAV sparar PCM utan chopmarkörer och instrumenteffekter. Behåll projektfilen och tillhörande ljud. En lokal WAV-kopia skapas före Androids exportdialog.
+- Källvalet visar en sparad preferens tills inspelningen aktiveras. Tidräkningen är en visuell uppskattning från registrerad start. Verifiera fysisk ingång och urkoppling på telefon. Vid test av skärminspelning behövs en video med läsbart ljudspår.
+- Preview 6 använder ett separat paket och tillfällig testsignering. Blanda inte APK från olika byggen med samma paketnamn. Säkerhetskopiera filer före eventuell avinstallation.
+
 # AMBR 0.2.8 Preview 5
 
 - Zoom och panorering styrs med text och pilar. Trim har 256 lägen per markör. Skärpunkter i Manual använder ljudramar. För Crop måste uppdelningen vara av.

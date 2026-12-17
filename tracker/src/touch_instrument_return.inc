@@ -11,6 +11,19 @@ static void openInstrumentFromStep(int row) {
   instrumentReturn={row,phrase,*pSongTrack,*pSongRow,*pChainRow,stepTop};
 }
 
+static void returnToStep(const InstrumentReturn& dest,int target) {
+  if (dest.track!=*pSongTrack || dest.song!=*pSongRow || dest.bar!=*pChainRow) return;
+  screenSetup(&screenPhrase,-2);
+  screenApplyPending();
+  if (currentScreen!=&screenPhrase || !dest.matches(*pSongTrack,*pSongRow,*pChainRow,touchPhraseIndex())) return;
+  cInstrument=target;
+  stepField=1;
+  stepTop=dest.top;
+  slotPhrase=dest.phrase;
+  slotRow=dest.row;
+  assignSlot();
+}
+
 static void instrumentFromStepTap(int row,int target,int count) {
   if (instrumentReturn.row<0 || target!=instrumentTop+row-3 ||
       target<0 || target>=PROJECT_MAX_INSTRUMENTS ||
@@ -20,14 +33,5 @@ static void instrumentFromStepTap(int row,int target,int count) {
   auto dest=instrumentReturn;
   instrumentReturn.row=-1;
   silence();
-  if (dest.track!=*pSongTrack || dest.song!=*pSongRow || dest.bar!=*pChainRow) return;
-  screenSetup(&screenPhrase,-2);
-  screenApplyPending();
-  if (currentScreen!=&screenPhrase || touchPhraseIndex()!=dest.phrase) return;
-  cInstrument=target;
-  stepField=1;
-  stepTop=dest.top;
-  slotPhrase=dest.phrase;
-  slotRow=dest.row;
-  assignSlot();
+  returnToStep(dest,target);
 }

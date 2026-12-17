@@ -50,7 +50,7 @@ static void transport(int) {}
 void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
-static InstrumentReturn instrumentReturn;
+static InstrumentReturn instrumentReturn, sampleReturn;
 static void openSound() {}
 #include "touch_instruments.inc"
 static int trackSound[8],track=0,*pSongTrack=&track;
@@ -97,6 +97,7 @@ static RecordState rec=RecordState::idle;
 static int last=-1;
 static char path[64];
 static bool recording(){return rec==RecordState::recording;}
+static int touchInputTrack(){return -1;}
 static bool touchArmCable(){return true;}
 static void touchCreateSampler(){
   auto& sound=state.project.instruments[cInstrument];
@@ -201,6 +202,10 @@ int main() {
   instrumentFromStepTap(6,13,2);
   assert(currentScreen==&screenPhrase && !audition && instrumentReturn.row==-1);
   assert(steps[15].instrument==13 && steps[14].instrument==0 && stepTop==8 && trackSound[0]==13);
+  returnToStep({12,0,0,0,0,8},15);
+  assert(steps[12].instrument==15 && steps[15].instrument==13 && stepTop==8);
+  returnToStep({12,1,0,0,0,8},14);
+  assert(steps[12].instrument==15);
   openInstrumentFromStep(15);
   track=1;
   instrumentFromStepTap(5,12,2);

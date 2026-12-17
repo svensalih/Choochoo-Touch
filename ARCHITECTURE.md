@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 6
+
+Song-rubriken och sparkommandona i Menu går via samma spar- och backupkod i touch_storage.inc. StorageMenu använder 6 för namndialogen och 7 för Recent med bekräftelse. Filåtgärd 8 exporterar trimområdet genom en tillfällig kopia av samplehuvudet. wavRegion lånar PCM och justerar startadress per kanal samt antal ramar under synkron skrivning. Uppspelningsfönstret får samma exklusiva slutram som vid Crop. Projektets ljuddata och markörer är oförändrade.
+
+Sample lagrar målet oberoende av provlyssningens instrumentnummer. Samma returnToStep som i Instr jämför spår, Song-rad, Chain-rad och Phrase innan instrumentcellen skrivs. Separat retur med fliken Phrase använder sparad markör. Den förenklade samplern har en enda Record-yta under vågformen. transportKey översätter resterande transportfält till befintliga kommandon. Resampling använder originalets spårinspelning. Val av enhet sparas separat och öppnar ingen inspelning i sig.
+
+För befintliga noter får TapPair minnas att första provlyssningen redan utförts. Därmed kan ett andra tryck fortfarande öppna redigering utan dubbelt ljud. Tomma celler inväntar andra trycket före skrivning. Dock::chops och Dock::chopNumber delar träffytor och rendering med övriga trackerfält. Notindex och SLI följer Preview 5. Direktval och cellval använder samma skrivväg.
+
+Humanize lagrar tre parameteruppsättningar med separata slumpfrön. Förslaget skickas enbart till ljudkopian fram till Done. Vid parameterändring hålls det aktiva förslagets frö fast. Cancel återställer projektets ljudkopia. swingTicks är samma beräkning för uppspelningen och visningen, före individuell timing och begränsning till ±5 tick. Ingen ändring av projektformatet.
+
 # AMBR 0.2.8 Preview 5
 
 Äldre koder 0–192 och Equal 128 (254) läses som tidigare. InstrumentSample.slice är 16 bitar. Nya koder från 256 lagrar grupper om 64 för lägena Equal, Auto och Lazy. Manual använder Lazy. Markörerna har 128 positioner i källans ljudramar. Projektrader läses i en 2 048 bytes buffert. Projektet lagrar markörerna separat från PCM.

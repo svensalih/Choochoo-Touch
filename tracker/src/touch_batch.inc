@@ -40,18 +40,27 @@ static void openBatch(int op) {
   batch.scope=0;
   if (batch.fill>=5) batch.fx=row.fx[batch.fill-5];
   if (batch.op==BatchOp::eq) loadBatchEQ();
-  if (batch.op==BatchOp::humanize) {
-    choices.open(batch);
+  batchOpen=true;
+  if (humanMenu) {
+    choices.suggest(batch);
     appPublishProjectEdit();
   }
-  batchOpen=true;
 }
 static const char* batchText(int r,int c) {
   static char buf[64];
   const char* names[]={"Timing","Humanize","Swing","Autofill","EQ"};
-  if (!r) return "< Selection";
+  if (!r) return humanMenu ? "< Cancel Humanize":"< Selection";
   if (r==1) {
-    snprintf(buf,sizeof(buf),"%s   T%d   %d steps",names[int(batch.op)],*pSongTrack+1,batch.count());
+    int notes=0;
+    auto& p=chipnomadState->project;
+    for (int i=0;i<16;++i)
+      if ((batch.mask&(1u<<i)) && p.phrases[batchPhrase].rows[i].note<p.pitchTable.length) ++notes;
+    if (humanMenu) snprintf(buf,sizeof(buf),"T%d   %d steps   %d notes",*pSongTrack+1,batch.count(),notes);
+    else if (batch.op==BatchOp::swing && batch.scope) {
+      if (batch.scope==2) return "Swing   All tracks";
+      return number("Swing   Track %d",*pSongTrack+1);
+    } else if (batch.op==BatchOp::eq && batch.scope) return batch.scope==1?"Instrument EQ":"Master EQ   All tracks";
+    else snprintf(buf,sizeof(buf),"%s   T%d   %d steps",names[int(batch.op)],*pSongTrack+1,batch.count());
     return buf;
   }
   if (r==13) return humanMenu ? "Done":"Apply";
@@ -77,6 +86,13 @@ static const char* batchText(int r,int c) {
     if (r==2) text=batch.scope==0?"Selection":batch.scope==1?"Track":"Global";
     if (r==3) text=batch.division?"SP  1/8":"MPC  1/16";
     if (r==4) text=batch.amount ? number("Swing %d%%",batch.amount):"Inherit";
+    if (r==5 && c==1 && batch.amount) {
+      auto ticks=chipnomadState->project.grooves[0].speed[0];
+      if (!ticks || ticks==EMPTY_VALUE_8) return "";
+      snprintf(buf,sizeof(buf),"+%d ticks at %d/step",swingTicks(batch.groove(),batch.division?2:1,ticks),ticks);
+      return buf;
+    }
+    if (r==6 && c==1) return batch.division ? "Steps 3-4, 7-8...":"Steps 2, 4, 6...";
   }
   if (batch.op==BatchOp::fill) {
     const char* values[]={"Full hit","Note","Instrument","Volume","Timing","FX 1","FX 2","FX 3"};
@@ -92,6 +108,12 @@ static const char* batchText(int r,int c) {
       text=buf;
     }
     if (r==8 && batch.fill==4) text=number("Timing %+d",batch.delta);
+    if (r==9 && c==1) {
+      int count=0;
+      auto& phrase=chipnomadState->project.phrases[batchPhrase];
+      for (int i=0;i<16;++i) count+=batch.fillTarget(i,phrase.rows[i]);
+      return number("Write to %d steps",count);
+    }
   }
   if (batch.op==BatchOp::eq) {
     auto& band=batch.eq.bands[batch.band];
@@ -136,9 +158,10 @@ static void batchTap(int r,int c) {
     if (r==4) change(batch.feel,0,100,10);
     if (r==5) change(batch.eager,-100,100,10);
     if (r==6) change(batch.duration,0,100,10);
+    if (r>=2 && r<=6) choices.adjust(batch);
     if (r==7) choices.shuffle(batch);
     if (r>=8 && r<=11) choices.choose(batch,r-9);
-    if (r>=7) appPublishProjectEdit();
+    if (r>=2) appPublishProjectEdit();
   }
   if (batch.op==BatchOp::swing) {
     if (r==2) batch.scope=(batch.scope+d+3)%3;

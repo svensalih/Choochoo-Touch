@@ -25,7 +25,7 @@ static const char* slotText(int r,int c) {
   }
   if (r==2) return "Tap to hear   2x to use";
   if (r==14) return "Cancel";
-  if (r==13) return "Tap WAV  Hold REC  2x Type";
+  if (r==13) return "Tap import  Hold REC  2x Type";
   int id=slotTop+r-3;
   const auto& p=chipnomadState->project;
   auto& sound=p.instruments[id];

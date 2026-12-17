@@ -2850,6 +2850,12 @@ const char* touchTakeLabel() {
 #endif
 
 #ifdef ANDROID_BUILD
+bool touchTrackArmed() { return recordState==RecordState::armed; }
+int touchInputTrack() { return recordSourceIsTrack(recordSource) ? recordSource:-1; }
+void touchSetInputTrack(int track) {
+  if (touchTakeActive() || track>=chipnomadState->project.tracksCount) return;
+  recordSource=track<0 ? (int)AudioInputSource::none:track;
+}
 const char* touchInputName() { return recordSourceLabel(recordSource); }
 const char* touchInputMeter() {
   int slot=recordSourceSlot(recordSource);
@@ -2896,7 +2902,7 @@ bool touchProcessWave(int op) {
   auto* s=currentSample();
   if (!s || !s->data || !s->frameCount) return false;
   if (op>=0) {
-    if (s->slice && op==0) { screenMessage(MESSAGE_TIME,"Turn chops Off to crop"); return false; }
+    if (s->slice && op==0) { screenMessage(MESSAGE_TIME,"Clear cuts before crop"); return false; }
     uint32_t first=sampleMarkerToStartFrame(s->frameCount,s->start);
     uint32_t last=sampleMarkerToEndFrame(s->frameCount,s->end);
     if (last<=first) return false;

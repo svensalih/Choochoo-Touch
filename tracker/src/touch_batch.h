@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "swing_ticks.h"
 #include "synth/instrument_eq.h"
 #include <algorithm>
 #include <cstdint>
@@ -29,6 +30,13 @@ struct Batch {
   }
   int first() const { for (int i=0;i<16;++i) if (mask&(1u<<i)) return i; return 0; }
   int count() const { int n=0; for (int i=0;i<16;i++) n+=(mask>>i)&1; return n; }
+  bool fillTarget(int row, const PhraseRow& dest) const {
+    if (!(mask&(1u<<row)) || (row-first())%interval>=pulses) return false;
+    if (fill<5) return true;
+    if (fill>7) return false;
+    const auto command=dest.fx[fill-5].command;
+    return fx.command<fxTotalCount && (command==FX_ID_EMPTY || command==fx.command);
+  }
   uint8_t groove() const { return amount ? amount+100*division : 0; }
   void apply(PhraseRow* rows,int length) {
     int start=first(), firstShift=99;
@@ -38,15 +46,12 @@ struct Batch {
       if (!(mask&(1u<<i))) continue;
       auto& row=rows[i];
       if (op==BatchOp::fill) {
-        if ((i-start)%interval>=pulses) continue;
+        if (!fillTarget(i,row)) continue;
         if (fill==0 || fill==1) row.note=std::clamp(note,0,length-1);
         if (fill==0 || fill==2) row.instrument=instrument;
         if (fill==0 || fill==3) row.volume=volume;
         if (fill==4) row.timing=delta;
-        if (fill>=5 && fill<=7 && fx.command<fxTotalCount) {
-          auto& dest=row.fx[fill-5];
-          if (dest.command==FX_ID_EMPTY || dest.command==fx.command) dest=fx;
-        }
+        if (fill>=5 && fill<=7) row.fx[fill-5]=fx;
         continue;
       }
       if (op==BatchOp::swing) { row.swing=groove(); continue; }
@@ -107,6 +112,15 @@ struct HumanChoices {
     current=0;
   }
   void open(Batch& b) { current=-1; count=0; (void)b; }
+  void suggest(Batch& b) {
+    open(b);
+    for (int i=0;i<3;++i) shuffle(b);
+  }
+  // Parameter edits should affect the same take, without re-rolling its notes.
+  void adjust(Batch& b) {
+    if (current<0) shuffle(b);
+    else options[current]=b;
+  }
   void choose(Batch& b,int index) {
     if (index < -1 || index>=count) return;
     current=index;

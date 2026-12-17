@@ -39,9 +39,13 @@ final class StorageMenu {
             prefs.edit().putString(key,new JSONArray(recent).toString()).apply();
         } else if (kind==5) {
             openRecent(false);
+        } else if (kind==6) {
+            enterName(2,name);
+        } else if (kind==7) {
+            openRecent(true);
         } else if (kind==4) {
             dialog(name.isEmpty()?"Sample":name).setItems(
-                new String[]{"Save as WAV","Rename instrument","Export WAV"},
+                new String[]{"Save full WAV locally","Rename instrument","Export full WAV","Export trimmed WAV"},
                 (d,i) -> enterName(i+5,name)).show();
         } else {
             String[] options = kind==3 ? new String[]{"Save","Save As","Recent","Restore previous save"}
@@ -79,7 +83,7 @@ final class StorageMenu {
         field.setTextColor(0xffffd28b);
         field.setText(current);
         field.selectAll();
-        String title = action==2?"Project name":action==6?"Instrument name":"New WAV name";
+        String title = action==2?"Project name":action==6?"Instrument name":action==8?"Trimmed WAV name":"Full WAV name";
         AlertDialog prompt = dialog(title).setView(field).setPositiveButton("OK",null).show();
         prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name=field.getText().toString().trim();

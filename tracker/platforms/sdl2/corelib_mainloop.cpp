@@ -744,7 +744,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         // Commit pending notes and track changes before hit-testing the next cell.
         if (!gesture.active && touch::finishBeforeNextTap(pair.target) && pair.page==touch::page() &&
             !pair.matches(touchPanelHit(dx,dy),pair.target,pair.page,event.tfinger.timestamp)) {
-          touch::specialTap(pair.id,pair.target,1);
+          if (!pair.delivered) touch::specialTap(pair.id,pair.target,1);
           pair={};
         }
         const int action = touchPanelHit(dx,dy);
@@ -946,7 +946,13 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
               if (pair.matches(gesture.startRow,tapTarget,downPage,hold.started)) {
                 pair={};
                 touch::specialTap(gesture.startRow,tapTarget,2);
-              } else pair={gesture.startRow,tapTarget,downPage,event.tfinger.timestamp};
+              } else {
+                pair={gesture.startRow,tapTarget,downPage,event.tfinger.timestamp};
+                if (touch::previewOnRelease(tapTarget)) {
+                  touch::specialTap(pair.id,pair.target,1);
+                  pair.delivered=true;
+                }
+              }
               gesture.moved=1;
             } else pair={};
           }
@@ -1073,7 +1079,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
     checkInstrumentHold(SDL_GetTicks());
     if (!gesture.active && pair.target>=0 && SDL_GetTicks()-pair.time>=270u) {
-      if (touch::page()==pair.page && touch::gestureTarget(pair.id)==pair.target)
+      if (!pair.delivered && touch::page()==pair.page && touch::gestureTarget(pair.id)==pair.target)
         touch::specialTap(pair.id,pair.target,1);
       pair={};
     }

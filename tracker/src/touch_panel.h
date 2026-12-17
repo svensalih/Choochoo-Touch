@@ -31,7 +31,16 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, menu, bpm, step, chains, selection };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, bpm, step, chains, selection };
+inline bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
+inline int chopPickerCount=0;
+// Sample has one dedicated Record/Stop take control below the waveform.
+constexpr int transportKey(Page page,int c) { return page==Page::sampler && c>=2 ? c+1:c; }
+constexpr int chopColumns(int count) { return count<=4 ? 2:count<=8 ? 4:6; }
+constexpr int chopIndex(int page,int row,int column,int count) {
+  return page*12+(row-11)*chopColumns(count)+column;
+}
+constexpr int chopDigit(int row,int column) { return ((row-11)*5+column+1)%10; }
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 constexpr Page tabPages[]={Page::song,Page::chain,Page::phrase,Page::sampler,Page::instruments,Page::mixer};
 constexpr const char* tabNames[]={"Song","Chain","Phrase","Sample","Instr","Mixer"};
@@ -60,21 +69,25 @@ struct Surface {
     }
     if (tracker(mode)) {
       if (r==14) return 3;
-      if (r==1) return mode==Page::phrase && tools==Dock::piano ? 3:1;
+      if (r==1 && mode==Page::song && tools==Dock::closed) return 2;
+      if (r==1) return mode==Page::phrase && notePicker(tools) ? 3:1;
       if (r>=11 && r<=12) {
         if (tools==Dock::closed) return mode==Page::song ? 0:4;
         if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
+        if (tools==Dock::chops) return chopColumns(chopPickerCount);
+        if (tools==Dock::chopNumber) return 5;
         if (tools==Dock::piano) return r==11 ? 5:7;
         if (tools==Dock::menu || tools==Dock::bpm) return 4;
         return r==11 ? 5:3;
       }
-      if (r==13) return tools==Dock::menu ? 4:3;
+      if (r==13) return (tools==Dock::menu || tools==Dock::chops) ? 4:3;
       return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
     }
     if (mode==Page::slots) return r==1 ? 3:1;
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::sound) return r==10?2:r>=13?3:1;
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
+    if (mode==Page::sampler && r==1) return 4;
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;
     if (mode==Page::sampler && r==3 && chopHome) return 2;
@@ -83,6 +96,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (mode==Page::song && tools==Dock::closed && r==1 && c==1) return width*3/4;
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
@@ -128,6 +142,7 @@ void openStepInstruments(int row);
 int cableTarget(int id);
 int gestureTarget(int id);
 bool finishBeforeNextTap(int target);
+bool previewOnRelease(int target);
 void specialTap(int id,int target,int count);
 void markSong(int id);
 void openPhraseActions(int id);
@@ -144,6 +159,7 @@ struct TapPair {
   int id=-1,target=-1;
   Page page=Page::detail;
   unsigned time=0;
+  bool delivered=false;
   bool matches(int cell,int slot,Page view,unsigned now) const {
     return target>=0 && id==cell && target==slot && page==view && now-time<270u;
   }

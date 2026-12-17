@@ -1,4 +1,5 @@
 #include "playback.h"
+#include "swing_ticks.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -1166,11 +1167,7 @@ static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& 
 static int grooveOffset(const Project* p,int track,int row,const PhraseRow& note,int ticks) {
   const auto& g=p->grooveSettings;
   int sw=note.swing ? note.swing : g.track[track] ? g.track[track] : g.global;
-  int group=sw>=150 ? 2:1;
-  int amount=sw%100;
-  int delta=0;
-  if (amount>50 && amount<=75 && (row/group)%2)
-    delta=((amount-50)*2*group*ticks+50)/100;
+  int delta=swingTicks(sw,row,ticks);
   return std::clamp(int(note.timing)+delta,-5,5);
 }
 

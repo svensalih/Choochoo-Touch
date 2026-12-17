@@ -134,3 +134,55 @@ TEST_CASE("Batch Shuffle uses original timing, relative dynamics and existing OF
   CHECK(dry.rows[0].timing==0); CHECK(dry.rows[0].volume==40);
   CHECK(dry.rows[0].fx[0].value==10);
 }
+
+TEST_CASE("Humanize opens with three suggestions and adjusts a chosen take without rerolling") {
+  touch::Batch b;
+  b.op=touch::BatchOp::humanize;
+  b.mask=0x1009;
+  touch::HumanChoices ideas;
+  ideas.suggest(b);
+  REQUIRE(ideas.count==3);
+  REQUIRE(ideas.current==0);
+  CHECK(ideas.options[0].seed!=ideas.options[1].seed);
+  ideas.choose(b,1);
+  auto seed=b.seed;
+  b.velocity=24;
+  ideas.adjust(b);
+  CHECK(ideas.options[1].velocity==24);
+  CHECK(ideas.options[1].seed==seed);
+  CHECK(ideas.options[0].velocity==8);
+  ideas.choose(b,-1);
+  CHECK(ideas.current==-1);
+  b.jitter=3;
+  ideas.adjust(b);
+  CHECK(ideas.current==0);
+  CHECK(ideas.options[0].jitter==3);
+}
+
+TEST_CASE("Visible swing ticks match the two playback divisions") {
+  for (int n=50;n<=75;++n) {
+    for (int i=0;i<16;++i) {
+      int shift=n<55 ? 0:n<63 ? 1:n<71 ? 2:3;
+      CHECK(swingTicks(n,i,6)==(i%2 ? shift:0));
+      CHECK(swingTicks(n+100,i,6)==((i/2)%2 ? ((n-50)*24+50)/100:0));
+    }
+  }
+  CHECK(swingTicks(0,1,6)==0);
+}
+
+TEST_CASE("Autofill count excludes holes and protected effects") {
+  touch::Batch b;
+  b.op=touch::BatchOp::fill;
+  b.fill=5;
+  b.fx={fxSPT,42};
+  b.mask=0xfffd;
+  b.interval=2;
+  Phrase p; phraseClear(&p);
+  p.rows[4].fx[0]={fxPAN,22};
+  int count=0;
+  for (int i=0;i<16;++i) count+=b.fillTarget(i,p.rows[i]);
+  CHECK(count==7);
+  b.apply(p.rows,120);
+  for (int i=0;i<16;++i) if (p.rows[i].fx[0].command==fxSPT) --count;
+  CHECK(count==0);
+}

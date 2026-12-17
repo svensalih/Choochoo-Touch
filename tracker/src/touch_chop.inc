@@ -4,7 +4,7 @@ struct ChopEditor {
   int owner=-1,selected=0,level=50,depth=0;
   const int16_t* data=nullptr;
   ChopMarks undo[64];
-  bool moving=false,processed=false;
+  bool moving=false,processed=false,reverted=false;
   bool active() const {
     return mode!=closed && owner==cInstrument && chipnomadState && !recording() &&
       chipnomadState->project.instruments[cInstrument].chip.sample.data==data;
@@ -12,7 +12,7 @@ struct ChopEditor {
   void open(InstrumentSample& s) {
     mode=home; owner=cInstrument; data=s.data;
     level=std::clamp(100-int(s.autoSensitivity),1,99);
-    selected=depth=0; moving=processed=false;
+    selected=depth=0; moving=processed=reverted=false;
   }
   void push(const ChopMarks& marks) {
     if (depth==64) { memmove(undo,undo+1,63*sizeof(ChopMarks)); --depth; }
@@ -40,14 +40,16 @@ struct ChopEditor {
       if (mode==threshold) return number("Threshold  %d / 99",level);
       if (mode==equal) return "Equal Chop   /   Parts";
       if (mode==manual) return moving ? "Tap to move selected cut":number("Slice %d  /  Tap wave to cut",selected+1);
-      if (mode==lazy) return number("Lazy Chop  /  %d slices",sampleDecodeSliceCount(s.slice));
+      if (mode==lazy) return number("Tap to cut now  /  %d chops",sampleDecodeSliceCount(s.slice));
       if (mode==home) return c?"Split stems":"Edit audio";
       if (mode==process) return "Trimmed region / New WAV";
       return "Trim / Chop";
     }
     if (r==13) {
-      static const char* footer[]={"Undo","Off","Stop","Done"};
-      if (!c && !depth && processed) return "A / B";
+      static const char* footer[]={"Undo","Clear cuts","Stop","Done"};
+      if (!c && !depth && processed) return reverted ? "Redo edit":"Undo edit";
+      if (c==1 && !s.slice) return "";
+      if (c==3 && mode!=home) return "Back";
       return footer[c];
     }
     if (r<10 || r>12) return "";
@@ -61,6 +63,10 @@ struct ChopEditor {
       {"Previous","Next","Move cut","Delete cut","Add cut","Preview"},
       {"Crop","Normalize","Reverse","Fade in","Fade out","Preview"}
     };
+    if ((mode==home && i==1) || (mode!=equal && i==5)) {
+      if (!s.slice || mode==home || mode==process || mode==trim) return "Hear region";
+      return number("Hear chop %d",selected+1);
+    }
     return labels[mode][i];
   }
   void preview(InstrumentSample& s,bool full=false) {
@@ -112,7 +118,7 @@ struct ChopEditor {
       if (op==5) { preview(s,true); return; }
       silence();
       if (touchProcessWave(op)) {
-        depth=0; processed=true; data=s.data;
+        depth=0; processed=true; reverted=op<0 && !reverted; data=s.data;
         changed(s);
       }
       return;
@@ -134,7 +140,7 @@ struct ChopEditor {
     if (mode==home) {
       if (i==1) { preview(s,true); return; }
       silence();
-      if (i==0 && s.slice) { screenMessage(MESSAGE_TIME,"Turn chops Off to trim"); return; }
+      if (i==0 && s.slice) { screenMessage(MESSAGE_TIME,"Clear cuts before trim"); return; }
       mode=i==0 ? trim:Mode(i+1);
       if (mode==manual || mode==lazy) {
         int count=sampleDecodeSliceCount(s.slice);

@@ -2,6 +2,7 @@
 #include "export_path.h"
 #include "synth/sample_voice.h"
 #include "touch_backup.h"
+#include "touch_export.h"
 void androidStorage(int kind,const char* name);
 bool takeStorageChoice(int& action,std::string& value);
 static std::string songFile;
@@ -42,8 +43,17 @@ static bool saveNamedFile(int action,const std::string& name) {
   } else {
     auto& inst=chipnomadState->project.instruments[cInstrument];
     char error[128];
-    if (sampleSaveWav16(&inst.chip.sample,path.c_str(),error,sizeof(error))) return false;
-    if (action==7) fileExportDocument(path.c_str(),"audio/wav");
+    if (inst.type!=InstrumentType::Sample) return false;
+    auto view=inst.chip.sample;
+    if (action==8 && !touch::wavRegion(view)) {
+      screenMessage(MESSAGE_TIME_ERROR,"Set forward trim points first");
+      return true;
+    }
+    if (sampleSaveWav16(&view,path.c_str(),error,sizeof(error))) return false;
+    if (action==7 || action==8) {
+      fileExportDocument(path.c_str(),"audio/wav");
+      return true;
+    }
   }
   screenMessage(MESSAGE_TIME,"Saved %s",name.c_str());
   return true;
@@ -53,7 +63,7 @@ static bool storageAction(int action,const std::string& value) {
   if (action==1) {
     if (songFile.empty() || !backupSong(songFile) || projectSave(&chipnomadState->project,songFile.c_str())) return false;
     projectModified=0;
-    screenMessage(MESSAGE_TIME,"Saved");
+    screenMessage(MESSAGE_TIME,"Saved %.18s",appSettings.projectFilename);
   } else if (action==3 || action==4) {
     bool restore=action==4;
     std::string path=restore?songFile+".bak.cct":value;
@@ -72,4 +82,10 @@ static bool storageAction(int action,const std::string& value) {
     projectModified=1;
   } else return saveNamedFile(action,value);
   return true;
+}
+
+// Reuse the same save/backup path for the title and all tracker menus.
+static void saveSongNow() {
+  if (songFile.empty()) androidStorage(6,appSettings.projectFilename);
+  else if (!storageAction(1,{})) screenMessage(MESSAGE_TIME_ERROR,"Save failed - try Save As");
 }

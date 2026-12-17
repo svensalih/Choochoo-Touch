@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 6
+
+- Spara från Song med Save. Tryck på projektnamnet för fler val. Menu i Song, Chain och Phrase ger Save, Save As och Recent. En stjärna visar projektets ändringsflagga.
+- Sample visar stegets spår och nummer när ett ljud kan tilldelas. Tryck på Use T2 step 13 för att återgå med det valda ljudet. Fliken Phrase går tillbaka utan en sådan tilldelning.
+- I Sample öppnar ingångsraden Mic, Line In och Resample from track. Väntan, inspelning och stopp har egna texter. Import audio/video leder till bland annat Screen recordings. WAV skiljer lokal kopia, full export och trimmat utsnitt.
+- Förhandslyssning i vågformsvyn anger Hear region eller Hear chop. Clear cuts ersätter Off. Undo edit och Redo edit visar nästa åtgärd för den senaste ljudbearbetningen.
+- Dubbeltryck på en choppad not i Phrase för nummerordning. Tryck på intervallet mellan Prev och Next för att skriva 1–128 inom det aktuella instrumentets gräns. Vid synliga FX förkortas exempelvis Chop 128 till #128. Vanliga instrument har kvar klaviaturen.
+- Ett befintligt steg provspelas vid fingersläpp. Ett andra tryck öppnar väljaren. Spåren behåller T-numret tillsammans med ett förkortat namn.
+- Humanize visar omfattning, erbjuder tre förslag direkt och uppdaterar den valda varianten när parametrarna ändras. Tom markering expanderas inte till hela frasen. Swing visar tick vid angiven steglängd. Autofill räknar vilka steg som kommer att skrivas.
+
 # AMBR 0.2.8 Preview 5
 
 - Sample → Trim / Chop. Zoom in och ut, flytta fönstret med pilarna och lyssna på en del genom att trycka på vågformen i översikten.

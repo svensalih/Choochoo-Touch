@@ -30,6 +30,16 @@ int main() {
     hold.begin(touch::Page::song,100+r*8+2,1);
     assert(!hold.fire(900));
   }
+  pair.delivered=true;
+  assert(pair.matches(124,0,touch::Page::slots,369)); // still eligible for double tap
+  for (int n=1;n<=128;++n) {
+    int index=0;
+    for (int page=0;page*12<n;++page)
+      for (int r=11;r<=12;++r) for(int c=0;c<touch::chopColumns(n);++c)
+        assert(touch::chopIndex(page,r,c,n)==index++);
+    assert(index>=n);
+  }
+  for (int i=0;i<10;++i) assert(touch::chopDigit(11+i/5,i%5)==(i+1)%10);
   int seen=0;
   for (int r=11;r<=12;++r) for(int c=0;c<(r==11?5:7);++c) {
     int id=touch::pianoKey(r,c);
@@ -48,6 +58,20 @@ int main() {
         assert(grid.hit(b.right-1,b.bottom-1)==100+r*8+c);
       }
     }
+    touch::Surface song{l.width,l.height,Page::song};
+    assert(song.columnsAt(1)==2);
+    assert(song.hit(l.width*3/4,song.y(1))==109);
+    assert(song.hit(l.width*3/4-1,song.y(1))==108);
+    for (int n:{4,8,16,32,64,128}) {
+      touch::chopPickerCount=n;
+      touch::Surface picker{l.width,l.height,Page::phrase,touch::Dock::chops};
+      assert(picker.columnsAt(11)==picker.columnsAt(12));
+      assert(picker.columnsAt(13)==4);
+      assert(picker.hit(l.width/3,picker.y(13))==205);
+    }
+    assert(touch::transportKey(Page::sampler,2)==3);
+    assert(touch::transportKey(Page::sampler,3)==4);
+    assert(touch::transportKey(Page::mixer,2)==2);
     touch::chopHome=true;
     touch::Surface chops{l.width,l.height,Page::sampler};
     assert(chops.hit(0,chops.y(3))==124);
@@ -56,7 +80,7 @@ int main() {
     touch::effectColumns=0;
     for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
-      for (auto dock:{touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
+      for (auto dock:{touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {
         for (int r=3;r<=9;++r) {

@@ -2028,7 +2028,7 @@ static void drawTouchPanel() {
           continue;
         }
       }
-      const char* split=full.mode==touch::Page::phrase && full.tools==touch::Dock::piano &&
+      const char* split=full.mode==touch::Page::phrase && full.tools==touch::Dock::chops &&
         (r==11 || r==12) ? strchr(text,'/'):nullptr;
       if (split && split-text<8) {
         char note[8]={};
