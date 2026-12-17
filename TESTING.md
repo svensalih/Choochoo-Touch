@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 6d
+
+116 riktade tester godkända. scripts/test-touch-input.sh och Androids syntaxkontroll godkända. Fem skärmstorlekar, elva rader, tillfälligt spårval, korta drag och riktningslås testade med simulerad inmatning. Telefonprov återstår.
+
+- [ ] Lägg kedjor på T1 och T3 på samma Song-rad. Svep åt vänster i Chain och sedan tillbaka. T2 ska fortfarande vara tomt.
+- [ ] Svep lodrätt till rad 16. Redigera nedersta raden. Kontrollera att dragning inte öppnar celler.
+- [ ] Tryck Track. Välj ett spår. Kontrollera dubbeltryck för mute och långtryck för solo i väljaren.
+- [ ] Kontrollera att Phrase fortfarande visar T1–T8.
+
 # AMBR 0.2.8 Preview 6c
 
 Källkod [f3c1229c](https://github.com/svensalih/Choochoo-Touch/commit/f3c1229c6bd413ce93194a1ba887c375b608477c) och [Androidbygget på GitHub](https://github.com/svensalih/Choochoo-Touch/actions/runs/50168813498).

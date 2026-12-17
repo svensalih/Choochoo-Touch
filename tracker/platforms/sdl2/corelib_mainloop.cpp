@@ -839,6 +839,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           if (gesture.moved==4) continue;
           if (fingerOnRows && downPage==touch::page()) {
             const touch::Surface grid{width,height,downPage,touch::dock()};
+            if (downPage==touch::Page::chain && touch::dock()==touch::Dock::closed &&
+                rowDrag.chainMotion(x-gesture.startX,y-gesture.startY,width)) {
+              gesture.moved=1;
+              hold.pending=false;
+              continue;
+            }
             if (rowDrag.motion(gesture.startY,y,std::max(1,grid.y(4)-grid.y(3)),width)) {
               gesture.moved=1;
               hold.pending=false;
@@ -965,7 +971,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             if (fingerOnRows) {
               if (gesture.moved!=4 && downPage==touch::page()) {
                 const touch::Surface grid{width,height,downPage,touch::dock()};
-                if (rowDrag.motion(gesture.startY,py,std::max(1,grid.y(4)-grid.y(3)),width)) {
+                if (downPage==touch::Page::chain && touch::dock()==touch::Dock::closed &&
+                    rowDrag.chainMotion(px-gesture.startX,py-gesture.startY,width)) {
+                  gesture.moved=1;
+                  hold.pending=false;
+                  touch::swipeChain(rowDrag.direction(px-gesture.startX,py-gesture.startY,width));
+                } else if (rowDrag.motion(gesture.startY,py,std::max(1,grid.y(4)-grid.y(3)),width)) {
                   gesture.moved=1;
                   if (rowDrag.change) touch::scroll(rowDrag.change);
                 }

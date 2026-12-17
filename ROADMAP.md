@@ -1,8 +1,8 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6c
+Android · Arbetsversion 0.2.8 Preview 6d
 
-Aktuellt telefonprov gäller svep i Song och Chain, Sample, trimning och tempo.
+Preview 6d inför spårbyte med svep och direktval via Track i Chain. Telefonprov återstår. Förslagen om sidknappar i Phrase och Song är separata.
 
 ## Målet
 

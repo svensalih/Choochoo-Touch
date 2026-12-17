@@ -1,3 +1,7 @@
+## Preview 6d – spårval i Chain
+
+Dock::tracks återanvänder spårvalet från Phrase. RowDrag låser dragningen till en axel. Sidbyte sker vid släpp efter minst en sjättedel av skärmens bredd. Svep söker en befintlig kedja före selectTrack eftersom openCell annars kan skapa nytt innehåll. Direktval behåller tidigare beteende för tomma platser.
+
 ## Preview 6c – pekytor och redigeringshistorik
 
 Surface använder samma radgränser för rendering, träfftest och spårgenvägar. En öppen editor får åtta rader. I stängd vy flyttas spårvalen i Chain ned en rad. RowDrag räknar hela rader från startpunkten. SDL klipper återstående förskjutning till listan och nollställer den vid släpp. En scroll förbrukar trycket och avbryter väntande långtryck.

@@ -101,11 +101,26 @@ int main() {
     assert(!touch::scrollGrid(Page::song,touch::Dock::closed,100+13*8+2));
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));
     for (int i=0;i<8;i++) {
-      int r=12+i/4,c=i%4;
-      assert(touch::trackRow(Page::chain,touch::Dock::closed,r));
+      int r=11+i/4,c=i%4;
+      assert(touch::trackRow(Page::chain,touch::Dock::tracks,r));
       assert(touch::trackAt(Page::chain,r,c)==i);
-      assert(!touch::scrollGrid(Page::chain,touch::Dock::closed,100+r*8+c));
+      assert(!touch::scrollGrid(Page::chain,touch::Dock::tracks,100+r*8+c));
     }
+    touch::Surface chain{l.width,l.height,Page::chain};
+    for(int r=3;r<=13;r++) {
+      assert(chain.columnsAt(r)==3);
+      assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+r*8));
+      assert(!touch::trackRow(Page::chain,touch::Dock::closed,r));
+    }
+    touch::RowDrag swipe;
+    assert(swipe.chainMotion(50,5,l.width));
+    assert(swipe.direction(-l.width/3,10,l.width)==1);
+    assert(swipe.direction(l.width/3,10,l.width)==-1);
+    assert(!swipe.direction(9,1,l.width));
+    touch::RowDrag vertical;
+    assert(vertical.motion(100,50,40,l.width));
+    assert(!vertical.chainMotion(200,40,l.width));
+    touch::scrollPixels=0;
     assert(touch::waveBottom()==13);
     touch::returnToPhrase=true;
     assert(touch::waveBottom()==12);
@@ -121,7 +136,7 @@ int main() {
     touch::effectColumns=0;
     for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
-      for (auto dock:{touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::step,touch::Dock::chains}) {
+      for (auto dock:{touch::Dock::tracks,touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {
         for (int r=3;r<=9;++r) {
@@ -138,7 +153,7 @@ int main() {
           assert(grid.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+i);
         }
       }
-      if ((page==Page::phrase || page==Page::chain) && dock==touch::Dock::closed)
+      if (page==Page::phrase && dock==touch::Dock::closed)
         assert(grid.columnsAt(3+touch::closedRows(page))==4 && grid.columnsAt(4+touch::closedRows(page))==4);
       for (int y=grid.y(0);y<grid.y(15);++y) {
         int row=(grid.hit(0,y)-100)/8;

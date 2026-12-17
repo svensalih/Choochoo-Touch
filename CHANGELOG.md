@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 6d
+
+Chain visar elva rader. Svep åt vänster för nästa spår med kedja på samma Song-rad och åt höger för föregående. Tryck på Track i rubriken för direktval, mute och solo. Phrase behåller synliga spår.
+
 # AMBR 0.2.8 Preview 6c
 
 - Song och Chain följer fingret och visar upp till tio respektive nio rader. Tryck på ett värde för att redigera. Undo och Redo finns under Menu när det går att använda dem.

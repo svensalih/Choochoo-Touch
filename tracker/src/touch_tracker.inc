@@ -83,6 +83,19 @@ static void selectTrack(Page v,int t) {
   }
 }
 
+void swipeChain(int direction) {
+  if (!direction || page()!=Page::chain || tools!=Dock::closed) return;
+  auto& p=chipnomadState->project;
+  // Browsing must never allocate a chain. Explicit choices retain New behavior.
+  for (int t=*pSongTrack+direction;t>=0 && t<p.tracksCount;t+=direction) {
+    if (p.song[*pSongRow][t]>=PROJECT_MAX_CHAINS) continue;
+    selectTrack(Page::chain,t);
+    touchInvalidate();
+    return;
+  }
+  screenMessage(MESSAGE_TIME,"No more chains on this row");
+}
+
 static int selectedRow(Page v) {
   return v==Page::song ? *pSongRow:v==Page::chain ? *pChainRow:touchPhraseRow();
 }
@@ -212,7 +225,8 @@ static const char* trackerCell(Page v,int r,int c) {
       editHistoryCanUndo()?"Undo":"",editHistoryCanRedo()?"Redo":"","Settings","Files"};
     return entries[(r-11)*4+c];
   }
-  if (r==13) {
+  if (r==13 && v==Page::chain && tools==Dock::tracks) return c==1 ? "Done":"";
+  if (r==13 && !(v==Page::chain && tools==Dock::closed)) {
     if (v==Page::chain && tools==Dock::chains && c==2) return editHistoryCanRedo() ? "Redo":"";
     if (tools==Dock::piano) return !c ? "Oct -":c==1 ? "Oct +":"Done";
     if (v==Page::song) return c!=2 || p.tracksCount<=4 ? "":bank ? "Tr 1-4":"Tr 5-8";
@@ -440,6 +454,12 @@ static void trackerTap(Page v,int r,int c) {
     if (c<4+effectColumns) fxEditor.open(phraseStep(stepTop,r),c-4,1);
     return;
   }
+  if (v==Page::chain && r==1 && (tools==Dock::closed || tools==Dock::tracks)) {
+    tools=tools==Dock::closed ? Dock::tracks:Dock::closed;
+    if (tools==Dock::tracks) chainTop=std::clamp(chainTop,*pChainRow-7,*pChainRow);
+    touchInvalidate();
+    return;
+  }
   if (r==1 || r==2) return;
   if (r==14) {
     if (c==2) tools=tools==Dock::menu ? Dock::closed:Dock::menu;
@@ -470,7 +490,7 @@ static void trackerTap(Page v,int r,int c) {
     else screenSetup(&screenManage,0);
     return;
   }
-  if (r==13) {
+  if (r==13 && !(v==Page::chain && tools==Dock::closed)) {
     if (v==Page::chain && tools==Dock::chains && c==2) {
       tools=Dock::closed;
       press(12);

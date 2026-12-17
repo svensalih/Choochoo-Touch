@@ -33,7 +33,7 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, selection };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection };
 inline bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
 inline int chopPickerCount=0;
 // Sample has one dedicated Record/Stop take control below the waveform.
@@ -75,22 +75,33 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false;
-inline int closedRows(Page v) { return v==Page::song ? 10:v==Page::chain ? 9:8; }
+inline int closedRows(Page v) { return v==Page::song ? 10:v==Page::chain ? 11:8; }
 inline int visibleRows(Page v,Dock d) {
   return d==Dock::closed && !tempoPad(v,11) ? closedRows(v):8;
 }
 inline bool trackRow(Page v,Dock d,int row) {
-  const int first=3+closedRows(v);
-  return (v==Page::phrase || v==Page::chain) && d==Dock::closed &&
+  const int first=11;
+  return ((v==Page::phrase && d==Dock::closed) || (v==Page::chain && d==Dock::tracks)) &&
          !tempoPad(v,11) && row>=first && row<first+2;
 }
-inline int trackAt(Page v,int r,int c) { return (r-3-closedRows(v))*4+c; }
+inline int trackAt(Page,int r,int c) { return (r-11)*4+c; }
 inline int scrollPixels=0;
 inline bool scrollGrid(Page v,Dock d,int id) {
   return (v==Page::song || v==Page::chain) && id>=124 &&
          (id-100)/8<3+visibleRows(v,d);
 }
+void swipeChain(int direction);
 struct RowDrag {
+  bool horizontal=false;
+  bool chainMotion(int dx,int dy,int width) {
+    if (!active && std::abs(dx)>std::max(8,width/32) && std::abs(dx)>std::abs(dy))
+      horizontal=true;
+    return horizontal;
+  }
+  int direction(int dx,int dy,int width) const {
+    if (!horizontal || std::abs(dx)<width/6 || std::abs(dx)<=std::abs(dy)) return 0;
+    return dx<0 ? 1:-1;
+  }
   int anchor=0;
   int change=0;
   bool active=false;
