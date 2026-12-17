@@ -706,3 +706,13 @@ Långtryck på en tom plats gör inspelaren redo. Släpp fingret och spela ljude
 ## Tillägg för trackerredigering
 
 Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat Humanize för timing och velocity samt procentuell Swing med MPC60- och SP-1200-inspirerade profiler per markering, spår eller låt. Autofill ska kunna upprepa rytmer, noter och parametervärden. Note EQ följs av Instrument EQ och Master EQ med Low, Mid, High, frekvens, gain, återställning och bypass. Granska effekternas hörbarhet och Wet/Dry individuellt med olika ljud. Kontrollera Chain-kopiering och korrekt tid och tonhöjd i hela samplingsflödet. Separera ljud lokalt till återanvändbara trummor, bas, sång och övrigt. Behåll stående Amber, decimala värden och direktredigering.
+
+## 0.2.8 Preview 6b – direktredigering i Sample
+
+1. Visa en markör som följer provlyssning i vågformen, även vid zoom.
+2. Tillåt efterredigering av Equal, Threshold, Lazy och Manual. Behåll källjudet, undvik korsande markörer, ge möjlighet att välja nollgenomgång och behåll Undo och Redo.
+3. Nyp kring punkten mellan fingrarna för zoom. Dra i vågformen för att panorera. Ett andra finger ska kunna ta över från en påbörjad dragning utan att flytta en markör.
+4. Dra inre skärpunkter och yttre trimhandtag med ett finger. Ta bort flyttpilarna.
+5. Dubbeltryck på en inre skärpunkt för att slå ihop delarna på var sida. Originalfilen ska finnas kvar.
+6. Tryck kort för provlyssning, håll på vågformen för ny skärpunkt och dubbeltryck mellan markörer för hela vyn. Prioritera direktkontakt och ge vågformen utrymme. Bevara tidsstyrd Lazy Chop via Cut.
+7. Visa BPM i huvudvyerna. Kort tryck för sifferinmatning, vertikal dragning för att justera låtens tempo i realtid och långtryck för Tap Tempo. Ingen obligatorisk bekräftelse.

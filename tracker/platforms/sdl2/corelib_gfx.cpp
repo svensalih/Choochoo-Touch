@@ -1980,7 +1980,7 @@ static void drawTouchWave(const touch::Surface& panel) {
   if (!layers.wave || !layers.wave->data) return;
   const int w=layers.wave->widthPixels, h=layers.wave->heightPixels;
   if (w<=0 || h<=0) return;
-  const int y=panel.y(4), height=panel.y(10)-y;
+  const int y=panel.y(4), height=panel.y(touch::waveBottom())-y;
   for (int x=0;x<w;++x) {
     const int left=x*physicalW/w;
     const int width=std::max(1,(x+1)*physicalW/w-left);
@@ -1999,8 +1999,38 @@ static void drawTouchWave(const touch::Surface& panel) {
              y+column.first*height/h,y+(column.last*height+h-1)/h);
     if (selection==255 || cut || layers.mask(layers.loop,x))
       stripe(cut==255 ? touch::bright:touch::line,y,y+height);
-    if (layers.mask(layers.start,x) || layers.mask(layers.end,x) || layers.mask(layers.play,x))
-      stripe(touch::amber,y,y+height);
+    const bool start=layers.mask(layers.start,x), end=layers.mask(layers.end,x);
+    if (start || end || layers.mask(layers.play,x)) stripe(touch::amber,y,y+height);
+    if (start || end || (cut && !layers.mask(layers.cuts,x-1))) {
+      // Trim handles at the bottom, interior cuts at the top.
+      const int size=std::max(3,physicalW/65);
+      SDL_Rect tab{start ? left:end ? left+width-2*size:left-size,
+                   start || end ? y+height-size:y,2*size,size};
+      setColor(start || end ? touch::amber:touch::bright);
+      SDL_RenderFillRect(renderer,&tab);
+    }
+  }
+  // Draw last so the cursor remains distinct over peaks and slice boundaries.
+  const int cursor=layers.playhead(physicalW);
+  if (cursor<0 && layers.frame>=0) {
+    const bool before=uint32_t(layers.frame)<layers.begin;
+    const int size=std::max(4,physicalW/45);
+    setColor(0xFFF3CF);
+    for (int i=0;i<size;++i) {
+      SDL_Rect line{before ? i:physicalW-1-i,y+height/2-i,1,2*i+1};
+      SDL_RenderFillRect(renderer,&line);
+    }
+  }
+  if (cursor>=0) {
+    const int unit=std::max(1,physicalW/420);
+    for (int pass=0;pass<2;++pass) {
+      const int radius=(2-pass)*unit;
+      setColor(pass ? 0xFFF3CF : 0x15110B);
+      SDL_Rect line{cursor-radius,y,2*radius+1,height};
+      SDL_RenderFillRect(renderer,&line);
+      SDL_Rect cap{cursor-4*radius,y,8*radius+1,3*radius};
+      SDL_RenderFillRect(renderer,&cap);
+    }
   }
 }
 

@@ -1,0 +1,256 @@
+#include "doctest.h"
+#include "touch_panel.h"
+#include "touch_wave_edit.h"
+#include "screen_project.h"
+#include <vector>
+
+// Run the Android gesture and editor code with synthetic SDL contacts.
+// Only platform I/O, preview dispatch, and bitmap rendering are mocked.
+namespace touch {
+namespace testSurface {
+static Page view;
+static Page page() { return view; }
+static Dock tools=Dock::closed;
+static int cInstrument=0,projectModified=0,heard=0;
+static bool audition=false;
+static int screenSampleSettings=1;
+static int* currentScreen=nullptr;
+static bool recording() { return false; }
+static struct { ClockSource clockSource; } appSettings;
+struct TestProject { Instrument instruments[1]; float tickRate; int pitchTable; };
+static struct { TestProject project; } state;
+static auto* chipnomadState=&state;
+static void touchInvalidate() {}
+static void appPublishProjectEdit() {}
+static void screenMessage(int,const char*) {}
+static const char* number(const char*,int) { return ""; }
+static void silence() { audition=false; }
+static int sampleRoot(int) { return 36; }
+static int previewSampleFrame() { return 2000; }
+static int editorPreviewFrame(const void*) { return -1; }
+static struct { int preparePreviewInstrument(TestProject*,int,Instrument*) { return 0; } } audioManager;
+static void previewEffectRow(PhraseRow* row,FXCell,bool) { heard=row->fx[1].value; }
+static WaveWindow window;
+static WaveWindow touchWindow() { return window; }
+static void touchSetWindow(WaveWindow v) { window=v; }
+static bool touchProcessWave(int) { return false; }
+static void touchChopRedraw(int) {}
+static void touchDraftMarkers(const InstrumentSample&,int) {}
+#include "touch_chop.inc"
+#include "touch_direct.inc"
+
+struct Fixture {
+  InstrumentSample& s=state.project.instruments[0].chip.sample;
+  std::vector<int16_t> pcm;
+  Fixture():pcm(48000) {
+    directCancel();
+    appSettings.clockSource=ClockSource::internal;
+    view=Page::sampler;
+    s={}; s.frameCount=48000; s.end=255; s.data=pcm.data(); s.sampleRate=48000; s.channels=1;
+    window={0,48000};
+    sampleSliceInitEven(&s,sliceModeEqual,4);
+    chop.open(s);
+    state.project.tickRate=50;
+    heard=0;
+  }
+  ~Fixture() { directCancel(); s.data=nullptr; chop.mode=ChopEditor::closed; }
+  void send(Contact event,int x,unsigned time,int finger=1,int y=350) {
+    REQUIRE(testSurface::directContact(event,finger,x,y,400,800,time));
+  }
+  void tap(int x,unsigned time,int y=350) {
+    send(Contact::down,x,time,1,y);
+    send(Contact::up,x,time+30,1,y);
+  }
+  int row(int r) {
+    Surface panel{400,800,view};
+    return (panel.y(r)+panel.y(r+1))/2;
+  }
+};
+
+TEST_CASE_FIXTURE(Fixture,"Wave taps audition, hold adds once, double on the same cut merges, undo and redo") {
+  tap(150,100);
+  CHECK(heard==2);
+  send(Contact::down,150,500);
+  testSurface::directTick(951);
+  send(Contact::up,150,1020);
+  REQUIRE(sampleSliceBoundCount(&s)==5);
+  CHECK(s.sliceBounds[2]==18000);
+  tap(149,1300);
+  tap(151,1480);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK(s.sliceBounds[2]==24000);
+  chop.tap(s,13,0);
+  CHECK(s.sliceBounds[2]==18000);
+  chop.tap(s,13,1);
+  CHECK(s.sliceBounds[2]==24000);
+  CHECK(s.data==pcm.data());
+}
+TEST_CASE_FIXTURE(Fixture,"A pinch beginning on a moving cut abandons its draft and consumes both releases") {
+  send(Contact::down,100,10);
+  send(Contact::motion,120,40);
+  testSurface::directTick(45);
+  REQUIRE(gestureReadout()!=nullptr);
+  send(Contact::down,280,50,2);
+  send(Contact::motion,40,60);
+  send(Contact::motion,360,70,2);
+  send(Contact::up,360,80,2);
+  send(Contact::motion,120,90);
+  send(Contact::up,120,100);
+  CHECK(window.first==12000);
+  CHECK(window.last==36000);
+  CHECK(s.sliceBounds[1]==12000);
+  CHECK(chop.history.depth==0);
+  CHECK(heard==0);
+  send(Contact::down,60,200);
+  send(Contact::motion,160,240);
+  send(Contact::up,160,250);
+  CHECK(window.first==6000);
+  CHECK(window.last==30000);
+  tap(180,500);
+  tap(180,650);
+  CHECK(window.span()==48000);
+}
+TEST_CASE_FIXTURE(Fixture,"Wave cut drag respects zoom, clamps before next slice and creates one undo per gesture") {
+  window={6000,30000};
+  send(Contact::down,100,10);
+  send(Contact::motion,120,40);
+  send(Contact::motion,145,60);
+  send(Contact::up,150,80);
+  CHECK(chop.history.depth==1);
+  CHECK(s.sliceBounds[1]==15000);
+  send(Contact::down,150,100);
+  send(Contact::up,390,180);
+  CHECK(s.sliceBounds[1]==23999);
+  chop.tap(s,13,0);
+  CHECK(s.sliceBounds[1]==15000);
+  send(Contact::down,150,200);
+  send(Contact::up,160,280);
+  CHECK_FALSE(chop.history.step(s,true));
+}
+TEST_CASE_FIXTURE(Fixture,"Dense cuts require zoom, motion cancellation and tapping near edges leave the source intact") {
+  sampleSliceInitEven(&s,sliceModeEqual,128);
+  tap(200,40);
+  tap(200,190);
+  CHECK(sampleSliceBoundCount(&s)==128);
+  window={23250,24750};
+  send(Contact::down,200,600);
+  send(Contact::motion,244,710);
+  testSurface::directTick(740);
+  testSurface::directCancel();
+  CHECK(s.sliceBounds[64]==24000);
+  CHECK(chop.history.depth==0);
+  tap(200,1200);
+  tap(200,1320);
+  CHECK(sampleSliceBoundCount(&s)==127);
+  chop.tap(s,13,0);
+  CHECK(sampleSliceBoundCount(&s)==128);
+}
+TEST_CASE_FIXTURE(Fixture,"Two-digit tempo waits for input, close commits and invalid tempo leaves the project unchanged") {
+  view=Page::phrase;
+  tap(360,100,row(14));
+  tap(120,200,row(12));
+  tap(360,300,row(12));
+  CHECK(currentBpm()==125);
+  testSurface::directTick(1150);
+  CHECK(currentBpm()==70);
+  tap(280,1300,row(12));
+  tap(280,1400,row(12));
+  tap(280,1500,row(12));
+  testSurface::directTick(2400);
+  CHECK(currentBpm()==70);
+  tap(200,2600,row(12));
+  tap(360,2700,row(12));
+  tap(350,2800,row(13));
+  CHECK(currentBpm()==80);
+  CHECK(tempoPage==Page::detail);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Tempo digits, drag and tap share the project clock and respect external sync") {
+  tap(360,100,row(1));
+  REQUIRE(tempoPage==view);
+  CHECK(bpmText()!=nullptr);
+  CHECK(std::strcmp(padText(13,0),"Tap tempo")==0);
+  tap(40,200,row(11));
+  tap(120,320,row(11));
+  CHECK(currentBpm()==125);
+  tap(360,440,row(12));
+  CHECK(currentBpm()==120);
+  tap(350,550,row(13));
+  REQUIRE(tempoPage==Page::detail);
+  send(Contact::down,355,600,1,row(1));
+  send(Contact::motion,355,630,1,row(1)-40);
+  CHECK(currentBpm()==130);
+  send(Contact::up,355,640,1,row(1)-40);
+  send(Contact::down,355,700,1,row(1));
+  send(Contact::up,355,1200,1,row(1));
+  REQUIRE(tappingTempo);
+  tap(200,1500,row(11));
+  tap(200,2100,row(11));
+  CHECK(currentBpm()==100);
+  closeTempo();
+  appSettings.clockSource=ClockSource::midiClock;
+  tap(355,2400,row(1));
+  CHECK(tempoPage==Page::detail);
+  send(Contact::down,355,2500,1,row(1));
+  send(Contact::up,355,2600,1,row(1)-40);
+  CHECK(currentBpm()==100);
+}
+}
+}
+
+TEST_CASE("Moving trim handles keeps interior cut frames and prevents collapsed slices") {
+  InstrumentSample s{};
+  s.frameCount=48000;
+  s.end=255;
+  for (auto mode:{sliceModeEqual,sliceModeLazy,sliceModeAuto}) {
+    s.start=0; s.end=255;
+    sampleSliceInitEven(&s,mode,4);
+    REQUIRE(touch::moveMarker(s,touch::waveStart,30000,false));
+    REQUIRE(touch::moveMarker(s,touch::waveEnd,20000,false));
+    CHECK(s.sliceBounds[0]==sampleMarkerToStartFrame(s.frameCount,s.start));
+    CHECK(s.sliceBounds[0]<12000);
+    CHECK(s.sliceBounds[1]==12000);
+    CHECK(s.sliceBounds[3]==36000);
+    CHECK(sampleMarkerToEndFrame(s.frameCount,s.end)>36000);
+    CHECK(sampleDecodeSliceMode(s.slice)==mode);
+    CHECK(touch::moveMarker(s,2,900,false));
+    CHECK(s.sliceBounds[2]==12001);
+  }
+  s.start=0; s.end=255;
+  s.slice=sampleEncodeSlice(sliceModeEqual,128);
+  memset(s.sliceBounds,0,sizeof(s.sliceBounds));
+  REQUIRE(touch::moveMarker(s,127,47000,false));
+  CHECK(s.sliceBounds[126]==47250);
+  CHECK(s.sliceBounds[127]==47251);
+  CHECK(sampleSliceDelete(&s,127)==126);
+  CHECK(sampleSliceBoundCount(&s)==127);
+}
+TEST_CASE("Zero snap is optional and bounded to the neighboring cuts") {
+  InstrumentSample s{};
+  s.frameCount=1000; s.end=255; s.channels=2; s.sampleRate=48000;
+  std::vector<int16_t> pcm(2000,3000);
+  pcm[1021]=-3000;
+  s.data=pcm.data();
+  sampleSliceInitEven(&s,sliceModeEqual,4);
+  REQUIRE(touch::moveMarker(s,2,509,false));
+  CHECK(s.sliceBounds[2]==509);
+  REQUIRE(touch::moveMarker(s,2,509,true));
+  CHECK(s.sliceBounds[2]==510);
+  CHECK(touch::snapCut(s,509,501,509)==509);
+}
+
+TEST_CASE("Cropping rebases interior cuts including manual corrections") {
+  InstrumentSample s{};
+  s.frameCount=48000;
+  s.start=20;
+  s.end=221;
+  sampleSliceInitEven(&s,sliceModeAuto,4);
+  s.sliceBounds[2]=22345;
+  uint32_t first=touch::boundary(s,touch::waveStart);
+  uint32_t last=touch::boundary(s,touch::waveEnd);
+  CHECK_FALSE(touch::rebaseCuts(s,first,s.sliceBounds[3]));
+  REQUIRE(touch::rebaseCuts(s,first,last));
+  CHECK(s.sliceBounds[0]==0);
+  CHECK(s.sliceBounds[2]==22345-first);
+  CHECK(sampleSliceBoundCount(&s)==4);
+}

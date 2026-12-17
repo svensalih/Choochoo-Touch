@@ -386,6 +386,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     gesture.active = 0;
 #ifdef ANDROID_BUILD
     pair={};
+    touch::directCancel();
     touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
     stickFingers[0].fingerId = stickFingers[1].fingerId = -1;
@@ -736,17 +737,31 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
       }
 #endif
 #ifdef TOUCH_INPUT
+#ifdef ANDROID_BUILD
+      if (!gesture.active && (event.type==SDL_FINGERDOWN || event.type==SDL_FINGERMOTION || event.type==SDL_FINGERUP)) {
+        int x,y,w,h;
+        touchPosition(event.tfinger,&x,&y);
+        gfxGetPhysicalSize(&w,&h);
+        extern int touchPanelHit(int, int);
+        // Commit pending notes and track changes before hit-testing the next cell.
+        if (event.type==SDL_FINGERDOWN && touch::finishBeforeNextTap(pair.target) && pair.page==touch::page() &&
+            !pair.matches(touchPanelHit(x,y),pair.target,pair.page,event.tfinger.timestamp)) {
+          if (!pair.delivered) touch::specialTap(pair.id,pair.target,1);
+          pair={};
+        }
+        auto type=event.type==SDL_FINGERDOWN ? touch::Contact::down :
+          event.type==SDL_FINGERUP ? touch::Contact::up : touch::Contact::motion;
+        if (touch::directContact(type,event.tfinger.fingerId,x,y,w,h,event.tfinger.timestamp)) {
+          pair={};
+          continue;
+        }
+      }
+#endif
       if (event.type == SDL_FINGERDOWN) {
         int dx, dy;
         touchPosition(event.tfinger, &dx, &dy);
 #ifdef ANDROID_BUILD
         extern int touchPanelHit(int, int);
-        // Commit pending notes and track changes before hit-testing the next cell.
-        if (!gesture.active && touch::finishBeforeNextTap(pair.target) && pair.page==touch::page() &&
-            !pair.matches(touchPanelHit(dx,dy),pair.target,pair.page,event.tfinger.timestamp)) {
-          if (!pair.delivered) touch::specialTap(pair.id,pair.target,1);
-          pair={};
-        }
         const int action = touchPanelHit(dx,dy);
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
@@ -1077,6 +1092,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #endif
 
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
+    touch::directTick(SDL_GetTicks());
     checkInstrumentHold(SDL_GetTicks());
     if (!gesture.active && pair.target>=0 && SDL_GetTicks()-pair.time>=270u) {
       if (!pair.delivered && touch::page()==pair.page && touch::gestureTarget(pair.id)==pair.target)

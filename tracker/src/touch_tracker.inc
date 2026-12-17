@@ -191,7 +191,6 @@ static const char* trackerCell(Page v,int r,int c) {
                 p.grooves[0].speed[2]==EMPTY_VALUE_8;
       return number(half ? "%+d (1/2)":"%+d ticks",ticks);
     }
-    if (tools==Dock::bpm) return number("Tempo   %d BPM",int(p.tickRate*2.5f+.5f));
     if (tools==Dock::numeric) {
       const char* field=v==Page::song ? "Chain":v==Page::chain ? (chainField ? "Transpose":"Phrase"):
         stepField==1 ? "Instrument":"Volume";
@@ -227,10 +226,6 @@ static const char* trackerCell(Page v,int r,int c) {
     if (tools==Dock::step) {
       static const char* edits[]={"Copy","Paste","Delete","Undo","Redo","Done"};
       return edits[(r-11)*3+c];
-    }
-    if (tools==Dock::bpm) {
-      static const char* choices[]={"-5","-1","+1","+5","","","", "Done"};
-      return choices[(r-11)*4+c];
     }
     if (tools==Dock::piano) return label(pianoKey(r,c));
     if (r==11) {
@@ -460,7 +455,7 @@ static void trackerTap(Page v,int r,int c) {
     else if (action==3) screenSetup(&screenProject,0);
     else if (action==4) transport(2);
     else if (action==5) transport(3);
-    else if (action==6) tools=Dock::bpm;
+    else if (action==6) openTempo(false);
     else if (action==7) {
       if (v==Page::chain && p.viewMode==ViewMode::classic && !canonicalSimplifiedActive) {
         screenSetup(&screenChain,-1);
@@ -510,15 +505,7 @@ static void trackerTap(Page v,int r,int c) {
       else if (c<2) phraseHistory(c==1);
       return;
     }
-    if (tools==Dock::bpm) {
-      if (r==12) { tools=Dock::closed; return; }
-      if (appSettings.clockSource!=ClockSource::internal) { screenMessage(MESSAGE_TIME,"External clock"); return; }
-      static const int changes[]={-5,-1,1,5};
-      int bpm=std::clamp(int(p.tickRate*2.5f+.5f)+changes[c],3,500);
-      p.tickRate=bpm*.4f;
-      projectModified=1;
-      appPublishProjectEdit();
-    } else if (tools==Dock::piano) {
+    if (tools==Dock::piano) {
       press(pianoKey(r,c));
     }
     else if (tools==Dock::numeric) {

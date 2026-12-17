@@ -1,3 +1,15 @@
+## Preview 6b – uppspelningsmarkör
+
+Efter varje renderat förlyssningsblock publicerar ljudtråden SampleVoice::playbackFrame() atomärt. Pekvyn kontrollerar att instrumentets PCM hör till aktuell sampling och räknar om positionen till skärmpixlar i intervallet [viewStart, viewEnd). Markören ritas sist. Ljudutgångens buffertfördröjning kompenseras inte.
+
+### Gester i Sample och BPM
+
+Androids SDL-loop lämnar vågform och BPM till touch_direct.inc före vanlig cellhantering. En kontakt äger gesten till släpp eller avbrott. Vid en nypgest ignoreras båda släppen. Panorering och zoom utgår från samma ursprungliga fönster under hela gesten. Omritningar slås ihop per bildruta. Ett drag använder en tillfällig kopia av instrumentets metadata med lånad PCM och återanvänder vågformens omslagskurva. Ändringen publiceras först vid släpp, vilket gör att nypning kan avbryta ett drag.
+
+touch_wave_edit.h räknar om skärmpositioner till ljudramar. Skärpunkterna lagras i befintliga sliceBounds. Äldre jämna indelningar utan punkter får explicita gränser vid första redigering. Trim använder motorns två olika 8-bitarsomvandlingar. MarkHistory sparar upp till 64 steg utan PCM per redigeringssession. Operationer som byter ljudfil använder befintlig separat historik.
+
+Tempoändringar följer projektets interna klocka, 24 tick per fjärdedelsnot, och publiceras via appPublishProjectEdit. Tap Tempo återanvänder ProjectTapTempo med upp till fyra intervall.
+
 # AMBR 0.2.8 Preview 6a
 
 recordStop och recordClear uppdaterar editorns förhandsbild efter att fönstret anpassats till den nya längden. renderPCM16Preview beräknar minsta och största värdet för alla kanaler per kolumn. Mono har samma beräkning som tidigare.

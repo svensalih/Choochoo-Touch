@@ -72,6 +72,23 @@ int main() {
     assert(touch::transportKey(Page::sampler,2)==3);
     assert(touch::transportKey(Page::sampler,3)==4);
     assert(touch::transportKey(Page::mixer,2)==2);
+    for (auto v:touch::tabPages) {
+      touch::Surface controls{l.width,l.height,v};
+      int row=touch::tempoFooter(v)?14:1;
+      int col=controls.columnsAt(row)-1;
+      assert(touch::tempoCell(v,row,col));
+      touch::tempoPage=v;
+      for (bool beats:{false,true}) {
+        touch::tappingTempo=beats;
+        assert(controls.columnsAt(11)==(beats?1:5));
+        for (int r=11;r<=13;++r) for (int c=0;c<controls.columnsAt(r);++c) {
+          auto box=controls.bounds(r,c);
+          assert(controls.hit(box.left,box.top)==100+r*8+c);
+        }
+      }
+      touch::tempoPage=Page::detail;
+      touch::tappingTempo=false;
+    }
     touch::chopHome=true;
     touch::Surface chops{l.width,l.height,Page::sampler};
     assert(chops.hit(0,chops.y(3))==124);
@@ -80,7 +97,7 @@ int main() {
     touch::effectColumns=0;
     for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
-      for (auto dock:{touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::bpm,touch::Dock::step,touch::Dock::chains}) {
+      for (auto dock:{touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
       if (page==Page::types || page==Page::instruments) {
         for (int r=3;r<=9;++r) {

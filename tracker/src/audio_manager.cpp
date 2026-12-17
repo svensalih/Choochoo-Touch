@@ -34,6 +34,8 @@ static SCWFVoice scwfPreviewVoice;
 static InstrumentSCWF scwfPreview;
 static InstrumentBYOWTBL byowtblPreview;
 static ChipNomadState* ayPreviewState;
+// Publish one source position per audio block. Drawing must never lock audio.
+static std::atomic<int> editorFrame{-1};
 static const Instrument* previewSource;
 static int previewMode;
 static int byowtblPreviewOscillator;
@@ -94,6 +96,7 @@ static void stopSamplePreview(void) {
   freeSCWFPreview();
   if (ayPreviewState) chipnomadDestroy(ayPreviewState);
   ayPreviewState = NULL;
+  editorFrame.store(-1, std::memory_order_relaxed);
   previewSource = nullptr;
   previewMode = PREVIEW_NONE;
   byowtblPreviewFrames = 0;
@@ -113,7 +116,12 @@ static void configureSCWFPreview(const InstrumentSCWF* instrument, const uint16_
 static void renderPreview(float* buffer, int frames) {
   memset(buffer, 0, frames * 2 * sizeof(*buffer));
   if (previewMode == PREVIEW_PCM) samplePreviewVoice.render(buffer, frames);
-  else if (previewMode == PREVIEW_AY && ayPreviewState) chipnomadRender(ayPreviewState, buffer, frames);
+  else if (previewMode == PREVIEW_AY && ayPreviewState) {
+    chipnomadRender(ayPreviewState, buffer, frames);
+    auto* voice = ayPreviewState->sampleVoices[0][0];
+    editorFrame.store(voice && voice->active() ? int(voice->playbackFrame()) : -1,
+                      std::memory_order_relaxed);
+  }
   else if (previewMode == PREVIEW_SCWF) scwfPreviewVoice.render(buffer, frames);
   else if (previewMode == PREVIEW_BYOWTBL) {
     if (midiPreview) { scwfPreviewVoice.render(buffer, frames); return; }
@@ -628,6 +636,13 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   }
   resume();
   return result;
+}
+
+int editorPreviewFrame(const void* pcm) {
+  if (!pcm || !ayPreviewState) return -1;
+  const auto& instrument = ayPreviewState->project.instruments[0];
+  if (instrument.type != InstrumentType::Sample || instrument.chip.sample.data != pcm) return -1;
+  return editorFrame.load(std::memory_order_relaxed);
 }
 
 int previewSampleFrame() {

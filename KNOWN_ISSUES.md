@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 6b
+
+- Prova latens och fingerprecision på telefon. Uppspelningsmarkören följer renderade ljudblock. Bluetooth och ljudbuffertar kan ge en synlig förskjutning. En pil visar riktningen om ljudet lämnar vyn.
+- Nyp isär vid täta chops. Vid för små avstånd är flytt och radering spärrade för att undvika felval. Första trycket i ett dubbeltryck kan höras.
+- Att flytta en markör behåller numret. En ny eller borttagen markör kan ändra vilken del senare noter och Slice FX spelar. AMBR skriver inte om fraserna. Undo och Redo för markörer gäller under pågående redigering av samma ljud.
+- Trim har 256 lägen per handtag. Inre skärpunkter har precision i ljudramar. Zero söker en övergång i en kanal inom cirka 5 ms, högst 2 048 ljudramar, för inläggning och flytt. Equal behåller exakta intervall. Crop kräver att inre punkter ligger i den valda regionen.
+- BPM styr låtens interna klocka, 3–500 BPM. Fritt spelade ljud behåller sin egen hastighet. Extern klocka spärrar ändringar.
+- APK:n är en separat testsignerad installation. Behåll tidigare version och använd projektkopior.
+
 # AMBR 0.2.8 Preview 6a
 
 Högerkanalsfallet har reproducerats lokalt. Det är ännu okänt vilken orsak som gav användarens symptom. Visningen efter inspelning, byte mellan instrument, zoom, mörka och ljusa markörer samt prestanda behöver provas på Android. Behåll Preview 6 och använd en projektkopia.

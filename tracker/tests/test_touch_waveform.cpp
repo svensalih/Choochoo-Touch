@@ -51,3 +51,26 @@ TEST_CASE("Sample waveform refresh replaces a live capture and clears between sl
   CHECK(layers.column(0).last==32);
   CHECK(layers.mask(nullptr,0)==0);
 }
+
+TEST_CASE("Sample playhead tracks the visible source interval and hides on stop") {
+  touch::WaveLayers layers{};
+  layers.begin=48000;
+  layers.endFrame=96000;
+  CHECK(layers.playhead(1080)==-1);
+  layers.frame=47999;
+  CHECK(layers.playhead(1080)==-1);
+  layers.frame=48000;
+  CHECK(layers.playhead(1080)==0);
+  layers.frame=72000;
+  CHECK(layers.playhead(1080)==540);
+  layers.frame=95999;
+  CHECK(layers.playhead(1080)==1079);
+  layers.frame=96000;
+  CHECK(layers.playhead(1080)==-1);
+  layers.begin=0;
+  layers.endFrame=48000000;
+  layers.frame=24000000;
+  CHECK(layers.playhead(1440)==720);
+  layers.frame=-1;
+  CHECK(layers.playhead(1440)==-1);
+}

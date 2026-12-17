@@ -6,6 +6,13 @@ namespace touch {
 // the PCM envelope directly, without depending on the legacy screen crop.
 struct WaveLayers {
   const Bitmap *wave, *selection, *slice, *cuts, *start, *end, *loop, *play;
+  int frame = -1;
+  uint32_t begin = 0, endFrame = 0;
+  int playhead(int width) const {
+    if (frame < 0 || width <= 0 || uint32_t(frame) < begin || uint32_t(frame) >= endFrame)
+      return -1;
+    return int(uint64_t(frame - begin) * width / (endFrame - begin));
+  }
   struct Column {
     int first, last;
     bool active;

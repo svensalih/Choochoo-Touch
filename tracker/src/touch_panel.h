@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cstdint>
 
 namespace touch {
 constexpr int rows = 7;
@@ -31,7 +32,7 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, bpm, step, chains, selection };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, selection };
 inline bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
 inline int chopPickerCount=0;
 // Sample has one dedicated Record/Stop take control below the waveform.
@@ -52,7 +53,20 @@ constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
 constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
-inline bool chopHome=false;
+inline bool chopHome=false, chopOpen=false, wideWave=false;
+inline int waveBottom() { return wideWave ? 12:10; }
+inline bool tempoFooter(Page v) { return tracker(v) || v==Page::instruments || v==Page::sound; }
+inline bool tempoCell(Page v,int r,int c) {
+  return tempoFooter(v) ? r==14 && c==3 :
+    (v==Page::mixer || v==Page::sampler || v==Page::inputs) && r==1 && transportKey(v,c)==4;
+}
+inline bool tappingTempo=false;
+inline Page tempoPage=Page::detail;
+inline bool tempoPad(Page v,int r) { return v!=Page::detail && v==tempoPage && r>=11 && r<=13; }
+enum class Contact { down, motion, up };
+bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
+void directCancel();
+void directTick(unsigned now);
 inline bool humanMenu=false;
 struct Surface {
   int width, height;
@@ -60,6 +74,9 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (tempoPad(mode,r)) return r==13 ? 3:tappingTempo ? 1:5;
+    if (tempoFooter(mode) && r==14) return 4;
+    if (mode==Page::sampler && chopOpen && r==14) return 3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
@@ -77,7 +94,7 @@ struct Surface {
         if (tools==Dock::chops) return chopColumns(chopPickerCount);
         if (tools==Dock::chopNumber) return 5;
         if (tools==Dock::piano) return r==11 ? 5:7;
-        if (tools==Dock::menu || tools==Dock::bpm) return 4;
+        if (tools==Dock::menu) return 4;
         return r==11 ? 5:3;
       }
       if (r==13) return (tools==Dock::menu || tools==Dock::chops) ? 4:3;
@@ -96,6 +113,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (tempoPad(mode,r)) return width*c/columnsAt(r);
     if (mode==Page::song && tools==Dock::closed && r==1 && c==1) return width*3/4;
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
@@ -106,7 +124,7 @@ struct Surface {
   }
   int y(int r) const {
     int units=r*8;
-    if (mode==Page::song && tools==Dock::closed && r>3 && r<13)
+    if (mode==Page::song && tools==Dock::closed && !tempoPad(mode,11) && r>3 && r<13)
       units=24+10*(std::min(r,11)-3);
     int extra=hasTabs(mode) ? 8:0;
     return height/40 + (height-height/20)*(units+(r ? extra:0))/(count*8+extra);

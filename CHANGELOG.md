@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 6b
+
+Sample visar ett ljust streck med mörk kant och en liten topp under Preview, Hear region och uppspelning av chops. Markören följer källpositionen i den synliga delen av vågformen och döljs när ljudet slutar.
+
+- Nypzoom, panorering och direkt redigering av inre skärpunkter och yttre trimhandtag. Tidsvärden visas medan fingret rör sig. Trim, Lazy och Manual får större vågform.
+- Håll för ny skärpunkt, dra för flytt och dubbeltryck på en inre skärpunkt för sammanslagning. Undo och Redo under redigering. Valfri Zero söker nollgenomgång vid nya eller flyttade skärpunkter.
+- Trim och Crop kan behålla befintliga chops. Crop gör en ny fil och räknar om skärpunkternas positioner.
+- BPM syns på huvudflikarna. Tryck för siffror, dra vertikalt eller håll för Tap Tempo. Projektformatet är oförändrat.
+
 # AMBR 0.2.8 Preview 6a
 
 - Sample räknar om vågformen när inspelningen stoppas eller töms. Tidigare kunde en gammal eller tom bild ligga kvar.

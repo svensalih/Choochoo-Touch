@@ -1,3 +1,19 @@
+# AMBR 0.2.8 Preview 6b
+
+Lokalt godkända prov omfattar 11 riktade testfall med 187 kontroller, scripts/test-touch-input.sh och syntaxkontroll med Android NDK. I test_touch_direct.cpp körs gestkoden med simulerade fingerhändelser, förhandslyssning och skärm. Där ingår dragning, avbrutet drag, nypzoom, panorering, infogning, sammanslagning, Undo och Redo, 128 delar, trim, nollgenomgång, Crop, tempo och extern klocka.
+
+Separat lokal kontroll med SDL:s mjukvarurenderare godkänd vid 320, 360, 720, 1080 och 1440 pixlars bredd. Två höjder, fem uppspelningspositioner, stopp och båda riktningspilarna. Androidemulator och telefon återstår.
+
+### Checklista för telefon
+
+- [ ] Installera bredvid Preview 6a. Öppna en kopia av ett ljud i Sample. Välj Hear region. Följ strecket, prova Stop och låt ljudet ta slut.
+- [ ] Välj Trim / Chop → Equal → 4. Tryck mitt i varje del och lyssna. Dra en inre linje och prova samma delar igen.
+- [ ] Håll mellan två linjer för en ny punkt. Dubbeltryck på linjen för sammanslagning. Prova Undo och Redo. Kontrollera även Threshold, Lazy → Play → Cut och Manual.
+- [ ] Börja dra en linje. Sätt ned ett andra finger och nyp. Punkten ska återgå och båda släppen vara tysta. Dra mellan linjer för att panorera. Dubbeltryck mellan linjer för hela vyn.
+- [ ] Testa 128 delar. Zooma in före finjustering. Prova Zero on och Zero off. Kontrollera tidsvisningen medan du drar.
+- [ ] Dra yttre handtagen. Kontrollera att de stannar före skärpunkterna. Prova Crop på en kopia, spara projektet, öppna igen och jämför med Phrase.
+- [ ] Starta låten. Dra BPM upp och ned och lyssna. Tryck på BPM, skriv 120. Håll på BPM och tryck i takt. Upprepa med Trim öppet och kontrollera att ljudet fortsätter.
+
 # AMBR 0.2.8 Preview 6a
 
 Källkod [d6b95a77](https://github.com/svensalih/Choochoo-Touch/commit/d6b95a7788d50765b659a8e8f75f141c5e3fa679). Alla 1 371 lokala tester godkända. [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884419) och [Android inklusive sluttester](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884367) godkända. ARM64, versionCode 41 och minSdk 26. Signatur v2/v3, zipalign och integriteten i APK och ZIP verifierade. SHA-256 för lokalt testsignerad APK är `aaa673ac24e1d9defa7307aba9859e0522ea67a13989447dfa413a75cf6fbf92`. [GitHub ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/50119884367/artifacts/17147822502) innehåller samma källversion med separat testsignatur.

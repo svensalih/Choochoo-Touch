@@ -16,6 +16,7 @@
 #ifdef ANDROID_BUILD
 #include "../touch_recording.h"
 #include "../touch_waveform.h"
+#include "../touch_wave_edit.h"
 static bool takeClipped;
 #endif
 #include "../export_path.h"
@@ -805,7 +806,7 @@ static void zoomToMarker(const InstrumentSample* sample, SampleEditorView* view,
 }
 
 static void updateSamplePreview(const InstrumentSample* sample, const SampleEditorView* view,
-                                const SampleEditorSelection* selection) {
+                                const SampleEditorSelection* selection,bool reuseEnvelope=false) {
   Bitmap* waveform = ensurePreviewBitmap(&samplePreviewBitmap);
   Bitmap* markers = ensurePreviewBitmap(&sampleSliceMarkerBitmap);
   Bitmap* startMarker = ensurePreviewBitmap(&sampleStartMarkerBitmap);
@@ -826,7 +827,10 @@ static void updateSamplePreview(const InstrumentSample* sample, const SampleEdit
   uint8_t slices = sampleSliceDivisions(sample);
 
   // Render only the view window; markers and greying map through it
-  renderPCM16Preview(waveform, sample->data, view->viewStart, view->viewEnd, sample->channels);
+  if (reuseEnvelope) {
+    for (int i=0;i<waveform->widthPixels*waveform->heightPixels;++i)
+      if (waveform->data[i]) waveform->data[i]=255;
+  } else renderPCM16Preview(waveform, sample->data, view->viewStart, view->viewEnd, sample->channels);
 
   int width = waveform->widthPixels;
   int height = waveform->heightPixels;
@@ -2861,7 +2865,8 @@ touch::WaveLayers touchWaveLayers() {
   if (!currentSample()->frameCount || !currentSample()->data) return {};
   return {samplePreviewBitmap,sampleSelectionBitmap,sampleSliceBandBitmap,
           sampleSliceMarkerBitmap,sampleStartMarkerBitmap,sampleEndMarkerBitmap,
-          sampleLoopStartMarkerBitmap,sampleLazyPlaybackActive ? samplePlaybackMarkerBitmap:nullptr};
+          sampleLoopStartMarkerBitmap,sampleLazyPlaybackActive ? samplePlaybackMarkerBitmap:nullptr,
+          editorPreviewFrame(currentSample()->data),editorView.viewStart,editorView.viewEnd};
 }
 bool touchTrackArmed() { return recordState==RecordState::armed; }
 int touchInputTrack() { return recordSourceIsTrack(recordSource) ? recordSource:-1; }
@@ -2888,25 +2893,15 @@ const char* touchInputMeter() {
 #endif
 
 #ifdef ANDROID_BUILD
-uint32_t touchWaveFrame(int x,int width) {
-  auto& v=editorView;
-  if (width<2 || v.viewEnd<=v.viewStart) return 0;
-  return v.viewStart+uint64_t(std::clamp(x,0,width-1))*(v.viewEnd-v.viewStart-1)/(width-1);
+touch::WaveWindow touchWindow() {
+  return {editorView.viewStart,editorView.viewEnd};
 }
-void touchWaveZoom(int action) {
+void touchSetWindow(touch::WaveWindow window) {
   auto* s=currentSample();
-  auto& v=editorView;
-  int total=s->frameCount;
-  if (total<2) return;
-  int span=v.viewEnd-v.viewStart;
-  if (span<=0 || span>total) span=total;
-  int center=v.viewStart+span/2;
-  if (action==0 || action==3) center+=(action?1:-1)*std::max(1,span/2);
-  if (action==1) span=std::min(total,span*2);
-  if (action==2) span=std::min(total,std::max(32,span/2));
-  v.viewStart=std::clamp(center-span/2,0,total-span);
-  v.viewEnd=v.viewStart+span;
-  updateSamplePreview(s,&v,&editorSelection);
+  if (!window.span() || window.last>s->frameCount) return;
+  editorView.viewStart=window.first;
+  editorView.viewEnd=window.last;
+  updateSamplePreview(s,&editorView,&editorSelection);
   drawSamplePreview();
 }
 
@@ -2915,7 +2910,6 @@ bool touchProcessWave(int op) {
   auto* s=currentSample();
   if (!s || !s->data || !s->frameCount) return false;
   if (op>=0) {
-    if (s->slice && op==0) { screenMessage(MESSAGE_TIME,"Clear cuts before crop"); return false; }
     uint32_t first=sampleMarkerToStartFrame(s->frameCount,s->start);
     uint32_t last=sampleMarkerToEndFrame(s->frameCount,s->end);
     if (last<=first) return false;
@@ -2932,6 +2926,10 @@ bool touchProcessWave(int op) {
     }
     if (id>9999) return false;
     InstrumentSample copy=*s;
+    if (op==0 && !touch::rebaseCuts(copy,first,last)) {
+      screenMessage(MESSAGE_TIME,"Check cuts before crop");
+      return false;
+    }
     size_t bytes=size_t(s->frameCount)*s->channels*sizeof(int16_t);
     copy.data=(int16_t*)malloc(bytes);
     if (!copy.data) { screenMessage(MESSAGE_TIME_ERROR,"Not enough memory"); return false; }
@@ -2940,7 +2938,7 @@ bool touchProcessWave(int op) {
     if (op==0) {
       result=sampleOpCrop(&copy,first,last);
       copy.start=copy.loopStart=0; copy.end=255;
-      memset(copy.sliceBounds,0,sizeof(copy.sliceBounds));
+      if (!copy.slice) memset(copy.sliceBounds,0,sizeof(copy.sliceBounds));
     }
     if (op==1) result=sampleOpNormalize(&copy,first,last);
     if (op==2) result=sampleOpReverse(&copy,first,last);
@@ -2984,12 +2982,13 @@ void touchChopRedraw(int index) {
   updateSamplePreview(sample,&editorView,&editorSelection);
   drawSamplePreview();
 }
-void touchRegionChanged() {
-  auto* sample=currentSample();
-  if (!editorView.viewEnd || editorView.viewEnd>sample->frameCount) zoomOutFull(sample,&editorView);
-  sampleEditorNormalizeState(sample,&editorSelection,&editorView);
-  updateSamplePreview(sample,&editorView,&editorSelection);
-  drawSamplePreview();
+// A drag only changes the overlays. Reuse the envelope already drawn
+// for this window, even on long stereo recordings.
+void touchDraftMarkers(const InstrumentSample& draft,int index) {
+  const int original=currentSlice;
+  currentSlice=index;
+  updateSamplePreview(&draft,&editorView,&editorSelection,true);
+  currentSlice=original;
 }
 #endif
 
