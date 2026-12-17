@@ -208,13 +208,16 @@ Page page() {
       songTop=std::min(songTop,PROJECT_MAX_LENGTH-closedRows(Page::song));
       chainTop=std::min(chainTop,16-closedRows(Page::chain));
     }
-    if (bank>=chipnomadState->project.tracksCount) bank=0;
+    bank=*pSongTrack/4*4;
     if (chainView && chipnomadState->project.song[*pSongRow][*pSongTrack]<PROJECT_MAX_CHAINS)
       return Page::chain;
     chainView=false;
     return Page::song;
   }
-  if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) return Page::phrase;
+  if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) {
+    stepTop=phraseOffset(stepTop,tools);
+    return Page::phrase;
+  }
   if (soundSlot>=0) return Page::sound;
   if (currentScreen == &screenInstrument)
     return pickerSlot==cInstrument ? Page::types:Page::instruments;
@@ -296,16 +299,13 @@ static void leaveSample() {
 }
 
 void scroll(int delta) {
-  if (tracker(page()) && tools!=Dock::closed) {
-    if (page()==Page::phrase) return;
-    tools=Dock::closed;
-  }
+  if (tracker(page()) && tools!=Dock::selection) tools=Dock::closed;
   switch (page()) {
     case Page::fxList: case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,16-closedRows(Page::chain)); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-closedRows(Page::song)); break;
-    case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
+    case Page::phrase: stepTop=phraseOffset(stepTop+delta,tools); break;
     case Page::slots: slotTop=std::clamp(slotTop+delta,0,PROJECT_MAX_INSTRUMENTS-10); break;
     case Page::types:
       if (pendingType<0 && (delta<0 || touchTypeItem(category,typeTop+10)))
@@ -793,10 +793,10 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
-  if (v==Page::phrase && id>=124 && id<188 && (id-100)%8==0) {
+  if (v==Page::phrase && gridRow(v,tools,(id-100)/8) && (id-100)%8==0) {
     Surface rows{w,h,v,tools};
     int a=(id-100)/8,b=3;
-    while (b<10 && y>=rows.y(b+1)) ++b;
+    while (b<2+visibleRows(v,tools) && y>=rows.y(b+1)) ++b;
     static bool marking=false;
     if (a==b && !marking) return false;
     marking=!finish;
@@ -890,11 +890,11 @@ int gestureTarget(int id) {
     int t=trackAt(v,row,col);
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
   }
-  if (v==Page::phrase && row>=3 && row<=10 && col>=4 && col<4+effectColumns)
+  if (v==Page::phrase && gridRow(v,tools,row) && col>=4 && col<4+effectColumns)
     return effectBase+(stepTop+row-3)*3+col-4;
-  if (v==Page::phrase && row>=3 && row<=10 && col==1)
+  if (v==Page::phrase && gridRow(v,tools,row) && col==1)
     return noteBase+stepTop+row-3;
-  if (v==Page::phrase && row>=3 && row<=10 && col==2)
+  if (v==Page::phrase && gridRow(v,tools,row) && col==2)
     return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
   if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
   if (v==Page::instruments && instrumentReturn.row>=0 && row>=3 && row<=9 && !col)

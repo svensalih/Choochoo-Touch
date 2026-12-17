@@ -727,3 +727,9 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 013. Låt användaren provlyssna på trimningen före bekräftelse. Dölj bortvalda delar efter Apply trim. Visa Reset trim först när en begränsad region används. Ändra aldrig källfilen genom att dra ett handtag.
 - 014. Ta bort nedre menyraden i Sample. Använd vågformen för provlyssning och namnet för WAV-menyn. Behåll Record, Load sample, New slot och Trim / Chop samt en villkorad genväg till ursprungssteget i Phrase.
 - 015. Börja varje nytt Androidprojekt i 80 BPM. Behåll sparat tempo vid öppning.
+
+## 0.2.8 Preview 6e – navigering i trackern
+
+- 016. Nio synliga steg i Phrase. Scrolla över not, instrument, volym eller FX. Dra över radnumren för att markera flera steg. Ta bort 1–8 och 9–16. Behåll färggrupperna per fyra steg och T1–T8 med mute och solo.
+- 017. Elva rader i Song. Svep mellan T1–T4 och T5–T8. Håll radnumren på plats vid sidbyte, behåll vertikal scrollning och synkronisera spårmarkeringen med rubriken. Tryck på ett spårnamn för direktval.
+- 018. Behåll Chain från 6d med elva rader, horisontella svep och direktval via Track. Horisontell navigering ska aldrig skapa nytt innehåll på tomma spår.

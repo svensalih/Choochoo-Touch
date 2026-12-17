@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6e
+
+- Horisontell och vertikal känslighet behöver utvärderas på telefon. I Phrase markerar dragning över radnumren. Scrolla i övriga kolumner.
+- Song visar upp till fyra spår i taget. Om en grupp är kortare väljs dess sista spår när motsvarande kolumn saknas.
+- I Chain flyttar svep enbart mellan befintliga kedjor. Direktval av ett tomt spår via Track kan skapa en ny kedja och fras.
+- Samplerförslagen 019–022 planeras till Preview 6f. Behåll tidigare installation och säkerhetskopiera egna projekt.
+
 # AMBR 0.2.8 Preview 6c
 
 - Telefonprov återstår för svep, nypzoom, medhörning, filväljaren och ljud. Använd hörlurar vid medhörning.

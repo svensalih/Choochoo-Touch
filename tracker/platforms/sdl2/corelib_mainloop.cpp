@@ -390,7 +390,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
     pair={};
     touch::directCancel();
-    touch::scrollPixels=0; rowDrag={}; fingerOnRows=false;
+    touch::songSlide=touch::scrollPixels=0; rowDrag={}; fingerOnRows=false;
     touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
     stickFingers[0].fingerId = stickFingers[1].fingerId = -1;
@@ -773,8 +773,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           rowDrag={};
           fingerOnRows=touch::scrollGrid(downPage,touch::dock(),action);
           tapTarget=touch::gestureTarget(action);
-          hold.begin(downPage,action,event.tfinger.timestamp);
-          if (tapTarget>=0 || (fingerOnRows &&
+          hold.begin(downPage,action,event.tfinger.timestamp,touch::dock());
+          if (tapTarget>=0 || (fingerOnRows && action>=124 &&
               ((downPage==touch::Page::song && (action-100)%8>0) ||
                (downPage==touch::Page::chain && (action-100)%8==1)))) hold.pending=true;
           if (!pair.matches(action,tapTarget,downPage,event.tfinger.timestamp)) pair={};
@@ -839,8 +839,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           if (gesture.moved==4) continue;
           if (fingerOnRows && downPage==touch::page()) {
             const touch::Surface grid{width,height,downPage,touch::dock()};
-            if (downPage==touch::Page::chain && touch::dock()==touch::Dock::closed &&
-                rowDrag.chainMotion(x-gesture.startX,y-gesture.startY,width)) {
+            if ((downPage==touch::Page::chain || downPage==touch::Page::song) && touch::dock()==touch::Dock::closed &&
+                rowDrag.lateralMotion(x-gesture.startX,y-gesture.startY,width)) {
+              if (downPage==touch::Page::song) touch::dragSong(x-gesture.startX,width);
               gesture.moved=1;
               hold.pending=false;
               continue;
@@ -971,17 +972,17 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             if (fingerOnRows) {
               if (gesture.moved!=4 && downPage==touch::page()) {
                 const touch::Surface grid{width,height,downPage,touch::dock()};
-                if (downPage==touch::Page::chain && touch::dock()==touch::Dock::closed &&
-                    rowDrag.chainMotion(px-gesture.startX,py-gesture.startY,width)) {
+                if ((downPage==touch::Page::chain || downPage==touch::Page::song) && touch::dock()==touch::Dock::closed &&
+                    rowDrag.lateralMotion(px-gesture.startX,py-gesture.startY,width)) {
                   gesture.moved=1;
                   hold.pending=false;
-                  touch::swipeChain(rowDrag.direction(px-gesture.startX,py-gesture.startY,width));
+                  touch::swipeTracks(downPage,rowDrag.direction(px-gesture.startX,py-gesture.startY,width));
                 } else if (rowDrag.motion(gesture.startY,py,std::max(1,grid.y(4)-grid.y(3)),width)) {
                   gesture.moved=1;
                   if (rowDrag.change) touch::scroll(rowDrag.change);
                 }
               }
-              touch::scrollPixels=0; fingerOnRows=false; touchInvalidate();
+              touch::songSlide=touch::scrollPixels=0; fingerOnRows=false; touchInvalidate();
             }
             hold.motion(px-gesture.startX,py-gesture.startY,width);
             if (touchPanelHit(px,py)==gesture.startRow) checkInstrumentHold(event.tfinger.timestamp);

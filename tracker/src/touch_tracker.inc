@@ -78,13 +78,31 @@ static void selectTrack(Page v,int t) {
   screenSetup(chainView ? &screenSong:&screenPhrase,chainView ? 0:-2);
   screenApplyPending();
   if (currentScreen==&screenPhrase && touchPhraseIndex()>=0) {
-    stepTop=step/8*8;
+    stepTop=phraseOffset(std::clamp(stepTop,step-8,step),tools);
     touchSelectStep(step,stepField);
   }
 }
 
-void swipeChain(int direction) {
-  if (!direction || page()!=Page::chain || tools!=Dock::closed) return;
+static void chooseSongTrack(int t) {
+  if (t==*pSongTrack || t<0 || t>=chipnomadState->project.tracksCount) return;
+  // Only move the cursor. openCell would write to an empty destination.
+  touchSelectSong(*pSongRow,t);
+  *pChainRow=chainTop=chainField=0;
+  restoreSound(t);
+  touchInvalidate();
+}
+void dragSong(int distance,int width) {
+  const auto& p=chipnomadState->project;
+  songSlide=std::clamp(distance,bank+4<p.tracksCount ? -(width-width/5):0,bank ? width-width/5:0);
+  touchInvalidate();
+}
+void swipeTracks(Page v,int direction) {
+  if (!direction || page()!=v || tools!=Dock::closed) return;
+  if (v==Page::song) {
+    chooseSongTrack(adjacentSongTrack(*pSongTrack,chipnomadState->project.tracksCount,direction));
+    return;
+  }
+  if (v!=Page::chain) return;
   auto& p=chipnomadState->project;
   // Browsing must never allocate a chain. Explicit choices retain New behavior.
   for (int t=*pSongTrack+direction;t>=0 && t<p.tracksCount;t+=direction) {
@@ -107,15 +125,16 @@ static bool trackerFocus(Page v,int r,int c) {
     auto& row=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
     return chosenChop(row,phraseChops())==chopKey(r,c);
   }
-  if (v==Page::phrase && tools==Dock::selection && r>=3 && r<=10)
+  if (v==Page::phrase && tools==Dock::selection && gridRow(v,tools,r))
     return (batch.mask&(1u<<phraseStep(stepTop,r)))!=0;
   if (v==Page::phrase && r==1 && notePicker(tools) && touchPhraseIndex()>=0)
     return 1+std::clamp(int(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing),-1,1)==c;
   if (trackRow(v,tools,r)) return trackAt(v,r,c)==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
-  if (r<3 || r>=3+visibleRows(v,tools) || !c) return false;
-  if (v==Page::song) return songTop+r-3==*pSongRow && bank+c-1==*pSongTrack;
+  if (v==Page::song && r==2 && c) return songTrack(bank,c)==*pSongTrack;
+  if (!gridRow(v,tools,r) || !c) return false;
+  if (v==Page::song) return songTop+r-3==*pSongRow && songTrack(bank,c)==*pSongTrack;
   if (v==Page::chain) return chainTop+r-3==*pChainRow && c==chainField+1;
   return phraseStep(stepTop,r)==touchPhraseRow() && c==stepField+1;
 }
@@ -143,6 +162,7 @@ static int phraseChops() {
 }
 static int chopNumber=0;
 static void openNotePicker() {
+  stepTop=std::max(stepTop,touchPhraseRow()-7);
   chopPickerCount=phraseChops();
   tools=chopPickerCount ? Dock::chops:Dock::piano;
   if (chopPickerCount)
@@ -180,14 +200,13 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
   if (v==Page::phrase && tools==Dock::selection) {
-    if (r==1) return number("Selected %d  /  Tap rows",batch.count());
-    if (r==11 || r==12) {
+    if (r==1) return c ? "All":number("Selected %d  /  Tap rows",batch.count());
+    if (r==12 || r==13) {
       static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Done"};
-      if (r==11 && c==1) return number("Humanize %d",batch.count());
-      return items[(r-11)*3+c];
+      if (r==12 && c==1) return number("Humanize %d",batch.count());
+      return items[(r-12)*3+c];
     }
-    if (r==13) return !c ? "1-8":c==1 ? "9-16":"All";
-    if (r>=3 && r<=10 && !c && (batch.mask&(1u<<phraseStep(stepTop,r))))
+    if (gridRow(v,tools,r) && !c && (batch.mask&(1u<<phraseStep(stepTop,r))))
       return number("*%02d",phraseStep(stepTop,r)+1);
   }
   if (trackRow(v,tools,r)) return trackLabel(trackAt(v,r,c));
@@ -226,11 +245,10 @@ static const char* trackerCell(Page v,int r,int c) {
     return entries[(r-11)*4+c];
   }
   if (r==13 && v==Page::chain && tools==Dock::tracks) return c==1 ? "Done":"";
-  if (r==13 && !(v==Page::chain && tools==Dock::closed)) {
+  if (r==13 && tools!=Dock::closed) {
     if (v==Page::chain && tools==Dock::chains && c==2) return editHistoryCanRedo() ? "Redo":"";
     if (tools==Dock::piano) return !c ? "Oct -":c==1 ? "Oct +":"Done";
-    if (v==Page::song) return c!=2 || p.tracksCount<=4 ? "":bank ? "Tr 1-4":"Tr 5-8";
-    return v!=Page::phrase || c==2 ? "":!c ? "1-8":"9-16";
+    return "";
   }
   if (r>=3+visibleRows(v,tools)) {
     if (tools==Dock::chains) {
@@ -251,7 +269,7 @@ static const char* trackerCell(Page v,int r,int c) {
     return v==Page::chain && chainField ? "Reset":"Clear";
   }
   if (r==2) {
-    if (v==Page::song) return !c ? "Row":bank+c<=p.tracksCount ? trackLabel(bank+c-1):"";
+    if (v==Page::song) return !c ? "Row":trackLabel(songTrack(bank,c));
     if (v==Page::chain) return !c ? "Row":c==1 ? "Phrase":"Transp";
     if (c>=4) return number("FX %d",c-3);
     static const char* heads[]={"FX +","Note","Instr","Volume"};
@@ -263,7 +281,7 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
   if (v==Page::chain && row>=barCount()) return c==1 && appendTarget(row) ? "Paste":"";
-  int track=v==Page::song && c ? bank+c-1:*pSongTrack;
+  int track=v==Page::song && c ? songTrack(bank,c):*pSongTrack;
   if (track>=p.tracksCount) return "";
   auto& play=chipnomadGetPlaybackStatus(chipnomadState)->tracks[track];
   bool active=play.mode!=PlaybackMode::stopped && play.mode!=PlaybackMode::none &&
@@ -417,10 +435,10 @@ static void trackerTap(Page v,int r,int c) {
     batch.mask=1u<<touchPhraseRow(); tools=Dock::selection; return;
   }
   if (v==Page::phrase && tools==Dock::selection && r<14) {
-    if (r>=3 && r<=10) batch.mask^=1u<<phraseStep(stepTop,r);
-    if (r==13) { if (c==2) batch.mask=0xffff; else stepTop=c*8; }
-    if (r==11 || r==12) {
-      int action=(r-11)*3+c;
+    if (gridRow(v,tools,r)) batch.mask^=1u<<phraseStep(stepTop,r);
+    if (r==1 && c==1) batch.mask=0xffff;
+    if (r==12 || r==13) {
+      int action=(r-12)*3+c;
       if (action==5) tools=Dock::closed;
       else {
         if (!batch.mask) screenMessage(MESSAGE_TIME,"Select steps first");
@@ -446,11 +464,15 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::song && r==1 && tools==Dock::closed) { if (c) saveSongNow(); else songMenu(); return; }
+  if (v==Page::song && r==2 && c && tools==Dock::closed) {
+    chooseSongTrack(songTrack(bank,c));
+    return;
+  }
   if (v==Page::phrase && r==2) {
     if (!c) effectColumns=(effectColumns+1)%4;
     if (c>=4) effectColumns=c-4;
   }
-  if (v==Page::phrase && r>=3 && r<=10 && c>=4) {
+  if (v==Page::phrase && gridRow(v,tools,r) && c>=4) {
     if (c<4+effectColumns) fxEditor.open(phraseStep(stepTop,r),c-4,1);
     return;
   }
@@ -490,7 +512,7 @@ static void trackerTap(Page v,int r,int c) {
     else screenSetup(&screenManage,0);
     return;
   }
-  if (r==13 && !(v==Page::chain && tools==Dock::closed)) {
+  if (r==13 && tools!=Dock::closed) {
     if (v==Page::chain && tools==Dock::chains && c==2) {
       tools=Dock::closed;
       press(12);
@@ -502,8 +524,6 @@ static void trackerTap(Page v,int r,int c) {
       return;
     }
     tools=Dock::closed;
-    if (v==Page::song && c==2) bank=bank ? 0:4;
-    if (v==Page::phrase && c<2) stepTop=c*8;
     return;
   }
   if (r>=3+visibleRows(v,tools)) {
@@ -565,6 +585,7 @@ static void trackerTap(Page v,int r,int c) {
   }
   if (draft==EMPTY_VALUE_16) draft=0;
   // Opening the bottom editor leaves eight rows. Keep its target visible.
+  if (v==Page::phrase && r>10) stepTop=row-7;
   if (c && v==Page::song && r>10) songTop=row-7;
   if (c && v==Page::chain && r>10) chainTop=row-7;
   editRow=row;

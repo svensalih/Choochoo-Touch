@@ -75,25 +75,46 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false;
-inline int closedRows(Page v) { return v==Page::song ? 10:v==Page::chain ? 11:8; }
+inline int closedRows(Page v) { return v==Page::phrase ? 9:11; }
 inline int visibleRows(Page v,Dock d) {
-  return d==Dock::closed && !tempoPad(v,11) ? closedRows(v):8;
+  if (tempoPad(v,11)) return 8;
+  return d==Dock::closed || (v==Page::phrase && d==Dock::selection) ? closedRows(v):8;
+}
+inline bool gridRow(Page v,Dock d,int row) {
+  return tracker(v) && row>=3 && row<3+visibleRows(v,d);
+}
+inline int trackStart(Page v) { return v==Page::phrase ? 12:11; }
+inline int phraseOffset(int top,Dock d) {
+  return std::clamp(top,0,16-visibleRows(Page::phrase,d));
 }
 inline bool trackRow(Page v,Dock d,int row) {
-  const int first=11;
+  const int first=trackStart(v);
   return ((v==Page::phrase && d==Dock::closed) || (v==Page::chain && d==Dock::tracks)) &&
          !tempoPad(v,11) && row>=first && row<first+2;
 }
-inline int trackAt(Page,int r,int c) { return (r-11)*4+c; }
+inline int trackAt(Page v,int r,int c) { return (r-trackStart(v))*4+c; }
 inline int scrollPixels=0;
 inline bool scrollGrid(Page v,Dock d,int id) {
-  return (v==Page::song || v==Page::chain) && id>=124 &&
-         (id-100)/8<3+visibleRows(v,d);
+  if (id<100) return false;
+  int row=(id-100)/8;
+  if (v==Page::song && row==2 && d==Dock::closed) return true;
+  // Dragging a Phrase row number selects steps, even on the last visible row.
+  return gridRow(v,d,row) && (v!=Page::phrase || (id-100)%8!=0);
 }
-void swipeChain(int direction);
+// Render the neighbouring bank only while sliding. Column zero stays fixed.
+inline int songSlide=0;
+inline int songTrack(int bank,int column) {
+  return (bank+column-1)%8;
+}
+inline int adjacentSongTrack(int active,int count,int direction) {
+  const int next=(active/4+direction)*4;
+  return next<0 || next>=count || !direction ? active:std::min(next+active%4,count-1);
+}
+void dragSong(int distance,int width);
+void swipeTracks(Page v,int direction);
 struct RowDrag {
   bool horizontal=false;
-  bool chainMotion(int dx,int dy,int width) {
+  bool lateralMotion(int dx,int dy,int width) {
     if (!active && std::abs(dx)>std::max(8,width/32) && std::abs(dx)>std::abs(dy))
       horizontal=true;
     return horizontal;
@@ -134,13 +155,13 @@ struct Surface {
       return r==12?2:1;
     }
     if (tracker(mode)) {
-      if (r>=3 && r<3+visibleRows(mode,tools) && mode!=Page::phrase) return mode==Page::song ? 5:3;
+      if (gridRow(mode,tools,r)) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
+      if (mode==Page::phrase && tools==Dock::selection && r==1) return 2;
       if (trackRow(mode,tools,r)) return 4;
       if (r==14) return 3;
       if (r==1 && mode==Page::song && tools==Dock::closed) return 2;
       if (r==1) return mode==Page::phrase && notePicker(tools) ? 3:1;
       if (r>=11 && r<=12) {
-        if (tools==Dock::closed) return mode==Page::song ? 0:4;
         if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
         if (tools==Dock::chops) return chopColumns(chopPickerCount);
         if (tools==Dock::chopNumber) return 5;
@@ -148,7 +169,6 @@ struct Surface {
         if (tools==Dock::menu) return 4;
         return r==11 ? 5:3;
       }
-      if (r==13 && mode==Page::phrase && (tools==Dock::closed || tools==Dock::numeric)) return 2;
       if (r==13) return (tools==Dock::menu || tools==Dock::chops) ? 4:3;
       return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
     }
@@ -166,7 +186,8 @@ struct Surface {
   }
   int x(int r,int c) const {
     if (tempoPad(mode,r)) return width*c/columnsAt(r);
-    if (mode==Page::song && tools==Dock::closed && r==1 && c==1) return width*3/4;
+    if (r==1 && c==1 && ((mode==Page::song && tools==Dock::closed) ||
+        (mode==Page::phrase && tools==Dock::selection))) return width*3/4;
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
@@ -236,9 +257,9 @@ struct TapPair {
 struct InstrumentHold {
   unsigned started=0;
   bool pending=false;
-  void begin(Page page,int id,unsigned now) {
+  void begin(Page page,int id,unsigned now,Dock d=Dock::closed) {
     started=now;
-    pending=page==Page::phrase && id>=124 && id<188 && (id-100)%8==2;
+    pending=page==Page::phrase && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2;
   }
   void motion(int dx,int dy,int width) {
     int radius=std::max(8,width/32);

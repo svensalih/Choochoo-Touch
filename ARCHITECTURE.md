@@ -1,3 +1,9 @@
+## Preview 6e – navigering utan sidknappar
+
+Surface använder gridRow för både träfftest och cellinnehåll. Phrase har nio steg i normalvy och vid flerval. Öppna värdeeditorer har åtta. phraseOffset håller nedersta steget inom frasens 16 rader vid byte av vy. Radnummer går till markering och värdekolumner till scrollning. Vid scrollning i flervalsläget behålls masken med absoluta stegnummer. Färg och taktstreck följer också stegnumret.
+
+I Song ligger rubriker och spårceller i samma horisontella klippområde med radnumren utanför. Under svepet ritas även den angränsande gruppen. Vid släpp efter minst en sjättedel av skärmens bredd väljs motsvarande kolumn eller sista befintliga spår i en kortare grupp. Bara markören flyttas. Direktval och svep i Song går via touchSelectSong utan openCell. I Chain hoppar svep över tomma Song-celler. Explicit val via Track behåller tidigare funktion för att skapa en kedja.
+
 ## Preview 6d – spårval i Chain
 
 Dock::tracks återanvänder spårvalet från Phrase. RowDrag låser dragningen till en axel. Sidbyte sker vid släpp efter minst en sjättedel av skärmens bredd. Svep söker en befintlig kedja före selectTrack eftersom openCell annars kan skapa nytt innehåll. Direktval behåller tidigare beteende för tomma platser.

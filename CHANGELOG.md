@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6e
+
+- Phrase visar nio steg. Dra lodrätt över en värdekolumn för att scrolla och över radnumren för att markera. Markeringen följer med vid scrollning. All finns i markeringsvyns rubrik. T1–T8 finns kvar.
+- Song visar elva rader. Svep åt vänster till nästa spårgrupp och åt höger för att återgå. Radnumren ligger kvar. Tryck på spårnamnet för att välja spår utan att redigera en cell.
+- Chain behåller spårval via Track och svep mellan befintliga kedjor från 6d. Inga ändringar i ljudmotor eller projektformat.
+
 # AMBR 0.2.8 Preview 6d
 
 Chain visar elva rader. Svep åt vänster för nästa spår med kedja på samma Song-rad och åt höger för föregående. Tryck på Track i rubriken för direktval, mute och solo. Phrase behåller synliga spår.

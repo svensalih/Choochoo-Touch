@@ -2,13 +2,33 @@
 #include <cassert>
 int main() {
   for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
-  for (int top=0;top<=8;++top) {
-    for (int r=3;r<=10;++r) {
-      int step=touch::phraseStep(top,r);
-      assert(step==top+r-3);
-      assert(touch::startsBeat(step)==(step==0 || step==4 || step==8 || step==12));
-      for (int other=0;other<16;++other)
-        assert((touch::beatColor(step)==touch::beatColor(other))==(step/4==other/4));
+  using touch::Dock;
+  using touch::Page;
+  for (auto dock:{Dock::closed,Dock::selection,Dock::numeric,Dock::piano,Dock::menu}) {
+    int rows=touch::visibleRows(Page::phrase,dock);
+    assert(rows==((dock==Dock::closed || dock==Dock::selection) ? 9:8));
+    assert(touch::phraseOffset(16,dock)==16-rows);
+    assert(touch::phraseOffset(-1,dock)==0);
+    for (int top=0;top<=16-rows;++top) {
+      for (int r=3;r<3+rows;++r) {
+        int step=touch::phraseStep(top,r);
+        assert(step==top+r-3 && step<16);
+        assert(touch::startsBeat(step)==(step==0 || step==4 || step==8 || step==12));
+        for (int other=0;other<16;++other)
+          assert((touch::beatColor(step)==touch::beatColor(other))==(step/4==other/4));
+      }
+    }
+  }
+  for(int n=1;n<=8;n++) for(int track=0;track<n;track++) {
+    assert(touch::adjacentSongTrack(track,n,0)==track);
+    int left=touch::adjacentSongTrack(track,n,1);
+    int right=touch::adjacentSongTrack(track,n,-1);
+    assert(left==(n<=4 || track>=4 ? track:std::min(n-1,track+4)));
+    assert(right==(track<4 ? track:track-4));
+    for(int c=1;c<=4;c++) {
+      int bank=track/4*4;
+      assert(touch::songTrack(bank,c)==bank+c-1);
+      assert(touch::songTrack(bank,c+4)==4-bank+c-1);
     }
   }
   assert(touch::scale(-1,320,127)==0 && touch::scale(320,320,127)==127);
@@ -19,7 +39,7 @@ int main() {
   assert(!pair.matches(132,1,touch::Page::slots,201));
   assert(!pair.matches(124,0,touch::Page::instruments,201));
   touch::InstrumentHold hold;
-  for (int r=3;r<=10;++r) {
+  for (int r=3;r<=11;++r) {
     hold.begin(touch::Page::phrase,100+r*8+2,100);
     assert(!hold.fire(549) && hold.fire(550) && !hold.fire(999));
     hold.begin(touch::Page::phrase,100+r*8+2,1);
@@ -28,6 +48,10 @@ int main() {
     hold.begin(touch::Page::phrase,100+r*8+1,1);
     assert(!hold.fire(900));
     hold.begin(touch::Page::song,100+r*8+2,1);
+    assert(!hold.fire(900));
+  }
+  for(auto d:{Dock::numeric,Dock::piano,Dock::selection}) {
+    hold.begin(Page::phrase,100+11*8+2,1,d);
     assert(!hold.fire(900));
   }
   pair.delivered=true;
@@ -55,12 +79,14 @@ int main() {
   }
   assert(seen==4095);
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
-    using touch::Page;
     for (int count=0;count<=3;count++) {
       touch::effectColumns=count;
       touch::Surface grid{l.width,l.height,Page::phrase};
       assert(grid.columnsAt(2)==4+count);
-      for (int r=3;r<=10;r++) for (int c=0;c<4+count;c++) {
+      for (int r=3;r<=11;r++) for (int c=0;c<4+count;c++) {
+        assert(grid.columnsAt(r)==4+count);
+        assert(touch::scrollGrid(Page::phrase,Dock::closed,100+r*8+c)==(c>0));
+        assert(touch::scrollGrid(Page::phrase,Dock::selection,100+r*8+c)==(c>0));
         auto b=grid.bounds(r,c);
         assert(grid.hit(b.right-1,b.bottom-1)==100+r*8+c);
       }
@@ -98,7 +124,20 @@ int main() {
     }
     assert(song.columnsAt(12)==5);
     assert(touch::scrollGrid(Page::song,touch::Dock::closed,100+12*8+4));
-    assert(!touch::scrollGrid(Page::song,touch::Dock::closed,100+13*8+2));
+    assert(song.columnsAt(13)==5);
+    assert(touch::scrollGrid(Page::song,Dock::closed,100+13*8+2));
+    assert(!touch::scrollGrid(Page::song,Dock::closed,100+14*8+2));
+    assert(touch::scrollGrid(Page::song,Dock::closed,100+2*8+1));
+    for(int i=0;i<8;i++) {
+      int r=12+i/4,c=i%4;
+      assert(touch::trackRow(Page::phrase,Dock::closed,r));
+      assert(touch::trackAt(Page::phrase,r,c)==i);
+      assert(!touch::scrollGrid(Page::phrase,Dock::closed,100+r*8+c));
+      assert(!touch::trackRow(Page::phrase,Dock::selection,r));
+    }
+    touch::Surface selection{l.width,l.height,Page::phrase,Dock::selection};
+    assert(selection.columnsAt(1)==2 && selection.columnsAt(11)==4+touch::effectColumns);
+    assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==3);
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));
     for (int i=0;i<8;i++) {
       int r=11+i/4,c=i%4;
@@ -113,13 +152,13 @@ int main() {
       assert(!touch::trackRow(Page::chain,touch::Dock::closed,r));
     }
     touch::RowDrag swipe;
-    assert(swipe.chainMotion(50,5,l.width));
+    assert(swipe.lateralMotion(50,5,l.width));
     assert(swipe.direction(-l.width/3,10,l.width)==1);
     assert(swipe.direction(l.width/3,10,l.width)==-1);
     assert(!swipe.direction(9,1,l.width));
     touch::RowDrag vertical;
     assert(vertical.motion(100,50,40,l.width));
-    assert(!vertical.chainMotion(200,40,l.width));
+    assert(!vertical.lateralMotion(200,40,l.width));
     touch::scrollPixels=0;
     assert(touch::waveBottom()==13);
     touch::returnToPhrase=true;

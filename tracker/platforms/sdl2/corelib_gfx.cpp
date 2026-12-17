@@ -2048,21 +2048,33 @@ static void drawTouchPanel() {
   for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
 
     const int rowEnd=3+touch::visibleRows(full.mode,full.tools);
-    const bool sliding=touch::scrollPixels && r>=3 && r<rowEnd &&
-      (full.mode==touch::Page::song || full.mode==touch::Page::chain);
+    const bool sliding=touch::scrollPixels && r>=3 && r<rowEnd && touch::tracker(full.mode);
+    const bool paging=touch::songSlide && full.mode==touch::Page::song &&
+      full.tools==touch::Dock::closed && r>=2 && r<rowEnd;
     if (sliding) {
       SDL_Rect clip{0,full.y(3),physicalW,full.y(rowEnd)-full.y(3)};
       SDL_RenderSetClipRect(renderer,&clip);
     }
-    for (int c=0;c<(expanded ? full.columnsAt(r) : touch::columns(r));++c) {
+    const int columns=paging ? 9:expanded ? full.columnsAt(r):touch::columns(r);
+    for (int c=0;c<columns;++c) {
+      if (paging && c==1) {
+        // Keep the row label fixed and slide both banks under the same clip.
+        int left=full.x(r,1);
+        SDL_Rect clip{left,full.y(r),physicalW-left,full.y(r+1)-full.y(r)};
+        SDL_RenderSetClipRect(renderer,&clip);
+      }
       int id=r*5+c;
       const char* text=expanded ? touch::cell(r,c) : touch::label(id);
       if (!text || !*text) continue;
       if (expanded && full.mode==touch::Page::phrase && r==11 && c && touch::slider(r,c)>=0) continue;
       bool active=expanded ? touch::focus(r,c) : touch::selected(id);
-      auto b=expanded ? full.bounds(r,c) : touch::Surface::Rect{small.x(r,c),small.y(r),small.x(r,c+1),small.y(r+1)};
+      auto b=expanded ? full.bounds(r,paging && c>4 ? c-4:c) : touch::Surface::Rect{small.x(r,c),small.y(r),small.x(r,c+1),small.y(r+1)};
       SDL_Rect box{b.left+gap,b.top+gap,b.right-b.left-2*gap,b.bottom-b.top-2*gap};
       if (sliding) box.y+=touch::scrollPixels;
+      if (paging && c) {
+        box.x+=touch::songSlide;
+        if (c>4) box.x+=(touch::songSlide<0 ? 1:-1)*(physicalW-full.x(r,1));
+      }
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (r==2 || (sheet && r==1));
       bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;
@@ -2109,7 +2121,7 @@ static void drawTouchPanel() {
         panelText(half,note,color);
         half.y+=half.h;
         panelText(half,split+1,color);
-      } else if (full.mode==touch::Page::phrase && r>=3 && r<=10 && c>=4 &&
+      } else if (full.mode==touch::Page::phrase && grid && c>=4 &&
           strlen(text)>4 && text[3]==' ') {
         // Keep the command and its decimal value legible even with three lanes.
         char code[4]={text[0],text[1],text[2],0};
@@ -2125,7 +2137,7 @@ static void drawTouchPanel() {
         SDL_RenderFillRect(renderer,&underline);
       }
     }
-    if (sliding) SDL_RenderSetClipRect(renderer,nullptr);
+    if (sliding || paging) SDL_RenderSetClipRect(renderer,nullptr);
   }
   if (full.mode==touch::Page::mixer) {
     for (int c=0;c<4;++c) {

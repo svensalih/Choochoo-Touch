@@ -163,16 +163,19 @@ int main() {
   auto& steps=state.project.phrases[0].rows;
   steps[15].instrument=10;
   state.project.instruments[12].type=InstrumentType::Synth;
-  stepTop=8;
-  openStepInstruments(10);
+  stepTop=7;
+  openStepInstruments(12);
+  assert(slotRow==-1);
+  // Instrument cell in the ninth visible row must target step 16.
+  openStepInstruments(11);
   assert(slotRow==15 && slotTop==10 && strstr(slotText(5,0),"Synth"));
   slotTap(14,0);
   assert(slotRow==-1 && steps[15].instrument==10 && cInstrument==127);
-  openStepInstruments(10);
+  openStepInstruments(11);
   slotTap(5,0);
   assert(steps[15].instrument==12 && slotRow==-1 && cInstrument==12);
   assert(trackSound[0]==12);
-  openStepInstruments(10);
+  openStepInstruments(11);
   slotTap(6,0);
   slotTypeTap(14);
   assert(cInstrument==12 && steps[15].instrument==12 && slotRow==15);
@@ -181,7 +184,7 @@ int main() {
   slotTypeTap(3);
   assert(steps[15].instrument==13 && steps[14].instrument==0 && slotRow==-1);
   assert(currentScreen==&screenPhrase && state.project.instruments[13].type==InstrumentType::Synth);
-  openStepInstruments(10);
+  openStepInstruments(11);
   activePage=Page::slots;
   assert(!quickWav(Page::slots,12,"kick"));
   assert(!quickWav(Page::slots,14,"bad"));
@@ -201,9 +204,9 @@ int main() {
   assert(audition && cInstrument==12 && steps[15].instrument==14);
   instrumentFromStepTap(6,13,2);
   assert(currentScreen==&screenPhrase && !audition && instrumentReturn.row==-1);
-  assert(steps[15].instrument==13 && steps[14].instrument==0 && stepTop==8 && trackSound[0]==13);
-  returnToStep({12,0,0,0,0,8},15);
-  assert(steps[12].instrument==15 && steps[15].instrument==13 && stepTop==8);
+  assert(steps[15].instrument==13 && steps[14].instrument==0 && stepTop==7 && trackSound[0]==13);
+  returnToStep({12,0,0,0,0,7},15);
+  assert(steps[12].instrument==15 && steps[15].instrument==13 && stepTop==7);
   returnToStep({12,1,0,0,0,8},14);
   assert(steps[12].instrument==15);
   openInstrumentFromStep(15);
@@ -221,7 +224,7 @@ int main() {
   for (int take=0;take<3;++take) {
     currentScreen=&screenPhrase;
     activePage=Page::phrase;
-    openStepInstruments(10);
+    openStepInstruments(11);
     activePage=Page::slots;
     openSources();
     assert(strstr(sourceRow(2),"Mic") && strstr(sourceRow(3),"USB"));
@@ -255,7 +258,7 @@ int main() {
   assert(currentScreen==&screenInstrument && cInstrument==16);
   currentScreen=&screenPhrase;
   activePage=Page::phrase;
-  openStepInstruments(10);
+  openStepInstruments(11);
   activePage=Page::slots;
   cancelBeforeSignal=true;
   startCable(17);
@@ -267,7 +270,7 @@ int main() {
   cancelBeforeSignal=false;
   appSettings.quickStop=2;
   activePage=Page::phrase;
-  openStepInstruments(10);
+  openStepInstruments(11);
   activePage=Page::slots;
   startCable(17);
   releaseQuickTake();

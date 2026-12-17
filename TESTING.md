@@ -1,3 +1,20 @@
+# AMBR 0.2.8 Preview 6e
+
+Androids syntaxkontroll och scripts/test-touch-input.sh godkända. Layoutkontrollen täcker fem skärmstorlekar, 0–3 FX-kolumner, taktfärger, radnummer, spårrader, markering och scrollgränser. Instrumentprovet använder den nionde synliga raden för steg 16. En separat lokal simulering av spårvalet med ersatta plattformsanrop klarade 72 fall för Song och 4 096 för Chain.
+
+### Telefonprov
+
+- [ ] Öppna en låt med åtta spår. Kontrollera elva rader i Song. Svep T1 till T5 och tillbaka. Radnumren ska stå stilla. Kontrollera att rubriken följer valt spår.
+- [ ] Tryck på T3 i Song. Svep till T7 och tillbaka. Prova korta och diagonala drag och lodrät scrollning. Kontrollera att tomma celler förblir tomma.
+- [ ] Prova redigering och långtryck på nedersta raden i Song. Kontrollera att rätt cell och spår är markerade.
+- [ ] I Chain ska svep hoppa över tomma spår på aktuell Song-rad. Tryck Track för direktval. Kontrollera elva rader och redigering av rad 16.
+- [ ] I Phrase ska nio steg synas. Scrolla över Note, Instr, Volume och FX till steg 16. Kontrollera fyrgrupperna och att inga värden ändrats.
+- [ ] Prova notval, instrumentval, volym och FX på steg 16. Kontrollera också återgång från instrumentlistan.
+- [ ] Dra över radnumren, scrolla över Note och lägg till ett steg. Kontrollera antalet, All, Done, spårbyte, mute och solo.
+- [ ] Spela låten under navigering. Spara och öppna igen. Kontrollera att svep inte har skapat några nya kedjor.
+
+Emulator och fysisk telefon har inte använts för denna version.
+
 # AMBR 0.2.8 Preview 6d
 
 116 riktade tester godkända. scripts/test-touch-input.sh och Androids syntaxkontroll godkända. Fem skärmstorlekar, elva rader, tillfälligt spårval, korta drag och riktningslås testade med simulerad inmatning. Telefonprov återstår.
