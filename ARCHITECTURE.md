@@ -1,3 +1,11 @@
+## Preview 6c – pekytor och redigeringshistorik
+
+Surface använder samma radgränser för rendering, träfftest och spårgenvägar. En öppen editor får åtta rader. I stängd vy flyttas spårvalen i Chain ned en rad. RowDrag räknar hela rader från startpunkten. SDL klipper återstående förskjutning till listan och nollställer den vid släpp. En scroll förbrukar trycket och avbryter väntande långtryck.
+
+ChopEditor lånar PCM och håller preliminära instrumentmarkörer i pending. Förhandslyssning av trim använder en temporär patch. Apply trim överför ändrade markörer och skapar ett historiksteg. Reset trim återställer markeringsintervallet. Historik för enbart inre skärpunkter lämnar zoomfönstret orört. WaveWindow begränsas till instrumentets intervall utanför trimläget. Crop och Delete region är separata operationer som skapar redigerade WAV-kopior.
+
+Load sample använder befintlig Androidväljare och importSlot. WAV-menyn kopplas till instrumentnamnet. Android använder projectInitTouchSong för nytt projekt och tom start utan sparat projekt. 80 BPM vid 24 tick per fjärdedel ger 32 tick/s. Filinläsning, import och övriga plattformar behåller befintliga vägar. Inga nya beroenden eller ändringar av projektformatet.
+
 ## Preview 6b – uppspelningsmarkör
 
 Efter varje renderat förlyssningsblock publicerar ljudtråden SampleVoice::playbackFrame() atomärt. Pekvyn kontrollerar att instrumentets PCM hör till aktuell sampling och räknar om positionen till skärmpixlar i intervallet [viewStart, viewEnd). Markören ritas sist. Ljudutgångens buffertfördröjning kompenseras inte.

@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6c
+
+- Telefonprov återstår för svep, nypzoom, medhörning, filväljaren och ljud. Använd hörlurar vid medhörning.
+- Reset trim gäller instrumentets aktuella ljudfil. Crop skapar en ny fil. Använd Undo edit i samma redigeringssession eller ladda originalet för att ångra en beskärning.
+- Trim använder motorns befintliga 256 markörvärden. Inre skärpunkter begränsar ändpunkternas rörelse. Delete region kräver en del av ett ljud utan chops.
+- Specialfunktioner i den äldre samplevyn nås med långtryck på Edit audio. Den vyn använder fortfarande originalets gränssnitt.
+- Testbyggen har separat appdata och tillfälliga signaturer. Behåll föregående installation tills projekt och ljud är säkrade.
+
 # AMBR 0.2.8 Preview 6b
 
 - Prova latens och fingerprecision på telefon. Uppspelningsmarkören följer renderade ljudblock. Bluetooth och ljudbuffertar kan ge en synlig förskjutning. En pil visar riktningen om ljudet lämnar vyn.

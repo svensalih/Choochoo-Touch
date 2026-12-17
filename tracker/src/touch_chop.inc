@@ -4,6 +4,31 @@ struct ChopEditor {
   int owner=-1,selected=0,level=50;
   const int16_t* data=nullptr;
   MarkHistory history;
+  InstrumentSample pending{};
+  void beginTrim(const InstrumentSample& s) {
+    pending=s;
+    mode=trim;
+    touchSetWindow({0,s.frameCount});
+  }
+  void finishTrim(InstrumentSample& s,bool apply) {
+    mode=home;
+    if (apply && (pending.start!=s.start || pending.end!=s.end)) {
+      remember(s);
+      ChopMarks marks;
+      marks.take(pending);
+      marks.restore(s);
+      changed(s);
+    }
+    touchSetWindow(regionOf(s));
+  }
+  void resetTrim(InstrumentSample& s) {
+    remember(s);
+    materialize(s);
+    s.start=0; s.end=255;
+    if (s.slice) s.sliceBounds[0]=0;
+    changed(s);
+    touchSetWindow(regionOf(s));
+  }
   bool snap=false,processed=false,reverted=false;
   bool active() const {
     return mode!=closed && owner==cInstrument && chipnomadState && !recording() &&
@@ -26,8 +51,11 @@ struct ChopEditor {
     touchInvalidate();
   }
   const char* text(const InstrumentSample& s,int r,int c) const {
+    if (mode==trim && r>=10)
+      return r==14 ? (c ? "Cancel":"Apply trim"):"";
     if (r==3) {
       if (mode==trim) {
+        const auto& s=pending;
         static char line[52];
         double ms=1000.0/std::max(1u,s.sampleRate);
         snprintf(line,sizeof(line),"Trim  %.0f - %.0f ms",sampleMarkerToStartFrame(s.frameCount,s.start)*ms,
@@ -39,13 +67,13 @@ struct ChopEditor {
       if (mode==manual) return "Hold to cut / Drag to move";
       if (mode==lazy) return number("Live cut  /  %d chops",sampleDecodeSliceCount(s.slice));
       if (mode==home) return c?"Split stems":"Edit audio";
-      if (mode==process) return "Trimmed region / New WAV";
+      if (mode==process) return c ? "Delete region":"Silence";
       return "Trim / Chop";
     }
     if (r==14) {
       if (!c) return snap ? "Zero on":"Zero off";
       if (c==1) return s.slice ? "Clear cuts":"";
-      return "Full view";
+      return s.start || s.end!=255 ? "Reset trim":"Full view";
     }
     if (r==13) {
       if (!c) return history.depth ? "Undo":processed && !reverted ? "Undo edit":"";
@@ -56,7 +84,6 @@ struct ChopEditor {
     if (compact()) {
       if (r!=12) return "";
       if (mode==lazy) return c ? "Cut":"Play";
-      if (mode==trim) return c ? "Hear region":"Reset trim";
       return c && s.slice ? number("Hear chop %d",selected+1):c ? "":"Hear region";
     }
     if (r<10 || r>12) return "";
@@ -80,6 +107,7 @@ struct ChopEditor {
     silence();
     auto& p=chipnomadState->project;
     Instrument patch=p.instruments[cInstrument];
+    if (mode==trim) patch.chip.sample=pending;
     if (full) { patch.chip.sample.slice=0; patch.chip.sample.stretchMode=0; }
     if (audioManager.preparePreviewInstrument(&p,cInstrument,&patch)) return;
     audition=true;
@@ -112,16 +140,23 @@ struct ChopEditor {
     preview(s);
   }
   void tap(InstrumentSample& s,int r,int c) {
+    if (mode==trim) {
+      if (r==14) finishTrim(s,!c);
+      return;
+    }
     if (r==14) {
       if (!c) snap=!snap;
       if (c==1 && s.slice) { silence(); remember(s); s.slice=0; selected=0; mode=home; changed(s); }
-      if (c==2) touchSetWindow({0,s.frameCount});
+      if (c==2) {
+        if (s.start || s.end!=255) resetTrim(s);
+        else touchSetWindow(regionOf(s));
+      }
       return;
     }
-    if ((mode==process && r>=10 && r<=12) ||
+    if ((mode==process && (r==3 || (r>=10 && r<=12))) ||
         (r==13 && processed && ((!c && !history.depth && !reverted) ||
           (c==1 && history.depth==history.limit && reverted)))) {
-      int op=r==13 ? -1:(r-10)*2+c;
+      int op=r==13 ? -1:r==3 ? 6+c:(r-10)*2+c;
       if (op==5) { preview(s,true); return; }
       silence();
       if (touchProcessWave(op)) {
@@ -133,20 +168,19 @@ struct ChopEditor {
     if (r==13) {
       if (c==2) { silence(); return; }
       if (c==3) { silence(); mode=mode==home ? closed:home; return; }
-      if (history.step(s,c==1)) changed(s);
+      auto before=regionOf(s);
+      if (history.step(s,c==1)) {
+        changed(s);
+        auto after=regionOf(s);
+        if (before.first!=after.first || before.last!=after.last) touchSetWindow(after);
+      }
       return;
     }
     if (compact()) {
       if (r!=12) return;
       if (mode==lazy) {
         if (c) cut(s,previewSampleFrame()); else preview(s,true);
-      } else if (mode==trim && !c) {
-        remember(s);
-        materialize(s);
-        s.start=0; s.end=255;
-        if (s.slice) s.sliceBounds[0]=0;
-        changed(s);
-      } else preview(s,mode==trim || !c);
+      } else preview(s,!c);
       return;
     }
     if (r<10 || r>12) return;
@@ -154,7 +188,8 @@ struct ChopEditor {
     if (mode==home) {
       if (i==1) { preview(s,true); return; }
       silence();
-      mode=i==0 ? trim:Mode(i+1);
+      if (!i) { beginTrim(s); return; }
+      mode=Mode(i+1);
       if (mode==lazy) preview(s,true);
       return;
     }

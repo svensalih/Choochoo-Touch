@@ -40,6 +40,13 @@ int main() {
     assert(index>=n);
   }
   for (int i=0;i<10;++i) assert(touch::chopDigit(11+i/5,i%5)==(i+1)%10);
+  touch::RowDrag drag;
+  assert(!drag.motion(400,397,50,400));
+  assert(drag.motion(400,382,50,400) && drag.change==0);
+  assert(drag.motion(400,310,50,400) && drag.change==2);
+  assert(drag.motion(400,406,50,400) && drag.change==-2);
+  assert(drag.motion(400,400,50,400) && drag.active);
+  assert(touch::scrollPixels==0);
   int seen=0;
   for (int r=11;r<=12;++r) for(int c=0;c<(r==11?5:7);++c) {
     int id=touch::pianoKey(r,c);
@@ -89,6 +96,23 @@ int main() {
       touch::tempoPage=Page::detail;
       touch::tappingTempo=false;
     }
+    assert(song.columnsAt(12)==5);
+    assert(touch::scrollGrid(Page::song,touch::Dock::closed,100+12*8+4));
+    assert(!touch::scrollGrid(Page::song,touch::Dock::closed,100+13*8+2));
+    assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));
+    for (int i=0;i<8;i++) {
+      int r=12+i/4,c=i%4;
+      assert(touch::trackRow(Page::chain,touch::Dock::closed,r));
+      assert(touch::trackAt(Page::chain,r,c)==i);
+      assert(!touch::scrollGrid(Page::chain,touch::Dock::closed,100+r*8+c));
+    }
+    assert(touch::waveBottom()==13);
+    touch::returnToPhrase=true;
+    assert(touch::waveBottom()==12);
+    touch::returnToPhrase=false;
+    touch::chopOpen=touch::trimOpen=true;
+    assert(touch::waveBottom()==14);
+    touch::chopOpen=touch::trimOpen=false;
     touch::chopHome=true;
     touch::Surface chops{l.width,l.height,Page::sampler};
     assert(chops.hit(0,chops.y(3))==124);
@@ -115,7 +139,7 @@ int main() {
         }
       }
       if ((page==Page::phrase || page==Page::chain) && dock==touch::Dock::closed)
-        assert(grid.columnsAt(11)==4 && grid.columnsAt(12)==4);
+        assert(grid.columnsAt(3+touch::closedRows(page))==4 && grid.columnsAt(4+touch::closedRows(page))==4);
       for (int y=grid.y(0);y<grid.y(15);++y) {
         int row=(grid.hit(0,y)-100)/8;
         assert(row>=0 && row<15 && grid.columnsAt(row)>0);

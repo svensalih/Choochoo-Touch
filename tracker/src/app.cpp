@@ -1167,7 +1167,13 @@ int appContinueProject(void) {
     projectLoaded = 1;
     extractFilenameWithoutExtension(defaultProject, appSettings.projectFilename, FILENAME_LENGTH + 1);
   }
-  if (!projectLoaded) projectInitAY(&replacement);
+  if (!projectLoaded) {
+#ifdef ANDROID_BUILD
+    projectInitTouchSong(&replacement);
+#else
+    projectInitAY(&replacement);
+#endif
+  }
   legacySimplified = legacySimplified || replacement.viewMode == ViewMode::simplified;
   if (replacement.viewMode == ViewMode::simplified && convertPatternsToChains(&replacement) != 0) {
     snprintf(projectFileError, 40, "Simplified import: slots full");

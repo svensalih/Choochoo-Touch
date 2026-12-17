@@ -2913,6 +2913,10 @@ bool touchProcessWave(int op) {
     uint32_t first=sampleMarkerToStartFrame(s->frameCount,s->start);
     uint32_t last=sampleMarkerToEndFrame(s->frameCount,s->end);
     if (last<=first) return false;
+    if (op==7 && (s->slice || last-first>=s->frameCount)) {
+      screenMessage(MESSAGE_TIME,"Select part of an unsliced WAV");
+      return false;
+    }
     char root[PATH_LENGTH+1],dir[PATH_LENGTH+1],path[PROJECT_SAMPLE_PATH_LENGTH+1];
     if (fileGetDefaultDirectory(root,sizeof(root)) ||
         snprintf(dir,sizeof(dir),"%s/samples/Recordings",root)>=int(sizeof(dir)) ||
@@ -2939,6 +2943,11 @@ bool touchProcessWave(int op) {
       result=sampleOpCrop(&copy,first,last);
       copy.start=copy.loopStart=0; copy.end=255;
       if (!copy.slice) memset(copy.sliceBounds,0,sizeof(copy.sliceBounds));
+    }
+    if (op==6) result=sampleOpSilence(&copy,first,last);
+    if (op==7) {
+      result=sampleOpDelete(&copy,first,last);
+      copy.start=copy.loopStart=0; copy.end=255;
     }
     if (op==1) result=sampleOpNormalize(&copy,first,last);
     if (op==2) result=sampleOpReverse(&copy,first,last);

@@ -1,3 +1,16 @@
+# AMBR 0.2.8 Preview 6c
+
+15 riktade tester godkända med 251 kontroller. Ett test avslöjade att Undo av en inre skärpunkt återställde zoomfönstret. Rättat och omtestat med kontroll av båda fönstergränserna. Pektesterna använder simulerade kontakter och ersätter ljudutgång och skärmritning. Ingen emulator eller fysisk enhet har använts för denna version.
+
+### Telefonprov
+
+- [ ] Skapa nytt projekt. Kontrollera 80 BPM. Skriv 95, vänta en sekund och provspela. Dra BPM och testa även långtryck för Tap tempo. Spara, öppna igen och jämför. Öppna en kopia av en äldre låt med annat tempo.
+- [ ] Svep Song och Chain från första till sista raden. Prova korta drag och byte av riktning. Kontrollera att inga värden ändras. Redigera nedersta raden. Kontrollera också spårval, mute och solo.
+- [ ] Ändra en not i Phrase. Öppna Menu och prova Undo och Redo. Kontrollera att knappar utan historik döljs.
+- [ ] Öppna Sample från Phrase och prova Load sample med WAV och skärminspelning. Provlyssna före val. Kontrollera returen till rätt steg. Prova Record med en upptagen plats och lyssna även på det första ljudet.
+- [ ] Dra båda ändarna i Trim, provlyssna och välj Cancel. Upprepa med Apply trim. Prova nypzoom, spara och öppna igen. Välj Reset trim. Jämför med hela originalet.
+- [ ] Dela i fyra, zooma, flytta en linje och ångra. Kontrollera zoom och ljud. Exportera hela respektive trimmade WAV via namnet i Sample och jämför längderna. Kontrollera mikrofon och Line In separat.
+
 # AMBR 0.2.8 Preview 6b
 
 Källkod [0cf6532e](https://github.com/svensalih/Choochoo-Touch/commit/0cf6532e905bb3d153013710f5ff9d14206a2d76). Alla 1 381 lokala tester godkända utan överhoppade fall. Lokalt ARM64-bygge för Android 8 eller senare godkänt, inklusive APK-signering v2/v3, zipalign, integritetskontroll och jämförelse mot kopian i ZIP-filen. SHA-256 för lokalt testsignerad APK är `f6894ea3d683e8a3fe7515649e7125106f0f14a3450f4bd17c96de1c65d797c9`. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50153526148) har publicerat ett separat testsignerat [APK-arkiv](https://github.com/svensalih/Choochoo-Touch/actions/runs/50153526148/artifacts/17163101242).

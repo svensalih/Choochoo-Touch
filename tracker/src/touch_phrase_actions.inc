@@ -1,6 +1,6 @@
 void openPhraseActions(int id) {
   int r=(id-100)/8;
-  if (page()!=Page::chain || r<3 || r>10 || (id-100)%8!=1 ||
+  if (page()!=Page::chain || r<3 || r>=3+visibleRows(Page::chain,tools) || (id-100)%8!=1 ||
       chainTop+r-3>=barCount()) return;
   trackerTap(Page::chain,r,1);
   tools=Dock::chains;
@@ -13,7 +13,7 @@ static void pastePhrase(const PhraseCopy& clip,int target,bool duplicate) {
   if (row<0) { screenMessage(MESSAGE_TIME_ERROR,"No free row or phrase"); return; }
   *pChainRow=row;
   chainField=0;
-  chainTop=row>=8 ? 8:0;
+  chainTop=row>=8 ? 7:0;
   projectModified=1;
   currentScreen->fullRedraw();
   appPublishProjectEdit();

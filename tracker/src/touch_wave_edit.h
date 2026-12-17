@@ -16,6 +16,11 @@ struct WaveWindow {
     if (!span() || f<first || f>last) return -1;
     return std::min(w-1,int(uint64_t(f-first)*w/span()));
   }
+  WaveWindow within(WaveWindow range) const {
+    if (!span() || span()>=range.span()) return range;
+    auto begin=std::clamp(first,range.first,range.last-span());
+    return {begin,begin+span()};
+  }
   WaveWindow transform(uint32_t total,int width,double from,double to,double magnification) const {
     if (!span() || !total || width<1 || magnification<=0) return {0,total};
     const auto size=uint32_t(std::clamp(std::round(span()/magnification),
@@ -31,6 +36,10 @@ inline uint32_t boundary(const InstrumentSample& s,int mark) {
   if (mark==waveStart) return sampleMarkerToStartFrame(s.frameCount,s.start);
   if (mark==waveEnd) return sampleMarkerToEndFrame(s.frameCount,s.end);
   return sampleSliceStartFrame(&s,mark,s.start,s.end);
+}
+inline WaveWindow regionOf(const InstrumentSample& s) {
+  auto first=boundary(s,waveStart),last=boundary(s,waveEnd);
+  return first<last ? WaveWindow{first,last}:WaveWindow{0,s.frameCount};
 }
 inline int hitMarker(const InstrumentSample& s,WaveWindow window,int x,int w) {
   int best=waveBody,distance=std::max(8,w/32)+1;

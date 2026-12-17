@@ -17,6 +17,16 @@
 
 TEST_SUITE("project") {
 
+TEST_CASE("New Touch song starts at 80 BPM without changing the engine default") {
+  auto song=std::make_unique<Project>();
+  projectInitTouchSong(song.get());
+  CHECK(song->tickRate*2.5f==80.0f);
+  projectFree(song.get());
+  projectInitAY(song.get());
+  CHECK(song->tickRate*2.5f==125.0f);
+  projectFree(song.get());
+}
+
 TEST_CASE("Tap tempo averages recent beats and restarts after invalid gaps") {
   ProjectTapTempo tap;
   CHECK(tap.tap(0) == 0);

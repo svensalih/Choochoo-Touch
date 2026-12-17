@@ -40,16 +40,15 @@ static const char* bpmText() {
   return number("%d BPM",bpmDraft>=0 ? bpmDraft:currentBpm());
 }
 static const char* padText(int r,int c) {
-  if (r==13) return c==2 ? "Close":c==1 ? (tappingTempo ? "Digits":"Erase"):"Tap tempo";
+  if (r==13) return c ? "Close":tappingTempo ? "Digits":"Tap tempo";
   if (tappingTempo) return r==11 ? "Tap to the beat":number("%d BPM",currentBpm());
   return number("%d",chopDigit(r,c));
 }
 static void tempoKey(int r,int c,unsigned now) {
-  if (r==13 && c==2) { closeTempo(); return; }
-  if (r==13 && c==1) {
-    if (tappingTempo) { tappingTempo=false; beatTaps.reset(); }
-    else bpmDraft=bpmDraft>=10 ? bpmDraft/10:-1;
-    digitTime=now;
+  if (r==13 && c) { closeTempo(); return; }
+  if (r==13 && tappingTempo) {
+    tappingTempo=false;
+    beatTaps.reset();
   } else if (r==13 || tappingTempo) {
     bpmDraft=-1;
     tappingTempo=true;
@@ -69,6 +68,14 @@ static void tempoKey(int r,int c,unsigned now) {
     }
   }
   touchInvalidate();
+}
+
+static WaveWindow availableWave(const InstrumentSample& s) {
+  return chop.mode==ChopEditor::trim ? WaveWindow{0,s.frameCount}:regionOf(s);
+}
+static void showWave(const InstrumentSample& s,WaveWindow window) {
+  touchSetWindow(window.within(availableWave(s)));
+  if (chop.mode==ChopEditor::trim) touchDraftMarkers(chop.pending,chop.selected);
 }
 
 struct DirectGesture {
@@ -97,11 +104,14 @@ struct DirectGesture {
     if (!validWave()) return;
     if (kind==wave && marker!=waveBody) {
       touchDraftMarkers(draft,marker>0 ? marker:chop.selected);
-    } else touchSetWindow(next);
+    } else showWave(draft,next);
     touchInvalidate();
   }
   void rollback() {
-    if (kind==wave && drafted && validWave()) touchChopRedraw(chop.active()?chop.selected:0);
+    if (kind==wave && drafted && validWave()) {
+      if (chop.mode==ChopEditor::trim) touchDraftMarkers(chop.pending,chop.selected);
+      else touchChopRedraw(chop.active()?chop.selected:0);
+    }
     dirty=drafted=false;
   }
 };
@@ -152,11 +162,13 @@ static void waveTap(InstrumentSample& s,unsigned now) {
       materialize(s);
       chop.selected=sampleSliceDelete(&s,g.marker);
       chop.changed(s);
-    } else touchSetWindow({0,s.frameCount});
+    } else showWave(s,availableWave(s));
     return;
   }
   previousWave={s.data,g.owner,g.startX,g.startY,g.marker,now};
-  chop.hear(s,g.window.frame(g.startX,g.w));
+  if (chop.mode==ChopEditor::trim) chop.preview(s,true);
+  else if (!s.slice && !chop.active()) listen();
+  else chop.hear(s,g.window.frame(g.startX,g.w));
   touchInvalidate();
 }
 
@@ -168,7 +180,7 @@ static void checkDirectHold(unsigned now) {
     if (page()==g.view) openTempo(true);
   } else if (g.kind==DirectGesture::wave && g.validWave()) {
     // Holding a handle before starting a drag must never create a second cut.
-    if (g.marker!=waveBody) return;
+    if (g.marker!=waveBody || chop.mode==ChopEditor::trim) return;
     g.held=true;
     previousWave={};
     auto& s=chipnomadState->project.instruments[g.owner].chip.sample;
@@ -184,6 +196,12 @@ void directTick(unsigned now) {
   }
   checkDirectHold(now);
   direct.redraw();
+  if (currentScreen==&screenSampleSettings && chipnomadState && !recording() &&
+      page()==Page::sampler && chop.mode!=ChopEditor::trim) {
+    auto& sound=chipnomadState->project.instruments[cInstrument].chip.sample;
+    auto window=touchWindow(), region=regionOf(sound);
+    if (sound.data && (window.first<region.first || window.last>region.last)) touchSetWindow(region);
+  }
   // Refresh during the preview and once more to erase the final cursor.
   static int lastFrame=-1;
   int frame=-1;
@@ -219,9 +237,10 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
       if (s.start>=s.end) { screenMessage(MESSAGE_TIME,"Set forward region first"); return true; }
       g.kind=G::wave;
       g.owner=cInstrument;
-      g.draft=s;
+      g.draft=chop.mode==ChopEditor::trim ? chop.pending:s;
       g.window=g.next=touchWindow();
-      g.marker=hitMarker(s,g.window,x,w);
+      g.marker=hitMarker(g.draft,g.window,x,w);
+      if (chop.mode==ChopEditor::trim && g.marker>0) g.marker=waveBody;
       // The bottom strip away from trim handles always scrolls, even at 128 cuts.
       if (g.marker>0 && y>=Surface{w,h,v}.y(waveBottom()-1)) g.marker=waveBody;
     }
@@ -279,13 +298,19 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
         g.dirty=true;
         if (release) g.redraw();
       } else {
-        g.draft=s;
+        const auto& base=chop.mode==ChopEditor::trim ? chop.pending:s;
+        g.draft=base;
         const double delta=double(dx)*g.window.span()/w;
-        auto target=uint32_t(std::clamp(std::round(boundary(s,g.marker)+delta),0.,double(s.frameCount)));
+        auto target=uint32_t(std::clamp(std::round(boundary(base,g.marker)+delta),0.,double(s.frameCount)));
         const bool changed=moveMarker(g.draft,g.marker,target,chop.snap);
         if (release) {
-          if (changed) {
-            if (!chop.active()) { chop.open(s); chop.mode=g.marker>0 ? ChopEditor::manual:ChopEditor::trim; }
+          if (changed && g.marker<0) {
+            if (!chop.active()) chop.open(s);
+            if (chop.mode!=ChopEditor::trim) chop.beginTrim(s);
+            chop.pending=g.draft;
+            touchDraftMarkers(chop.pending,chop.selected);
+          } else if (changed) {
+            if (!chop.active()) { chop.open(s); chop.mode=ChopEditor::manual; }
             chop.remember(s);
             ChopMarks after;
             after.take(g.draft);

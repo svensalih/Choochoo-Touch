@@ -364,6 +364,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
   } gesture = {};
 #ifdef ANDROID_BUILD
   touch::InstrumentHold hold;
+  touch::RowDrag rowDrag;
+  bool fingerOnRows=false;
+  extern void touchInvalidate();
   touch::TapPair pair;
   int tapTarget=-1;
   touch::Page downPage=touch::Page::detail;
@@ -387,6 +390,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
     pair={};
     touch::directCancel();
+    touch::scrollPixels=0; rowDrag={}; fingerOnRows=false;
     touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
     stickFingers[0].fingerId = stickFingers[1].fingerId = -1;
@@ -766,9 +770,11 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
           downPage=touch::page();
+          rowDrag={};
+          fingerOnRows=touch::scrollGrid(downPage,touch::dock(),action);
           tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp);
-          if (tapTarget>=0 || (action>=124 && action<188 &&
+          if (tapTarget>=0 || (fingerOnRows &&
               ((downPage==touch::Page::song && (action-100)%8>0) ||
                (downPage==touch::Page::chain && (action-100)%8==1)))) hold.pending=true;
           if (!pair.matches(action,tapTarget,downPage,event.tfinger.timestamp)) pair={};
@@ -831,6 +837,16 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           int width,height;
           gfxGetPhysicalSize(&width,&height);
           if (gesture.moved==4) continue;
+          if (fingerOnRows && downPage==touch::page()) {
+            const touch::Surface grid{width,height,downPage,touch::dock()};
+            if (rowDrag.motion(gesture.startY,y,std::max(1,grid.y(4)-grid.y(3)),width)) {
+              gesture.moved=1;
+              hold.pending=false;
+              if (rowDrag.change) touch::scroll(rowDrag.change);
+              touchInvalidate();
+              continue;
+            }
+          }
           hold.motion(x-gesture.startX,y-gesture.startY,width);
           if (touch::adjust(gesture.startRow,gesture.startX,x,y,width,height,false)) continue;
           if (gesture.startRow >= 124 && gesture.startRow < 188) {
@@ -946,6 +962,16 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             touchPosition(event.tfinger,&px,&py);
             int width,height;
             gfxGetPhysicalSize(&width,&height);
+            if (fingerOnRows) {
+              if (gesture.moved!=4 && downPage==touch::page()) {
+                const touch::Surface grid{width,height,downPage,touch::dock()};
+                if (rowDrag.motion(gesture.startY,py,std::max(1,grid.y(4)-grid.y(3)),width)) {
+                  gesture.moved=1;
+                  if (rowDrag.change) touch::scroll(rowDrag.change);
+                }
+              }
+              touch::scrollPixels=0; fingerOnRows=false; touchInvalidate();
+            }
             hold.motion(px-gesture.startX,py-gesture.startY,width);
             if (touchPanelHit(px,py)==gesture.startRow) checkInstrumentHold(event.tfinger.timestamp);
             bool adjusted=!gesture.moved &&

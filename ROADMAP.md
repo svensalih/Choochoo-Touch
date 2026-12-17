@@ -1,8 +1,8 @@
 # AMBR – reviderad utvecklingsplan
 
-17 december 2026 · Android · Arbetsversion 0.2.8 Preview 6b
+Android · Arbetsversion 0.2.8 Preview 6c
 
-Aktuellt telefonprov gäller Sample, markörer och låtens BPM.
+Aktuellt telefonprov gäller svep i Song och Chain, Sample, trimning och tempo.
 
 ## Målet
 
@@ -175,6 +175,10 @@ Jämför tre förslag och original under spelning. Kontrollera individuell timin
 ### 0.2.8 Preview 2 – verktyg i Phrase
 
 Användarens nya trackeruppdrag går före nästa chopprov. Testa flermarkering, Humanize, Timing, Swing, Autofill och tre EQ-nivåer. Kontrollera filterkommandon, samplingsfrekvens och offlineexport av fyra uppskattade ljudkällor. Utvärdera med riktiga inspelningar innan effektkurvor ändras ytterligare. Jämför groove med referensljud och utred bättre källseparation för mono.
+
+### 0.2.8 Preview 6c – färre tryck
+
+008–015 är införda i testgrenen. Prova tio Song-rader och nio Chain-rader med pekscrollning, en gemensam ljudväljare, ångra vid behov, trim med förhandslyssning och 80 BPM för nya projekt. Kontrollera särskilt sista raden, att gamla projekt behåller sitt tempo och att ett ljud kan återställas efter sparad trimning. Invänta telefonprov före nästa etapp.
 
 ### 0.2.8 Preview 6b – direktredigering
 

@@ -2047,6 +2047,13 @@ static void drawTouchPanel() {
   const int gap=std::max(1,physicalW/320);
   for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
 
+    const int rowEnd=3+touch::visibleRows(full.mode,full.tools);
+    const bool sliding=touch::scrollPixels && r>=3 && r<rowEnd &&
+      (full.mode==touch::Page::song || full.mode==touch::Page::chain);
+    if (sliding) {
+      SDL_Rect clip{0,full.y(3),physicalW,full.y(rowEnd)-full.y(3)};
+      SDL_RenderSetClipRect(renderer,&clip);
+    }
     for (int c=0;c<(expanded ? full.columnsAt(r) : touch::columns(r));++c) {
       int id=r*5+c;
       const char* text=expanded ? touch::cell(r,c) : touch::label(id);
@@ -2055,10 +2062,11 @@ static void drawTouchPanel() {
       bool active=expanded ? touch::focus(r,c) : touch::selected(id);
       auto b=expanded ? full.bounds(r,c) : touch::Surface::Rect{small.x(r,c),small.y(r),small.x(r,c+1),small.y(r+1)};
       SDL_Rect box{b.left+gap,b.top+gap,b.right-b.left-2*gap,b.bottom-b.top-2*gap};
+      if (sliding) box.y+=touch::scrollPixels;
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (r==2 || (sheet && r==1));
       bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;
-      bool grid=(sheet && r>=3 && r<=10) || (list && r>=3 && r<=9);
+      bool grid=(sheet && r>=3 && r<rowEnd) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       const int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r):-1;
       setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-3)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
@@ -2117,6 +2125,7 @@ static void drawTouchPanel() {
         SDL_RenderFillRect(renderer,&underline);
       }
     }
+    if (sliding) SDL_RenderSetClipRect(renderer,nullptr);
   }
   if (full.mode==touch::Page::mixer) {
     for (int c=0;c<4;++c) {

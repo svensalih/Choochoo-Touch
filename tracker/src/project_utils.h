@@ -8,6 +8,11 @@ extern "C" {
 #endif
 
 void projectInitAY(Project* p);
+// Only for new Android songs. Importers and restored projects own their clock.
+static inline void projectInitTouchSong(Project* p) {
+  projectInitAY(p);
+  p->tickRate = 80.0f * 24.0f / 60.0f;
+}
 // Seed a simplified-mode project with one default-length pattern + phrase
 // per track at song row 0. No-op when the project is in classic mode.
 // Call AFTER setting project->viewMode (projectInit resets it to classic).

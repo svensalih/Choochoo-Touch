@@ -178,8 +178,11 @@ Page page() {
     appPublishProjectEdit();
   }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
-  chopHome=chop.mode==ChopEditor::home;
+  chopHome=chop.mode==ChopEditor::home || chop.mode==ChopEditor::process;
   chopOpen=chop.mode!=ChopEditor::closed;
+  trimOpen=chop.mode==ChopEditor::trim;
+  returnToPhrase=sampleReturn.row>=0 && currentScreen==&screenSampleSettings && !recording() &&
+                 chipnomadState && chipnomadState->project.instruments[cInstrument].chip.sample.frameCount;
   wideWave=chop.compact() && !tempoPad(Page::sampler,11);
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
@@ -201,6 +204,10 @@ Page page() {
     slotRow=pickerSlot=-1;
   }
   if (currentScreen == &screenSong) {
+    if (tools==Dock::closed) {
+      songTop=std::min(songTop,PROJECT_MAX_LENGTH-closedRows(Page::song));
+      chainTop=std::min(chainTop,16-closedRows(Page::chain));
+    }
     if (bank>=chipnomadState->project.tracksCount) bank=0;
     if (chainView && chipnomadState->project.song[*pSongRow][*pSongTrack]<PROJECT_MAX_CHAINS)
       return Page::chain;
@@ -240,7 +247,7 @@ static void openSong(int row,int track) {
     if (barValue(p,ref,bar)>=PROJECT_MAX_PHRASES ||
         (canonicalSimplifiedActive && p.viewMode==ViewMode::classic && bar>=grooveboxTrackLength(&p,row,track))) {
       chainView=true;
-      chainTop=bar>=8 ? 8:0;
+      chainTop=bar>=8 ? 7:0;
       screenSetup(&screenSong,0);
       screenMessage(MESSAGE_TIME,"Select a phrase in Chain");
       return;
@@ -289,12 +296,15 @@ static void leaveSample() {
 }
 
 void scroll(int delta) {
-  if (tracker(page()) && tools!=Dock::closed) return;
+  if (tracker(page()) && tools!=Dock::closed) {
+    if (page()==Page::phrase) return;
+    tools=Dock::closed;
+  }
   switch (page()) {
     case Page::fxList: case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
-    case Page::chain: chainTop=std::clamp(chainTop+delta,0,8); break;
-    case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-8); break;
+    case Page::chain: chainTop=std::clamp(chainTop+delta,0,16-closedRows(Page::chain)); break;
+    case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-closedRows(Page::song)); break;
     case Page::phrase: stepTop=std::clamp(stepTop+delta,0,8); break;
     case Page::slots: slotTop=std::clamp(slotTop+delta,0,PROJECT_MAX_INSTRUMENTS-10); break;
     case Page::types:
@@ -383,11 +393,7 @@ const char* cell(int r,int c) {
     if (c==4) return number("%d BPM",(int)(p.tickRate*2.5f+.5f));
     return transport[c];
   }
-  if (v==Page::sampler && chop.active() && r==14)
-    return chop.text(p.instruments[cInstrument].chip.sample,r,c);
-  if (r==14) {
-    if (v==Page::sampler && recording()) return "";
-    if (v==Page::sampler && c==1) return p.instruments[cInstrument].chip.sample.frameCount ? "WAV":"";
+  if (v!=Page::sampler && r==14) {
     static const char* footer[]={"< Song","Inputs","Settings","More"};
     return footer[c];
   }
@@ -413,6 +419,7 @@ const char* cell(int r,int c) {
       return caption(name);
     }
     if (r==11) return c==0 ? "Refresh" : c==1 ? "Sample" : "";
+    if (r==12 && !c) return appSettings.audioInputMonitor ? "Monitor on":"Monitor off";
     return "";
   }
   if (r==2) {
@@ -434,18 +441,14 @@ const char* cell(int r,int c) {
     if (touchInputTrack()>=0) return number("Input   Resample T%d",touchInputTrack()+1);
     return !strcmp(touchInputName(),"-") ? sourceLabel():caption(touchInputName());
   }
-  if (recording()) return r==10 && !c ? (inputWaitingForSignal() || touchTrackArmed() ? "Cancel":"Stop rec"):"";
-  bool loaded=p.instruments[cInstrument].chip.sample.frameCount!=0;
-  if (r==10) return c ? (loaded?"Hear region":"") : loaded ? "New recording":"Record";
-  if (r==11) {
-    if (!c) return "Import audio/video";
-    if (!loaded) return "";
-    if (sampleReturn.row<0) return "Go to Phrase";
+  if (recording()) return r==13 && !c ? (inputWaitingForSignal() || touchTrackArmed() ? "Cancel":"Stop rec"):"";
+  if (r==12 && returnToPhrase) {
     static char label[32];
     snprintf(label,sizeof(label),"Use T%d step %02d",sampleReturn.track+1,sampleReturn.row+1);
     return label;
   }
-  if (r==12) return c ? (p.instruments[cInstrument].chip.sample.frameCount ? "Trim / Chop":"Load WAV"):"New slot";
+  if (r==13) return c ? "Load sample":"Record";
+  if (r==14) return !c ? "New slot":p.instruments[cInstrument].chip.sample.frameCount ? "Trim / Chop":"";
   return "";
 }
 
@@ -471,10 +474,8 @@ bool focus(int r,int c) {
   }
   int i=r-3;
   if (v==Page::mixer) return r==13 && c==mixBank/4;
-  if (i<0 || i>=8) return false;
-  if (v==Page::inputs) return inputTop+i==audioInputManager.armedDeviceIndex(0);
-
-  return v==Page::sampler && r==10 && !c && recording();
+  if (v==Page::sampler) return r==13 && !c && recording();
+  return v==Page::inputs && i>=0 && i<8 && inputTop+i==audioInputManager.armedDeviceIndex(0);
 }
 
 static void sampler(bool fresh) {
@@ -641,7 +642,7 @@ void activate(int r,int c) {
     touchInvalidate();
     return;
   }
-  if (v==Page::sampler && !recording() && (r==2 || (r==14 && c==1)) &&
+  if (v==Page::sampler && !recording() && !chop.active() && r==2 &&
       p.instruments[cInstrument].chip.sample.frameCount) {
     storageSlot=cInstrument;
     androidStorage(4,p.instruments[cInstrument].name);
@@ -702,10 +703,10 @@ void activate(int r,int c) {
   if (tracker(v)) { trackerTap(v,r,c); return; }
   int i=r-3;
   if (r==1) { transport(transportKey(v,c)); return; }
-  if (recording() && (r!=10 || c)) return;
+  if (recording() && (r!=13 || c)) return;
   silence();
 
-  if (r==14) {
+  if (v!=Page::sampler && r==14) {
     if (c==3) { detailed=currentScreen; currentScreen->fullRedraw(); return; }
     leaveSample();
     if (c==0) screenSetup(&screenSong,0);
@@ -721,45 +722,41 @@ void activate(int r,int c) {
     return;
   }
   if (v==Page::inputs) {
-    if (i<8) screenTouchTap(28,4+inputTop+i);
+    if (r==12 && !c) {
+      appSettings.audioInputMonitor=!appSettings.audioInputMonitor;
+      audioInputManager.setMonitor(appSettings.audioInputMonitor);
+      settingsSave();
+      if (appSettings.audioInputMonitor) screenMessage(MESSAGE_TIME,"Monitor on - use headphones");
+    } else if (i<8) screenTouchTap(28,4+inputTop+i);
     else if (!c) { inputTop=0; press(6); }
     else navigate(2);
     return;
   }
-  if (r==10) {
-    if (c) {
-      auto& sample=p.instruments[cInstrument].chip.sample;
-      if (sample.slice) chop.preview(sample,true);
-      else listen();
-    } else if (!recording() && p.instruments[cInstrument].chip.sample.frameCount) {
-      int track=touchInputTrack();
+  if (r==12 && returnToPhrase) {
+    const auto dest=sampleReturn;
+    const int sound=cInstrument;
+    sampleReturn.row=-1;
+    leaveSample();
+    returnToStep(dest,sound);
+  } else if (r==13 && c) importSlot(-1);
+  else if (r==13) {
+    if (!recording() && p.instruments[cInstrument].chip.sample.frameCount) {
+      const int previous=cInstrument, track=touchInputTrack();
       leaveSample();
       sampler(true);
       screenApplyPending();
-      if (currentScreen==&screenSampleSettings && track>=0) touchSetInputTrack(track);
-    } else transport(2);
-  }
-  if (r==11) {
-    if (c) {
-      if (!p.instruments[cInstrument].chip.sample.frameCount) screenMessage(MESSAGE_TIME,"Import or record first");
-      else if (sampleReturn.row>=0) {
-        const auto dest=sampleReturn;
-        const int sound=cInstrument;
-        sampleReturn.row=-1;
-        leaveSample();
-        returnToStep(dest,sound);
-      } else navigate(1);
+      if (cInstrument==previous || currentScreen!=&screenSampleSettings) return;
+      if (track>=0) touchSetInputTrack(track);
     }
-    else importSlot(-1);
-  }
-  if (r==12) {
-    if (c && p.instruments[cInstrument].chip.sample.frameCount) {
-      auto& sample=p.instruments[cInstrument].chip.sample;
-      if (sample.start>=sample.end) { screenMessage(MESSAGE_TIME,"Set forward region first"); return; }
-      chop.open(sample);
-      touchChopRedraw(0);
-    } else if (c) press(18);
-    else { leaveSample(); sampler(true); }
+    transport(2);
+  } else if (r==14 && !c) {
+    leaveSample();
+    sampler(true);
+  } else if (r==14) {
+    auto& sample=p.instruments[cInstrument].chip.sample;
+    if (sample.start>=sample.end) { screenMessage(MESSAGE_TIME,"Set forward region first"); return; }
+    chop.open(sample);
+    touchChopRedraw(0);
   }
 }
 
@@ -887,10 +884,10 @@ int gestureTarget(int id) {
   if (id<100) return -1;
   int row=(id-100)/8,col=(id-100)%8;
   auto v=page();
+  if (v==Page::sampler && chop.mode==ChopEditor::home && row==3 && !col) return cInstrument;
   if (v==Page::phrase && tools==Dock::selection) return -1;
-  if ((v==Page::phrase || v==Page::chain) && tools==Dock::closed &&
-      (row==11 || row==12) && col<4) {
-    int t=(row-11)*4+col;
+  if (trackRow(v,tools,row) && col<4) {
+    int t=trackAt(v,row,col);
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
   }
   if (v==Page::phrase && row>=3 && row<=10 && col>=4 && col<4+effectColumns)
@@ -907,6 +904,14 @@ int gestureTarget(int id) {
 
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
+  // Hold Edit audio for the legacy region, loop point and local WAV tools.
+  if (page()==Page::sampler && chop.mode==ChopEditor::home && id==124 && count==3) {
+    silence();
+    chop.mode=ChopEditor::closed;
+    detailed=currentScreen;
+    currentScreen->fullRedraw();
+    return;
+  }
   if (target>=effectBase) {
     fxEditor.open((target-effectBase)/3,(target-effectBase)%3,count);
     return;

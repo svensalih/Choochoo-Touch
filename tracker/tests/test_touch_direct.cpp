@@ -25,6 +25,7 @@ static void appPublishProjectEdit() {}
 static void screenMessage(int,const char*) {}
 static const char* number(const char*,int) { return ""; }
 static void silence() { audition=false; }
+static void listen() { heard=-1; }
 static int sampleRoot(int) { return 36; }
 static int previewSampleFrame() { return 2000; }
 static int editorPreviewFrame(const void*) { return -1; }
@@ -67,6 +68,66 @@ struct Fixture {
   }
 };
 
+TEST_CASE_FIXTURE(Fixture,"Trim stages both handles, cancels cleanly and resets only after apply") {
+  chop.tap(s,10,0);
+  REQUIRE(chop.mode==ChopEditor::trim);
+  for(int r:{12,13,14}) for(int c=0;c<(r==13?4:2);++c) {
+    CHECK_FALSE(std::strstr(chop.text(s,r,c),"Reset"));
+    CHECK_FALSE(std::strstr(chop.text(s,r,c),"Undo"));
+  }
+  send(Contact::down,0,20);
+  send(Contact::up,40,120);
+  CHECK(chop.pending.start>0);
+  CHECK(s.start==0);
+  chop.tap(s,14,1);
+  CHECK(s.start==0);
+  CHECK(chop.history.depth==0);
+  chop.beginTrim(s);
+  send(Contact::down,0,320);
+  send(Contact::up,40,420);
+  send(Contact::down,399,520);
+  send(Contact::up,359,620);
+  CHECK(chop.pending.start>0);
+  CHECK(chop.pending.end<255);
+  CHECK(s.start==0);
+  CHECK(s.end==255);
+  chop.tap(s,14,0);
+  CHECK(chop.history.depth==1);
+  CHECK(s.start>0);
+  CHECK(s.end<255);
+  CHECK(window.first==boundary(s,waveStart));
+  CHECK(window.last==boundary(s,waveEnd));
+  CHECK(window.span()<48000);
+  CHECK(std::strcmp(chop.text(s,14,2),"Reset trim")==0);
+  auto limited=window;
+  showWave(s,{0,48000});
+  CHECK(window.span()==limited.span());
+  chop.tap(s,14,2);
+  CHECK(window.span()==48000);
+  CHECK(s.start==0);
+  CHECK(s.end==255);
+  CHECK(s.sliceBounds[1]==12000);
+  CHECK(s.data==pcm.data());
+  chop.tap(s,13,0);
+  CHECK(window.span()==limited.span());
+  chop.tap(s,13,1);
+  CHECK(window.span()==48000);
+}
+TEST_CASE_FIXTURE(Fixture,"Wave audition keeps the instrument settings for an unsliced sample") {
+  s.slice=0;
+  chop.mode=ChopEditor::closed;
+  tap(100,50,row(12));
+  CHECK(heard==-1);
+}
+TEST_CASE_FIXTURE(Fixture,"BPM pad has no erase action and an entered value replaces the current tempo") {
+  tap(360,100,row(1));
+  CHECK(Surface{400,800,view}.columnsAt(13)==2);
+  CHECK(std::strcmp(padText(13,1),"Close")==0);
+  tap(220,200,row(12));
+  tap(360,300,row(12));
+  tap(350,400,row(13));
+  CHECK(currentBpm()==80);
+}
 TEST_CASE_FIXTURE(Fixture,"Wave taps audition, hold adds once, double on the same cut merges, undo and redo") {
   tap(150,100);
   CHECK(heard==2);
@@ -123,6 +184,8 @@ TEST_CASE_FIXTURE(Fixture,"Wave cut drag respects zoom, clamps before next slice
   CHECK(s.sliceBounds[1]==23999);
   chop.tap(s,13,0);
   CHECK(s.sliceBounds[1]==15000);
+  CHECK(window.first==6000);
+  CHECK(window.last==30000);
   send(Contact::down,150,200);
   send(Contact::up,160,280);
   CHECK_FALSE(chop.history.step(s,true));

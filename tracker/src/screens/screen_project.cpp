@@ -272,7 +272,11 @@ void projectOpenFromScreenAtPath(const AppScreen* returnScreen, const char* path
 // All new projects use canonical chains; the default chooses only the editor.
 static void doNewProject(void) {
   Project replacement;
+#ifdef ANDROID_BUILD
+  projectInitTouchSong(&replacement);
+#else
   projectInitAY(&replacement);
+#endif
   instrumentEQInitPresets(&replacement);
   replacement.viewMode = ViewMode::classic;
   audioManager.replaceProject(&replacement);

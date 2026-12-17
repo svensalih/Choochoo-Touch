@@ -716,3 +716,14 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 5. Dubbeltryck på en inre skärpunkt för att slå ihop delarna på var sida. Originalfilen ska finnas kvar.
 6. Tryck kort för provlyssning, håll på vågformen för ny skärpunkt och dubbeltryck mellan markörer för hela vyn. Prioritera direktkontakt och ge vågformen utrymme. Bevara tidsstyrd Lazy Chop via Cut.
 7. Visa BPM i huvudvyerna. Kort tryck för sifferinmatning, vertikal dragning för att justera låtens tempo i realtid och långtryck för Tap Tempo. Ingen obligatorisk bekräftelse.
+
+## 0.2.8 Preview 6c – enklare huvudvyer
+
+- 008. Ta bort Erase från BPM. Skriv ett nytt tempo, dra direkt eller håll för Tap tempo.
+- 009. Ersätt vertikala bläddringsknappar i Song och Chain med pekscrollning som stannar på hela rader. Behåll val av spår.
+- 010. Dölj permanent Undo i Song, Chain och Phrase. Visa ångra och gör om när historiken medger det.
+- 011. Samla WAV, andra ljudfiler och ljud ur video i Load sample. Behåll provlyssning i filväljaren.
+- 012. Ta bort More från Sample och bevara åtkomst till musikinnehållet.
+- 013. Låt användaren provlyssna på trimningen före bekräftelse. Dölj bortvalda delar efter Apply trim. Visa Reset trim först när en begränsad region används. Ändra aldrig källfilen genom att dra ett handtag.
+- 014. Ta bort nedre menyraden i Sample. Använd vågformen för provlyssning och namnet för WAV-menyn. Behåll Record, Load sample, New slot och Trim / Chop samt en villkorad genväg till ursprungssteget i Phrase.
+- 015. Börja varje nytt Androidprojekt i 80 BPM. Behåll sparat tempo vid öppning.

@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6c
+
+- Song och Chain följer fingret och visar upp till tio respektive nio rader. Tryck på ett värde för att redigera. Undo och Redo finns under Menu när det går att använda dem.
+- Sample har större vågform. Tryck för att lyssna och välj Load sample för både ljud och video. Tryck på namnet i huvudvyn för att spara eller exportera WAV. Record väljer en ledig plats om den aktuella redan innehåller ljud.
+- Dra ändpunkterna och lyssna. Apply trim visar bara valt område. Cancel avbryter. Reset trim visar hela ljudet igen. Att ångra en flyttad skärpunkt bevarar zoomen.
+- Input → Advanced inputs ger medhörning. Trim / Chop → Edit audio ger bland annat Silence och Delete region på arbetskopior. Håll Edit audio för äldre specialfunktioner som loopstart.
+- Nya låtar börjar i 80 BPM. Direktinmatning ersätter tempot utan Erase. Sparade låtar behåller sitt tempo.
+
 # AMBR 0.2.8 Preview 6b
 
 Sample visar ett ljust streck med mörk kant och en liten topp under Preview, Hear region och uppspelning av chops. Markören följer källpositionen i den synliga delen av vågformen och döljs när ljudet slutar.
