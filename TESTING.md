@@ -1,6 +1,12 @@
 # AMBR 0.2.8 Preview 6
 
-Lokala pektester, simulerade ingångar, Java-prov för filval och WAV-huvud samt 44 riktade testfall med 510 584 kontroller godkända. Detta omfattar bland annat återgång till steg 13, skydd mot ändrad fras, mono- och stereoutsnitt, Swing, Autofill och förslag för Humanize. Ingen fysisk enhet eller emulator har använts.
+Källkod [100f62a2](https://github.com/svensalih/Choochoo-Touch/commit/100f62a2645f938c200038fb78199b1459aba029). 1 369 lokala testfall godkända i helkörningen. Efter sista justeringen kördes pektesterna och 44 riktade fall med 510 584 kontroller. Simulerade ingångar samt Java-proven WavTapCheck och AudioExtractCheck godkända. Ingen fysisk enhet eller emulator har använts.
+
+Separat beräkningsprov med Surface, chopIndex, writeChop och chosenChop. Fem skärmytor från 320 × 640 till 412 × 915, tre bildpunkter per dp, noll till tre FX-kolumner, båda chopvyerna och 4–128 delar i tvåpotenser. Alla 17 760 cellmittpunkter träffade rätt. 5 040 val följda av återgång till första delen gav rätt nummer med två upptagna FX-kolumner och en nottabell på 96 toner. Detta mäter träffberäkning och notdata. Faktisk läsbarhet och hörbar återkoppling måste provas på telefon.
+
+Android ARM64 versionCode 40, minSdk 26. Första länkningen blandade objekt från olika redigeringssteg. Nytt fullständigt bygge utan källändringar under kompileringen godkänt. Lokal APK har verifierade signaturer v2/v3, zipalign -P 16 och unzip -t. SHA-256 för lokalt testsignerad APK är `e85b37a16615fe69ce9d6ef77e3ca0a00f654c217cf49a4f5870e2990679ec6e`. GitHub Actions signerar med en annan engångsnyckel.
+
+[GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50029481042) och [AMBR APK inklusive sluttesterna](https://github.com/svensalih/Choochoo-Touch/actions/runs/50029481055) godkända för 100f62a2. [Hämta testbygget från GitHub](https://github.com/svensalih/Choochoo-Touch/actions/runs/50029481055/artifacts/17103597403).
 
 ## Kort telefonprov
 
