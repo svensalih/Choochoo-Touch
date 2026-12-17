@@ -1,5 +1,11 @@
 # AMBR 0.2.8 Preview 6e
 
+Källkod [cb45aa3f](https://github.com/svensalih/Choochoo-Touch/commit/cb45aa3f67ac72684f005e4df581df143e70cafc) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50175414113).
+
+- Alla 1 385 lokala tester godkända utan överhoppade fall. Stretch och Beads klarade minnestesterna. Layout och instrumentval testades även med AddressSanitizer, LeakSanitizer och UndefinedBehaviorSanitizer.
+- Testsignerad APK byggd för ARM64 och Android 8 eller senare. Verifierad versionskod 45, paket se.svensalih.choochootouch.touch028p6e, signatur v2/v3 och zipalign med 16 KiB. Den lokala APK-filens SHA-256 är `abdfc8ad6cb9e7cf9fa2328421123183b7fa84ea984f00499272180a1134878c`. GitHub använder en annan testnyckel.
+- Båda lokala arkiven klarade integritetsprovet och APK-kopian i ZIP var identisk med den fristående filen. Testlistans räknare, sparande och återställning kontrollerades med simulerad webbläsarlagring.
+
 Androids syntaxkontroll och scripts/test-touch-input.sh godkända. Layoutkontrollen täcker fem skärmstorlekar, 0–3 FX-kolumner, taktfärger, radnummer, spårrader, markering och scrollgränser. Instrumentprovet använder den nionde synliga raden för steg 16. En separat lokal simulering av spårvalet med ersatta plattformsanrop klarade 72 fall för Song och 4 096 för Chain.
 
 ### Telefonprov
