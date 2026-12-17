@@ -1,5 +1,7 @@
 # AMBR 0.2.8 Preview 5
 
+Slutprov 772269ee. Alla 1 364 lokala tester godkända. ARM64-bygget klarade apksigner v2 och v3 samt unzip -t. GitHub CI och AMBR APK godkända. [Hämta Preview 5](https://github.com/svensalih/Choochoo-Touch/actions/runs/49978250830/artifacts/17081304322).
+
 56 riktade testfall godkända lokalt med 7 097 kontroller. Test av alla antal 1–128 för tre interna lägen, sparning av 128 långa positioner, val via kort nottabell, skydd för upptagna FX-kolumner och uppspelning av sista delen. Testskriptet för touch klarade även delningen av Edit audio och Split stems.
 
 ## Telefonprov
