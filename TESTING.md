@@ -1,3 +1,16 @@
+# AMBR 0.2.8 Preview 6a
+
+38 riktade fall med 45 222 kontroller godkända samt scripts/test-touch-input.sh. Regressionstester för ljud enbart i höger eller vänster kanal, motfas, zoom, byte mellan livebild, mono och tom plats samt tonade regioner.
+
+Ett separat lokalt prov med SDL:s mjukvarurenderare jämförde samma stereosignal med ljud enbart i höger kanal. Största höjd i en 512 × 112-bild var en pixel i Preview 6 och 103 pixlar i Preview 6a. Kontroll av utmålade pixlar godkänd i 320 × 640, 360 × 720, 720 × 1440, 1080 × 2160 och 1440 × 2880. Detta var ett isolerat renderingsprov utan Android.
+
+## Telefonprov
+
+- [ ] Importera samma ljud som tidigare saknade vågform. Kontrollera Sample före och efter Hear region.
+- [ ] Spela in via Mic och Line In. Stoppa och kontrollera att den sparade vågformen ersätter insignalen direkt.
+- [ ] Växla mellan två tydligt olika ljud och en tom plats. Kontrollera att rätt vågform visas eller försvinner.
+- [ ] Öppna Trim / Chop, zooma, dra i markörerna och lyssna på två olika delar efter Equal. Kontrollera även efter att projektet öppnats igen.
+
 # AMBR 0.2.8 Preview 6
 
 Källkod [100f62a2](https://github.com/svensalih/Choochoo-Touch/commit/100f62a2645f938c200038fb78199b1459aba029). 1 369 lokala testfall godkända i helkörningen. Efter sista justeringen kördes pektesterna och 44 riktade fall med 510 584 kontroller. Simulerade ingångar samt Java-proven WavTapCheck och AudioExtractCheck godkända. Ingen fysisk enhet eller emulator har använts.

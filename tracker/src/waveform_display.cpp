@@ -422,9 +422,13 @@ void renderPCM16Preview(Bitmap* bitmap, const int16_t* sampleData, uint32_t star
     if (last > endFrame) last = endFrame;
     int16_t low = 32767, high = -32768;
     for (uint32_t frame = first; frame < last; ++frame) {
-      int16_t value = sampleData[frame * channels];
-      if (value < low) low = value;
-      if (value > high) high = value;
+      // Combine channel extrema rather than averaging (opposite phases
+      // must not cancel, and a silent left channel may have a live right).
+      for (int channel=0;channel<channels;++channel) {
+        const int16_t value=sampleData[size_t(frame)*channels+channel];
+        low=std::min(low,value);
+        high=std::max(high,value);
+      }
     }
     int top = (int)(((int64_t)32767 - high) * (height - 1) / 65535);
     int bottom = (int)(((int64_t)32767 - low) * (height - 1) / 65535);

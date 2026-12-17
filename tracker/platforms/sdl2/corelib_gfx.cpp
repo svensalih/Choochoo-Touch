@@ -28,6 +28,8 @@ static bool sndRotationFailed = false;
 #include "button_icons.h"
 #ifdef ANDROID_BUILD
 #include "touch_panel.h"
+#include "touch_waveform.h"
+touch::WaveLayers touchWaveLayers();
 #endif
 #endif
 
@@ -1971,6 +1973,37 @@ static void panelText(SDL_Rect box,const char* text,int color,bool left=false) {
   }
 }
 
+// Paint in the same window coordinates used by the Trim and Chop gestures.
+// The bitmap is cached by the sample editor. No PCM scan on the render path.
+static void drawTouchWave(const touch::Surface& panel) {
+  const auto layers=touchWaveLayers();
+  if (!layers.wave || !layers.wave->data) return;
+  const int w=layers.wave->widthPixels, h=layers.wave->heightPixels;
+  if (w<=0 || h<=0) return;
+  const int y=panel.y(4), height=panel.y(10)-y;
+  for (int x=0;x<w;++x) {
+    const int left=x*physicalW/w;
+    const int width=std::max(1,(x+1)*physicalW/w-left);
+    auto stripe=[&](int color,int top,int bottom) {
+      SDL_Rect rect{left,top,width,std::max(1,bottom-top)};
+      setColor(color);
+      SDL_RenderFillRect(renderer,&rect);
+    };
+    const int selection=layers.mask(layers.selection,x);
+    const int cut=layers.mask(layers.cuts,x);
+    if (selection || layers.mask(layers.slice,x))
+      stripe(selection ? touch::panel:0x62431e,y,y+height);
+    const auto column=layers.column(x);
+    if (column.first<column.last)
+      stripe(column.active ? touch::bright:touch::line,
+             y+column.first*height/h,y+(column.last*height+h-1)/h);
+    if (selection==255 || cut || layers.mask(layers.loop,x))
+      stripe(cut==255 ? touch::bright:touch::line,y,y+height);
+    if (layers.mask(layers.start,x) || layers.mask(layers.end,x) || layers.mask(layers.play,x))
+      stripe(touch::amber,y,y+height);
+  }
+}
+
 static void drawTouchPanel() {
   useWindowPixels();
   if (!fontTexture || !currentResolution) return;
@@ -2072,11 +2105,7 @@ static void drawTouchPanel() {
       SDL_RenderFillRect(renderer,&handle);
     }
   }
-  if (full.mode==touch::Page::sampler && compositionTexture) {
-    SDL_Rect src{offsetX,offsetY+4*charH,32*charW,7*charH};
-    SDL_Rect dst{0,full.y(4),physicalW,full.y(10)-full.y(4)};
-    SDL_RenderCopy(renderer,compositionTexture,&src,&dst);
-  }
+  if (full.mode==touch::Page::sampler) drawTouchWave(full);
   if (expanded) {
     extern const char* screenGetActiveMessage();
     const char* msg=screenGetActiveMessage();

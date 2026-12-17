@@ -47,7 +47,7 @@ void renderTrackAudioWaveform(Bitmap* bitmap, const float* samples, int count);
  */
 void renderSamplePreview(Bitmap* bitmap, uint8_t* sampleData, uint16_t startSample, uint16_t endSample);
 
-/** Render a PCM16 waveform preview; stereo samples are reduced to the left channel. */
+/** Render a PCM16 waveform preview; both stereo channels contribute to each column. */
 void renderPCM16Preview(Bitmap* bitmap, const int16_t* sampleData, uint32_t startFrame,
                         uint32_t endFrame, uint8_t channels);
 

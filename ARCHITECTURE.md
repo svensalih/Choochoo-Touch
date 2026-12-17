@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6a
+
+recordStop och recordClear uppdaterar editorns förhandsbild efter att fönstret anpassats till den nya längden. renderPCM16Preview beräknar minsta och största värdet för alla kanaler per kolumn. Mono har samma beräkning som tidigare.
+
+I Android används touchWaveLayers för att läsa editorns befintliga bitmapp och markörmasker på gränssnittstråden. Under pågående inspelning visas enbart inspelarens signal. En tom plats ger tomma lager. drawTouchWave ritar i samma område som touch för Trim och Chop, utan att kopiera ett utsnitt från originalgränssnittet. Inga nya ljudbuffertar eller ändringar i ljudtråden.
+
 # AMBR 0.2.8 Preview 6
 
 Song-rubriken och sparkommandona i Menu går via samma spar- och backupkod i touch_storage.inc. StorageMenu använder 6 för namndialogen och 7 för Recent med bekräftelse. Filåtgärd 8 exporterar trimområdet genom en tillfällig kopia av samplehuvudet. wavRegion lånar PCM och justerar startadress per kanal samt antal ramar under synkron skrivning. Uppspelningsfönstret får samma exklusiva slutram som vid Crop. Projektets ljuddata och markörer är oförändrade.

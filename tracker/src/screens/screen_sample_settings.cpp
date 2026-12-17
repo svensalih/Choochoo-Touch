@@ -15,6 +15,7 @@
 #include "../monitor_display.h"
 #ifdef ANDROID_BUILD
 #include "../touch_recording.h"
+#include "../touch_waveform.h"
 static bool takeClipped;
 #endif
 #include "../export_path.h"
@@ -1696,6 +1697,7 @@ static void recordStop(void) {
     settingsClampCurrentSlice(sample);
     sampleEditorNormalizeState(sample, &editorSelection, &editorView);
     drawFilenameRow();
+    updateSamplePreview(sample, &editorView, &editorSelection);
     drawSamplePreview();
     // The record row changed state (STOP -> PLAY, CLEAR appeared).
     settingsDrawField(0, 1, CellState::normal);
@@ -1737,6 +1739,7 @@ static void recordClear(void) {
   if (recordInstrument == cInstrument) {
     sampleEditorNormalizeState(currentSample(), &editorSelection, &editorView);
     drawFilenameRow();
+    updateSamplePreview(currentSample(), &editorView, &editorSelection);
     drawSamplePreview();
     // The record row changed state (PLAY -> REC, CLEAR disappeared).
     settingsDrawField(0, 1, CellState::normal);
@@ -2850,6 +2853,16 @@ const char* touchTakeLabel() {
 #endif
 
 #ifdef ANDROID_BUILD
+// Render only the editor for the current instrument. The live recording
+// has its own bitmap, populated from the capture monitor.
+touch::WaveLayers touchWaveLayers() {
+  if (recordState==RecordState::recording)
+    return {recordWaveformBitmap,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+  if (!currentSample()->frameCount || !currentSample()->data) return {};
+  return {samplePreviewBitmap,sampleSelectionBitmap,sampleSliceBandBitmap,
+          sampleSliceMarkerBitmap,sampleStartMarkerBitmap,sampleEndMarkerBitmap,
+          sampleLoopStartMarkerBitmap,sampleLazyPlaybackActive ? samplePlaybackMarkerBitmap:nullptr};
+}
 bool touchTrackArmed() { return recordState==RecordState::armed; }
 int touchInputTrack() { return recordSourceIsTrack(recordSource) ? recordSource:-1; }
 void touchSetInputTrack(int track) {

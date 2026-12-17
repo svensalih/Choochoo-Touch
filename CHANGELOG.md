@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6a
+
+- Sample räknar om vågformen när inspelningen stoppas eller töms. Tidigare kunde en gammal eller tom bild ligga kvar.
+- PCM16-visningen tar med topparna i båda stereokanalerna. Den hanterar ljud som bara hörs i höger kanal samt signaler i motfas.
+- Androids pekvy ritar vågform, urval, trim- och chopmarkörer direkt ur editorns bilddata. Ljuddata och projektformat är oförändrade.
+
 # AMBR 0.2.8 Preview 6
 
 - Spara från Song med Save. Tryck på projektnamnet för fler val. Menu i Song, Chain och Phrase ger Save, Save As och Recent. En stjärna visar projektets ändringsflagga.

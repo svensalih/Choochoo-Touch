@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 6a
+
+Högerkanalsfallet har reproducerats lokalt. Det är ännu okänt vilken orsak som gav användarens symptom. Visningen efter inspelning, byte mellan instrument, zoom, mörka och ljusa markörer samt prestanda behöver provas på Android. Behåll Preview 6 och använd en projektkopia.
+
 # AMBR 0.2.8 Preview 6
 
 - Telefonprov återstår. Snabb förhandslyssning kan höras även vid första trycket i ett dubbeltryck. Den totala latensen beror på telefonen. Radhöjden är fortfarande knuten till tillgänglig höjd.
