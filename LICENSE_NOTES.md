@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 4
+
+SampQOL är freeware med [egen licens](https://github.com/snarebes/SampQOL-OS/blob/main/LICENSE). Offentlig manual använd som funktionsreferens. Ingen programkod, grafik eller binär från SampQOL ingår.
+
 # Licenser för Android 0.1
 
 Granskning av källträdet 16654065, .gitmodules, README, Makefile.common, Makefile.android och paketerade texter. Avser testbygget. Enskilda bank- och projektfiler behöver fortsatt granskning före bred distribution.

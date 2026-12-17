@@ -54,20 +54,24 @@ static const char* batchText(int r,int c) {
     snprintf(buf,sizeof(buf),"%s   T%d   %d steps",names[int(batch.op)],*pSongTrack+1,batch.count());
     return buf;
   }
-  if (r==13) return "Apply";
+  if (r==13) return humanMenu ? "Done":"Apply";
   if (r==14) return !c?"Play":c==1?"Stop":"Cancel";
   if (r<2 || r>11) return "";
   const char* text=nullptr;
   if (batch.op==BatchOp::timing && r==2) text=number("Shift %+d ticks",batch.delta);
   if (batch.op==BatchOp::humanize) {
-    if (r>=2 && r<=6) {
-      const char* labels[]={"Original","Light","Natural","Loose","New ideas"};
-      snprintf(buf,sizeof(buf),"%s%s",choices.current==r-3 ? "> ":"",labels[r-2]);
+    if (r==2) text=number("Timing +/- %d ticks",batch.jitter);
+    if (r==3) text=number("Velocity +/- %d%%",batch.velocity);
+    if (r==4) text=number("Feel %d%%",batch.feel);
+    if (r==5) text=number(batch.eager<0?"Eager %d%% early":"Eager %d%% late",std::abs(batch.eager));
+    if (r==6) text=number("Length OFF +/- %d%%",batch.duration);
+    if (r==7) return "Shuffle";
+    if (r>=8 && r<=11) {
+      const char* labels[]={"Original","Latest","Previous","Older"};
+      if (r-9>=choices.count) return "";
+      snprintf(buf,sizeof(buf),"%s%s",choices.current==r-9 ? "> ":"",labels[r-8]);
       return buf;
     }
-    if (choices.current<0) return "";
-    if (r==8) text=number("Timing +/- %d",batch.jitter);
-    if (r==9) text=number("Velocity +/- %d",batch.velocity);
   }
   if (batch.op==BatchOp::swing) {
     if (r==2) text=batch.scope==0?"Selection":batch.scope==1?"Track":"Global";
@@ -114,6 +118,7 @@ static void batchTap(int r,int c) {
     if (batch.op==BatchOp::fill && batch.fill>=5 && batch.fx.command>=fxTotalCount) {
       screenMessage(MESSAGE_TIME,"Set FX on first step"); return;
     }
+    if (humanMenu) batch=choices.options[choices.current];
     if (!writeBatch(batch,batchInstrument)) { screenMessage(MESSAGE_TIME,"Cannot apply selection"); return; }
     batchOpen=false;
     tools=Dock::closed;
@@ -126,12 +131,14 @@ static void batchTap(int r,int c) {
   };
   if (batch.op==BatchOp::timing) change(batch.delta,-5,5);
   if (batch.op==BatchOp::humanize) {
-    if (r>=2 && r<=5) choices.choose(batch,r-3);
-    if (r==6) choices.shuffle(batch);
-    if (r==8) change(batch.jitter,0,5);
-    if (r==9) change(batch.velocity,0,64,5);
-    if (choices.current>=0) choices.options[choices.current]=batch;
-    appPublishProjectEdit();
+    if (r==2) change(batch.jitter,0,5);
+    if (r==3) change(batch.velocity,0,100,10);
+    if (r==4) change(batch.feel,0,100,10);
+    if (r==5) change(batch.eager,-100,100,10);
+    if (r==6) change(batch.duration,0,100,10);
+    if (r==7) choices.shuffle(batch);
+    if (r>=8 && r<=11) choices.choose(batch,r-9);
+    if (r>=7) appPublishProjectEdit();
   }
   if (batch.op==BatchOp::swing) {
     if (r==2) batch.scope=(batch.scope+d+3)%3;

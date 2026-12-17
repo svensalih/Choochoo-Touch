@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 4
+
+Inspiration från [SampQOL v0.5.2](https://snarebes.github.io/SampQOL-OS/#humanize-notes). Självständig implementation. Timing begränsar individuell förskjutning till 0–5 tick. Velocity anger procent av varje nots volym. Feel minskar spridningen och ger accent på fjärdedelarna, lätt fördröjning för svaga slag och gradvis drift inom frasen. Eager väger in en gemensam riktning. Vid ±100 % används hela förskjutningen åt samma håll. Length varierar befintlig OFF-tid i procent. OFF tillåts nu tillsammans med microtiming. Inställningar kopieras vid Shuffle. Senaste tre uppsättningarna och deras slumpfrön sparas tillfälligt. Projektet ändras endast genom Done.
+
 # AMBR 0.2.8 Preview 3
 
 Varje Humanize-förslag har ett fast slumptillstånd. Vid byte skapas en ny kopia av frasen från projektet på redigeringstråden. Bara kopian i ljudkön ersätts. Apply räknar fram samma värden från den oförändrade frasen och använder befintlig historik. Två eller fler giltiga noter får minst två olika tidsförskjutningar när timing är på. Tomma rader hoppas över.

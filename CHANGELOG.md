@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 4
+
+Humanize följer nu arbetsflödet med Shuffle från SampQOL på MPC Sample. I Phrase trycker du på ett radnummer och sedan Humanize för hela frasen. Dra över radnumren för att begränsa urvalet. Tryck Play och Shuffle upprepade gånger. Original, Latest, Previous och Older jämför originalet med de tre senaste förslagen. Done sparar det hörda valet. Cancel lämnar originalet.
+
 # AMBR 0.2.8 Preview 3
 
 Humanize ger automatiskt tre förslag i Phrase. Varje markerad not får en egen timing och velocity. Växla mellan Original, Light, Natural och Loose, eller välj New ideas. Apply behåller den hörda varianten. Cancel återgår till originalet.

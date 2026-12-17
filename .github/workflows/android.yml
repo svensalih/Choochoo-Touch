@@ -37,7 +37,8 @@ jobs:
       - name: Native arm64
         run: |
           mkdir -p .tmp
-          curl -fsSL https://www.libsdl.org/release/SDL2-2.32.10.tar.gz -o .tmp/sdl.tar.gz
+          curl --connect-timeout 12 --retry 2 -fsSL https://www.libsdl.org/release/SDL2-2.32.10.tar.gz -o .tmp/sdl.tar.gz || \
+            curl --connect-timeout 15 --retry 2 -fsSL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz -o .tmp/sdl.tar.gz
           echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  .tmp/sdl.tar.gz" | sha256sum -c -
           tar xzf .tmp/sdl.tar.gz -C .tmp
           mv .tmp/SDL2-2.32.10/{include,SDL2}
@@ -62,7 +63,7 @@ jobs:
           VERSION_CODE="$GITHUB_RUN_NUMBER" bash scripts/touch-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AMBR-0.2.8-preview3-arm64
+          name: AMBR-0.2.8-preview4-arm64
           path: tracker/build/se.svensalih.choochootouch*.apk
           if-no-files-found: error
       - run: make -C tracker -f Makefile.test -j4

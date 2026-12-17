@@ -50,7 +50,7 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
-    if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=2 && r<=6) ? 1:3;
+    if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
     if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {

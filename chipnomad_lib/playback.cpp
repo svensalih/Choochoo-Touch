@@ -1178,7 +1178,7 @@ static bool timedNote(const Project* p, const PhraseRow& row) {
   if (row.note >= p->pitchTable.length) return false;
   for (const auto& cell : row.fx) {
     switch (cell.command) {
-      case FX_ID_EMPTY: case fxPAN: case fxTPN: case fxVOL: case fxSVL:
+      case FX_ID_EMPTY: case fxOFF: case fxPAN: case fxTPN: case fxVOL: case fxSVL:
       case fxSCF: case fxSRS: case fxSPT: case fxSSP: case fxSLP:
       case fxSST: case fxSEN: case fxSLI: case fxTBL: case fxTBX: break;
       default: return false;

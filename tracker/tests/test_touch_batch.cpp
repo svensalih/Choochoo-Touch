@@ -57,6 +57,8 @@ TEST_CASE("Batch Humanize ideas vary individual steps and reproduce exactly on A
   for (int i:{0,1,4}) { source.rows[i].note=48; source.rows[i].volume=100; }
   touch::HumanChoices ideas;
   ideas.open(b);
+  CHECK(ideas.current==-1);
+  for (int i=0;i<3;i++) ideas.shuffle(b);
   for (int n=0;n<100;n++) {
     for (int choice=0;choice<3;choice++) {
       ideas.choose(b,choice);
@@ -70,7 +72,7 @@ TEST_CASE("Batch Humanize ideas vary individual steps and reproduce exactly on A
       for (int i:{0,4}) {
         CHECK(applied.rows[i].timing==preview.rows[i].timing);
         CHECK(applied.rows[i].volume==preview.rows[i].volume);
-        CHECK(std::abs(applied.rows[i].timing)<=choice+1);
+        CHECK(std::abs(applied.rows[i].timing)<=b.jitter);
       }
     }
     ideas.choose(b,-1);
@@ -106,4 +108,29 @@ TEST_CASE("Batch audition changes only the playback snapshot and restores origin
   CHECK(state->audioProject.phrases[0].rows[0].timing==0);
   CHECK(state->audioProject.phrases[0].rows[0].volume==100);
   chipnomadDestroy(state);
+}
+
+TEST_CASE("Batch Shuffle uses original timing, relative dynamics and existing OFF only") {
+  Phrase source; phraseClear(&source);
+  auto& r=source.rows[0]; r.note=48; r.volume=40; r.fx[0]={fxOFF,10};
+  source.rows[1]=r; source.rows[1].fx[0]={fxPAN,123};
+  touch::Batch b; b.op=touch::BatchOp::humanize; b.mask=3;
+  b.jitter=3; b.velocity=10; b.eager=-100; b.duration=50;
+  touch::HumanChoices ideas;
+  ideas.open(b); ideas.shuffle(b);
+  b.eager=100;
+  CHECK(ideas.preview(source,120).rows[0].timing==-3);
+  ideas.shuffle(b);
+  auto p=ideas.preview(source,120);
+  CHECK(p.rows[0].timing==3);
+  CHECK(p.rows[0].volume>=36); CHECK(p.rows[0].volume<=44);
+  CHECK(p.rows[0].fx[0].value>=5); CHECK(p.rows[0].fx[0].value<=15);
+  CHECK(p.rows[1].fx[0].value==123);
+  ideas.choose(b,1);
+  CHECK(ideas.preview(source,120).rows[0].timing==-3);
+  b.jitter=b.velocity=b.duration=0;
+  ideas.shuffle(b);
+  auto dry=ideas.preview(source,120);
+  CHECK(dry.rows[0].timing==0); CHECK(dry.rows[0].volume==40);
+  CHECK(dry.rows[0].fx[0].value==10);
 }

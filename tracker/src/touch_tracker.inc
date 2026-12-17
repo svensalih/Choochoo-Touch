@@ -113,6 +113,7 @@ static bool appendTarget(int row) {
 }
 
 static const char* trackerCell(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::step && r==13 && c==2) return "Humanize";
   if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
   if (v==Page::phrase && tools==Dock::selection) {
     if (r==1) return number("Selected %d  /  Tap rows",batch.count());
@@ -319,6 +320,9 @@ static void setTiming(int ticks) {
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::step && r==13 && c==2) {
+    batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return;
+  }
   if (v==Page::phrase && r==1 && tools==Dock::step) {
     batch.mask=1u<<touchPhraseRow(); tools=Dock::selection; return;
   }
@@ -328,7 +332,10 @@ static void trackerTap(Page v,int r,int c) {
     if (r==11 || r==12) {
       int action=(r-11)*3+c;
       if (action==5) tools=Dock::closed;
-      else openBatch(action);
+      else {
+        if (action==int(BatchOp::humanize) && !batch.mask) batch.mask=0xffff;
+        openBatch(action);
+      }
     }
     return;
   }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AMBR 0.2.8-preview3</string>
+    <string name="app_name">AMBR 0.2.8-preview4</string>
     <string name="background_audio_channel">Background audio</string>
     <string name="background_audio_channel_description">Keeps tracker audio playing while the app is in the background.</string>
     <string name="background_audio_notification">Audio is active in the background</string>

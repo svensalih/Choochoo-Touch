@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 4
+
+Skillnader mot SampQOL gäller frasomfång, heltalstick, drift inom 16 steg och längd endast för OFF. Inga garantier mot sammanfallande slag vid stora förskjutningar. Preview ger ett ångersteg vid Done. Avbryt återställer direkt utan historik. Förslagen påverkar samtliga referenser till den förhandslyssnade frasen. Ingen mätning mot fysisk MPC.
+
 # AMBR 0.2.8 Preview 3
 
 Provlyssningen gäller alla referenser till samma Phrase i ljudkopian. Redigering under provlyssning kan ändra underlaget. Samma begränsningar för timing som i Preview 2 gäller. Vid enbart en not kan en liten slumpvariation ibland låta som originalet.

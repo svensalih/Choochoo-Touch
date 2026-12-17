@@ -1,3 +1,7 @@
+# AMBR 0.2.8 Preview 4
+
+54 riktade fall godkända med 5 300 kontroller inklusive återställning av uppspelningskopian, timing per not, reglage mellan två Shuffle, procentuell nivå, OFF och nollvärden. scripts/test-touch-input.sh godkänt. Telefonprov återstår. Prova hel fras och gles markering, lyssna på tre varianter, välj Previous och Done. Kontrollera Undo, Cancel, sparning och jämförelse med Original.
+
 # AMBR 0.2.8 Preview 3
 
 Prova i Phrase med flera markerade hi-hats. Starta Play och jämför Original, Light, Natural och Loose över flera varv. Gå tillbaka till samma variant. Prova New ideas och Cancel, sedan Apply och Undo. Testa timing och velocity var för sig med den andra på noll. Telefonprov återstår.
