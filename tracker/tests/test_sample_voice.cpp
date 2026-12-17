@@ -696,7 +696,7 @@ TEST_CASE("Mode switches follow the universal editing model") {
 
 
 TEST_CASE("Sample slice bound editing and framing") {
-  SUBCASE("sampleNormalizeSlice accepts counts 1..64 and rejects 0 and overflow") {
+  SUBCASE("sampleNormalizeSlice accepts counts 1..128 and rejects 0 and overflow") {
     CHECK(sampleNormalizeSlice(0) == 0);
     CHECK(sampleNormalizeSlice(1) == 1);
     CHECK(sampleNormalizeSlice(2) == 2);
@@ -707,7 +707,7 @@ TEST_CASE("Sample slice bound editing and framing") {
     CHECK(sampleNormalizeSlice(16) == 16);
     CHECK(sampleNormalizeSlice(32) == 32);
     CHECK(sampleNormalizeSlice(64) == 64);
-    CHECK(sampleNormalizeSlice(65) == 0);
+    CHECK(sampleNormalizeSlice(65) == 65);
     CHECK(sampleNormalizeSlice(255) == 0);
   }
 
@@ -757,11 +757,11 @@ TEST_CASE("Sample slice bound editing and framing") {
     CHECK(sample.sliceBounds[63] == 252);
     CHECK(sample.slice == sampleEncodeSlice(sliceModeEqual, 64));
 
-    // Counts clamp into 1..64.
+    // Counts clamp into 1..128.
     count = sampleSliceInitEven(&sample, sliceModeEqual, 0);
     CHECK(count == 1);
     count = sampleSliceInitEven(&sample, sliceModeEqual, 200);
-    CHECK(count == 64);
+    CHECK(count == 128);
 
     // AUTO uses the same even division as its Phase 1 placeholder.
     count = sampleSliceInitEven(&sample, sliceModeAuto, 4);

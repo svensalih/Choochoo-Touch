@@ -104,13 +104,13 @@ uint8_t sampleNormalizeSlice(uint8_t slice);
 void sampleSliceFrames(uint32_t frameCount, uint8_t sliceCount, uint8_t sliceIndex,
                        uint32_t* startFrame, uint32_t* endFrame);
 
-// Slice sentinel encoding (plan decision D1). The single `slice` byte holds
+// Slice sentinel encoding (plan decision D1). The `slice` field holds
 // both the mode and the slice count:
 //   0        off
 //   1..64    EQUAL with that many slices (legacy values 2/4/8/16/32 stay valid)
 //   65..128  AUTO with (value - 64) slices
 //   129..192 LAZY with (value - 128) slices
-//   254      AMBR EQUAL 128, computed without stored bounds. Other high values reserved.
+//   254      AMBR EQUAL 128, also supports implicit bounds. 256..447 extend each mode by 64 counts.
 enum SliceMode : uint8_t {
   sliceModeOff = 0,
   sliceModeEqual = 1,
@@ -118,14 +118,14 @@ enum SliceMode : uint8_t {
   sliceModeLazy = 3,
 };
 
-// Builds a sentinel from a mode and count (count clamped to 1..64 except Equal 128; off
+// Builds a sentinel from a mode and count (count clamped to 1..128; off
 // always yields 0 regardless of count).
-uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count);
-SliceMode sampleDecodeSliceMode(uint8_t slice);
-uint8_t sampleDecodeSliceCount(uint8_t slice);
+uint16_t sampleEncodeSlice(SliceMode mode, uint8_t count);
+SliceMode sampleDecodeSliceMode(uint16_t slice);
+uint8_t sampleDecodeSliceCount(uint16_t slice);
 // Pass-through for valid sentinels, 0 for anything else (garbage, reserved
 // range). Used when loading so unknown bytes never become live slices.
-uint8_t sampleNormalizeSliceEx(uint8_t slice);
+uint16_t sampleNormalizeSliceEx(uint16_t slice);
 struct InstrumentSample;
 // 1 when the sample's slice setting makes notes select slices (EQUAL, AUTO
 // and LAZY do; LAZY slices are hand-placed but still map C-0 upwards).
@@ -144,7 +144,7 @@ uint8_t sampleSliceBoundCount(const InstrumentSample* sample);
 
 // Fills sliceBounds[0..count-1] with an even division of the loop region
 // (start..end markers) and writes the sentinel for the given mode. Returns
-// the effective count (clamped to 1..64). This is the EQUAL initializer and
+// the effective count (clamped to 1..128). This is the EQUAL initializer and
 // the Phase 1 AUTO placeholder.
 uint8_t sampleSliceInitEven(InstrumentSample* sample, SliceMode mode, uint8_t count);
 
@@ -204,7 +204,7 @@ int sampleLoadWav16File(FILE* file, const char* path, InstrumentSample* sample,
                         char* error, size_t errorSize);
 // Cue-aware loader: behaves exactly like sampleLoadWav16File and, when
 // outCueFrames/outCueCount are non-NULL, reports the WAV's `cue ` chunk
-// sample offsets (up to 64; extra cues are ignored). outCueCount is always
+// sample offsets (up to 128; extra cues are ignored). outCueCount is always
 // written (0 when the file has no cue chunk). The sample itself is not
 // modified - applying cues to sliceBounds is the caller's decision.
 int sampleLoadWav16FileCues(FILE* file, const char* path, InstrumentSample* sample,

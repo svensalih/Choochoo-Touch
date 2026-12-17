@@ -152,10 +152,10 @@ TEST_CASE("5-cue save/reload round trip returns the same frames") {
   remove(kTestPath);
 }
 
-TEST_CASE("64-cue round trip (the slice cap)") {
+TEST_CASE("128-cue round trip (the slice cap)") {
   InstrumentSample sample;
   std::vector<int16_t> storage;
-  fillSample(&sample, storage, 6400, 1);
+  fillSample(&sample, storage, 12800, 1);
 
   uint32_t cues[PROJECT_SAMPLE_MAX_SLICES];
   for (int i = 0; i < PROJECT_SAMPLE_MAX_SLICES; ++i) cues[i] = (uint32_t)i * 100;
@@ -197,11 +197,11 @@ TEST_CASE("old WAV without cues loads with cueCount 0") {
   remove(kTestPath);
 }
 
-TEST_CASE("more than 64 cues in a file are capped at the slice limit") {
-  // Hand-write a WAV with 70 cue points; the loader must keep the first 64.
+TEST_CASE("more than 128 cues in a file are capped at the slice limit") {
+  // Hand-write a WAV with 140 cue points; the loader must keep the first 128.
   FILE* file = fopen(kTestPath, "wb");
   REQUIRE(file != nullptr);
-  const uint32_t cueChunkSize = 4 + 24 * 70;
+  const uint32_t cueChunkSize = 4 + 24 * 140;
   const uint32_t dataBytes = 64;  // 32 mono 16-bit frames
   fwrite("RIFF", 1, 4, file);
   writeU32(file, 36 + dataBytes + cueChunkSize);
@@ -212,8 +212,8 @@ TEST_CASE("more than 64 cues in a file are capped at the slice limit") {
   writeU32(file, 8000); writeU16(file, 2); writeU16(file, 16);
   fwrite("cue ", 1, 4, file);
   writeU32(file, cueChunkSize);
-  writeU32(file, 70);
-  for (uint32_t i = 0; i < 70; ++i) {
+  writeU32(file, 140);
+  for (uint32_t i = 0; i < 140; ++i) {
     writeU32(file, i);      // id
     writeU32(file, 0);      // position
     fwrite("data", 1, 4, file);
@@ -235,7 +235,7 @@ TEST_CASE("more than 64 cues in a file are capped at the slice limit") {
                               error, sizeof(error)) == 0);
   CHECK(cueCount == PROJECT_SAMPLE_MAX_SLICES);
   CHECK(cueFrames[0] == 0);
-  CHECK(cueFrames[63] == 630);
+  CHECK(cueFrames[127] == 1270);
 
   free(loaded.data);
   remove(kTestPath);

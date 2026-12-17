@@ -1,3 +1,15 @@
+# AMBR 0.2.8 Preview 5
+
+56 riktade testfall godkända lokalt med 7 097 kontroller. Test av alla antal 1–128 för tre interna lägen, sparning av 128 långa positioner, val via kort nottabell, skydd för upptagna FX-kolumner och uppspelning av sista delen. Testskriptet för touch klarade även delningen av Edit audio och Split stems.
+
+## Telefonprov
+
+1. Använd en projektkopia. Importera en WAV och en skärminspelning. Kontrollera tonhöjd och längd i Sample och Phrase.
+2. Välj Trim / Chop → Trim. Zooma, flytta fönstret och dra i båda ändarna. Gå tillbaka med Done. Prova Edit audio och jämför varje bearbetning via A / B och Preview. Kontrollera att originalfilen finns kvar.
+3. Prova Equal 4, 8, 16, 32, 64 och 128. Lyssna på första, två angränsande och sista delen. Flytta en punkt över 64 i Manual. Prova Undo, Threshold och Lazy.
+4. Dubbeltryck på en not för samma instrument i Phrase. Jämför numren med vågformen. Prova SLI, byte tillbaka till en låg not, ett fullt FX-steg, SPT och vanlig kromatisk uppspelning utan chops.
+5. Spara projektet, stäng appen och öppna igen. Kontrollera uppspelning, redigerad WAV, markörer och chop 128. Prova även separat instrumentfil och delad arbetsmapp. Inga telefonprov är ännu genomförda här.
+
 # AMBR 0.2.8 Preview 4
 
 54 riktade fall godkända med 5 300 kontroller inklusive återställning av uppspelningskopian, timing per not, reglage mellan två Shuffle, procentuell nivå, OFF och nollvärden. scripts/test-touch-input.sh godkänt. Telefonprov återstår. Prova hel fras och gles markering, lyssna på tre varianter, välj Previous och Done. Kontrollera Undo, Cancel, sparning och jämförelse med Original.

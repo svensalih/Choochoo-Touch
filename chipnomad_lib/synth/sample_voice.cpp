@@ -98,17 +98,20 @@ void SampleVoice::init(float outputSampleRate) {
 }
 
 uint8_t sampleNormalizeSlice(uint8_t slice) {
-  // Accept any count 1..64: EQUAL/AUTO use power-of-2 counts, but LAZY
+  // Accept any count 1..128: EQUAL/AUTO use power-of-2 counts, but LAZY
   // slices are hand-placed and may use any count.
-  if (slice == 128 || (slice >= 1 && slice <= 64)) return slice;
+  if (slice >= 1 && slice <= PROJECT_SAMPLE_MAX_SLICES) return slice;
   return 0;
 }
 
-uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count) {
+uint16_t sampleEncodeSlice(SliceMode mode, uint8_t count) {
+  if (count>128) count=128;
   if (mode == sliceModeEqual && count == 128) return 254;
+  if (mode>=sliceModeEqual && mode<=sliceModeLazy && count>64)
+    return 256+64*(mode-1)+count-65;
   if (mode == sliceModeOff) return 0;
   if (count < 1) count = 1;
-  if (count > 64) count = 64;
+
   switch (mode) {
     case sliceModeEqual: return (uint8_t)(0 + count);
     case sliceModeAuto: return (uint8_t)(64 + count);
@@ -117,7 +120,8 @@ uint8_t sampleEncodeSlice(SliceMode mode, uint8_t count) {
   }
 }
 
-SliceMode sampleDecodeSliceMode(uint8_t slice) {
+SliceMode sampleDecodeSliceMode(uint16_t slice) {
+  if (slice>=256 && slice<448) return SliceMode(1+(slice-256)/64);
   if (slice == 0) return sliceModeOff;
   if (slice <= 64 || slice == 254) return sliceModeEqual;
   if (slice <= 128) return sliceModeAuto;
@@ -125,7 +129,8 @@ SliceMode sampleDecodeSliceMode(uint8_t slice) {
   return sliceModeOff; // 193..255 reserved
 }
 
-uint8_t sampleDecodeSliceCount(uint8_t slice) {
+uint8_t sampleDecodeSliceCount(uint16_t slice) {
+  if (slice>=256 && slice<448) return 65+(slice-256)%64;
   switch (sampleDecodeSliceMode(slice)) {
     case sliceModeEqual: return slice == 254 ? 128 : slice;
     case sliceModeAuto: return (uint8_t)(slice - 64);
@@ -134,8 +139,8 @@ uint8_t sampleDecodeSliceCount(uint8_t slice) {
   }
 }
 
-uint8_t sampleNormalizeSliceEx(uint8_t slice) {
-  if (slice <= 192 || slice == 254) return slice;
+uint16_t sampleNormalizeSliceEx(uint16_t slice) {
+  if (sampleDecodeSliceMode(slice)!=sliceModeOff) return slice;
   return 0;
 }
 
@@ -172,12 +177,6 @@ static void sampleSliceLoopRegion(const InstrumentSample* sample, uint8_t start,
 
 uint8_t sampleSliceInitEven(InstrumentSample* sample, SliceMode mode, uint8_t count) {
   if (!sample) return 0;
-  if (mode == sliceModeEqual && count == 128) {
-    // Implicit boundaries only. Keep the existing 64 editable points intact in size.
-    memset(sample->sliceBounds,0,sizeof(sample->sliceBounds));
-    sample->slice=sampleEncodeSlice(mode,count);
-    return count;
-  }
   if (count < 1) count = 1;
   if (count > PROJECT_SAMPLE_MAX_SLICES) count = PROJECT_SAMPLE_MAX_SLICES;
   uint32_t loopStart = 0;
@@ -930,7 +929,7 @@ int sampleLoadWav16FileCues(FILE* file, const char* path, InstrumentSample* samp
   uint32_t sampleRate = 0, dataSize = 0;
   long dataOffset = 0;
   // Cue points from the `cue ` chunk (Phase 4): sample offsets of the slice
-  // starts written by sampleSaveWav16WithCues. Only the first 64 are kept
+  // starts written by sampleSaveWav16WithCues. Only the first 128 are kept
   // (the slice cap); the rest are skipped.
   uint32_t cueFrames[PROJECT_SAMPLE_MAX_SLICES];
   uint8_t cueCount = 0;

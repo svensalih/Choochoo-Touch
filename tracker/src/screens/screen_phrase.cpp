@@ -2257,6 +2257,13 @@ void touchEditStep(int action,int value) {
     trackNote[*pSongTrack]=lastNote=step.note;
     lastInstrument=step.instrument;
   }
+  if (action==9) {
+    if (!touch::writeChop(step,value,cInstrument,chipnomadState->project.pitchTable.length)) {
+      screenMessage(MESSAGE_TIME,"Free one FX slot for Slice"); return;
+    }
+    trackNote[*pSongTrack]=lastNote=step.note;
+    lastInstrument=step.instrument;
+  }
   if (action==7) touch::clearNote(step);
   if (action==8) step.timing=std::clamp(value,-5,5);
   projectModified=1;

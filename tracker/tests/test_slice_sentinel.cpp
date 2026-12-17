@@ -1,3 +1,4 @@
+#include <initializer_list>
 #include "doctest.h"
 
 #include "project.h"
@@ -54,9 +55,9 @@ TEST_CASE("Slice sentinel encoding, defaults and layout") {
     CHECK(sampleEncodeSlice(sliceModeEqual, 0) == 1);
     CHECK(sampleEncodeSlice(sliceModeAuto, 0) == 65);
     CHECK(sampleEncodeSlice(sliceModeLazy, 0) == 129);
-    CHECK(sampleEncodeSlice(sliceModeEqual, 200) == 64);
-    CHECK(sampleEncodeSlice(sliceModeAuto, 200) == 128);
-    CHECK(sampleEncodeSlice(sliceModeLazy, 200) == 192);
+    CHECK(sampleEncodeSlice(sliceModeEqual, 200) == 254);
+    CHECK(sampleEncodeSlice(sliceModeAuto, 200) == 383);
+    CHECK(sampleEncodeSlice(sliceModeLazy, 200) == 447);
   }
 
   SUBCASE("sampleDecodeSliceMode rejects reserved and zero values") {
@@ -111,14 +112,14 @@ TEST_CASE("Slice sentinel encoding, defaults and layout") {
     for (int i = 0; i < PROJECT_SAMPLE_MAX_SLICES; ++i) CHECK(sample->sliceBounds[i] == 0);
   }
 
-  SUBCASE("InstrumentSample slicing fields add about 260 bytes") {
-    // autoSensitivity (1 byte) + alignment padding + sliceBounds (4 * 64).
+  SUBCASE("InstrumentSample slicing fields add about 516 bytes") {
+    // autoSensitivity (1 byte) + alignment padding + sliceBounds (4 * 128).
     // The exact sizeof delta depends on tail padding, so bound it: the new
-    // fields must occupy between 257 and 264 bytes (1 + up to 3 internal
-    // padding + 256 bounds + up to 4 tail padding).
-    CHECK(sizeof(((InstrumentSample*)0)->sliceBounds) == 64 * sizeof(uint32_t));
-    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) <= 264);
-    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) >= 257);
+    // fields must occupy between 513 and 520 bytes (1 + up to 3 internal
+    // padding + 512 bounds + up to 4 tail padding).
+    CHECK(sizeof(((InstrumentSample*)0)->sliceBounds) == 128 * sizeof(uint32_t));
+    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) <= 520);
+    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) >= 513);
   }
 }
 
@@ -201,4 +202,44 @@ TEST_CASE("Touch chop 128 survives project IO without aliasing Auto 64") {
   CHECK(sampleDecodeSliceCount(128)==64);
   CHECK(sampleDecodeSliceMode(128)==sliceModeAuto);
   std::remove(path);
+}
+
+#include "touch_note.h"
+TEST_CASE("Touch chop extended boundaries and note selection survive reload") {
+  Project saved,loaded;
+  projectInit(&loaded);
+  prepareSampleProject(saved);
+  auto& s=saved.instruments[0].chip.sample;
+  const char* path="build/tests/extended128.cct";
+  for (auto mode:{sliceModeAuto,sliceModeLazy,sliceModeEqual}) {
+    for (int count=1;count<=128;count++) {
+      auto code=sampleEncodeSlice(mode,count);
+      CHECK(sampleDecodeSliceCount(code)==count);
+      CHECK(sampleDecodeSliceMode(code)==mode);
+    }
+    s.slice=sampleEncodeSlice(mode,128);
+    for (int i=0;i<128;i++) s.sliceBounds[i]=1000000u*i;
+    auto& row=saved.phrases[0].rows[0];
+    REQUIRE(touch::writeChop(row,127,0,96));
+    REQUIRE(projectSave(&saved,path)==0);
+    REQUIRE(projectLoad(&loaded,path)==0);
+    auto& restored=loaded.instruments[0].chip.sample;
+    CHECK(restored.slice==s.slice);
+    CHECK(restored.sliceBounds[127]==127000000);
+    CHECK(touch::chosenChop(loaded.phrases[0].rows[0],128)==127);
+  }
+  std::remove(path);
+}
+
+TEST_CASE("Touch chop selects each part with short pitch tables and respects occupied FX") {
+  Phrase ph; phraseClear(&ph); auto& r=ph.rows[0];
+  for (int n:{4,8,16,32,64,128}) for (int i=n-1;i>=0;i--) {
+    REQUIRE(touch::writeChop(r,i,1,72));
+    CHECK(touch::chosenChop(r,n)==i);
+    CHECK(r.instrument==1);
+    CHECK(r.note<72);
+  }
+  for (auto& fx:r.fx) fx={fxPAN,80};
+  CHECK_FALSE(touch::writeChop(r,127,1,72));
+  CHECK(r.fx[0].value==80);
 }

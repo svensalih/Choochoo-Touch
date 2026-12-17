@@ -405,11 +405,11 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
     else if (strncmp(line, "- Sample end: ", 14) == 0) sscanf(line, "- Sample end: %hhu", &sample->end);
     else if (strncmp(line, "- Sample loop: ", 15) == 0) sscanf(line, "- Sample loop: %hhu", &sample->loopMode);
     else if (strncmp(line, "- Sample loop start: ", 21) == 0) sscanf(line, "- Sample loop start: %hhu", &sample->loopStart);
-    else if (strncmp(line, "- Sample slice: ", 16) == 0) sscanf(line, "- Sample slice: %hhu", &sample->slice);
+    else if (strncmp(line, "- Sample slice: ", 16) == 0) sscanf(line, "- Sample slice: %hu", &sample->slice);
     else if (strncmp(line, "- Sample auto sensitivity: ", 26) == 0) sscanf(line, "- Sample auto sensitivity: %hhu", &sample->autoSensitivity);
     else if (strncmp(line, "- Sample slice bounds: ", 23) == 0) {
       // Comma-separated start frames, one per slice (the last slice ends at
-      // the loop end marker). Values beyond the 64-slice cap are ignored.
+      // the loop end marker). Values beyond the 128-slice cap are ignored.
       const char* cursor = line + 23;
       int index = 0;
       while (*cursor && index < PROJECT_SAMPLE_MAX_SLICES) {
@@ -1159,7 +1159,7 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   if (sample->loopStart != 0) {
     fprintf(file, "- Sample loop start: %hhu\n", sample->loopStart);
   }
-  fprintf(file, "- Sample slice: %hhu\n", sampleNormalizeSliceEx(sample->slice));
+  fprintf(file, "- Sample slice: %hu\n", sampleNormalizeSliceEx(sample->slice));
   // AUTO sensitivity: only written when it differs from the default, so
   // existing files stay byte-identical.
   if (sample->autoSensitivity != 50) {

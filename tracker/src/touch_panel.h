@@ -43,6 +43,7 @@ constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
 constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
+inline bool chopHome=false;
 inline bool humanMenu=false;
 struct Surface {
   int width, height;
@@ -76,6 +77,7 @@ struct Surface {
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;
+    if (mode==Page::sampler && r==3 && chopHome) return 2;
     if (mode==Page::sampler && r>=10 && r<=12) return 2;
     if (r >= 11) return 4;
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;

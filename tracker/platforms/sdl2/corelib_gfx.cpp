@@ -2028,7 +2028,17 @@ static void drawTouchPanel() {
           continue;
         }
       }
-      if (full.mode==touch::Page::phrase && r>=3 && r<=10 && c>=4 &&
+      const char* split=full.mode==touch::Page::phrase && full.tools==touch::Dock::piano &&
+        (r==11 || r==12) ? strchr(text,'/'):nullptr;
+      if (split && split-text<8) {
+        char note[8]={};
+        memcpy(note,text,split-text);
+        SDL_Rect half=box;
+        half.h/=2;
+        panelText(half,note,color);
+        half.y+=half.h;
+        panelText(half,split+1,color);
+      } else if (full.mode==touch::Page::phrase && r>=3 && r<=10 && c>=4 &&
           strlen(text)>4 && text[3]==' ') {
         // Keep the command and its decimal value legible even with three lanes.
         char code[4]={text[0],text[1],text[2],0};

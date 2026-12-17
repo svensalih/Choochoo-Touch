@@ -48,6 +48,11 @@ int main() {
         assert(grid.hit(b.right-1,b.bottom-1)==100+r*8+c);
       }
     }
+    touch::chopHome=true;
+    touch::Surface chops{l.width,l.height,Page::sampler};
+    assert(chops.hit(0,chops.y(3))==124);
+    assert(chops.hit(l.width-1,chops.y(3))==125);
+    touch::chopHome=false;
     touch::effectColumns=0;
     for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {

@@ -7,7 +7,8 @@
 
 namespace touch {
 struct ChopMarks {
-  uint8_t start,end,loopStart,slice,stretch,sensitivity;
+  uint8_t start,end,loopStart,stretch,sensitivity;
+  uint16_t slice;
   uint32_t points[PROJECT_SAMPLE_MAX_SLICES];
   void take(const InstrumentSample& s) {
     start=s.start; end=s.end; loopStart=s.loopStart; slice=s.slice;

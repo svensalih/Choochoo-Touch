@@ -462,7 +462,7 @@ struct InstrumentPlaits : InstrumentVoicePostSettings {
 #define PROJECT_SAMPLE_PATH_LENGTH 255
 
 // Maximum number of slices per sample (all slice modes, plan decision D7).
-#define PROJECT_SAMPLE_MAX_SLICES 64
+#define PROJECT_SAMPLE_MAX_SLICES 128
 
 struct InstrumentSample : InstrumentVoicePostSettings {
   char path[PROJECT_SAMPLE_PATH_LENGTH + 1];
@@ -483,7 +483,7 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   uint8_t loopStart;
   // Slice sentinel (see sample_voice.h): 0 off, 1..64 EQUAL, 65..128 AUTO,
   // 129..192 LAZY (value - 64/128 is the slice count).
-  uint8_t slice;
+  uint16_t slice;
   uint8_t stretchMode; // 0: off, 1: 1 beat, 2: 2 beats, 3: 1 bar, 4: 2 bars, 5: 4 bars, 6: 8 bars, 7: 6 bars
   uint8_t speedAlgorithm; // 0: dirty granular playback, 1: clean Signalsmith stretch
   uint8_t autoSensitivity; // AUTO transient detection strength, 1..99 (50 = default)

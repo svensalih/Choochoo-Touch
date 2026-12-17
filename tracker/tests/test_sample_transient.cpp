@@ -333,11 +333,12 @@ TEST_CASE("Touch chop reaches all 128 equal parts including final playback") {
     CHECK(sampleDecodeSliceMode(s.slice)==sliceModeEqual);
     for (int i=0;i<n;++i) CHECK(sampleSliceStartFrame(&s,i,0,255)==48000*i/n);
   }
-  CHECK(sampleSliceDelete(&s,127)==-1);
-  CHECK(sampleSliceNudge(&s,100,1)==-1);
+  CHECK(sampleSliceNudge(&s,100,1)==37501);
   SampleVoice voice;
   voice.init(48000);
   voice.configure(&s,0,1,100,0,255,0,20000,0,0,0,255,0,128,128,127);
   voice.noteOn();
   CHECK(voice.playbackFrame()==47625);
+  CHECK(sampleSliceDelete(&s,127)==126);
+  CHECK(sampleDecodeSliceCount(s.slice)==127);
 }

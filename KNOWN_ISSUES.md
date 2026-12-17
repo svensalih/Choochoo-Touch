@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 5
+
+- Zoom och panorering styrs med text och pilar. Trim har 256 lägen per markör. Skärpunkter i Manual använder ljudramar. För Crop måste uppdelningen vara av.
+- A / B omfattar senaste ljudoperationen under pågående redigering. Sparade WAV-kopior finns kvar på disk. Långa ljud kan fördröja gränssnittet vid bearbetning och kräva mycket minne och lagring.
+- Om en chop ligger över nottabellen behöver den SLI. Tre upptagna FX-kolumner utan SLI blockerar valet. RNS och transponering kan påverka vad som hörs. Äldre appversioner förstår inte de nya markörkoderna. Arbeta med projektkopior.
+- Inget nytt kvalitetstest av stemseparering eller videoimport på telefon i detta steg.
+
 # AMBR 0.2.8 Preview 4
 
 Skillnader mot SampQOL gäller frasomfång, heltalstick, drift inom 16 steg och längd endast för OFF. Inga garantier mot sammanfallande slag vid stora förskjutningar. Preview ger ett ångersteg vid Done. Avbryt återställer direkt utan historik. Förslagen påverkar samtliga referenser till den förhandslyssnade frasen. Ingen mätning mot fysisk MPC.

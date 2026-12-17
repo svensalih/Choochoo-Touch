@@ -87,7 +87,13 @@ static int selectedRow(Page v) {
   return v==Page::song ? *pSongRow:v==Page::chain ? *pChainRow:touchPhraseRow();
 }
 
+static int phraseChops();
+static int chopKey(int,int);
 static bool trackerFocus(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::piano && (r==11 || r==12) && phraseChops()) {
+    auto& row=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    return chosenChop(row,phraseChops())==chopKey(r,c);
+  }
   if (v==Page::phrase && tools==Dock::selection && r>=3 && r<=10)
     return (batch.mask&(1u<<phraseStep(stepTop,r)))!=0;
   if (v==Page::phrase && r==1 && tools==Dock::piano && touchPhraseIndex()>=0)
@@ -112,8 +118,39 @@ static bool appendTarget(int row) {
     row<16 && row==barCount() && barValue(p,ref,row)==EMPTY_VALUE_16 && !barValue(p,ref,row,true);
 }
 
+static int chopPage=0;
+static int phraseChops() {
+  int phrase=touchPhraseIndex();
+  if (phrase<0) return 0;
+  auto& p=chipnomadState->project;
+  int id=p.phrases[phrase].rows[touchPhraseRow()].instrument;
+  if (id>=PROJECT_MAX_INSTRUMENTS) id=cInstrument;
+  if (id>=PROJECT_MAX_INSTRUMENTS || p.instruments[id].type!=InstrumentType::Sample) return 0;
+  return sampleDecodeSliceCount(p.instruments[id].chip.sample.slice);
+}
+static void openNotePicker() {
+  tools=Dock::piano;
+  int n=phraseChops();
+  if (n) chopPage=chosenChop(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()],n)/12;
+}
+static int chopKey(int r,int c) {
+  int id=pianoKey(r,c);
+  return chopPage*12+(id/5-1)*4+id%5;
+}
+
 static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::step && r==13 && c==2) return "Humanize";
+  if (v==Page::phrase && tools==Dock::piano && r>=11 && r<=13 && phraseChops()) {
+    int n=phraseChops();
+    if (r==13) return !c ? (chopPage?"Previous":""):c==1 ? (12*(chopPage+1)<n?"Next":""):"Done";
+    int index=chopKey(r,c);
+    if (index>=n) return "";
+    static char key[24];
+    auto& p=chipnomadState->project;
+    if (index<p.pitchTable.length) snprintf(key,sizeof(key),"%s/%d",noteName(&p,index),index+1);
+    else snprintf(key,sizeof(key),"SLI/%d",index+1);
+    return key;
+  }
   if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
   if (v==Page::phrase && tools==Dock::selection) {
     if (r==1) return number("Selected %d  /  Tap rows",batch.count());
@@ -229,6 +266,11 @@ static const char* trackerCell(Page v,int r,int c) {
     snprintf(label,sizeof(label),"%s %d",fxNames[cell.command].name,EffectEditor::display(cell));
     return label;
   }
+  if (c==1 && step.note<p.pitchTable.length && step.instrument<PROJECT_MAX_INSTRUMENTS &&
+      p.instruments[step.instrument].type==InstrumentType::Sample) {
+    int n=sampleDecodeSliceCount(p.instruments[step.instrument].chip.sample.slice);
+    if (n) return number("Chop %d",chosenChop(step,n)+1);
+  }
   if (c==1) return step.note==EMPTY_VALUE_8 ? "---":caption(noteName(&p,step.note));
   if (c==2) return step.instrument==EMPTY_VALUE_8 ? "--":number("%02d",step.instrument);
   return step.volume==EMPTY_VALUE_16 ? "--":number("%d",step.volume);
@@ -320,6 +362,14 @@ static void setTiming(int ticks) {
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::piano && r>=11 && r<=13 && phraseChops()) {
+    int n=phraseChops();
+    if (r==13) {
+      if (c==2) tools=Dock::closed;
+      else chopPage=std::clamp(chopPage+(c?1:-1),0,(n-1)/12);
+    } else if (chopKey(r,c)<n) enterNote(9,chopKey(r,c));
+    return;
+  }
   if (v==Page::phrase && tools==Dock::step && r==13 && c==2) {
     batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return;
   }
@@ -483,5 +533,6 @@ static void trackerTap(Page v,int r,int c) {
   editTrack=*pSongTrack;
   editRef=chainId();
   editorPage=v;
+  if (c && v==Page::phrase && !stepField) { openNotePicker(); return; }
   tools=!c ? (v==Page::phrase ? Dock::step:Dock::closed):v==Page::phrase && !stepField ? Dock::piano:Dock::numeric;
 }

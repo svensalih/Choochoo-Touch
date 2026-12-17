@@ -117,7 +117,7 @@ static char saveAsName[64];
 // it verbatim - no detection re-run, no confirmation dialog. Keyed by
 // instrument index so one sample's stash never leaks into another.
 static int sliceStashInstrument = -1;
-static uint8_t sliceStashSlice;
+static uint16_t sliceStashSlice;
 static uint32_t sliceStashBounds[PROJECT_SAMPLE_MAX_SLICES];
 
 static Bitmap* samplePreviewBitmap;
@@ -2869,17 +2869,107 @@ const char* touchInputMeter() {
 #endif
 
 #ifdef ANDROID_BUILD
+uint32_t touchWaveFrame(int x,int width) {
+  auto& v=editorView;
+  if (width<2 || v.viewEnd<=v.viewStart) return 0;
+  return v.viewStart+uint64_t(std::clamp(x,0,width-1))*(v.viewEnd-v.viewStart-1)/(width-1);
+}
+void touchWaveZoom(int action) {
+  auto* s=currentSample();
+  auto& v=editorView;
+  int total=s->frameCount;
+  if (total<2) return;
+  int span=v.viewEnd-v.viewStart;
+  if (span<=0 || span>total) span=total;
+  int center=v.viewStart+span/2;
+  if (action==0 || action==3) center+=(action?1:-1)*std::max(1,span/2);
+  if (action==1) span=std::min(total,span*2);
+  if (action==2) span=std::min(total,std::max(32,span/2));
+  v.viewStart=std::clamp(center-span/2,0,total-span);
+  v.viewEnd=v.viewStart+span;
+  updateSamplePreview(s,&v,&editorSelection);
+  drawSamplePreview();
+}
+
+// Keep the original file and PCM intact until the edited copy is safely stored.
+bool touchProcessWave(int op) {
+  auto* s=currentSample();
+  if (!s || !s->data || !s->frameCount) return false;
+  if (op>=0) {
+    if (s->slice && op==0) { screenMessage(MESSAGE_TIME,"Turn chops Off to crop"); return false; }
+    uint32_t first=sampleMarkerToStartFrame(s->frameCount,s->start);
+    uint32_t last=sampleMarkerToEndFrame(s->frameCount,s->end);
+    if (last<=first) return false;
+    char root[PATH_LENGTH+1],dir[PATH_LENGTH+1],path[PROJECT_SAMPLE_PATH_LENGTH+1];
+    if (fileGetDefaultDirectory(root,sizeof(root)) ||
+        snprintf(dir,sizeof(dir),"%s/samples/Recordings",root)>=int(sizeof(dir)) ||
+        fileCreateDirectoryRecursive(dir)) { screenMessage(MESSAGE_TIME_ERROR,"Check storage"); return false; }
+    int id=1;
+    for (;id<=9999;id++) {
+      if (snprintf(path,sizeof(path),"%s/edit_%04d.wav",dir,id)>=int(sizeof(path))) return false;
+      FILE* probe=fopen(path,"rb");
+      if (!probe) break;
+      fclose(probe);
+    }
+    if (id>9999) return false;
+    InstrumentSample copy=*s;
+    size_t bytes=size_t(s->frameCount)*s->channels*sizeof(int16_t);
+    copy.data=(int16_t*)malloc(bytes);
+    if (!copy.data) { screenMessage(MESSAGE_TIME_ERROR,"Not enough memory"); return false; }
+    memcpy(copy.data,s->data,bytes);
+    int result=sampleOpErrorRange;
+    if (op==0) {
+      result=sampleOpCrop(&copy,first,last);
+      copy.start=copy.loopStart=0; copy.end=255;
+      memset(copy.sliceBounds,0,sizeof(copy.sliceBounds));
+    }
+    if (op==1) result=sampleOpNormalize(&copy,first,last);
+    if (op==2) result=sampleOpReverse(&copy,first,last);
+    if (op==3 || op==4) result=sampleOpFade(&copy,first,last,op==3);
+    char error[96]="Cannot edit region";
+    if (result || sampleSaveWav16(&copy,path,error,sizeof(error))) {
+      free(copy.data); screenMessage(MESSAGE_TIME_ERROR,"%s",error); return false;
+    }
+    snprintf(copy.path,sizeof(copy.path),"samples/Recordings/edit_%04d.wav",id);
+    sampleOpFreeUndo(&editorUndo);
+    editorUndo.header=copy;
+    editorUndo.header.data=nullptr;
+    editorUndo.data=copy.data;
+    editorUndo.active=1;
+  }
+  if (!editorUndo.active) { screenMessage(MESSAGE_TIME,"Nothing to undo"); return false; }
+  audioManager.pause();
+  auto old=*s;
+  *s=editorUndo.header;
+  s->data=editorUndo.data;
+  editorUndo.header=old;
+  editorUndo.header.data=nullptr;
+  editorUndo.data=old.data;
+  chipnomadQueueProjectRefresh(chipnomadState);
+  audioManager.resume();
+  if (recordState==RecordState::complete && recordInstrument==cInstrument) {
+    recordState=RecordState::idle;
+    recordFilePath[0]=0;
+  }
+  editorSelection={};
+  zoomOutFull(s,&editorView);
+  projectModified=1;
+  screenMessage(MESSAGE_TIME,"%s",sampleFilename(s->path));
+  return true;
+}
 void touchChopRedraw(int index) {
   currentSlice=index;
   auto* sample=currentSample();
-  zoomOutFull(sample,&editorView);
+  if (!editorView.viewEnd || editorView.viewEnd>sample->frameCount) zoomOutFull(sample,&editorView);
   settingsClampCurrentSlice(sample);
+  updateSamplePreview(sample,&editorView,&editorSelection);
   drawSamplePreview();
 }
 void touchRegionChanged() {
   auto* sample=currentSample();
-  zoomOutFull(sample,&editorView);
+  if (!editorView.viewEnd || editorView.viewEnd>sample->frameCount) zoomOutFull(sample,&editorView);
   sampleEditorNormalizeState(sample,&editorSelection,&editorView);
+  updateSamplePreview(sample,&editorView,&editorSelection);
   drawSamplePreview();
 }
 #endif

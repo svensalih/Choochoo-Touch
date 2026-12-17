@@ -1,3 +1,4 @@
+#include "touch_note.h"
 #include <future>
 #include "touch_stems.h"
 #include "touch_chop.h"
@@ -30,6 +31,9 @@ void touchImportWav(const char*,bool);
 void touchInvalidate();
 void touchRegionChanged();
 void touchChopRedraw(int);
+uint32_t touchWaveFrame(int,int);
+void touchWaveZoom(int);
+bool touchProcessWave(int);
 bool takeImportedWav(char*,int);
 InstrumentVoicePostSettings* touchFilter();
 
@@ -162,6 +166,7 @@ Page page() {
     appPublishProjectEdit();
   }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
+  chopHome=chop.mode==ChopEditor::home;
   if (fxEditor.phrase>=0) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
       return fxEditor.help ? Page::fxPick : fxEditor.numeric ? Page::fxValue :
@@ -298,6 +303,10 @@ const char* cell(int r,int c) {
     if (c==2 && recording()) return inputWaitingForSignal() ? "Wait":"REC *";
     return transport[c];
   }
+  if (v==Page::sampler && chop.active() && r==14) {
+    static const char* zoom[]={"<","Zoom -","Zoom +",">"};
+    return zoom[c];
+  }
   if (r==14 && tempo) {
     static const char* bpm[]={"-5 BPM","-1 BPM","+1 BPM","+5 BPM"};
     return bpm[c];
@@ -334,6 +343,12 @@ const char* cell(int r,int c) {
     if (recording() && inputWaitingForSignal())
       return number("Waiting for sound   %d dBFS",appSettings.quickThreshold);
     auto& inst=p.instruments[cInstrument];
+    if (v==Page::sampler && chop.active() && inst.chip.sample.slice) {
+      static char info[40];
+      snprintf(info,sizeof(info),"Chop %d / %d   Instr %d",chop.selected+1,
+               sampleDecodeSliceCount(inst.chip.sample.slice),cInstrument);
+      return info;
+    }
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
   if (v==Page::sampler && chop.active() && r>=3)
@@ -525,8 +540,15 @@ void activate(int r,int c) {
   auto& p=chipnomadState->project;
   if (v==Page::batch) { batchTap(r,c); touchInvalidate(); return; }
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
+  if (v==Page::sampler && chop.active() && r==14) {
+    touchWaveZoom(c); touchInvalidate(); return;
+  }
   if (v==Page::sampler && chop.active() && r>=3 && r<=13) {
-    if (r==3 && chop.mode==ChopEditor::home) { splitStems(p.instruments[cInstrument].chip.sample); return; }
+    if (r==3 && chop.mode==ChopEditor::home) {
+      if (c) splitStems(p.instruments[cInstrument].chip.sample);
+      else { chop.mode=ChopEditor::process; touchInvalidate(); }
+      return;
+    }
     chop.tap(p.instruments[cInstrument].chip.sample,r,c);
     touchInvalidate();
     return;
@@ -753,9 +775,9 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     static int handle=-1;
     if (handle<0) {
       if (chop.active()) chop.remember(sample);
-      handle=scale(startX,w,255)>(sample.start+sample.end)/2;
+      handle=(chop.active()?scale(touchWaveFrame(startX,w),sample.frameCount,255):scale(startX,w,255))>(sample.start+sample.end)/2;
     }
-    int pos=scale(x,w,255);
+    int pos=chop.active()?scale(touchWaveFrame(x,w),sample.frameCount,255):scale(x,w,255);
     if (handle) sample.end=std::max(pos,sample.start+1);
     else sample.start=std::min(pos,sample.end-1);
     if (sample.loopStart<sample.start || sample.loopStart>sample.end) sample.loopStart=sample.start;
@@ -828,7 +850,7 @@ void specialTap(int id,int target,int count) {
         appPublishProjectEdit();
       } else if (count==2) {
         if (step.instrument<PROJECT_MAX_INSTRUMENTS) cInstrument=step.instrument;
-        tools=Dock::piano;
+        openNotePicker();
       } else if (step.note<p.pitchTable.length && step.instrument<PROJECT_MAX_INSTRUMENTS &&
                  step.volume && !audioManager.preparePreviewInstrument(&p,step.instrument,nullptr)) {
         audition=timedPreview=true;

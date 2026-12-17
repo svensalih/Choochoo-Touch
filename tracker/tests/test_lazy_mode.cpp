@@ -178,12 +178,12 @@ TEST_CASE("gapped insert rejects the cap and non-sliced samples") {
   sample.end = 255;
   sample.slice = sampleEncodeSlice(sliceModeLazy, 1);
 
-  // Fill to the cap: 1 initial + 63 drops
-  for (int i = 0; i < 63; ++i) {
-    const int index = sampleSliceInsertAtFrameGapped(&sample, (uint32_t)(1000 + i * 1000), 10);
+  // Fill to the cap: 1 initial + 127 drops
+  for (int i = 0; i < 127; ++i) {
+    const int index = sampleSliceInsertAtFrameGapped(&sample, (uint32_t)(500 + i * 500), 10);
     REQUIRE(index >= 0);
   }
-  CHECK(sampleDecodeSliceCount(sample.slice) == 64);
+  CHECK(sampleDecodeSliceCount(sample.slice) == 128);
   // One more: rejected
   CHECK(sampleSliceInsertAtFrameGapped(&sample, 99000, 10) == -1);
 

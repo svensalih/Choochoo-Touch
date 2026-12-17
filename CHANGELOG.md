@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 5
+
+- Sample → Trim / Chop. Zoom in och ut, flytta fönstret med pilarna och lyssna på en del genom att trycka på vågformen i översikten.
+- Edit audio ger Crop, Normalize, Reverse, Fade in, Fade out och Preview för det trimmade området. Varje bearbetning skapar en ny WAV i Recordings och växlar instrumentets ljud. A / B växlar mellan senaste bearbetningen och ljudet precis före den. Spara sedan projektet.
+- Equal har snabbval 4, 8, 16, 32, 64 och 128. Threshold, Lazy och Manual kan nu lagra upp till 128 delar. Antalet beror på ljudet och markeringarna.
+- Dubbeltryck på en not i Phrase för att välja chop. Notnamn och nummer visas tillsammans. Previous och Next byter oktav. Samma instrument och ljudfil används för alla delar.
+
 # AMBR 0.2.8 Preview 4
 
 Humanize följer nu arbetsflödet med Shuffle från SampQOL på MPC Sample. I Phrase trycker du på ett radnummer och sedan Humanize för hela frasen. Dra över radnumren för att begränsa urvalet. Tryck Play och Shuffle upprepade gånger. Original, Latest, Previous och Older jämför originalet med de tre senaste förslagen. Done sparar det hörda valet. Cancel lämnar originalet.

@@ -1,6 +1,6 @@
 # AMBR – reviderad utvecklingsplan
 
-14 december 2026 · Android · Arbetsversion 0.2.8 Preview 4
+14 december 2026 · Android · Arbetsversion 0.2.8 Preview 5
 
 ## Målet
 
@@ -174,9 +174,9 @@ Jämför tre förslag och original under spelning. Kontrollera individuell timin
 
 Användarens nya trackeruppdrag går före nästa chopprov. Testa flermarkering, Humanize, Timing, Swing, Autofill och tre EQ-nivåer. Kontrollera filterkommandon, samplingsfrekvens och offlineexport av fyra uppskattade ljudkällor. Utvärdera med riktiga inspelningar innan effektkurvor ändras ytterligare. Jämför groove med referensljud och utred bättre källseparation för mono.
 
-### Nästa samplerprov – Chopping → Phrase
+### 0.2.8 Preview 5 – Chopping → Phrase
 
-Efter telefonprovet av Preview 2. Behåll Song → Chain → Phrase. Ändra noten för att byta chop. Behåll instrumentnumret och samma ljuddata under hela arbetet.
+Telefonprov återstår för kopplingen till Phrase, zoom och vågformsbearbetning. Nästa steg är fintrimning per ljudram, hantering av fulla FX-rader och utvärdering av stemseparering. Behåll Song → Chain → Phrase. Ändra noten för att byta chop. Behåll instrumentnumret och samma ljuddata under hela arbetet.
 
 **Återanvänd från Preview 1**
 

@@ -32,7 +32,7 @@ int projectFileVersion = 13;  // Default to current version
 static char chipNames[][16] = { "AY8910" };
 
 // Peek/consume implementation - single global buffer (ChipNomad is single-threaded)
-static char lineBuffer[1024];
+static char lineBuffer[2048];
 static char* currentLine = NULL;
 static int isConsumed = 1;
 

@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 5
+
+Äldre koder 0–192 och Equal 128 (254) läses som tidigare. InstrumentSample.slice är 16 bitar. Nya koder från 256 lagrar grupper om 64 för lägena Equal, Auto och Lazy. Manual använder Lazy. Markörerna har 128 positioner i källans ljudramar. Projektrader läses i en 2 048 bytes buffert. Projektet lagrar markörerna separat från PCM.
+
+Notväljaren utgår från notindex och använder SLI när delens index överskrider tonlistan. Detta kräver en ledig effektkolumn eller en befintlig SLI. En vanlig not återställer SLI till 0 vid direktval. Övriga effekter bevaras. En enskild referens till originalet räcker för samtliga delar.
+
+Vågformsfönstret följer samma koordinater vid rendering och beröring. Edit audio bearbetar en kopia och sparar den till en ledig fil innan PCM byts med pausad ljudmotor. En alternativ ljudversion hålls i editorns befintliga ångerminne. Spår som använder samma instrument hör samma ändring.
+
 # AMBR 0.2.8 Preview 4
 
 Inspiration från [SampQOL v0.5.2](https://snarebes.github.io/SampQOL-OS/#humanize-notes). Självständig implementation. Timing begränsar individuell förskjutning till 0–5 tick. Velocity anger procent av varje nots volym. Feel minskar spridningen och ger accent på fjärdedelarna, lätt fördröjning för svaga slag och gradvis drift inom frasen. Eager väger in en gemensam riktning. Vid ±100 % används hela förskjutningen åt samma håll. Length varierar befintlig OFF-tid i procent. OFF tillåts nu tillsammans med microtiming. Inställningar kopieras vid Shuffle. Senaste tre uppsättningarna och deras slumpfrön sparas tillfälligt. Projektet ändras endast genom Done.
