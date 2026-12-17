@@ -1,5 +1,9 @@
 # AMBR 0.2.8 Preview 6b
 
+Källkod [0cf6532e](https://github.com/svensalih/Choochoo-Touch/commit/0cf6532e905bb3d153013710f5ff9d14206a2d76). Alla 1 381 lokala tester godkända utan överhoppade fall. Lokalt ARM64-bygge för Android 8 eller senare godkänt, inklusive APK-signering v2/v3, zipalign, integritetskontroll och jämförelse mot kopian i ZIP-filen. SHA-256 för lokalt testsignerad APK är `f6894ea3d683e8a3fe7515649e7125106f0f14a3450f4bd17c96de1c65d797c9`. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50153526148) har publicerat ett separat testsignerat [APK-arkiv](https://github.com/svensalih/Choochoo-Touch/actions/runs/50153526148/artifacts/17163101242).
+
+Ytterligare isolerat motorprov godkänt med 70 kontroller. Fyra ljudblock om 256 ramar vid 44,1 kHz för hel förlyssning samt SLI 1, 3, 4 och 128. Positionen i källjudet stämde inom två ramar och markörens skärmposition ökade i varje block. Provet omfattade inte fördröjningen till högtalaren.
+
 Lokalt godkända prov omfattar 11 riktade testfall med 187 kontroller, scripts/test-touch-input.sh och syntaxkontroll med Android NDK. I test_touch_direct.cpp körs gestkoden med simulerade fingerhändelser, förhandslyssning och skärm. Där ingår dragning, avbrutet drag, nypzoom, panorering, infogning, sammanslagning, Undo och Redo, 128 delar, trim, nollgenomgång, Crop, tempo och extern klocka.
 
 Separat lokal kontroll med SDL:s mjukvarurenderare godkänd vid 320, 360, 720, 1080 och 1440 pixlars bredd. Två höjder, fem uppspelningspositioner, stopp och båda riktningspilarna. Androidemulator och telefon återstår.
