@@ -2,6 +2,10 @@
 
 Telefonprovet av 6g och 6h är uppskjutet på användarens begäran. Ingen fysisk enhet eller emulator har använts. Det automatiska byggflödet har kvar sina befintliga kontroller.
 
+- [Första bygget av 6h](https://github.com/svensalih/Choochoo-Touch/actions/runs/50241853900) skapade en ARM64-APK. Efter uppladdningen klarade 1 394 av 1 396 testfall kontrollen. Två tester anropade fortfarande kolumn 4 för Done efter att raden i Sample hade minskats till tre kolumner. De utgår nu från pekpositionen, kräver rätt text och kontrollerar att redigeraren stängs och historiken bevaras. Inga ändringar i appkoden behövdes för rättningen.
+- Alla 22 lokala kontrollfall för test_touch_direct.cpp och test_touch_grid.cpp godkända efter rättningen, med 433 kontroller. Hela sviten har inte körts om lokalt.
+- Lokal APK för ARM64 och Android 8 eller senare. Versionskod 48, paket `se.svensalih.choochootouch.touch028p6h`. Signatur v2/v3, zipalign 16 KiB, ZIP-integritet och identisk APK i det lokala arkivet kontrollerade. SHA-256 för den lokala APK-filen är `4fbb163d1b716471cad98e27351582b6c6e7d8972e7fe1d5160f0e3147e402d1`. GitHub bygger med en egen tillfällig nyckel.
+
 Ändrade kontrollfall omfattar centrerad startmeny med och utan Resume, första och sista raden i Chain, piano och chopval, träffytor för Timing och BPM samt vågformens utökade höjd. Vid senare utvärdering bör radnumret i redigeringen jämföras med det hörda steget även efter scrollning till steg 16.
 
 # AMBR 0.2.8 Preview 6g

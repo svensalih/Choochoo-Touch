@@ -68,6 +68,21 @@ struct Fixture {
     send(Contact::down,x,time,1,y);
     send(Contact::up,x,time+30,1,y);
   }
+  void tapDone() {
+    // Use the physical position at the right of the action row. Verify both
+    // the label and the action, so a change in column count can't trigger Undo.
+    const Surface panel{400,800,view};
+    const bool saved=chopOpen;
+    chopOpen=chop.active();
+    const int id=panel.hit(360,row(13));
+    chopOpen=saved;
+    REQUIRE(id>=100);
+    const int r=(id-100)/8,c=(id-100)%8;
+    REQUIRE(r==13);
+    REQUIRE(std::strcmp(chop.text(s,r,c),"Done")==0);
+    chop.tap(s,r,c);
+    REQUIRE(chop.mode==ChopEditor::closed);
+  }
   int row(int r) {
     Surface panel{400,800,view};
     return (panel.y(r)+panel.y(r+1))/2;
@@ -100,7 +115,7 @@ TEST_CASE_FIXTURE(Fixture,"Inward grips stage relative trim changes without touc
   CHECK(s.start>0);
   CHECK(s.end<255);
   chop.open(s);
-  chop.tap(s,13,3);
+  tapDone();
   CHECK(chop.history.depth==1);
   testSurface::resetSampleTools();
   chop.bind(s);
@@ -134,8 +149,7 @@ TEST_CASE_FIXTURE(Fixture,"Sample tools separate cut methods from audio processi
   CHECK(sampleSliceBoundCount(&s)==128);
   chop.open(s,ChopEditor::process);
   CHECK(std::strcmp(chop.text(s,14,0),"Save / WAV")==0);
-  chop.tap(s,13,3);
-  CHECK(chop.mode==ChopEditor::closed);
+  tapDone();
   chop.tap(s,13,0);
   CHECK(sampleSliceBoundCount(&s)==4);
 }
