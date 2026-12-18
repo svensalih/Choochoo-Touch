@@ -110,6 +110,8 @@ struct DirectGesture {
   }
   void rollback() {
     if (kind==wave && drafted && validWave()) {
+      const auto& sound=chipnomadState->project.instruments[owner].chip.sample;
+      chop.follow(chop.region(sound));
       if (chop.mode==ChopEditor::trim) touchDraftMarkers(chop.pending,chop.selected);
       else touchChopRedraw(chop.active()?chop.selected:0);
     }
@@ -127,6 +129,8 @@ static WaveTap previousWave;
 // Re-entering Sample invalidates history even when an allocator has
 // recycled the previous PCM address for the same instrument slot.
 void resetSampleTools() {
+  if (audition) silence();
+  chop.repeat=false;
   chop.mode=ChopEditor::closed;
   chop.data=nullptr;
   previousWave={};
@@ -189,7 +193,7 @@ static void waveTap(InstrumentSample& s,unsigned now) {
   }
   previousWave={s.data,g.owner,g.startX,g.startY,g.marker,now};
   if (chop.mode==ChopEditor::trim) chop.preview(s,true);
-  else if (!s.slice && !chop.active()) listen();
+  else if (!s.slice && !chop.active() && !chop.repeat && !s.start && s.end==255) listen();
   else chop.hear(s,g.window.frame(g.startX-g.area.left,g.area.width));
   touchInvalidate();
 }
@@ -328,6 +332,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
         const double delta=double(dx)*g.window.span()/g.area.width;
         auto target=uint32_t(std::clamp(std::round(boundary(base,g.marker)+delta),0.,double(s.frameCount)));
         const bool changed=moveMarker(g.draft,g.marker,target,chop.snap);
+        if (g.marker==waveStart || g.marker==waveEnd) chop.follow(g.draft);
         if (release) {
           if (changed && (g.marker==waveStart || g.marker==waveEnd)) {
             chop.bind(s);

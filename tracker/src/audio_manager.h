@@ -44,6 +44,8 @@ struct AudioManager {
 
 // Singleton AudioManager struct
 extern AudioManager audioManager;
+bool playEditorRegion(const InstrumentSample* sample,bool loop);
+void updateEditorRegion(const InstrumentSample* sample,bool loop);
 int editorPreviewFrame(const void* pcm);
 int previewSampleFrame();
 void previewEffectRow(const PhraseRow* step, FXCell cell, bool restart);

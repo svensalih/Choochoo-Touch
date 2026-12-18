@@ -766,3 +766,9 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 034. Ersätt textreglagen med en grafisk EQ i Amber. Visa hela kurvan och alla tre band på en logaritmisk frekvensaxel från 20 Hz till 20 kHz. Dra i sidled för frekvens och vertikalt för gain. Justera Q per band. Utgå från low shelf, parametriskt mellanregister och high shelf.
 - 035. Stöd Note EQ på en eller flera markerade noter, Instrument EQ och Master EQ. Alla ändringar ska höras under pågående uppspelning. Erbjud Bypass, Reset, Apply och Cancel. Bevara befintliga projekt.
 - 036. Visa ett levande frekvensspektrum bakom kurvan. Kontrollera överensstämmelse mellan visad respons och motorns filtrerade ljud. Håll spektrumberäkningen borta från ljudtråden.
+
+## 0.2.8 Preview 6k – Sample
+
+- 037. Spela hela samplet eller valt område med Play i Sample. Håll Loop oberoende av låt och instrument.
+- 038. Låt uppspelningen följa start och slut redan under drag. Bevara positionen när den ryms. Hantera avbrott, bekräftelse och historik.
+- 039. Behåll zoom, trimning och de fyra chopmetoderna. Kontrollera källhastighet, looplängd och markörens position.

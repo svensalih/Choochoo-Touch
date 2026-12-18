@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6k
+
+- Play i Sample kräver framåtriktade gränser. För äldre instrument med omvända markörer visas en uppmaning. Instrumentet ändras inte automatiskt.
+- Start och slut har projektets befintliga upplösning på 256 värden vardera. Vid långa ljud kan avståndet mellan möjliga gränser märkas även när vågformen är inzoomad.
+- Ljudet vid snabba drag, korta loopar och övergångar mellan låt och provlyssning behöver bedömas på telefon. Androids ljudbuffertar påverkar den hörbara fördröjningen.
+
 # AMBR 0.2.8 Preview 6j
 
 - Kurvan visar en vald EQ-nivå. Mix spectrum visar utgången med samtliga hörbara spår och effekter. Stapelhöjder och kurvans ±15 dB har olika skalor. Större sammanlagd förstärkning eller dämpning når grafens kant. Flera höjda band kan ge överstyrning.

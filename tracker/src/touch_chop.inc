@@ -5,6 +5,30 @@ struct ChopEditor {
   const int16_t* data=nullptr;
   MarkHistory history;
   InstrumentSample pending{};
+  bool repeat=false;
+  const InstrumentSample& region(const InstrumentSample& s) const {
+    return mode==trim && pending.data==s.data ? pending:s;
+  }
+  void follow(const InstrumentSample& s) const {
+    if (audition) updateEditorRegion(&s,repeat);
+  }
+  void play(const InstrumentSample& s) {
+    const auto& current=region(s);
+    if (!current.data || !current.frameCount) {
+      screenMessage(MESSAGE_TIME,"Load or record a sample");
+      return;
+    }
+    if (current.start>=current.end) { screenMessage(MESSAGE_TIME,"Set forward region first"); return; }
+    silence();
+    audition=playEditorRegion(&current,repeat);
+    if (!audition) screenMessage(MESSAGE_TIME,"Cannot preview sample");
+    touchInvalidate();
+  }
+  void toggleLoop(const InstrumentSample& s) {
+    repeat=!repeat;
+    follow(region(s));
+    touchInvalidate();
+  }
   void beginTrim(const InstrumentSample& s) {
     pending=s;
     mode=trim;
@@ -19,6 +43,7 @@ struct ChopEditor {
       marks.restore(s);
       changed(s);
     }
+    follow(s);
     touchSetWindow(regionOf(s));
   }
   void resetTrim(InstrumentSample& s) {
@@ -50,6 +75,7 @@ struct ChopEditor {
     ChopMarks marks; marks.take(s); history.push(marks);
   }
   void changed(InstrumentSample& s) {
+    follow(s);
     selected=std::clamp(selected,0,std::max(0,int(sampleDecodeSliceCount(s.slice))-1));
     projectModified=1;
     appPublishProjectEdit();
@@ -110,11 +136,10 @@ struct ChopEditor {
     return labels[mode][i];
   }
   void preview(InstrumentSample& s,bool full=false) {
+    if (full || mode==trim) { play(s); return; }
     silence();
     auto& p=chipnomadState->project;
     Instrument patch=p.instruments[cInstrument];
-    if (mode==trim) patch.chip.sample=pending;
-    if (full) { patch.chip.sample.slice=0; patch.chip.sample.stretchMode=0; }
     if (audioManager.preparePreviewInstrument(&p,cInstrument,&patch)) return;
     audition=true;
     PhraseRow row{};
@@ -122,7 +147,7 @@ struct ChopEditor {
     row.volume=100;
     for (auto& fx:row.fx) fx={FX_ID_EMPTY,0};
     row.fx[0]={fxSLP,0};
-    if (!full && s.slice) row.fx[1]={fxSLI,uint8_t(selected+1)};
+    if (s.slice) row.fx[1]={fxSLI,uint8_t(selected+1)};
     previewEffectRow(&row,row.fx[0],true);
   }
   void cut(InstrumentSample& s,int frame) {

@@ -27,6 +27,16 @@ static const char* number(const char*,int) { return ""; }
 static void silence() { audition=false; }
 static void listen() { heard=-1; }
 static int sampleRoot(int) { return 36; }
+static bool repeating=false;
+static int playingStart=-1,playingEnd=-1,starts=0;
+static void updateEditorRegion(const InstrumentSample* s,bool loop) {
+  playingStart=s->start; playingEnd=s->end; repeating=loop;
+}
+static bool playEditorRegion(const InstrumentSample* s,bool loop) {
+  ++starts;
+  updateEditorRegion(s,loop);
+  return true;
+}
 static int previewSampleFrame() { return 2000; }
 static int editorPreviewFrame(const void*) { return -1; }
 static struct { int preparePreviewInstrument(TestProject*,int,Instrument*) { return 0; } } audioManager;
@@ -54,7 +64,7 @@ struct Fixture {
     sampleSliceInitEven(&s,sliceModeEqual,4);
     chop.open(s);
     state.project.tickRate=50;
-    heard=0;
+    heard=starts=0; audition=repeating=chop.repeat=false;
   }
   ~Fixture() { waveMetrics.store(0); directCancel(); s.data=nullptr; chop.mode=ChopEditor::closed; }
   void send(Contact event,int x,unsigned time,int finger=1,int y=350) {
@@ -402,4 +412,71 @@ TEST_CASE("Cropping rebases interior cuts including manual corrections") {
   CHECK(s.sliceBounds[0]==0);
   CHECK(s.sliceBounds[2]==22345-first);
   CHECK(sampleSliceBoundCount(&s)==4);
+}
+
+namespace touch::testSurface {
+TEST_CASE_FIXTURE(Fixture,"Live region follows finger, Cancel, Apply, Undo, Redo and Reset without retriggering") {
+  chop.mode=ChopEditor::closed;
+  s.slice=0;
+  chop.play(s);
+  CHECK(playingStart==0);
+  CHECK(playingEnd==255);
+  chop.toggleLoop(s);
+  CHECK(repeating);
+  CHECK(s.loopMode==0);
+  send(Contact::down,10,10,1,row(9));
+  send(Contact::motion,85,40,1,row(9));
+  CHECK(playingStart>0);
+  CHECK(s.start==0);
+  send(Contact::up,85,60,1,row(9));
+  REQUIRE(chop.mode==ChopEditor::trim);
+  CHECK(playingStart==chop.pending.start);
+  chop.tap(s,14,1);
+  CHECK(playingStart==0);
+  send(Contact::down,390,90,1,row(9));
+  send(Contact::motion,310,110,1,row(9));
+  CHECK(playingEnd<255);
+  CHECK(s.end==255);
+  send(Contact::up,310,140,1,row(9));
+  int end=playingEnd;
+  chop.toggleLoop(s);
+  CHECK_FALSE(repeating);
+  CHECK(playingEnd==end);
+  chop.tap(s,14,0);
+  CHECK(s.end==end);
+  chop.tap(s,13,0);
+  CHECK(playingEnd==255);
+  chop.tap(s,13,1);
+  CHECK(playingEnd==end);
+  chop.resetTrim(s);
+  CHECK(playingEnd==255);
+  CHECK(starts==1);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Cancelled drags and zoom leave the audition region intact") {
+  chop.mode=ChopEditor::closed;
+  chop.play(s);
+  send(Contact::down,0,10,1,row(9));
+  send(Contact::motion,50,40,1,row(9));
+  REQUIRE(playingStart>0);
+  testSurface::directCancel();
+  CHECK(playingStart==0);
+  window={11000,35000};
+  chop.toggleLoop(s);
+  CHECK(playingStart==0);
+  CHECK(playingEnd==255);
+  CHECK(starts==1);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Lazy inserts a cut at the playing cursor without interrupting the loop") {
+  chop.open(s,ChopEditor::lazy);
+  chop.toggleLoop(s);
+  chop.tap(s,12,0);
+  REQUIRE(starts==1);
+  REQUIRE(repeating);
+  chop.tap(s,12,1);
+  CHECK(boundary(s,chop.selected)==2000);
+  CHECK(starts==1);
+  CHECK(audition);
+}
 }

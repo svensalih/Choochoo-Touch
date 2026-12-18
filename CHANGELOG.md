@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6k
+
+- I Sample spelar Play upp området mellan start och slut i originalhastighet. Utan trim hörs hela samplet. Loop kan slås på före Play eller under uppspelning. Stäng av Loop för att spela till slutet en sista gång.
+- Dra i markörerna medan ljudet spelas. Även det obekräftade området hörs. Cancel, Undo, Redo och Reset uppdaterar en pågående loop. Nyp för att zooma utan att ändra uppspelningsområdet.
+- Sample har en egen Loop som lämnar låt och instrument oförändrade. Tryck på en chop för att lyssna på just den. Stop stoppar både provlyssning och eventuell låtuppspelning.
+
 # AMBR 0.2.8 Preview 6j
 
 - I Phrase kan du dra över radnumren och välja EQ. Välj Note EQ, Instr EQ eller Master överst. På en tom markering öppnas instrumentet eller master.

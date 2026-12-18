@@ -18,6 +18,7 @@
 #include "link/link_client.h"
 #include "corelib_file.h"
 #include "synth/sample_voice.h"
+#include "region_preview.h"
 #include "synth/scwf_voice.h"
 #include "synth/sr_wavetable_loader.h"
 #include "import/import_wav.h"
@@ -29,6 +30,7 @@ static int aSampleRate;
 static int aBufferSize;
 static std::atomic<int> cpuLoadPercent{0};
 static SampleVoice samplePreviewVoice;
+static RegionPreview regionPreview;
 static InstrumentSample samplePreview;
 static SCWFVoice scwfPreviewVoice;
 static InstrumentSCWF scwfPreview;
@@ -68,7 +70,7 @@ static void resumeAudioDevice(void) {
   audioPause(0);
 }
 
-enum { PREVIEW_NONE, PREVIEW_PCM, PREVIEW_AY, PREVIEW_SCWF, PREVIEW_BYOWTBL };
+enum { PREVIEW_NONE, PREVIEW_PCM, PREVIEW_AY, PREVIEW_SCWF, PREVIEW_BYOWTBL, PREVIEW_REGION };
 static constexpr double previewTwoPi = 6.28318530717958647692;
 
 // Cumulative samples handed to the audio callback since process start.
@@ -89,6 +91,13 @@ static void freeSCWFPreview(void) {
 }
 
 static void stopSamplePreview(void) {
+  if (previewMode==PREVIEW_REGION) {
+    samplePreviewVoice.stopImmediately();
+    regionPreview.clear();
+    editorFrame.store(-1,std::memory_order_relaxed);
+    previewMode=PREVIEW_NONE;
+    return;
+  }
   samplePreviewVoice.kill();
   scwfPreviewVoice.kill();
   free(samplePreview.data);
@@ -116,6 +125,8 @@ static void configureSCWFPreview(const InstrumentSCWF* instrument, const uint16_
 static void renderPreview(float* buffer, int frames) {
   memset(buffer, 0, frames * 2 * sizeof(*buffer));
   if (previewMode == PREVIEW_PCM) samplePreviewVoice.render(buffer, frames);
+  else if (previewMode==PREVIEW_REGION)
+    editorFrame.store(regionPreview.render(samplePreviewVoice,buffer,frames),std::memory_order_relaxed);
   else if (previewMode == PREVIEW_AY && ayPreviewState) {
     chipnomadRender(ayPreviewState, buffer, frames);
     auto* voice = ayPreviewState->sampleVoices[0][0];
@@ -384,6 +395,7 @@ static void replaceProject(Project* replacement) {
   if (!replacement || !chipnomadState) return;
   editHistoryClear();
   pause();
+  if (previewMode==PREVIEW_REGION) stopSamplePreview();
   chipnomadDiscardQueuedProject(chipnomadState);
   projectFree(&chipnomadState->project);
   chipnomadState->project = *replacement;
@@ -417,6 +429,7 @@ static int mutateProject(ProjectMutation* mutation, void* userdata) {
   if (!mutation || !chipnomadState) return 1;
   editHistoryBarrier();
   pause();
+  if (previewMode==PREVIEW_REGION) stopSamplePreview();
   int result = mutation(userdata);
   chipnomadInitChips(chipnomadState, aSampleRate, NULL);
   resume();
@@ -476,6 +489,12 @@ static int getCpuLoadPercent(void) {
 }
 
 static void stopSamplePreviewLocked(void) {
+  if (previewMode==PREVIEW_REGION) {
+    audioLock();
+    stopSamplePreview();
+    audioUnlock();
+    return;
+  }
   pause();
   stopSamplePreview();
   resume();
@@ -638,7 +657,26 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   return result;
 }
 
+bool playEditorRegion(const InstrumentSample* sample,bool loop) {
+  if (!sample) return false;
+  if (previewMode!=PREVIEW_NONE && previewMode!=PREVIEW_REGION) stopSamplePreviewLocked();
+  audioLock();
+  bool ok=regionPreview.begin(*sample,aSampleRate,loop);
+  if (ok) {
+    editorFrame.store(sampleMarkerToStartFrame(sample->frameCount,sample->start),std::memory_order_relaxed);
+    previewMode=PREVIEW_REGION;
+  }
+  audioUnlock();
+  return ok;
+}
+
+void updateEditorRegion(const InstrumentSample* sample,bool loop) {
+  if (sample && previewMode==PREVIEW_REGION) regionPreview.update(*sample,loop);
+}
+
 int editorPreviewFrame(const void* pcm) {
+  if (previewMode==PREVIEW_REGION && regionPreview.matches(pcm))
+    return editorFrame.load(std::memory_order_relaxed);
   if (!pcm || !ayPreviewState) return -1;
   const auto& instrument = ayPreviewState->project.instruments[0];
   if (instrument.type != InstrumentType::Sample || instrument.chip.sample.data != pcm) return -1;
@@ -646,6 +684,7 @@ int editorPreviewFrame(const void* pcm) {
 }
 
 int previewSampleFrame() {
+  if (previewMode==PREVIEW_REGION) return editorFrame.load(std::memory_order_relaxed);
   audioLock();
   auto* voice=ayPreviewState ? ayPreviewState->sampleVoices[0][0]:nullptr;
   int result=voice && voice->active() ? int(voice->playbackFrame()):-1;

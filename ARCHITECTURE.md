@@ -1,3 +1,11 @@
+## Preview 6k – uppspelning av markerat område
+
+I Sample går Play och Loop till ChopEditor när inspelning är inaktiv. Området hämtas från trimutkastet eller instrumentets start och slut. Under drag skickas gränserna direkt från gestens utkast till RegionPreview. Avbruten gest återgår till förra gränserna. Markörhistoriken är oförändrad. Zoom styr bara visningsfönstret.
+
+RegionPreview använder befintlig SampleVoice med egen metadata och lånar PCM under provlyssningen. Den binds under ljudlåset och kopplas loss före projektbyte eller bearbetning. Ljudtråden läser start, slut och Loop i ett gemensamt atomiskt värde per buffert. Inget PCM kopieras när en markör flyttas. Uppspelningen följer källans samplingsfrekvens utan instrumentets tonhöjd, stretch eller sliceval. En kort övergång mot första ljudvärdet vid omslaget begränsas till 0,7 ms och högst en sextondel av loopen.
+
+Spelpositionen behålls inom området. En ny start framför positionen flyttar uppspelningen till starten. Ett nytt slut bakom positionen leder till omslag med Loop och avslut annars. En avslutad engångsspelning kräver ett nytt Play. Låtens transport, instrumentets loopstart, projektformatet och de fyra chopmetoderna använder befintlig logik.
+
 ## Preview 6j – grafisk EQ och spektrum
 
 EQGraph delar geometri mellan SDL och pekhanteringen. Frekvens mappas logaritmiskt över tre dekader. En punkt visar bandets inställda gain. En streckad linje förbinder punkten med den sammanlagda responsen där de skiljer sig. Kurvan använder instrumentEQResponseDb och samma avrundade biquadkoefficienter som ljudmotorn. Grafen räknas om vid ändrad EQ, bypass, samplingsfrekvens eller storlek.

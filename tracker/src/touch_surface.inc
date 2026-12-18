@@ -317,6 +317,7 @@ static void rememberSampleStep() {
 static bool recording() { return currentScreen==&screenSampleSettings && touchTakeActive(); }
 static void leaveSample() {
   if (currentScreen==&screenSampleSettings) {
+    silence();
     command(keyOpt);
     screenApplyPending();
   }
@@ -503,6 +504,10 @@ bool focus(int r,int c) {
 
   if (r==1) {
     c=transportKey(v,c);
+    if (v==Page::sampler && !recording()) {
+      if (c==3) return chop.repeat;
+      return c==0 && audition && editorPreviewFrame(chipnomadState->project.instruments[cInstrument].chip.sample.data)>=0;
+    }
     return (c==0 && selected(30)) || (c==3 && loop);
   }
   int i=r-3;
@@ -617,6 +622,12 @@ static void transport(int c) {
   if (heldSlot>=0) {
     if (c==1 || c==2) finishCable();
     if (c==1) chipnomadQueuePlaybackStop(chipnomadState);
+    return;
+  }
+  if ((c==0 || c==3) && page()==Page::sampler && !recording()) {
+    const auto& sample=chipnomadState->project.instruments[cInstrument].chip.sample;
+    if (c==0) chop.play(sample);
+    else chop.toggleLoop(sample);
     return;
   }
   if (c==1) {

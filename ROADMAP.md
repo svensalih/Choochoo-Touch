@@ -1,10 +1,16 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6j
+Android · Arbetsversion 0.2.8 Preview 6k
 
-Preview 6j omfattar 034–036. Den grafiska EQ:n är implementerad. Telefonprovet för 6g–6j återstår.
+Preview 6k omfattar 037–039. Play och Loop följer vald region i Sample. Telefonprovet för 6g–6k återstår.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
+
+### Preview 6k – genomfört, telefonprov återstår
+
+- 037. Spela hela samplet eller valt område med Play i Sample. Håll Loop oberoende av låt och instrument.
+- 038. Låt uppspelningen följa start och slut redan under drag. Bevara positionen när den ryms. Hantera avbrott, bekräftelse och historik.
+- 039. Behåll zoom, trimning och de fyra chopmetoderna. Kontrollera källhastighet, looplängd och markörens position.
 
 ### Preview 6j – genomfört, telefonprov återstår
 
@@ -34,9 +40,8 @@ Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå reko
 
 ### Föreslagen fortsättning efter utvärdering
 
-1. **6k** – Play och Loop följer vald vågformsregion under redigering. Behåll direkt trimning och de fyra chopmetoderna.
-2. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
-3. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
+1. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
+2. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
 
 ### Preview 6f – implementerat, telefonprov återstår
 

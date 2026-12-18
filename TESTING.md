@@ -1,3 +1,16 @@
+# AMBR 0.2.8 Preview 6k
+
+- 71 riktade testfall godkända lokalt. Sju nya fall testar renderat mono- och stereoljud, källhastighet, looplängd, gränsbyten, avslut, fingerdrag, avbrutna gester, historik och Lazy. Pektesterna använder simulerade kontakter. Rösten testas separat med syntetiskt ljud.
+- scripts/test-touch-input.sh godkänd med simulerade enheter. Telefonprov uppskjutna. Ingen körning på Androidemulator.
+
+### På telefon när provningen återupptas
+
+- [ ] Öppna ett långt ljud med tydligt olika delar. Tryck Play i Sample. Lyssna på hela ljudet en gång och kontrollera att låten inte startar.
+- [ ] Slå på Loop och tryck Play. Dra in båda gränserna, lyssna före släpp och kontrollera spelmarkören. Nyp för att zooma. Samma område ska upprepas.
+- [ ] Prova Cancel, upprepa och bekräfta trimningen. Kontrollera Undo, Redo och återställning under loop. Stäng av Loop. Ljudet ska stanna vid slutet.
+- [ ] Prova Equal, Threshold, Lazy och Manual. Kontrollera att ett tryck på en chop spelar den och att Play spelar hela trimområdet.
+- [ ] Prova med låten redan igång. Kontrollera Stop, flikbyte, instrumentets loop och låtens Loop. Lyssna efter klick, fördröjning och ljudavbrott.
+
 # AMBR 0.2.8 Preview 6j
 
 [Källkod 6e03453d](https://github.com/svensalih/Choochoo-Touch/commit/6e03453dafe2ee9dc7302344b8cecef8b9da82be) · [Hämta APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855731/artifacts/17247826265) · [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855731) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855721)
