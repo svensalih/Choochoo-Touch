@@ -1,5 +1,7 @@
 # AMBR 0.2.8 Preview 6h
 
+[GitHub Actions för 85f2da48](https://github.com/svensalih/Choochoo-Touch/actions/runs/50270235851) slutfördes med godkänt resultat. Alla 1 396 testfall och 140 487 249 kontroller godkända, inga överhoppade fall. [Hämta APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50270235851/artifacts/17213989054). Den lokala APK-filen och GitHubs APK har olika signeringsnycklar. Välj en av dem.
+
 Telefonprovet av 6g och 6h är uppskjutet på användarens begäran. Ingen fysisk enhet eller emulator har använts. Det automatiska byggflödet har kvar sina befintliga kontroller.
 
 - [Första bygget av 6h](https://github.com/svensalih/Choochoo-Touch/actions/runs/50241853900) skapade en ARM64-APK. Efter uppladdningen klarade 1 394 av 1 396 testfall kontrollen. Två tester anropade fortfarande kolumn 4 för Done efter att raden i Sample hade minskats till tre kolumner. De utgår nu från pekpositionen, kräver rätt text och kontrollerar att redigeraren stängs och historiken bevaras. Inga ändringar i appkoden behövdes för rättningen.
