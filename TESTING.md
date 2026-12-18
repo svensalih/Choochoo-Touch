@@ -1,9 +1,19 @@
 # AMBR 0.2.8 Preview 6j
 
+[Källkod 6e03453d](https://github.com/svensalih/Choochoo-Touch/commit/6e03453dafe2ee9dc7302344b8cecef8b9da82be) · [Hämta APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855731/artifacts/17247826265) · [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855731) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50341855721)
+
+- Alla 1 410 testfall med 140 550 019 kontroller godkända lokalt i Makefile.test. Inga överhoppade fall. De separata minnestesterna för Stretch och Beads gick igenom.
+- GitHub Actions godkände både AMBR APK inklusive avslutande testsvit och den separata CI-körningen. Varken fysisk telefon eller Androidemulator har använts.
 - 76 riktade testfall med 1 428 923 kontroller godkända lokalt. Urvalet var `*EQ*,Rhythm *,Batch *,Humanize *,*spectrum*`. Androids NDK-kontroll och scripts/test-touch-input.sh gick igenom.
 - test_touch_spectrum.cpp jämförde kombinerad filterrespons och signalnivå efter filtrering för nio frekvenser vid både 44,1 och 48 kHz. Samtliga 18 avvikelser var mindre än 0,06 dB. Stereotoner i motfas gav rätt spektrumband. Snabba växlingar mellan ytterlägena gav ändliga värden och övergång till ofiltrerat ljud.
 - test_lazy_mode.cpp provade en hållande sampling med en 1 kHz-ton och 6 dB höjning för varje EQ-nivå. Uppspelningen fortsatte. En omarkerad not påverkades inte. Testet kontrollerade även Bypass, Cancel, bekräftelse och återställning samt projekt med och utan de nya Q-värdena.
 - test_touch_rhythm.cpp körde redigeraren med simulerade pekningar på 320, 360, 600 och 1 080 pixlars bredd. Dragning av alla tre punkter, Q, markeringar med mellanrum, tomma steg, återställning och bevarande av skilda EQ-värden vid bypass ingår. En separat lokal rendering i SDL med syntetiskt ljud granskades vid 540 × 1 170 pixlar.
+
+### Lokalt belastningsprov och APK
+
+En separat tvåtrådskörning med åtta samtidiga samplingsspår skickade 20 000 EQ-utkast under 1 000 ljudblock om 882 ramar vid 44,1 kHz. 215 spektrumfönster analyserades. Samtliga kontrollerade värden var ändliga och utkastet ändrade varken notens eller masterns värden i projektet. Provet på byggdatorn mäter inte telefonens ljudlatens eller processorbelastning.
+
+Lokal test-APK för Android 8 eller senare, ARM64, version 0.2.8-preview6j, kod 50 och paket `se.svensalih.choochootouch.touch028p6j`. Signatur v2/v3, zipalign 16 KiB, ZIP-integritet och jämförelse av APK i arkivet godkända. SHA-256 för den lokala APK-filen är `f5aab4431f153ecc7d86d57d1633935a9f2914ac8b43e649e116bdf34b74f0d3`. GitHub-bygget har en annan testnyckel.
 
 ### Uppskjutet telefonprov
 
