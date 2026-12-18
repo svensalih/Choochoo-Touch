@@ -739,6 +739,14 @@ static int projectLoadPhrases(FILE* file, Project* p) {
         int sw,bypass,h[3],g[3];
         if (sscanf(extra," edit=%d,%d,%d,%d,%d,%d,%d,%d",&sw,&bypass,&h[0],&g[0],&h[1],&g[1],&h[2],&g[2])!=8) return 1;
         step.swing=sw;
+        if (auto* widths=strstr(extra," q=")) {
+          int q[3];
+          if (sscanf(widths," q=%d,%d,%d",q,q+1,q+2)!=3) return 1;
+          for (int b=0;b<3;++b) {
+            if (q[b] && (q[b]<kEQQMin || q[b]>kEQQMax)) return 1;
+            step.noteEQ.q[b]=q[b];
+          }
+        }
         step.noteEQ.bypass=bypass!=0;
         for (int b=0;b<3;++b) {
           if ((h[b]!=0 && (h[b]<20 || h[b]>20000)) || g[b]<-30 || g[b]>30) return 1;
@@ -1971,9 +1979,11 @@ static int projectSavePhrases(FILE* file, Project* project) {
         );
         const auto& row = project->phrases[c].rows[d];
         const auto& eq=row.noteEQ;
-        if (row.swing || eq.bypass || eq.hz[0] || eq.hz[1] || eq.hz[2])
+        bool widths=eq.q[0] || eq.q[1] || eq.q[2];
+        if (row.swing || eq.bypass || eq.hz[0] || eq.hz[1] || eq.hz[2] || widths)
           fprintf(file," edit=%d,%d,%d,%d,%d,%d,%d,%d",row.swing,eq.bypass,
                   eq.hz[0],eq.gain[0],eq.hz[1],eq.gain[1],eq.hz[2],eq.gain[2]);
+        if (widths) fprintf(file," q=%d,%d,%d",eq.q[0],eq.q[1],eq.q[2]);
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
         fputc('\n',file);

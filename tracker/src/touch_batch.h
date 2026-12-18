@@ -17,7 +17,7 @@ struct Batch {
   int feel=0,eager=0,duration=0;
   bool single=false;
   int band=0;
-  bool bypass=false;
+  bool bypass=false,bypassOnly=false;
   InstrumentEQ eq{};
   uint32_t seed=1;
   // Separate, reproducible draws by row and dimension. Changing timing must
@@ -120,11 +120,13 @@ struct Batch {
         }
       }
       if (op==BatchOp::eq) {
+        row.noteEQ.bypass=bypass;
+        if (bypassOnly) continue;
         for (int b=0;b<3;b++) {
           row.noteEQ.hz[b]=eq.bands[b].frequency;
           row.noteEQ.gain[b]=eq.bands[b].gain;
+          row.noteEQ.q[b]=eq.bands[b].q;
         }
-        row.noteEQ.bypass=bypass;
       }
     }
   }

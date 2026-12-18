@@ -1466,6 +1466,12 @@ void androidStorage(int,const char*);
 static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
+  if (touch::eqMenu) {
+    if (auto* block=chipnomadReadSpectrum(chipnomadState)) {
+      touch::spectrumFrame=block;
+      touchInvalidate();
+    }
+  }
   if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {
     int index=touch::batchPhrase;
     touch::RhythmPreview edit(chipnomadState->project,index,touch::batchTrack,
@@ -1476,13 +1482,19 @@ static void publishPlaybackSnapshot() {
       chipnomadAuditionPhrase(chipnomadState,index,edit.phrase,&edit.groove) :
       chipnomadQueueRhythmPreview(chipnomadState,index,edit.phrase,edit.groove);
     if (queued) {
+      if (touch::eqCloseAfterRefresh) touch::closeEQ();
       audioProjectDirty=0;
       touch::rhythmDirty=false;
     }
     return;
   }
 #endif
-  if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) audioProjectDirty=0;
+  if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) {
+    audioProjectDirty=0;
+#ifdef ANDROID_BUILD
+    if (touch::eqCloseAfterRefresh) touch::closeEQ();
+#endif
+  }
 }
 
 void appOnEvent(MainLoopEventData eventData) {

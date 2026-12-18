@@ -2209,16 +2209,21 @@ bool writeBatch(touch::Batch& b,int instrument) {
   } else if (b.op==touch::BatchOp::eq && b.scope==1) {
     if (instrument<0 || instrument>=PROJECT_MAX_INSTRUMENTS) return false;
     auto& inst=p.instruments[instrument];
-    int bank=inst.eq;
-    bool shared=false;
-    for (int i=0;i<PROJECT_MAX_INSTRUMENTS;i++)
-      if (i!=instrument && p.instruments[i].type!=InstrumentType::none && p.instruments[i].eq==bank) shared=true;
-    if (shared || bank>=PROJECT_EQ_BANKS) bank=instrumentEQUnusedBank(&p,instrument);
-    if (bank>=PROJECT_EQ_BANKS || !editHistoryCapture(EditObject::instrumentEQ,bank) ||
-        !editHistoryCaptureModel(instrument)) return false;
-    p.eqBanks[bank]=b.eq;
-    inst.eq=bank;
-    inst.eqBypass=b.bypass;
+    if (b.bypassOnly) {
+      if (!editHistoryCaptureModel(instrument)) return false;
+      inst.eqBypass=b.bypass;
+    } else {
+      int bank=inst.eq;
+      bool shared=false;
+      for (int i=0;i<PROJECT_MAX_INSTRUMENTS;i++)
+        if (i!=instrument && p.instruments[i].type!=InstrumentType::none && p.instruments[i].eq==bank) shared=true;
+      if (shared || bank>=PROJECT_EQ_BANKS) bank=instrumentEQUnusedBank(&p,instrument);
+      if (bank>=PROJECT_EQ_BANKS || !editHistoryCapture(EditObject::instrumentEQ,bank) ||
+          !editHistoryCaptureModel(instrument)) return false;
+      p.eqBanks[bank]=b.eq;
+      inst.eq=bank;
+      inst.eqBypass=b.bypass;
+    }
   } else {
     if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
     b.apply(phraseRows,p.pitchTable.length);

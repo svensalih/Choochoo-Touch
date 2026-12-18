@@ -1,3 +1,16 @@
+# AMBR 0.2.8 Preview 6j
+
+- 76 riktade testfall med 1 428 923 kontroller godkända lokalt. Urvalet var `*EQ*,Rhythm *,Batch *,Humanize *,*spectrum*`. Androids NDK-kontroll och scripts/test-touch-input.sh gick igenom.
+- test_touch_spectrum.cpp jämförde kombinerad filterrespons och signalnivå efter filtrering för nio frekvenser vid både 44,1 och 48 kHz. Samtliga 18 avvikelser var mindre än 0,06 dB. Stereotoner i motfas gav rätt spektrumband. Snabba växlingar mellan ytterlägena gav ändliga värden och övergång till ofiltrerat ljud.
+- test_lazy_mode.cpp provade en hållande sampling med en 1 kHz-ton och 6 dB höjning för varje EQ-nivå. Uppspelningen fortsatte. En omarkerad not påverkades inte. Testet kontrollerade även Bypass, Cancel, bekräftelse och återställning samt projekt med och utan de nya Q-värdena.
+- test_touch_rhythm.cpp körde redigeraren med simulerade pekningar på 320, 360, 600 och 1 080 pixlars bredd. Dragning av alla tre punkter, Q, markeringar med mellanrum, tomma steg, återställning och bevarande av skilda EQ-värden vid bypass ingår. En separat lokal rendering i SDL med syntetiskt ljud granskades vid 540 × 1 170 pixlar.
+
+### Uppskjutet telefonprov
+
+- [ ] Spela en loop med ett långt sample. Dra över radnumren i Phrase och välj EQ. Dra i alla tre punkter och justera Q. Kontrollera att ljud och kurva följer rörelsen.
+- [ ] Prova Note EQ på flera noter. Växla Bypass, välj Cancel och lyssna på originalet. Upprepa och välj Apply. Spara, öppna igen och kontrollera bandbredden.
+- [ ] Prova Instr EQ på ett instrument som används på två spår, sedan Master för hela låten. Bekräfta innan du byter nivå. Lyssna efter klick, distorsion eller avbrott och kontrollera att spektrumet följer ljudet.
+
 # AMBR 0.2.8 Preview 6i
 
 [Källkod 6c92cd68](https://github.com/svensalih/Choochoo-Touch/commit/6c92cd681c40b21f87d97270485cec8872fd297b) · [Hämta APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109521/artifacts/17216757011) · [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109521) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109541)

@@ -252,6 +252,20 @@ void chipnomadCollectSoundbanks(ChipNomadState* state);
 int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase,
                            const GrooveSettings* groove=nullptr);
 // Latest draft wins. Retry next UI tick if a full project is pending.
+// UI writes pending edits, audio reads them at a tick boundary. A closed
+// editor removes the overlay without modifying any project or shared bank.
+struct EQPreview {
+  enum Scope { closed, monitor, note, instrument, master } scope=closed;
+  int target=-1; // phrase or instrument
+  uint16_t steps=0;
+  bool bypass=false,bypassOnly=false;
+  InstrumentEQ eq{};
+};
+constexpr int kSpectrumFrames=4096;
+void chipnomadQueueEQPreview(ChipNomadState* state,const EQPreview& edit);
+// Returned stereo samples are owned by the UI until it reads the next block.
+const float* chipnomadReadSpectrum(ChipNomadState* state);
+
 int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
                                 const GrooveSettings& groove);
 int chipnomadQueueProjectRefresh(ChipNomadState* state);

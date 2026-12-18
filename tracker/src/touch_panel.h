@@ -124,6 +124,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false;
+inline bool eqMenu=false;
 constexpr int closedRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 12:11; }
 inline int gridEnd(Page v,Dock d) {
   if (tempoPad(v,11)) return 11;
@@ -201,6 +202,7 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
+    if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
@@ -249,6 +251,10 @@ struct Surface {
       return c==1 ? width*3/10:width*7/10;
     if (r==1 && c==1 && ((mode==Page::song && tools==Dock::closed) ||
         (mode==Page::phrase && tools==Dock::selection))) return width*3/4;
+    if (mode==Page::batch && eqMenu) {
+      if (r==12 && (c==1 || c==2)) return c==1 ? width/6:width-width/6;
+      return width*c/columnsAt(r);
+    }
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
     if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
@@ -344,6 +350,7 @@ constexpr int pianoKey(int r,int c) {
 constexpr int scale(int pos,int length,int maxValue) {
   return length<=1 ? 0 : (std::clamp(pos,0,length-1)*maxValue+(length-1)/2)/(length-1);
 }
+void beginEQContact(int id,int x,int y,int w,int h);
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish);
 int slider(int r,int c);
 int meter(int c,int height);

@@ -29,6 +29,8 @@ static bool sndRotationFailed = false;
 #ifdef ANDROID_BUILD
 #include "touch_panel.h"
 #include "touch_waveform.h"
+#include "touch_spectrum.h"
+#include <vector>
 #include <jni.h>
 extern "C" JNIEXPORT void JNICALL
 Java_com_paiheulevrai_choochootracker_ChooChooTrackerActivity_waveMetrics(
@@ -2072,6 +2074,8 @@ static void drawTouchWave(const touch::Surface& panel) {
   }
 }
 
+#include "touch_eq_plot.inc"
+
 static void drawTouchTitle() {
   const touch::TitleLayout p{physicalW,physicalH,touchCanContinue()};
   setColor(touch::background);
@@ -2219,6 +2223,7 @@ static void drawTouchPanel() {
       SDL_RenderFillRect(renderer,&handle);
     }
   }
+  if (full.mode==touch::Page::batch && touch::eqMenu) drawTouchEQ(full);
   if (full.mode==touch::Page::sampler) drawTouchWave(full);
   if (expanded) {
     extern const char* screenGetActiveMessage();

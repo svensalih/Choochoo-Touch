@@ -803,6 +803,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           int width,height;
           gfxGetPhysicalSize(&width,&height);
           fingerOnRows=touch::beginGrid(action,dx,dy,width,height);
+          if (downPage==touch::Page::batch && touch::eqMenu)
+            touch::beginEQContact(action,dx,dy,width,height);
           tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp,touch::dock());
           if (tapTarget>=0 || (fingerOnRows && touch::gridRow(downPage,touch::dock(),(action-100)/8) &&

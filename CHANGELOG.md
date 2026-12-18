@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6j
+
+- I Phrase kan du dra över radnumren och välja EQ. Välj Note EQ, Instr EQ eller Master överst. På en tom markering öppnas instrumentet eller master.
+- Dra en numrerad punkt i sidled för frekvens och uppåt eller nedåt för gain. Välj Low, Mid eller High under grafen om punkter ligger ovanpå varandra. Dra på Hz och dB för finjustering. Ändra Q för att göra bandet bredare eller smalare.
+- Kurvan visar den sammanlagda responsen för vald EQ. De mörkare staplarna visar spektrum för hela stereomixen. Alla tre nivåerna kan justeras under pågående uppspelning.
+- Bypass låter dig jämföra. Reset ställer hela den valda EQ:n plant. Apply bekräftar och Cancel återgår till utgångsläget. Bekräfta före byte av nivå om du vill behålla ändringarna.
+- Äldre projekt får samma Q som tidigare. Nya projekt kan spara individuell bandbredd per not.
+
 # AMBR 0.2.8 Preview 6i
 
 - Tryck på ett radnummer i Phrase och ändra Timing. Tecknet vid raden följer förhandslyssningen. Tryck på Done för att behålla ändringen eller Cancel för att återställa den.

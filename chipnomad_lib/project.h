@@ -407,6 +407,7 @@ struct StepEQ {
   uint16_t hz[3];
   int8_t gain[3]; // half dB
   uint8_t bypass;
+  uint8_t q[3]; // Zero uses the original bandwidth for this band.
 };
 
 struct GrooveSettings {

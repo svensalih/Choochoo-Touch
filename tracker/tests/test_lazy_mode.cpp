@@ -360,6 +360,72 @@ TEST_CASE("Rhythm edits during sample playback sound like committed values witho
   }
 }
 
+TEST_CASE("EQ preview follows a held sample at all three stages and respects the selection") {
+  EngineSample sample;
+  sample.init(88000);
+  for (int i=0;i<88000;i++) sample.data[i]=2500*std::sin(6.28318530718*1000*i/44100);
+  LazyEngine engine(sample.s,0);
+  auto* s=engine.state;
+  auto& p=s->project;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  auto& row=p.phrases[0].rows[0];
+  row.note=48; row.instrument=0; row.volume=100;
+  REQUIRE(chipnomadQueueProjectRefresh(s));
+  REQUIRE(chipnomadQueuePlaybackStartSong(s,0,0,1));
+  float audio[1764];
+  auto energy=[&]() {
+    for (int i=0;i<3;i++) chipnomadRender(s,audio,882);
+    double sum=0;
+    for (float v:audio) sum+=v*v;
+    return sum;
+  };
+  double dry=energy();
+  REQUIRE(dry>0);
+  CHECK(chipnomadReadSpectrum(s)==nullptr);
+  EQPreview edit;
+  instrumentEQDefaults(&edit.eq);
+  edit.eq.bands[1].gain=12;
+  edit.target=0;
+  edit.steps=1;
+  double cursor=s->sampleVoices[0][0]->playbackFrame();
+  for (auto scope:{EQPreview::note,EQPreview::instrument,EQPreview::master}) {
+    edit.scope=scope;
+    edit.bypass=false;
+    chipnomadQueueEQPreview(s,edit);
+    CHECK(energy()/dry==doctest::Approx(3.981).epsilon(.035));
+    CHECK(s->sampleVoices[0][0]->playbackFrame()>cursor);
+    cursor=s->sampleVoices[0][0]->playbackFrame();
+    edit.bypass=true;
+    chipnomadQueueEQPreview(s,edit);
+    CHECK(energy()/dry==doctest::Approx(1).epsilon(.02));
+    REQUIRE(chipnomadReadSpectrum(s)!=nullptr);
+    CHECK(chipnomadReadSpectrum(s)==nullptr);
+    CHECK(row.noteEQ.gain[1]==0);
+    CHECK(p.masterEQ.bands[1].gain==0);
+  }
+  edit.scope=EQPreview::note;
+  edit.bypass=false;
+  edit.steps=4;
+  chipnomadQueueEQPreview(s,edit);
+  CHECK(energy()/dry==doctest::Approx(1).epsilon(.02));
+  edit.steps=1;
+  chipnomadQueueEQPreview(s,edit);
+  CHECK(energy()>dry*3.5);
+  chipnomadQueueEQPreview(s,{});
+  CHECK(energy()/dry==doctest::Approx(1).epsilon(.02));
+  // Apply while the same long note is still sounding, then undo.
+  chipnomadQueueEQPreview(s,edit);
+  energy();
+  row.noteEQ.gain[1]=12;
+  REQUIRE(chipnomadQueueProjectRefresh(s));
+  chipnomadQueueEQPreview(s,{});
+  CHECK(energy()>dry*3.5);
+  row.noteEQ.gain[1]=0;
+  REQUIRE(chipnomadQueueProjectRefresh(s));
+  CHECK(energy()/dry==doctest::Approx(1).epsilon(.02));
+}
+
 TEST_CASE("Groove swing scopes combine with earlier and later offsets") {
   for (int scope=0;scope<3;scope++) {
     EngineSample sample;
@@ -392,6 +458,10 @@ TEST_CASE("Groove and three EQ levels survive project reload") {
   row.note=48; row.instrument=0; row.volume=100;
   row.swing=159; row.timing=-2;
   row.noteEQ.hz[1]=750; row.noteEQ.gain[1]=-9;
+  row.noteEQ.q[0]=24; row.noteEQ.q[1]=54; row.noteEQ.q[2]=96;
+  p.phrases[0].rows[2]=row;
+  auto& legacy=p.phrases[0].rows[2];
+  legacy.noteEQ.q[0]=legacy.noteEQ.q[1]=legacy.noteEQ.q[2]=0;
   p.grooveSettings.track[4]=64;
   p.grooveSettings.global=60;
   p.grooveSettings.masterBypass=1;
@@ -406,6 +476,8 @@ TEST_CASE("Groove and three EQ levels survive project reload") {
   REQUIRE(projectLoad(&p,path)==0);
   CHECK(row.swing==159); CHECK(row.timing==-2);
   CHECK(row.noteEQ.hz[1]==750); CHECK(row.noteEQ.gain[1]==-9);
+  CHECK(row.noteEQ.q[0]==24); CHECK(row.noteEQ.q[1]==54); CHECK(row.noteEQ.q[2]==96);
+  CHECK(legacy.noteEQ.q[1]==0); CHECK(legacy.noteEQ.gain[1]==-9); CHECK(legacy.timing==-2);
   CHECK(p.grooveSettings.global==60); CHECK(p.grooveSettings.track[4]==64);
   CHECK(p.grooveSettings.masterBypass==1);
   CHECK(p.masterEQ.bands[2].gain==5);

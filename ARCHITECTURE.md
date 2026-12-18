@@ -1,3 +1,13 @@
+## Preview 6j – grafisk EQ och spektrum
+
+EQGraph delar geometri mellan SDL och pekhanteringen. Frekvens mappas logaritmiskt över tre dekader. En punkt visar bandets inställda gain. En streckad linje förbinder punkten med den sammanlagda responsen där de skiljer sig. Kurvan använder instrumentEQResponseDb och samma avrundade biquadkoefficienter som ljudmotorn. Grafen räknas om vid ändrad EQ, bypass, samplingsfrekvens eller storlek.
+
+Varje besök i EQ-redigeraren utgår från en kopia av en vald nivå. Den första markerade noten ger utgångsvärden för Note EQ och identifierar instrumentet. Tomma steg hoppas över. När endast bypass ändras behålls individuella värden. En delad instrumentbank delas upp först vid bekräftelse av en filterändring. Note EQ lagrar tre valfria Q-värden i fältet `q=` efter `edit=` och före eventuell `timing=`. Värdet noll ger motsvarande standardvärde från tidigare versioner.
+
+LatestFrame överför det senaste utkastet via tre förallokerade platser med en producent och en konsument. Ljudmotorn läser på tickgränsen. För redan klingande toner används spårets liveSong, liveChain och liveStep. Instrument matchas på instrumentnummer. Master ligger efter spårens bearbetning. Vid ändring och förbikoppling blandar InstrumentEQFilter gammal och ny signal under 128 ljudramar. Apply publicerar projektet innan utkastet släpps. Cancel tar bort utkastet. Ordningen är Note EQ → Instrument EQ → Master EQ för vanliga samplingsspår.
+
+När EQ är öppen skickar ljudtråden 4 096 sammanhängande stereoramar åt andra hållet utan att vänta. Gränssnittstråden använder ett Hann-fönster och befintliga Signalsmith Linear för en komplex FFT med vänster och höger kanal. Positiva och negativa frekvensers energi summeras så att motfas inte släcker signalen. 96 logaritmiska staplar visar toppvärden mellan −72 och 0 dBFS med avklingning. Uppdateringen är cirka 11 gånger per sekund vid 44,1 kHz. Inget nytt externt beroende.
+
 ## Preview 6i – rytm under uppspelning
 
 RhythmPreview utgår från en kopia av projektets valda Phrase och GrooveSettings vid varje ändring. Enskild Timing sätter ett absolut värde med gränser från grannstegen. Markeringens Timing är relativ. Samma Batch::apply och Batch::setGroove används vid bekräftelse i writeBatch. Cancel, skärmbyte och byte av projekt släpper utkastet. Spår och Phrase kontrolleras före publicering och skrivning.

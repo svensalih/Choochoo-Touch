@@ -3,6 +3,7 @@
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
 #include "touch_batch.h"
+#include "touch_eq.h"
 bool writeBatch(touch::Batch&,int);
 #include "touch_chain.h"
 #include "screens/help.h"
@@ -483,6 +484,9 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::batch && eqMenu)
+    return (r==0 && c==batch.scope) || (r==10 && c==batch.band) ||
+      (r==13 && !c && batch.bypass) || (r==14 && !c && selected(30));
   if (tempoPad(v,r)) return false;
   if (tempoCell(v,r,c)) return tempoPage==v;
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
@@ -833,6 +837,12 @@ void activate(int r,int c) {
 int slider(int r,int c) {
   auto& p=chipnomadState->project;
   auto v=page();
+  if (v==Page::batch && eqMenu) {
+    const auto& band=batch.eq.bands[batch.band];
+    if (r==12 && c==1) return scale(band.q-kEQQMin,kEQQMax-kEQQMin+1,255);
+    if (r==11) return c ? scale(band.gain+30,61,255):int(EQGraph::normalized(band.frequency)*255);
+    return -1;
+  }
   if (v==Page::batch && c==1) {
     auto field=rhythmControl(r);
     if (field.field) return scale(field.value()-field.low,field.high-field.low+1,255);
@@ -867,6 +877,7 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
+  if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
   if (inlineTiming || (v==Page::batch && (id-100)%8==1)) {
     int row=(id-100)/8;

@@ -2,6 +2,7 @@
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "touch_panel.h"
+#include "touch_eq.h"
 #include "touch_batch.h"
 #include "touch_note.h"
 #include <cstdio>
@@ -133,4 +134,79 @@ TEST_CASE_FIXTURE(Editor,"Rhythm editor compares stable takes and limits Length 
   }
   CHECK_FALSE(humanMenu);
 }
+TEST_CASE_FIXTURE(Editor,"EQ point drags, bandwidth and Apply affect only marked notes") {
+  auto& rows=chipnomadState->project.phrases[0].rows;
+  openBatch(int(BatchOp::eq));
+  for (int w:{320,360,600,1080}) {
+    batchTap(13,1);
+    Surface p{w,2*w,Page::batch};
+    EQGraph plot(p);
+    for (int b=0;b<3;b++) {
+      int px=plot.x(batch.eq.bands[b].frequency),py=plot.y(0);
+      int id=p.hit(px,py);
+      beginEQContact(id,px,py,w,2*w);
+      REQUIRE(batch.band==b);
+      CHECK(adjustEQ(id,px,py,w,2*w,true));
+      CHECK(batch.eq.bands[b].gain==0);
+      beginEQContact(id,px,py,w,2*w);
+      CHECK(adjustEQ(id,px+5,plot.y(9),w,2*w,true));
+      CHECK(batch.eq.bands[b].gain==18);
+      CHECK(plot.x(batch.eq.bands[b].frequency)==px+5);
+    }
+    auto q=p.bounds(12,1);
+    int id=p.hit(w/2,q.top);
+    beginEQContact(id,w/2,q.top,w,2*w);
+    CHECK(adjustEQ(id,q.right,q.top,w,2*w,true));
+    CHECK(batch.eq.bands[2].q==96);
+    CHECK(rows[0].noteEQ.gain[0]==0);
+  }
+  batchTap(13,2);
+  CHECK(commits==1);
+  CHECK(rows[0].noteEQ.q[2]==96);
+  CHECK(rows[2].noteEQ.gain[1]==18);
+  CHECK(rows[1].noteEQ.gain[1]==0);
+  closeEQ();
+}
+
+TEST_CASE_FIXTURE(Editor,"EQ bypass preserves different settings and Cancel discards Reset") {
+  auto& rows=chipnomadState->project.phrases[0].rows;
+  rows[0].noteEQ.gain[0]=12; rows[2].noteEQ.gain[0]=-8;
+  openBatch(int(BatchOp::eq));
+  batchTap(13,0);
+  batchTap(13,2);
+  CHECK(rows[0].noteEQ.bypass==1);
+  CHECK(rows[2].noteEQ.bypass==1);
+  CHECK(rows[2].noteEQ.gain[0]==-8);
+  closeEQ();
+  openBatch(int(BatchOp::eq));
+  batchTap(13,1);
+  CHECK(batch.eq.bands[0].gain==0);
+  CHECK_FALSE(batch.bypass);
+  batchTap(0,2);
+  CHECK(batch.scope==2);
+  CHECK_FALSE(eqEdited);
+  batchTap(14,2);
+  CHECK_FALSE(eqMenu);
+  CHECK(rows[0].noteEQ.gain[0]==12);
+  CHECK(rows[0].noteEQ.bypass==1);
+  CHECK(commits==1);
+}
+
+TEST_CASE_FIXTURE(Editor,"EQ ignores empty steps when finding the reference and counting notes") {
+  auto& rows=chipnomadState->project.phrases[0].rows;
+  rows[0].note=EMPTY_VALUE_8;
+  rows[2].noteEQ.gain[1]=7;
+  openBatch(int(BatchOp::eq));
+  CHECK(eqFirst==2);
+  CHECK(eqNotes==1);
+  CHECK(batch.eq.bands[1].gain==7);
+  batchTap(14,2);
+  rows[2].note=EMPTY_VALUE_8;
+  openBatch(int(BatchOp::eq));
+  CHECK(eqNotes==0);
+  CHECK(batch.scope!=0);
+  batchTap(0,0);
+  CHECK(batch.scope!=0);
+}
+
 }

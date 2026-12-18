@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6j
+
+- Kurvan visar en vald EQ-nivå. Mix spectrum visar utgången med samtliga hörbara spår och effekter. Stapelhöjder och kurvans ±15 dB har olika skalor. Större sammanlagd förstärkning eller dämpning når grafens kant. Flera höjda band kan ge överstyrning.
+- Redigera en nivå i taget. Byte mellan Note EQ, Instr EQ och Master förkastar ett obekräftat utkast. När noter har olika inställningar visas första markerade notens värden. När en kurva ändras och bekräftas får alla markerade noter den. Enbart Bypass bevarar skillnaderna.
+- Motorn begränsar filtrets mittfrekvens till 45 procent av samplingsfrekvensen. Vid 44,1 kHz blir det som mest 19 845 Hz. Äldre appversioner som öppnar och sparar ett nytt projekt kan tappa de nya Q-värdena för noter. Arbeta med kopior.
+- Ett lokalt SDL-prov täcker layout med syntetiskt ljud. Respons, pekprecision, värme och ljudavbrott vid längre körning återstår att kontrollera på telefon. Ingen körning på Androidemulator eller fysisk enhet.
+
 # AMBR 0.2.8 Preview 6i
 
 - Ändringen hörs när motorn nästa gång planerar den berörda noten. En redan spelad eller schemalagd not kan behöva nästa varv. Motorns befintliga regler för spårhastighet, stegtid och kombinationer med andra effekter gäller. Sammanlagd förskjutning med Swing begränsas till ±5 ticks.

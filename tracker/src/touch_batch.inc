@@ -4,15 +4,17 @@ static HumanChoices choices;
 static bool batchOpen, rhythmDirty, swingEdited, lengthAvailable;
 static int batchTrack=-1;
 static int batchPhrase=-1, batchInstrument=-1;
+static int eqFirst,eqNotes;
 static void loadBatchEQ() {
   auto& p=chipnomadState->project;
-  auto& row=p.phrases[batchPhrase].rows[batch.first()];
+  auto& row=p.phrases[batchPhrase].rows[eqFirst];
   instrumentEQDefaults(&batch.eq);
   batch.bypass=false;
   if (batch.scope==0) {
     for (int b=0;b<3;b++) {
       if (row.noteEQ.hz[b]) batch.eq.bands[b].frequency=row.noteEQ.hz[b];
       batch.eq.bands[b].gain=row.noteEQ.gain[b];
+      if (row.noteEQ.q[b]) batch.eq.bands[b].q=row.noteEQ.q[b];
     }
     batch.bypass=row.noteEQ.bypass;
   } else if (batch.scope==1 && batchInstrument>=0) {
@@ -24,6 +26,8 @@ static void loadBatchEQ() {
     batch.bypass=p.grooveSettings.masterBypass;
   }
 }
+static bool validBatch();
+#include "touch_eq.inc"
 static bool validBatch() {
   return currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex() &&
     batchTrack==*pSongTrack && (!batch.single ||
@@ -32,6 +36,7 @@ static bool validBatch() {
 
 static void cancelBatch() {
   if (!batchOpen) return;
+  if (eqMenu) { closeEQ(); eqMenu=false; }
   batchOpen=rhythmDirty=humanMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
   touchInvalidate();
@@ -59,18 +64,33 @@ static void openBatch(int op,bool single=false) {
   batch.single=single;
   auto& p=chipnomadState->project;
   auto& row=p.phrases[batchPhrase].rows[batch.first()];
-  batchInstrument=touchFXInstrument(batch.first());
+  batch.op=BatchOp(op);
+  eqMenu=batch.op==BatchOp::eq;
+  if (eqMenu) {
+    eqFirst=batch.first();
+    eqNotes=0;
+    for (int i=0;i<16;++i) {
+      if (!(batch.mask&(1u<<i)) || p.phrases[batchPhrase].rows[i].note>=p.pitchTable.length) continue;
+      if (!eqNotes) eqFirst=i;
+      ++eqNotes;
+    }
+  }
+  batchInstrument=touchFXInstrument(eqMenu ? eqFirst:batch.first());
   if (batchInstrument>=PROJECT_MAX_INSTRUMENTS) batchInstrument=cInstrument;
   if (batchInstrument<0 || batchInstrument>=PROJECT_MAX_INSTRUMENTS ||
       p.instruments[batchInstrument].type==InstrumentType::none) batchInstrument=-1;
-  batch.op=BatchOp(op);
   humanMenu=batch.op==BatchOp::humanize;
   batch.instrument=batchInstrument<0 ? 0:batchInstrument;
   batch.note=row.note<p.pitchTable.length ? row.note:sampleRoot(p.pitchTable);
   batch.volume=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
   batch.scope=0;
   if (batch.fill>=5) batch.fx=row.fx[batch.fill-5];
-  if (batch.op==BatchOp::eq) loadBatchEQ();
+  if (eqMenu) {
+    ++eqVisit;
+    spectrumFrame=nullptr;
+    chipnomadReadSpectrum(chipnomadState); // discard a window from an earlier visit
+    openEQScope(eqNotes ? 0:batchInstrument>=0 ? 1:2);
+  }
   if (batch.op==BatchOp::timing) batch.delta=single ? row.timing:0;
   if (batch.op==BatchOp::swing) loadSwing();
   batchOpen=true;
@@ -116,6 +136,7 @@ static RhythmControl rhythmControl(int r) {
 }
 static const char* batchText(int r,int c) {
   static char buf[64];
+  if (eqMenu) return eqText(r,c);
   const char* names[]={"Timing","Humanize","Swing","Autofill","EQ"};
   if (!r) return humanMenu ? "< Cancel Humanize":"< Selection";
   if (r==1) {
@@ -127,7 +148,7 @@ static const char* batchText(int r,int c) {
     else if (batch.op==BatchOp::swing && batch.scope) {
       if (batch.scope==2) return "Swing   All tracks";
       return number("Swing   Track %d",*pSongTrack+1);
-    } else if (batch.op==BatchOp::eq && batch.scope) return batch.scope==1?"Instrument EQ":"Master EQ   All tracks";
+    }
     else snprintf(buf,sizeof(buf),"%s   T%d   %d steps",names[int(batch.op)],*pSongTrack+1,batch.count());
     return buf;
   }
@@ -184,30 +205,23 @@ static const char* batchText(int r,int c) {
       return number("Write to %d steps",count);
     }
   }
-  if (batch.op==BatchOp::eq) {
-    auto& band=batch.eq.bands[batch.band];
-    if (r==2) text=batch.scope==0?"Note EQ":batch.scope==1?
-      (batchInstrument<0?"No instrument":number("Instrument %d",batchInstrument)):"Master EQ";
-    if (r==3) text=batch.band==0?"Low":batch.band==1?"Mid":"High";
-    if (r==4) text=number("%d Hz",band.frequency);
-    if (r==5) { snprintf(buf,sizeof(buf),"%+.1f dB",instrumentEQGainDb(band.gain)); text=buf; }
-    if (r==6) text=batch.bypass?"Bypassed":"EQ on";
-    if (r==7) return c==1?"Reset EQ":"";
-  }
   if (!text) return "";
   return c==1 ? text:!c?"-":"+";
 }
 static void batchTap(int r,int c) {
-  if (!validBatch() || !r || (r==14 && c==2)) { cancelBatch(); return; }
+  if (!validBatch() || (!r && !eqMenu) || (r==14 && c==2)) { cancelBatch(); return; }
   if (r==14) { transport(c); return; }
+  if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
     if (batch.op==BatchOp::fill && batch.fill>=5 && batch.fx.command>=fxTotalCount) {
       screenMessage(MESSAGE_TIME,"Set FX on first step"); return;
     }
+    if (eqMenu && !eqEdited) { cancelBatch(); tools=Dock::closed; return; }
     if (!originalBatch() && !writeBatch(batch,batchInstrument)) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
+    if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
     batchOpen=rhythmDirty=humanMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
@@ -256,18 +270,5 @@ static void batchTap(int r,int c) {
     if (r==6) change(batch.instrument,0,PROJECT_MAX_INSTRUMENTS-1,10);
     if (r==7) change(batch.volume,0,127,10);
     if (r==8) change(batch.delta,-5,5);
-  }
-  if (batch.op==BatchOp::eq) {
-    if (r==2) { batch.scope=(batch.scope+d+3)%3; loadBatchEQ(); }
-    if (r==3) batch.band=(batch.band+d+3)%3;
-    auto& band=batch.eq.bands[batch.band];
-    if (r==4) band.frequency=std::clamp(int(band.frequency*(d<0?.90:1.11)+.5),20,20000);
-    if (r==5) {
-      if (band.shape==EQShape::off || band.shape==EQShape::lowCut || band.shape==EQShape::highCut)
-        band.shape=batch.band==0?EQShape::lowShelf:batch.band==1?EQShape::bell:EQShape::highShelf;
-      band.gain=std::clamp(int(band.gain)+d*(c==1?6:1),-30,30);
-    }
-    if (r==6) batch.bypass=!batch.bypass;
-    if (r==7) { instrumentEQDefaults(&batch.eq); batch.bypass=false; }
   }
 }

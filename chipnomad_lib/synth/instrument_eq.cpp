@@ -2,6 +2,7 @@
 
 #include "project.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -97,7 +98,8 @@ bool bandCoefficients(const InstrumentEQBand& band, float sampleRate, Coefficien
       a0 = 1.0 + alpha / A; a1 = -2.0 * cw; a2 = 1.0 - alpha / A;
       break;
   }
-  *c = {b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0};
+  // Measure the exact single-precision coefficients used in process().
+  *c = {float(b0 / a0), float(b1 / a0), float(b2 / a0), float(a1 / a0), float(a2 / a0)};
   return true;
 }
 
@@ -107,7 +109,7 @@ double responseDb(const Coefficients& c, float hz, float sampleRate) {
   const double nr = c.b0 + c.b1 * c1 + c.b2 * c2, ni = c.b1 * s1 + c.b2 * s2;
   const double dr = 1.0 + c.a1 * c1 + c.a2 * c2, di = c.a1 * s1 + c.a2 * s2;
   const double num = nr * nr + ni * ni, den = dr * dr + di * di;
-  return 10.0 * log10(fmax(num, 1e-12) / fmax(den, 1e-12));
+  return 10.0 * log10(fmax(num, 1e-30) / fmax(den, 1e-30));
 }
 
 }  // namespace
@@ -189,6 +191,8 @@ void InstrumentEQFilter::init(float sampleRate) {
 }
 
 void InstrumentEQFilter::reset() {
+  fade_=0;
+  editing_=false;
   for (auto& band : bands_) band.z1[0] = band.z1[1] = band.z2[0] = band.z2[1] = 0.0f;
 }
 
@@ -213,10 +217,47 @@ void InstrumentEQFilter::configure(const InstrumentEQ& eq) {
   configured_ = true;
 }
 
+void InstrumentEQFilter::update(const InstrumentEQ* eq,uint8_t& active,bool editing) {
+  const bool on=eq && instrumentEQAudible(*eq);
+  const bool changed=on!=bool(active) || (on && (!configured_ || !instrumentEQSame(settings_,*eq)));
+  if (changed) {
+    const bool smooth=editing || editing_;
+    if (smooth) {
+      for (int i=0;i<INSTRUMENT_EQ_BANDS;i++) {
+        priorActive_[i]=active && active_[i];
+        if (priorActive_[i]) prior_[i]=bands_[i];
+      }
+    }
+    if (on) {
+      if (!active || smooth) reset();
+      configure(*eq);
+    } else {
+      configured_=false;
+      for (bool& band:active_) band=false;
+    }
+    fade_=smooth ? fadeFrames:0;
+    active=on;
+  }
+  editing_=editing;
+}
+
 void InstrumentEQFilter::process(float* interleaved, int frames) {
+  if (!fade_) { run(bands_,active_,interleaved,frames); return; }
+  float old[fadeFrames*2];
+  int n=std::min(frames,fade_);
+  memcpy(old,interleaved,n*2*sizeof(float));
+  run(prior_,priorActive_,old,n);
+  run(bands_,active_,interleaved,frames);
+  for (int f=0;f<n;++f) {
+    float a=float(--fade_)/fadeFrames;
+    for (int c=2*f;c<2*f+2;++c) interleaved[c]+=a*(old[c]-interleaved[c]);
+  }
+}
+
+void InstrumentEQFilter::run(Biquad* filters,const bool* enabled,float* interleaved,int frames) {
   for (int i = 0; i < INSTRUMENT_EQ_BANDS; ++i) {
-    if (!active_[i]) continue;
-    Biquad& b = bands_[i];
+    if (!enabled[i]) continue;
+    Biquad& b = filters[i];
     for (int channel = 0; channel < 2; ++channel) {
       float z1 = b.z1[channel], z2 = b.z2[channel];
       for (int n = 0; n < frames; ++n) {

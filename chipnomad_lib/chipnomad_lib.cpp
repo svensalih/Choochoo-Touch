@@ -121,10 +121,63 @@ struct ClapRuntime {
   }
 };
 
+// Single producer and single consumer. Each owns one slot and exchanges
+// it with the middle slot. Old unread frames can be dropped, never blocked on.
+template<typename T> class LatestFrame {
+  T frames[3];
+  static constexpr int ready=4;
+  std::atomic<int> middle{1};
+  int producer=0,consumer=2;
+public:
+  T& write() { return frames[producer]; }
+  void send() { producer=middle.exchange(producer|ready,std::memory_order_acq_rel)&3; }
+  const T* read() {
+    if (!(middle.load(std::memory_order_acquire)&ready)) return nullptr;
+    consumer=middle.exchange(consumer,std::memory_order_acq_rel)&3;
+    return &frames[consumer];
+  }
+};
+
+static int soundingPhrase(Project& p,const PlaybackTrackState& track,int t) {
+  if (track.liveSong<0 || track.liveSong>=PROJECT_MAX_LENGTH || track.liveChain<0 ||
+      track.liveChain>=16 || track.liveStep<0 || track.liveStep>=16 || t>=p.tracksCount)
+    return -1;
+  return playbackResolvePhraseAt(&p,track.liveSong,t,track.liveChain);
+}
+
 class AudioCommandQueue {
   using VocoderPool = TrackAudioVocoderPool<VOICE_OWNER_COUNT * 4>;
  public:
   MidiRecording midiRecording;
+  LatestFrame<EQPreview> eqEdits;
+  EQPreview edit;
+  struct AudioWindow { float samples[kSpectrumFrames*2]; };
+  LatestFrame<AudioWindow> spectrum;
+  int written=0;
+
+  void applyEQ() {
+    if (const auto* next=eqEdits.read()) {
+      if (next->scope==EQPreview::closed || edit.scope==EQPreview::closed) written=0;
+      edit=*next;
+    }
+  }
+  void collectSpectrum(const float* stereo,int count) {
+    if (edit.scope==EQPreview::closed) return;
+    while (count>0) {
+      int n=std::min(count,kSpectrumFrames-written);
+      memcpy(spectrum.write().samples+2*written,stereo,n*2*sizeof(float));
+      if ((written+=n)==kSpectrumFrames) { spectrum.send(); written=0; }
+      count-=n;
+      stereo+=2*n;
+    }
+  }
+  const InstrumentEQ* instrumentFilter(const Project& p,int id,bool& editing) const {
+    editing=edit.scope==EQPreview::instrument && edit.target==id;
+    if (id<0 || id>=PROJECT_MAX_INSTRUMENTS) return nullptr;
+    if (editing) return edit.bypass ? nullptr:&edit.eq;
+    const auto& inst=p.instruments[id];
+    return inst.eqBypass || inst.eq>=PROJECT_EQ_BANKS ? nullptr:&p.eqBanks[inst.eq];
+  }
   int pushMidiInput(int track, uint8_t note, uint8_t instrument, uint8_t velocity,
                     uint64_t timestamp, int record, MidiRecordMode mode) {
     int flags = velocity | (record ? (mode == MidiRecordMode::free ? 0x200 : 0x100) : 0);
@@ -302,6 +355,14 @@ class AudioCommandQueue {
     }
 #if defined(ANDROID_BUILD) || defined(TEST)
     joinNewSongTracks(state->playbackState,state->audioProject,snapshot.project);
+    // A held note survives Apply or Undo. Refresh the latched EQ so that
+    // dropping the live overlay doesn't bring back its previous filter.
+    for (int t=0;t<snapshot.project.tracksCount;t++) {
+      auto& track=state->playbackState.tracks[t];
+      int ph=soundingPhrase(snapshot.project,track,t);
+      if (ph>=0 && ph<PROJECT_MAX_PHRASES)
+        track.soundingEQ=snapshot.project.phrases[ph].rows[track.liveStep].noteEQ;
+    }
 #endif
     state->audioProject = snapshot.project;
     state->playbackState.blends = &snapshot.blends;
@@ -1500,15 +1561,13 @@ static bool processLayerVoiceEQ(ChipNomadState* state, int owner, int slot, floa
     state->layerEQActive[owner][slot] = 0;
     return false;
   }
-  uint8_t bank = state->audioProject.instruments[lane->note.instrument].eq;
-  if (state->audioProject.instruments[lane->note.instrument].eqBypass || bank >= PROJECT_EQ_BANKS || !instrumentEQAudible(state->audioProject.eqBanks[bank])) {
-    state->layerEQActive[owner][slot] = 0;
-    return false;
-  }
-  if (!state->layerEQActive[owner][slot]) state->layerEQ[owner][slot].reset();
-  state->layerEQ[owner][slot].configure(state->audioProject.eqBanks[bank]);
-  state->layerEQ[owner][slot].process(stereo, frames);
-  state->layerEQActive[owner][slot] = 1;
+  bool editing;
+  auto* settings=state->audioCommands->instrumentFilter(state->audioProject,lane->note.instrument,editing);
+  auto& filter=state->layerEQ[owner][slot];
+  auto& active=state->layerEQActive[owner][slot];
+  filter.update(settings,active,editing);
+  if (!active && !filter.fading()) return false;
+  filter.process(stereo,frames);
   return true;
 }
 
@@ -2324,6 +2383,19 @@ int chipnomadQueueProjectRefresh(ChipNomadState* state) {
     : 0;
 }
 
+void chipnomadQueueEQPreview(ChipNomadState* state,const EQPreview& edit) {
+  if (!state || !state->audioCommands) return;
+  auto& channel=state->audioCommands->eqEdits;
+  channel.write()=edit;
+  channel.send();
+}
+
+const float* chipnomadReadSpectrum(ChipNomadState* state) {
+  if (!state || !state->audioCommands) return nullptr;
+  const auto* block=state->audioCommands->spectrum.read();
+  return block ? block->samples:nullptr;
+}
+
 int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
                                 const GrooveSettings& groove) {
   return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
@@ -2593,6 +2665,7 @@ static void stopStandalonePreview(ChipNomadState* state) {
 static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int wasPlaying = playbackIsPlaying(&state->playbackState);
   const int transportWasPlaying = playbackTransportIsPlaying(&state->playbackState);
+  state->audioCommands->applyEQ();
   state->audioCommands->applyProject(state);
   state->audioCommands->applyRhythm(state->audioProject);
   state->playbackState.p = &state->audioProject;
@@ -2764,28 +2837,31 @@ static int prepareRenderChunk(ChipNomadState* state, float* output, int frames,
     }
   for (int t = 0; t < PROJECT_MAX_TRACKS; ++t) {
     const uint8_t instrument = state->playbackState.tracks[t].note.instrument;
-    const uint8_t bank = instrument < PROJECT_MAX_INSTRUMENTS ? state->audioProject.instruments[instrument].eq : EMPTY_VALUE_8;
-    const auto& note=state->playbackState.tracks[t].soundingEQ;
-    bool useNote=!note.bypass && (note.gain[0] || note.gain[1] || note.gain[2]);
-    if (useNote) {
-      InstrumentEQ settings;
+    const auto& track=state->playbackState.tracks[t];
+    const auto& note=track.soundingEQ;
+    const auto& edit=state->audioCommands->edit;
+    const bool target=edit.scope==EQPreview::note && track.liveStep>=0 &&
+      track.liveStep<16 && (edit.steps&(1u<<track.liveStep)) &&
+      soundingPhrase(state->audioProject,track,t)==edit.target;
+    InstrumentEQ settings;
+    const InstrumentEQ* step=nullptr;
+    if (target && !edit.bypassOnly) step=edit.bypass ? nullptr:&edit.eq;
+    else if (!(target ? edit.bypass:note.bypass) && (note.gain[0] || note.gain[1] || note.gain[2])) {
       instrumentEQDefaults(&settings);
       for (int b=0;b<3;b++) {
         if (note.hz[b]) settings.bands[b].frequency=note.hz[b];
         settings.bands[b].gain=note.gain[b];
+        if (note.q[b]) settings.bands[b].q=note.q[b];
       }
-      if (!state->noteEQActive[t]) state->noteEQ[t].reset();
-      state->noteEQ[t].configure(settings);
+      step=&settings;
     }
-    state->noteEQActive[t]=useNote;
-    const bool eq = t < state->audioProject.tracksCount && bank < PROJECT_EQ_BANKS &&
-      !state->audioProject.instruments[instrument].eqBypass &&
-      instrumentEQAudible(state->audioProject.eqBanks[bank]);
-    if (eq) {
-      if (!state->trackEQActive[t]) state->trackEQ[t].reset();
-      state->trackEQ[t].configure(state->audioProject.eqBanks[bank]);
-    }
-    state->trackEQActive[t] = eq;
+    state->noteEQ[t].update(step,state->noteEQActive[t],target);
+    bool editing=false;
+    const auto* inst=t<state->audioProject.tracksCount ?
+      state->audioCommands->instrumentFilter(state->audioProject,instrument,editing):nullptr;
+    state->trackEQ[t].update(inst,state->trackEQActive[t],editing);
+    const bool useNote=state->noteEQActive[t] || state->noteEQ[t].fading();
+    const bool eq=state->trackEQActive[t] || state->trackEQ[t].fading();
     state->insertActive[t] = state->insertChains[t] &&
       (state->insertChains[t]->active() || (state->sidechainSourceMask & (1u << t)) || eq || useNote);
     if (t < state->audioProject.tracksCount && trackNeedsRender(state, t) &&
@@ -2833,8 +2909,8 @@ static void processTrackFilters(ChipNomadState* state, int frames) {
       for (int i = 0; i < frames * 2; ++i)
         samples[i] = tilt.process(samples[i], i & 1, value, pivot);
     }
-    if (state->noteEQActive[t]) state->noteEQ[t].process(samples,frames);
-    if (state->trackEQActive[t] && state->insertActive[t])
+    if (state->noteEQActive[t] || state->noteEQ[t].fading()) state->noteEQ[t].process(samples,frames);
+    if ((state->trackEQActive[t] || state->trackEQ[t].fading()) && state->insertActive[t])
       state->trackEQ[t].process(samples, frames);
   }
 }
@@ -3224,13 +3300,12 @@ static void processMasterMix(ChipNomadState* state, float* output, int frames,
       const float* source = state->insertBuffer + (size_t)t * state->mixBufferSize;
       for (int i = 0; i < frames * 2; ++i) output[i] += source[i];
     }
-  const bool eq = !state->audioProject.grooveSettings.masterBypass && instrumentEQAudible(state->audioProject.masterEQ);
-  if (eq) {
-    if (!state->masterEQActive) state->masterEQ.reset();
-    state->masterEQ.configure(state->audioProject.masterEQ);
-    state->masterEQ.process(output, frames);
-  }
-  state->masterEQActive = eq;
+  const auto& edit=state->audioCommands->edit;
+  const bool editing=edit.scope==EQPreview::master;
+  const auto* settings=editing ? (edit.bypass ? nullptr:&edit.eq) :
+    (state->audioProject.grooveSettings.masterBypass ? nullptr:&state->audioProject.masterEQ);
+  state->masterEQ.update(settings,state->masterEQActive,editing);
+  if (state->masterEQActive || state->masterEQ.fading()) state->masterEQ.process(output,frames);
   for (int i = 0; i < frames * 2; ++i) {
     output[i] *= state->mixVolume;
     if (output[i] > 1.0f || output[i] < -1.0f) state->audioOverload = AUDIO_OVERLOAD_COOLDOWN_FRAMES;
@@ -3447,6 +3522,7 @@ int chipnomadRender(ChipNomadState* state, float* buffer, int samples, const flo
     state->audioMonitor->finishChunk(buffer + (samples - samplesLeft) * 2, samplesLeft, state->sampleRate);
   }
   state->audioMonitor->publish();
+  state->audioCommands->collectSpectrum(buffer,samples);
   return samples - samplesLeft;
 }
 

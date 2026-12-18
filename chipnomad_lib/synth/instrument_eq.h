@@ -37,6 +37,10 @@ class InstrumentEQFilter {
   void reset();
   // Takes new settings and keeps the filter memory, so edits don't click.
   void configure(const InstrumentEQ& eq);
+  // Null selects the dry signal. During a live edit, fade between the old
+  // filter and the new one instead of reinterpreting a resonant filter state.
+  void update(const InstrumentEQ* eq,uint8_t& active,bool editing);
+  bool fading() const { return fade_>0; }
   void process(float* interleaved, int frames);
 
  private:
@@ -44,6 +48,12 @@ class InstrumentEQFilter {
     float b0, b1, b2, a1, a2;
     float z1[2], z2[2];
   };
+  static constexpr int fadeFrames=128;
+  static void run(Biquad* filters,const bool* enabled,float* samples,int frames);
+  Biquad prior_[INSTRUMENT_EQ_BANDS];
+  bool priorActive_[INSTRUMENT_EQ_BANDS];
+  int fade_;
+  bool editing_;
   Biquad bands_[INSTRUMENT_EQ_BANDS];
   bool active_[INSTRUMENT_EQ_BANDS];
   InstrumentEQ settings_;
