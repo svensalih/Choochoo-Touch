@@ -1,9 +1,19 @@
 # AMBR 0.2.8 Preview 6i
 
+[Källkod 6c92cd68](https://github.com/svensalih/Choochoo-Touch/commit/6c92cd681c40b21f87d97270485cec8872fd297b) · [Hämta APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109521/artifacts/17216757011) · [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109521) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50274109541)
+
+- Hela lokala Makefile.test godkänd med 1 403 av 1 403 testfall och 140 498 346 kontroller. Inga överhoppade fall. De separata minnestesterna för Stretch och Beads gick igenom.
+- GitHub Actions godkände Android-bygget inklusive WAV- och importkontroller, uppladdning av APK och den avslutande testsviten. Den separata CI-körningen godkände både testsviten och webbkontrollerna.
 - 19 riktade testfall godkända med 15 285 kontroller i Makefile.test. Urvalet var `Batch *,Humanize *,Groove *,Rhythm *,*swing*`. Androids syntaxkontroll med NDK och scripts/test-touch-input.sh gick igenom.
 - test_touch_rhythm.cpp kör redigeraren med simulerade pekval, spårbyte och historik. Kontrollerna omfattar bland annat byte av Swing-nivå, tre förslag, Original, Cancel, bekräftelse och OFF.
 - test_touch_batch.cpp kontrollerar bland annat 256 frön för varje Eager-läge −100, 0 och +100, procentgränser, nollvärden, oberoende parametrar och 1 000 publiceringar före ljudtrådens nästa läsning.
 - test_lazy_mode.cpp jämför 20 000 stereoramar vid 44,1 kHz för en syntetisk sampling. Ändring under pågående uppspelning gav samma resultat som förinställda värden i samtliga tre fall. Cancel före nästa berörda not gav samma utdata som originalet.
+
+### Kompletterande lokala kontroller
+
+- En separat provkörning av utdrag ur pekhanteringen gick igenom med 325 kontroller på bredderna 320, 360, 600, 1 080 och 1 440 pixlar. Provet täckte ändlägen, en liten fingerrörelse och Cancel respektive Done vid enskild Timing.
+- Ett separat tvåtrådsprov skickade 100 000 ändringar av Phrase och Swing samt 25 kompletta projektuppdateringar. Första körningen ersatte utkasten innan ljudtråden hann observera dem. Vid omprov fick ljudtråden läsa minst en gång per 1 000 ändringar. 248 ljudblock med utkast observerades. Alla hade sammanhängande värden. Den avslutande projektuppdateringen återställde originalet.
+- Lokal APK för ARM64 med Android 8 eller senare, version 0.2.8-preview6i, kod 49, paket `se.svensalih.choochootouch.touch028p6i`. Signatur v2/v3, zipalign 16 KiB, ZIP-integritet och kontroll av att samma APK ligger i arkivet godkända. SHA-256 för den lokala APK-filen är `8458fd2050bfd05ebface9ec46d78e9d7c66741d196da29165c870a388979e12`. GitHub-bygget har egen testsignatur och egen kontrollsumma.
 
 ### Uppskjutet telefonprov
 
