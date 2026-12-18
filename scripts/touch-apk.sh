@@ -4,13 +4,14 @@ set -euo pipefail
 export PATH="${ANDROID_HOME:?}/build-tools/35.0.0:$PATH"
 jar="$ANDROID_HOME/platforms/android-36/android.jar"
 src=tracker/platforms/android/app/src
+version=$(awk -F'"' '/^[[:space:]]*versionName /{print $2;exit}' "$src/../build.gradle")
 out="$PWD/tracker/build"
 mkdir -p "$out"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 id=se.svensalih.choochootouch
 if [[ -z ${CCT_KEYSTORE_FILE:-} ]]; then
-    id+=.touch028p6g
+    id+=.touch028p6h
     export CCT_KEYSTORE_FILE="$tmp/test.p12" CCT_KEY_ALIAS=test
     export CCT_KEY_PASSWORD=testonly CCT_KEYSTORE_PASSWORD=testonly
     keytool -genkeypair -keystore "$CCT_KEYSTORE_FILE" -storepass testonly -alias test \
@@ -31,7 +32,7 @@ sed 's/<manifest /<manifest package="com.paiheulevrai.choochootracker" /; /andro
 aapt2 compile --dir "$src/main/res" -o "$tmp/main.zip"
 aapt2 compile --dir "$src/store/res" -o "$tmp/store.zip"
 aapt2 link -I "$jar" --manifest "$tmp/AndroidManifest.xml" --rename-manifest-package "$id" \
-    --version-code "${VERSION_CODE:-47}" --version-name 0.2.8-preview6g --min-sdk-version 26 --target-sdk-version 36 \
+    --version-code "${VERSION_CODE:-48}" --version-name "${version:?Missing Android versionName}" --min-sdk-version 26 --target-sdk-version 36 \
     -A "$tmp/assets" --java "$tmp/java" -o "$tmp/base.apk" "$tmp/main.zip" "$tmp/store.zip"
 javac --release 8 -classpath "$jar" -d "$tmp/classes" $(find "$tmp/java" "$src/main/java" -name '*.java')
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .

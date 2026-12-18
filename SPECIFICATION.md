@@ -746,3 +746,11 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 023. Scrolla genom värdekolumnerna i Phrase och genom rutnätet i Song och Chain. Tillåt omedelbar vändning vid kanten. Ett svep, avbrott eller försök att markera ska aldrig skriva en not eller utlösa ett långtryck.
 - 024. Dra över radnumren i Phrase och håll kvar nära övre eller nedre kanten för att fortsätta utanför synfältet. Öka hastigheten närmare kanten och behåll tidigare markerade steg under samma markering.
 - 025. Kort tryck på en tom notcell provspelar och lägger in C4 med senast valt instrument och volym 100. Behåll instrument och volym som redan är satta. Använd samplerns grundton för vanliga samplingar och befintlig notmappning för chops. Dubbeltryck ska öppna väljaren utan att först skriva en not.
+
+## 0.2.8 Preview 6h – mer plats för musik
+
+- 026. Anpassa logotyp, undertitel, versionsnummer och menyalternativ till skärmens storlek. Visa Resume endast när det går att fortsätta. Skydda meddelanden om skadad autosparning.
+- 027. Ta bort Track, Row och Chain från informationsraden i Chain. Behåll direktval av spår. Förenkla Song till projektnamn, ändringsindikator och Save ovanför spåren.
+- 028. Ta bort Earlier, ticks och Later från not- och chopväljaren. Behåll justering för enskilt markerat steg och flera markerade steg samt tecknen + och − vid radnummer.
+- 029. Ta bort Pool från huvudsidan i Instr och behåll funktionen i de avancerade verktygen.
+- 030. Ta bort Hear region och extra Stop från redigeringsmenyerna i Sample. Utnyttja frigjord plats för vågformen. Behåll trim, samtliga chopmetoder, provlyssning, övergripande Stop och separat avslutning av inspelning.

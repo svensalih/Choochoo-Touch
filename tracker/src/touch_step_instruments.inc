@@ -1,7 +1,7 @@
 // The list overlays Phrase so selection never switches to a different step.
 void openStepInstruments(int row) {
   if (page()!=Page::phrase || !gridRow(Page::phrase,tools,row)) return;
-  slotRow=phraseStep(stepTop,row);
+  slotRow=phraseStep(stepTop,row,tools);
   tools=Dock::closed;
   slotPhrase=touchPhraseIndex();
   slotPrevious=cInstrument;

@@ -210,11 +210,7 @@ static void drawTitleMessage(void) {
 static void draw(void) {
   gfxTitleBegin();
 #ifdef ANDROID_BUILD
-  gfxSetFgColor(appSettings.colorScheme.textTitles);
-  gfxTitlePrint(3, 7, "P O C K E T   T R A C K E R");
-  gfxSetFgColor(appSettings.colorScheme.textDefault);
-  gfxTitlePrint(10, 9, "VERSION 0.2.8-preview5");
-  drawTitleMessage();
+  // The Android HUD lays out the original logo and text in window pixels.
   gfxTitlePresent();
   if (!frame++) startupFirstTitlePresent();
   return;
@@ -283,4 +279,11 @@ void touchTitleChoice(int choice) {
   onInput(1, keyEdit, 1);
 }
 bool touchCanContinue() { return continueAvailable; }
+const char* touchTitleAlert(int line) {
+  if (!autosaveLoadFailed) return line ? nullptr:screenGetActiveMessage();
+  if (!line) return "Autosave failed to load";
+  if (line==1) return "Open or create a project";
+  if (autosaveKept>0) return "Kept as autosave.cct.unreadable";
+  return autosaveKept ? "Autosave paused to protect it":nullptr;
+}
 #endif

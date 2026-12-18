@@ -1953,7 +1953,10 @@ static void clearHUDBackground(void) {
 #endif
 
 #ifdef ANDROID_BUILD
+extern bool touchCanContinue();
+extern const char* touchTitleAlert(int line);
 int touchPanelHit(int x, int y) {
+  if (touch::titleOpen()) return touch::TitleLayout{physicalW,physicalH,touchCanContinue()}.hit(x,y);
   const auto page=touch::page();
   if (page!=touch::Page::detail) {
     // Consume margin touches as well, so they cannot reach the hidden grid.
@@ -2069,9 +2072,33 @@ static void drawTouchWave(const touch::Surface& panel) {
   }
 }
 
+static void drawTouchTitle() {
+  const touch::TitleLayout p{physicalW,physicalH,touchCanContinue()};
+  setColor(touch::background);
+  SDL_RenderClear(renderer);
+  // Crop only the AMBR lettering from the title texture, at its original aspect.
+  SDL_Rect logo{(physicalW-p.logoWidth())/2,p.top(),p.logoWidth(),p.logoHeight()};
+  if (titleTexture) {
+    SDL_Rect src{20,44,215,36};
+    SDL_RenderCopy(renderer,titleTexture,&src,&logo);
+  } else panelText(logo,"AMBR",touch::amber);
+  const int h=p.rowHeight(), y=logo.y+logo.h;
+  panelText({0,y,physicalW,h},"P O C K E T   T R A C K E R",touch::bright);
+  panelText({0,y+h,physicalW,h*2/3},AMBR_VERSION,touch::amber);
+  for (int i=0;i<p.choices();++i)
+    panelText({0,p.menu()+i*h,physicalW,h},touch::label(p.action(i)),touch::bright);
+  const int base=p.menu()+p.choices()*h;
+  const int line=std::min(h/2,(physicalH-base-physicalH/40)/3);
+  for (int i=0;i<3;++i) {
+    auto message=touchTitleAlert(i);
+    if (message && *message) panelText({0,base+i*line,physicalW,line},message,touch::bright);
+  }
+}
+
 static void drawTouchPanel() {
   useWindowPixels();
   if (!fontTexture || !currentResolution) return;
+  if (touch::titleOpen()) { drawTouchTitle(); return; }
   const touch::Layout small{physicalW,physicalH};
   const touch::Surface full{physicalW,physicalH,touch::page(),touch::dock()};
   bool expanded=full.mode!=touch::Page::detail;
@@ -2082,12 +2109,13 @@ static void drawTouchPanel() {
   const int gap=std::max(1,physicalW/320);
   for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
 
-    const int rowEnd=3+touch::visibleRows(full.mode,full.tools);
-    const bool sliding=touch::scrollPixels && r>=3 && r<rowEnd && touch::tracker(full.mode);
+    const int first=touch::gridFirst(full.mode,full.tools);
+    const int rowEnd=touch::gridEnd(full.mode,full.tools);
+    const bool sliding=touch::scrollPixels && r>=first && r<rowEnd && touch::tracker(full.mode);
     const bool paging=touch::songSlide && full.mode==touch::Page::song &&
       full.tools==touch::Dock::closed && r>=2 && r<rowEnd;
     if (sliding) {
-      SDL_Rect clip{0,full.y(3),physicalW,full.y(rowEnd)-full.y(3)};
+      SDL_Rect clip{0,full.y(first),physicalW,full.y(rowEnd)-full.y(first)};
       SDL_RenderSetClipRect(renderer,&clip);
     }
     const int columns=paging ? 9:expanded ? full.columnsAt(r):touch::columns(r);
@@ -2111,12 +2139,12 @@ static void drawTouchPanel() {
         if (c>4) box.x+=(touch::songSlide<0 ? 1:-1)*(physicalW-full.x(r,1));
       }
       bool sheet=expanded && touch::tracker(full.mode);
-      bool header=expanded && (r==2 || (sheet && r==1));
+      bool header=expanded && (sheet ? r>0 && r<first:r==2);
       bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;
-      bool grid=(sheet && r>=3 && r<rowEnd) || (list && r>=3 && r<=9);
+      bool grid=(sheet && r>=first && r<rowEnd) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
-      const int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r):-1;
-      setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-3)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
+      const int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r,full.tools):-1;
+      setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-first)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
       bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
       if (!grid && !active) setColor(touch::background);
@@ -2196,7 +2224,8 @@ static void drawTouchPanel() {
     extern const char* screenGetActiveMessage();
     const char* msg=screenGetActiveMessage();
     if (msg && msg[0] && strncmp(msg,"Edit:",5)!=0) {
-      SDL_Rect area{0,full.y(2),physicalW,full.y(3)-full.y(2)};
+      int row=touch::gridFirst(full.mode,full.tools)-1;
+      SDL_Rect area{0,full.y(row),physicalW,full.y(row+1)-full.y(row)};
       setColor(touch::background);
       SDL_RenderFillRect(renderer,&area);
       panelText(area,msg,touch::bright);

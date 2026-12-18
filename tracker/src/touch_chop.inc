@@ -85,13 +85,12 @@ struct ChopEditor {
     if (r==13) {
       if (!c) return history.depth ? "Undo":processed && !reverted ? "Undo edit":"";
       if (c==1) return history.depth<history.limit ? "Redo":processed && reverted ? "Redo edit":"";
-      if (c==2) return mode==closed ? (s.start || s.end!=255 ? "Reset trim":""):audition ? "Stop":"Hear region";
+      if (mode==closed) return s.start || s.end!=255 ? "Reset trim":"";
       return mode==home || mode==process ? "Done":"Back";
     }
     if (compact()) {
-      if (r!=12) return "";
-      if (mode==lazy) return c ? "Cut":"Play";
-      return c && s.slice ? number("Hear chop %d",selected+1):c ? "":"Hear region";
+      if (mode==lazy && r==12) return c ? "Cut":"Play";
+      return "";
     }
     if (r<10 || r>12) return "";
     int i=(r-10)*2+c;
@@ -105,7 +104,7 @@ struct ChopEditor {
       {"Crop","Normalize","Reverse","Fade in","Fade out","Preview"}
     };
     if (mode==threshold && i==5) {
-      if (!s.slice) return "Hear region";
+      if (!s.slice) return "";
       return number("Hear chop %d",selected+1);
     }
     return labels[mode][i];
@@ -175,11 +174,9 @@ struct ChopEditor {
     if (r==13) {
       if (c==2) {
         if (mode==closed) resetTrim(s);
-        else if (audition) silence();
-        else preview(s,true);
+        else { silence(); mode=mode==home || mode==process ? closed:home; }
         return;
       }
-      if (c==3) { silence(); mode=mode==home || mode==process ? closed:home; return; }
       auto before=regionOf(s);
       if (history.step(s,c==1)) {
         changed(s);
@@ -189,10 +186,9 @@ struct ChopEditor {
       return;
     }
     if (compact()) {
-      if (r!=12) return;
-      if (mode==lazy) {
+      if (mode==lazy && r==12) {
         if (c) cut(s,previewSampleFrame()); else preview(s,true);
-      } else preview(s,!c);
+      }
       return;
     }
     if (r<10 || r>12) return;

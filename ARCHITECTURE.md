@@ -1,3 +1,11 @@
+## Preview 6h – startskärm och arbetsyta
+
+TitleLayout använder fönstrets pixelmått för både teckning och tryck. Android visar originalets AMBR-logotyp direkt ur titeltexturen och ritar texten med gränssnittets teckensnitt. Autosparningsfel har företräde framför korta meddelanden. Makefile.android för in versionName från Gradle via AMBR_VERSION. Skriptet för APK använder samma versionsnamn.
+
+gridFirst och gridEnd beskriver den första raden och gränsen efter den sista synliga raden. Chain och not- eller chopval börjar på skärmrad 2, övriga rutnät på 3, räknat från noll. Samma omräkning används för teckning, pekning, färggrupper, markering, spårbyte och redigerare. Enskild Timing använder fortsatt setTiming och befintlig historik.
+
+I Sample bestämmer waveBottom nedre gräns för både vågform och markeringshandtag. sampleReturnRow tar hänsyn till ångrahistorik och trim. Övergripande Stop stoppar både provlyssning och transport. Stop rec avslutar bara tagningen.
+
 ## Preview 6g – gester i rutnätet och provlyssning
 
 SDLSurface skickar den sista rörelsen före fingersläpp även när Android hoppat över en MOVE. SDL 2 använder den senast registrerade positionen vid UP. Vid ACTION_CANCEL reserveras negativt tryck för att avbryta kontakten i corelib_mainloop. Vid vybyte, avbrott eller ny kontakt rensas gestens tillstånd.

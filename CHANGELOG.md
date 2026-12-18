@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 6h
+
+- Startskärmen centrerar logotyp, Pocket Tracker, aktuell version och meny. Ett nytt projekt kan skapas direkt via New. Resume visas när ett projekt kan återupptas.
+- Song visar projektnamn, osparad ändring och Save. Chain får tolv synliga rader. Tryck på den redan aktiva fliken Chain för att välja T1–T8. Svepning mellan spår finns kvar.
+- Phrase visar nio steg även vid not- eller chopval. Tryck på ett radnummer för Timing. Tryck på minus eller plus, dra över värdet eller tryck på det för noll. Vid flermarkering finns Timing som tidigare.
+- Instr har större ytor för Sound, Play/Stop och BPM. Pool finns kvar via Sound → More → Tools.
+- Tryck på vågformen i Sample för provlyssning och använd Stop överst. Manual har större vågform. Genvägen tillbaka till Phrase använder den lediga raden när trimning och historik saknas.
+- Ljudmotorn och projektformatet är oförändrade.
+
 # AMBR 0.2.8 Preview 6g
 
 - Dra över Note, Instr, Volume eller FX i Phrase för att scrolla. Vänd direkt vid första eller sista steget. Song och Chain har samma hantering av vertikala drag och behåller sidbytet.

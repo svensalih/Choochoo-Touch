@@ -1,7 +1,7 @@
 void openPhraseActions(int id) {
   int r=(id-100)/8;
-  if (page()!=Page::chain || r<3 || r>=3+visibleRows(Page::chain,tools) || (id-100)%8!=1 ||
-      chainTop+r-3>=barCount()) return;
+  if (page()!=Page::chain || !gridRow(Page::chain,tools,r) || (id-100)%8!=1 ||
+      chainTop+r-gridFirst(Page::chain,tools)>=barCount()) return;
   trackerTap(Page::chain,r,1);
   tools=Dock::chains;
   touchInvalidate();

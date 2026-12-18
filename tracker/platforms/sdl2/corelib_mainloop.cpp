@@ -805,7 +805,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           fingerOnRows=touch::beginGrid(action,dx,dy,width,height);
           tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp,touch::dock());
-          if (tapTarget>=0 || (fingerOnRows && action>=124 &&
+          if (tapTarget>=0 || (fingerOnRows && touch::gridRow(downPage,touch::dock(),(action-100)/8) &&
               ((downPage==touch::Page::song && (action-100)%8>0) ||
                (downPage==touch::Page::chain && (action-100)%8==1)))) hold.pending=true;
           if (!pair.matches(action,tapTarget,downPage,event.tfinger.timestamp)) pair={};

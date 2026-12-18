@@ -202,6 +202,7 @@ Page page() {
   }
   chopOpen=chop.mode!=ChopEditor::closed;
   trimOpen=chop.mode==ChopEditor::trim;
+  manualOpen=chop.mode==ChopEditor::manual;
   returnToPhrase=sampleReturn.row>=0 && currentScreen==&screenSampleSettings && !recording() &&
                  chipnomadState && chipnomadState->project.instruments[cInstrument].chip.sample.frameCount;
   wideWave=chop.compact() && !tempoPad(Page::sampler,11);
@@ -469,7 +470,7 @@ const char* cell(int r,int c) {
     return sourceLabel();
   }
   if (recording()) return r==14 && !c ? (inputWaitingForSignal() || touchTrackArmed() ? "Cancel":"Stop rec"):"";
-  if (r==12 && returnToPhrase) {
+  if (r==sampleReturnRow() && returnToPhrase) {
     static char label[32];
     snprintf(label,sizeof(label),"Use T%d step %02d",sampleReturn.track+1,sampleReturn.row+1);
     return label;
@@ -716,6 +717,14 @@ void activate(int r,int c) {
       savedTop=instrumentReturn.top;
       instrumentReturn.row=-1;
     }
+    // A second visit to the active Chain tab opens its track chooser.
+    if (v==Page::chain && tabPages[c]==v && !recording()) {
+      tools=tools==Dock::tracks ? Dock::closed:Dock::tracks;
+      if (tools==Dock::tracks)
+        chainTop=std::clamp(chainTop,*pChainRow-visibleRows(v,tools)+1,*pChainRow);
+      touchInvalidate();
+      return;
+    }
     if (recording() || tabPages[c]==v) return;
     if (v==Page::phrase) {
       savedPhrase=touchPhraseIndex();
@@ -787,7 +796,7 @@ void activate(int r,int c) {
     else navigate(2);
     return;
   }
-  if (r==12 && returnToPhrase) {
+  if (r==sampleReturnRow() && returnToPhrase) {
     const auto dest=sampleReturn;
     const int sound=cInstrument;
     sampleReturn.row=-1;
@@ -845,12 +854,14 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
-  if (v==Page::phrase && notePicker(tools) && (id-100)/8==1) {
+  if (v==Page::phrase && tools==Dock::step && id==100+13*8+1) {
     static bool dragging=false;
     if (!dragging && abs(x-startX)<std::max(6,w/40)) return false;
     dragging=!finish;
     editHistoryGesture(!finish);
-    setTiming(scale(x,w,10)-5);
+    const Surface panel{w,h,v,tools};
+    auto b=panel.bounds(13,1);
+    setTiming(scale(x-b.left,b.right-b.left,10)-5);
     if (finish) editHistoryGesture(false);
     return true;
   }
@@ -936,11 +947,11 @@ int gestureTarget(int id) {
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
   }
   if (v==Page::phrase && gridRow(v,tools,row) && col>=4 && col<4+effectColumns)
-    return effectBase+(stepTop+row-3)*3+col-4;
+    return effectBase+phraseStep(stepTop,row,tools)*3+col-4;
   if (v==Page::phrase && gridRow(v,tools,row) && col==1)
-    return noteBase+stepTop+row-3;
+    return noteBase+phraseStep(stepTop,row,tools);
   if (v==Page::phrase && gridRow(v,tools,row) && col==2)
-    return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+stepTop+row-3;
+    return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+phraseStep(stepTop,row,tools);
   if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
   if (v==Page::instruments && instrumentReturn.row>=0 && row>=3 && row<=9 && !col)
     return instrumentTop+row-3;
@@ -977,7 +988,7 @@ void specialTap(int id,int target,int count) {
     int r=(id-100)/8;
     if (count==1) activate(r,2);
     else if (count==3) openStepInstruments(r);
-    else openInstrumentFromStep(stepTop+r-3);
+    else openInstrumentFromStep(phraseStep(stepTop,r,tools));
   } else if (target>=PROJECT_MAX_INSTRUMENTS) {
     int t=target-PROJECT_MAX_INSTRUMENTS;
     if (count==1) selectTrack(page(),t);

@@ -17,10 +17,10 @@ struct GridContact {
   }
   void extend() {
     Surface panel{width,height,view,Dock::selection};
-    int row=3;
-    while (row<2+visibleRows(view,Dock::selection) && pointerY>=panel.y(row+1)) ++row;
+    int row=gridFirst(view,Dock::selection);
+    while (row+1<gridEnd(view,Dock::selection) && pointerY>=panel.y(row+1)) ++row;
     const auto previous=batch.mask;
-    batch.range(anchor,phraseStep(stepTop,row));
+    batch.range(anchor,phraseStep(stepTop,row,Dock::selection));
     batch.mask|=prior;
     if (batch.mask!=previous) touchInvalidate();
   }
@@ -34,7 +34,7 @@ struct GridContact {
     pointerY=py;
     extend();
     const Surface panel{width,height,view,tools};
-    const int top=panel.y(3),bottom=panel.y(3+visibleRows(view,tools));
+    const int top=panel.y(gridFirst(view,tools)),bottom=panel.y(gridEnd(view,tools));
     const int band=std::max(1,(panel.y(4)-top)*3/4);
     // Signed penetration into the edge band, including off-grid movement.
     const int next=std::clamp(py<top+band ? py-top-band:std::max(0,py-bottom+band),-band,band);
@@ -114,7 +114,7 @@ bool beginGrid(int id,int x,int y,int width,int height) {
   g.x=x; g.origin=g.y=y;
   if (view==Page::phrase) g.phrase=touchPhraseIndex();
   if (numbers) {
-    g.anchor=phraseStep(stepTop,row);
+    g.anchor=phraseStep(stepTop,row,tools);
     if (tools==Dock::selection) g.prior=batch.mask;
   }
   return true;

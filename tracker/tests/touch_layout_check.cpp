@@ -4,15 +4,19 @@ int main() {
   for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
   using touch::Dock;
   using touch::Page;
-  for (auto dock:{Dock::closed,Dock::selection,Dock::numeric,Dock::piano,Dock::menu}) {
+  for (auto dock:{Dock::closed,Dock::selection,Dock::numeric,Dock::piano,Dock::chops,Dock::menu}) {
     int rows=touch::visibleRows(Page::phrase,dock);
-    assert(rows==((dock==Dock::closed || dock==Dock::selection) ? 9:8));
+    const bool picker=dock==Dock::piano || dock==Dock::chops;
+    assert(rows==((dock==Dock::closed || dock==Dock::selection || picker) ? 9:8));
+    int first=picker ? 2:3;
+    assert(touch::gridFirst(Page::phrase,dock)==first);
     assert(touch::phraseOffset(16,dock)==16-rows);
     assert(touch::phraseOffset(-1,dock)==0);
     for (int top=0;top<=16-rows;++top) {
-      for (int r=3;r<3+rows;++r) {
-        int step=touch::phraseStep(top,r);
-        assert(step==top+r-3 && step<16);
+      for (int r=first;r<first+rows;++r) {
+        int step=touch::phraseStep(top,r,dock);
+        assert(step==top+r-first && step<16);
+        assert(touch::gridRow(Page::phrase,dock,r));
         assert(touch::startsBeat(step)==(step==0 || step==4 || step==8 || step==12));
         for (int other=0;other<16;++other)
           assert((touch::beatColor(step)==touch::beatColor(other))==(step/4==other/4));
@@ -79,6 +83,23 @@ int main() {
   }
   assert(seen==4095);
   for (touch::Layout l : {touch::Layout{320,568}, {360,800}, {720,1560}, {800,800}, {960,540}}) {
+    for (bool resume:{false,true}) {
+      touch::TitleLayout title{l.width,l.height,resume};
+      assert(title.top()>0 && title.logoWidth()<l.width);
+      assert(title.menu()+title.rowHeight()*title.choices()<=l.height-title.top());
+      assert(title.hit(l.width/2,title.menu()-1)==99);
+      assert(title.hit(l.width/2,title.menu())==(resume ? 10:12));
+      for (int i=0;i<title.choices();++i) {
+        int y=title.menu()+title.rowHeight()*i;
+        assert(title.hit(0,y)==title.action(i));
+        assert(title.hit(l.width-1,y+title.rowHeight()-1)==title.action(i));
+      }
+      assert(title.hit(l.width/2,title.menu()+title.rowHeight()*title.choices())==99);
+    }
+    touch::Surface instruments{l.width,l.height,Page::instruments};
+    assert(instruments.columnsAt(14)==3 && touch::tempoCell(Page::instruments,14,2));
+    touch::Surface single{l.width,l.height,Page::phrase,Dock::step};
+    assert(single.columnsAt(13)==4);
     for (int count=0;count<=3;count++) {
       touch::effectColumns=count;
       touch::Surface grid{l.width,l.height,Page::phrase};
@@ -146,7 +167,9 @@ int main() {
       assert(!touch::scrollGrid(Page::chain,touch::Dock::tracks,100+r*8+c));
     }
     touch::Surface chain{l.width,l.height,Page::chain};
-    for(int r=3;r<=13;r++) {
+    assert(touch::closedRows(Page::chain)==12);
+    assert(chain.columnsAt(1)==3 && !touch::gridRow(Page::chain,Dock::closed,1));
+    for(int r=2;r<=13;r++) {
       assert(chain.columnsAt(r)==3);
       assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+r*8));
       assert(!touch::trackRow(Page::chain,touch::Dock::closed,r));
@@ -165,7 +188,11 @@ int main() {
     assert(touch::waveBottom()==13);
     touch::sampleActions=false;
     touch::returnToPhrase=true;
-    assert(touch::waveBottom()==12);
+    touch::Surface fromPhrase{l.width,l.height,Page::sampler};
+    assert(touch::waveBottom()==13 && fromPhrase.columnsAt(13)==1);
+    touch::sampleActions=true;
+    assert(touch::waveBottom()==12 && fromPhrase.columnsAt(12)==1 && fromPhrase.columnsAt(13)==3);
+    touch::sampleActions=false;
     touch::returnToPhrase=false;
     touch::chopOpen=touch::trimOpen=true;
     assert(touch::waveBottom()==14);
@@ -176,6 +203,9 @@ int main() {
     touch::chopHome=touch::chopOpen=true;
     assert(touch::waveBottom()==11);
     touch::chopHome=false;
+    touch::manualOpen=true;
+    assert(touch::waveBottom()==13 && mainSample.columnsAt(13)==3);
+    touch::manualOpen=false;
     touch::processOpen=true;
     touch::Surface chops{l.width,l.height,Page::sampler};
     assert(chops.hit(0,chops.y(3))==124);

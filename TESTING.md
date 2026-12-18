@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6h
+
+Telefonprovet av 6g och 6h är uppskjutet på användarens begäran. Ingen fysisk enhet eller emulator har använts. Det automatiska byggflödet har kvar sina befintliga kontroller.
+
+Ändrade kontrollfall omfattar centrerad startmeny med och utan Resume, första och sista raden i Chain, piano och chopval, träffytor för Timing och BPM samt vågformens utökade höjd. Vid senare utvärdering bör radnumret i redigeringen jämföras med det hörda steget även efter scrollning till steg 16.
+
 # AMBR 0.2.8 Preview 6g
 
 Källkod [92d2faf0](https://github.com/svensalih/Choochoo-Touch/commit/92d2faf063e75da45c6f99f511386da990644dbb) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50239522728). GitHub har byggt och laddat upp [testpaketet för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50239522728/artifacts/17200862756). Det sista steget med Makefile.test körs efter uppladdningen.

@@ -124,7 +124,7 @@ static const char* instrumentRow(int r,int c) {
     snprintf(line,sizeof(line),"%c %02d    %.24s",index==cInstrument ? '>':' ',index,name);
     return caption(line);
   }
-  if (r==14) return !c ? "Pool":c==1 ? (inst.type==InstrumentType::none?"":"Sound"):selected(30) ? "Stop":"Play";
+  if (r==14) return !c ? (inst.type==InstrumentType::none?"":"Sound"):selected(30) ? "Stop":"Play";
   if (inst.type==InstrumentType::none) return r==10 ? "Tap import  Hold REC  2x Type":"";
   if (r==10) return number("Volume    %d",inst.volume);
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
@@ -139,7 +139,7 @@ static const char* instrumentRow(int r,int c) {
 
 static void instrumentTap(int r,int c) {
   auto& p=chipnomadState->project;
-  if (r==14 && c==1) { openSound(); return; }
+  if (r==14 && !c) { openSound(); return; }
   if (r==13 && c==1) previewDirty=audition;
   bool wasListening=audition;
   if (r!=13 || c!=1) silence();
@@ -163,8 +163,5 @@ static void instrumentTap(int r,int c) {
       appPublishProjectEdit();
     }
   }
-  if (r==14) {
-    if (!c) press(17);
-    else transport(selected(30) ? 1:0);
-  }
+  if (r==14) transport(selected(30) ? 1:0);
 }

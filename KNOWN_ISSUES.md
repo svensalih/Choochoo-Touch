@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6h
+
+- Telefonprovet är uppskjutet. Avläsning på små skärmar, start med återställningsvarning och växling mellan väljare under pågående uppspelning behöver bedömas på Android.
+- Spårval i Chain öppnas genom ett nytt tryck på den aktiva fliken. Enskild Timing visas vid tryck på ett radnummer med en not. Dessa genvägar har inga permanenta extraknappar.
+- För att avbryta provlyssning i Sample används Stop överst. Den stoppar även eventuell låtuppspelning. Stop rec och Stop all har olika uppgifter vid inspelning. Ändrad funktion för Play och Loop i Sample hör till den planerade 6k.
+
 # AMBR 0.2.8 Preview 6g
 
 - Första trycket på en tom notcell kan höras även om du sedan dubbeltrycker. Ingen not skrivs vid dubbeltryck. Den visuella ändringen vid enkeltryck kan dröja upp till dubbeltrycksfönstret på 270 ms plus omritning.

@@ -134,7 +134,7 @@ TEST_CASE_FIXTURE(GridFixture,"Grid taps remain possible after cancellation, sho
 }
 TEST_CASE_FIXTURE(GridFixture,"Grid selection uses absolute steps from an open editor and no stale mask") {
   tools=Dock::piano;
-  stepTop=8;
+  stepTop=7;
   batch.mask=1;
   start(10,0);
   move(edge(3),0);
@@ -143,6 +143,23 @@ TEST_CASE_FIXTURE(GridFixture,"Grid selection uses absolute steps from an open e
   hold(0,800);
   CHECK(stepTop==0);
   CHECK(batch.mask==0xffff);
+}
+TEST_CASE_FIXTURE(GridFixture,"Grid extra first row is interactive in both pickers and Chain") {
+  for (auto picker:{Dock::piano,Dock::chops}) {
+    tools=picker;
+    stepTop=4;
+    int y=start(2,0);
+    CHECK(gridContact.anchor==4);
+    CHECK(move(y+140,20,true));
+    CHECK((batch.mask&(1u<<4))!=0);
+  }
+  view=Page::chain;
+  tools=Dock::closed;
+  int y=start(2,1);
+  CHECK_FALSE(move(y,30,true));
+  y=start(2,1);
+  CHECK(move(y-400,40,true));
+  CHECK(chainTop==4);
 }
 TEST_CASE_FIXTURE(GridFixture,"Grid horizontal gestures in Song and Chain remain separate from selection") {
   for (auto v:{Page::song,Page::chain}) {

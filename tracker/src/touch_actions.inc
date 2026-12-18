@@ -13,6 +13,7 @@ bool touchTakeActive();
 const char* touchTakeLabel();
 
 namespace touch {
+bool titleOpen() { return currentScreen==&screenTitle; }
 static int octave = 4;
 static bool extraControls;
 static void enterNote(int,int);
@@ -129,6 +130,7 @@ static void openSampler() {
 }
 
 void press(int id) {
+  if (id<0 || id>=rows*5) return;
   if (currentScreen==&screenSettings && id==8) {
     openSources();
     return;

@@ -21,6 +21,27 @@ struct Layout {
     return r * 5 + c;
   }
 };
+// The start screen uses window pixels. Drawing and input share the same rows.
+struct TitleLayout {
+  int width,height;
+  bool resume;
+  int choices() const { return resume ? 4:3; }
+  int rowHeight() const { return std::max(1,std::min(height/10,width/5)); }
+  int logoWidth() const { return std::min(width*4/5,height*4/5); }
+  int logoHeight() const { return logoWidth()*36/215; }
+  int top() const { return (height-logoHeight()-(choices()+2)*rowHeight())/2; }
+  int menu() const { return top()+logoHeight()+2*rowHeight(); }
+  int action(int row) const {
+    // Existing command ids for Resume, New, Open and Recent.
+    constexpr int ids[]={10,12,11,13};
+    return ids[row+(resume ? 0:1)];
+  }
+  int hit(int x,int y) const {
+    if (x<0 || x>=width || y<menu() || y>=menu()+choices()*rowHeight()) return 99;
+    return action((y-menu())/rowHeight());
+  }
+};
+bool titleOpen();
 constexpr int panel = 0x30251a;
 constexpr int amber = 0xffb54d;
 constexpr int bright = 0xffd28b;
@@ -35,7 +56,7 @@ namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
 inline int effectColumns=0;
 enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection };
-inline bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
+constexpr bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
 inline int chopPickerCount=0;
 // Sample has one dedicated Record/Stop take control below the waveform.
 constexpr int transportKey(Page page,int c) { return page==Page::sampler && c>=2 ? c+1:c; }
@@ -50,7 +71,13 @@ constexpr const char* tabNames[]={"Song","Chain","Phrase","Sample","Instr","Mixe
 inline bool hasTabs(Page v) { return tracker(v) || v==Page::sound || v==Page::sampler || v==Page::instruments || v==Page::mixer || v==Page::inputs; }
 Dock dock();
 int phraseTop();
-constexpr int phraseStep(int top,int row) { return top+row-3; }
+// Chain and the note/chop pickers have only a column header below the tabs.
+constexpr int gridFirst(Page v,Dock d) {
+  return v==Page::chain || (v==Page::phrase && notePicker(d)) ? 2:3;
+}
+constexpr int phraseStep(int top,int row,Dock d) {
+  return top+row-gridFirst(Page::phrase,d);
+}
 constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
 constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
@@ -75,16 +102,18 @@ WaveHandles waveHandles(int width);
 void resetSampleTools();
 inline bool processOpen=false, chopOpen=false, wideWave=false, chopHome=false, sampleActions=false;
 inline Page tempoPage=Page::detail;
-inline bool trimOpen=false, returnToPhrase=false;
+inline bool trimOpen=false, manualOpen=false, returnToPhrase=false;
+inline int sampleReturnRow() { return sampleActions ? 12:13; }
 inline int waveBottom() {
   if (tempoPage==Page::sampler) return 10;
-  if (!chopOpen) return returnToPhrase ? 12:sampleActions ? 13:14;
+  if (!chopOpen) return returnToPhrase ? sampleReturnRow():sampleActions ? 13:14;
   if (chopHome) return 11;
+  if (manualOpen) return 13;
   return trimOpen ? 14:wideWave ? 12:10;
 }
 inline bool tempoFooter(Page v) { return tracker(v) || v==Page::instruments || v==Page::sound; }
 inline bool tempoCell(Page v,int r,int c) {
-  return tempoFooter(v) ? r==14 && c==3 :
+  return tempoFooter(v) ? r==14 && c==(v==Page::instruments ? 2:3) :
     (v==Page::mixer || v==Page::sampler || v==Page::inputs) && r==1 && transportKey(v,c)==4;
 }
 inline bool tappingTempo=false;
@@ -95,13 +124,16 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false;
-inline int closedRows(Page v) { return v==Page::phrase ? 9:11; }
-inline int visibleRows(Page v,Dock d) {
-  if (tempoPad(v,11)) return 8;
-  return d==Dock::closed || (v==Page::phrase && d==Dock::selection) ? closedRows(v):8;
+constexpr int closedRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 12:11; }
+inline int gridEnd(Page v,Dock d) {
+  if (tempoPad(v,11)) return 11;
+  if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
+    return gridFirst(v,d)+closedRows(v);
+  return 11;
 }
+inline int visibleRows(Page v,Dock d) { return gridEnd(v,d)-gridFirst(v,d); }
 inline bool gridRow(Page v,Dock d,int row) {
-  return tracker(v) && row>=3 && row<3+visibleRows(v,d);
+  return tracker(v) && row>=gridFirst(v,d) && row<gridEnd(v,d);
 }
 inline int trackStart(Page v) { return v==Page::phrase ? 12:11; }
 inline int phraseOffset(int top,Dock d) {
@@ -163,7 +195,9 @@ struct Surface {
   static constexpr int count = 15;
   int columnsAt(int r) const {
     if (tempoPad(mode,r)) return r==13 ? 2:tappingTempo ? 1:5;
-    if (tempoFooter(mode) && r==14) return 4;
+    if (tempoFooter(mode) && r==14) return mode==Page::instruments ? 3:4;
+    if (mode==Page::sampler && !chopOpen && returnToPhrase && r==sampleReturnRow()) return 1;
+    if (mode==Page::sampler && chopOpen && !trimOpen && r==13) return 3;
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
@@ -175,12 +209,13 @@ struct Surface {
       return r==12?2:1;
     }
     if (tracker(mode)) {
-      if (gridRow(mode,tools,r)) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
+      if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
       if (mode==Page::phrase && tools==Dock::selection && r==1) return 2;
       if (trackRow(mode,tools,r)) return 4;
       if (r==14) return 3;
       if (r==1 && mode==Page::song && tools==Dock::closed) return 2;
-      if (r==1) return mode==Page::phrase && notePicker(tools) ? 3:1;
+      if (r==1) return 1;
+      if (mode==Page::phrase && tools==Dock::step && r==13) return 4;
       if (r>=11 && r<=12) {
         if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
         if (tools==Dock::chops) return chopColumns(chopPickerCount);
@@ -206,6 +241,10 @@ struct Surface {
   }
   int x(int r,int c) const {
     if (tempoPad(mode,r)) return width*c/columnsAt(r);
+    if (mode==Page::phrase && tools==Dock::step && r==13) {
+      constexpr int units[]={0,3,10,13,20};
+      return width*units[c]/20;
+    }
     if (mode==Page::sampler && r==14 && !chopOpen && (c==1 || c==2))
       return c==1 ? width*3/10:width*7/10;
     if (r==1 && c==1 && ((mode==Page::song && tools==Dock::closed) ||

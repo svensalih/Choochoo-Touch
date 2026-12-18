@@ -35,8 +35,14 @@ CC = $(TOOLCHAIN)/bin/$(TARGET)-clang++
 AR = $(TOOLCHAIN)/bin/llvm-ar
 STRIP = $(TOOLCHAIN)/bin/llvm-strip
 
+# Use the APK's versionName on the Android start screen.
+AMBR_VERSION := $(shell awk -F'"' '/^[[:space:]]*versionName /{print $$2;exit}' platforms/android/app/build.gradle)
+ifeq ($(AMBR_VERSION),)
+$(error Missing Android versionName)
+endif
+
 # Android-specific flags
-XTRA_CFLAGS = -DANDROID_BUILD -DMOBILE_BUILD -DMOBILE_LIFECYCLE -DTOUCH_INPUT -DGAMEPAD_SUPPORT -fPIC -I$(SDL2_INCLUDE) \
+XTRA_CFLAGS = -DAMBR_VERSION=\"$(AMBR_VERSION)\" -DANDROID_BUILD -DMOBILE_BUILD -DMOBILE_LIFECYCLE -DTOUCH_INPUT -DGAMEPAD_SUPPORT -fPIC -I$(SDL2_INCLUDE) \
 	-DCCT_DISABLE_LINK -Wno-multichar
 # The picked-folder (SAF) workspace is served by platforms/android/saf_storage.cpp,
 # which intercepts these libc calls for paths under /ChooChooTracker.

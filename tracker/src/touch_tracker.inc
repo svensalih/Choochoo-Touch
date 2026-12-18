@@ -128,8 +128,9 @@ static bool trackerFocus(Page v,int r,int c) {
     return chosenChop(row,phraseChops())==chopKey(r,c);
   }
   if (v==Page::phrase && tools==Dock::selection && gridRow(v,tools,r))
-    return (batch.mask&(1u<<phraseStep(stepTop,r)))!=0;
-  if (v==Page::phrase && r==1 && notePicker(tools) && touchPhraseIndex()>=0)
+    return (batch.mask&(1u<<phraseStep(stepTop,r,tools)))!=0;
+  if (v==Page::phrase && r==13 && tools==Dock::step && c<3 && touchPhraseIndex()>=0 &&
+      chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].note!=EMPTY_VALUE_8)
     return 1+std::clamp(int(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing),-1,1)==c;
   if (trackRow(v,tools,r)) return trackAt(v,r,c)==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
@@ -137,8 +138,8 @@ static bool trackerFocus(Page v,int r,int c) {
   if (v==Page::song && r==2 && c) return songTrack(bank,c)==*pSongTrack;
   if (!gridRow(v,tools,r) || !c) return false;
   if (v==Page::song) return songTop+r-3==*pSongRow && songTrack(bank,c)==*pSongTrack;
-  if (v==Page::chain) return chainTop+r-3==*pChainRow && c==chainField+1;
-  return phraseStep(stepTop,r)==touchPhraseRow() && c==stepField+1;
+  if (v==Page::chain) return chainTop+r-gridFirst(v,tools)==*pChainRow && c==chainField+1;
+  return phraseStep(stepTop,r,tools)==touchPhraseRow() && c==stepField+1;
 }
 
 static bool referenceField(Page v) {
@@ -164,7 +165,7 @@ static int phraseChops() {
 }
 static int chopNumber=0;
 static void openNotePicker() {
-  stepTop=std::max(stepTop,touchPhraseRow()-7);
+  stepTop=std::max(stepTop,touchPhraseRow()-8);
   chopPickerCount=phraseChops();
   tools=chopPickerCount ? Dock::chops:Dock::piano;
   if (chopPickerCount)
@@ -173,7 +174,14 @@ static void openNotePicker() {
 static int chopKey(int r,int c) { return chopIndex(chopPage,r,c,chopPickerCount); }
 
 static const char* trackerCell(Page v,int r,int c) {
-  if (v==Page::phrase && tools==Dock::step && r==13 && c==2) return "Humanize 16";
+  if (v==Page::phrase && tools==Dock::step && r==13) {
+    if (c==3) return "Humanize 16";
+    auto& p=chipnomadState->project;
+    const auto& step=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    if (step.note>=p.pitchTable.length) return "";
+    if (c!=1) return !c ? "-":"+";
+    return number("Timing %+d",step.timing);
+  }
   if (v==Page::phrase && tools==Dock::chopNumber) {
     if (r==1) {
       static char text[32];
@@ -208,33 +216,22 @@ static const char* trackerCell(Page v,int r,int c) {
       if (r==12 && c==1) return number("Humanize %d",batch.count());
       return items[(r-12)*3+c];
     }
-    if (gridRow(v,tools,r) && !c && (batch.mask&(1u<<phraseStep(stepTop,r))))
-      return number("*%02d",phraseStep(stepTop,r)+1);
+    if (gridRow(v,tools,r) && !c && (batch.mask&(1u<<phraseStep(stepTop,r,tools))))
+      return number("*%02d",phraseStep(stepTop,r,tools)+1);
   }
   if (trackRow(v,tools,r)) return trackLabel(trackAt(v,r,c));
   auto& p=chipnomadState->project;
   int ref=chainId();
-  if (r==1) {
+  if (r==1 && gridFirst(v,tools)==3) {
     static char line[64];
-    if (v==Page::phrase && notePicker(tools)) {
-      if (c!=1) return !c ? "Earlier":"Later";
-      if (touchPhraseIndex()<0) return "Timing";
-      int ticks=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing;
-      if (!ticks) return "Timing 0";
-      bool half=abs(ticks)==3 && p.grooves[0].speed[0]==6 && p.grooves[0].speed[1]==6 &&
-                p.grooves[0].speed[2]==EMPTY_VALUE_8;
-      return number(half ? "%+d (1/2)":"%+d ticks",ticks);
-    }
     if (tools==Dock::numeric) {
-      const char* field=v==Page::song ? "Chain":v==Page::chain ? (chainField ? "Transpose":"Phrase"):
-        stepField==1 ? "Instrument":"Volume";
-      snprintf(line,sizeof(line),"Row %d    %s    %d",editRow+1,field,draft);
+      if (v==Page::song) snprintf(line,sizeof(line),"Chain %d",draft);
+      else snprintf(line,sizeof(line),"Row %d    %s    %d",editRow+1,stepField==1 ? "Instrument":"Volume",draft);
     } else if (v==Page::song) {
       if (c) return "Save";
-      snprintf(line,sizeof(line),"%.13s%s  T%d  Row %d",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",
-               projectModified?"*":"",*pSongTrack+1,*pSongRow+1);
-    } else if (v==Page::chain)
-      snprintf(line,sizeof(line),"Track %d    Row %d    Chain %d",*pSongTrack+1,*pSongRow+1,ref);
+      snprintf(line,sizeof(line),"%.19s%s",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",
+               projectModified?"*":"");
+    }
     else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
       snprintf(line,sizeof(line),"T%d  Ch %d  Ph %d   Sample %02d",*pSongTrack+1,ref,touchPhraseIndex(),cInstrument);
     else snprintf(line,sizeof(line),"Tr %d   Chain %d   Phrase %d",*pSongTrack+1,ref,touchPhraseIndex());
@@ -252,7 +249,7 @@ static const char* trackerCell(Page v,int r,int c) {
     if (tools==Dock::piano) return !c ? "Oct -":c==1 ? "Oct +":"Done";
     return "";
   }
-  if (r>=3+visibleRows(v,tools)) {
+  if (r>=gridEnd(v,tools)) {
     if (tools==Dock::chains) {
       const char* items[]={"Copy","Paste","Duplicate",v==Page::chain ? "Delete":"Mark",editHistoryCanUndo()?"Undo":"","Done"};
       return items[(r-11)*3+c];
@@ -270,7 +267,7 @@ static const char* trackerCell(Page v,int r,int c) {
     if (referenceField(v) && (v==Page::song ? ref:barValue(p,ref,*pChainRow))==EMPTY_VALUE_16) return "New";
     return v==Page::chain && chainField ? "Reset":"Clear";
   }
-  if (r==2) {
+  if (r==gridFirst(v,tools)-1) {
     if (v==Page::song) return !c ? "Row":trackLabel(songTrack(bank,c));
     if (v==Page::chain) return !c ? "Row":c==1 ? "Phrase":"Transp";
     if (c>=4) return number("FX %d",c-3);
@@ -281,7 +278,7 @@ static const char* trackerCell(Page v,int r,int c) {
     if (c==3 && effectColumns) return "Vol";
     return heads[c];
   }
-  int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
+  int row=v==Page::phrase ? phraseStep(stepTop,r,tools):r-gridFirst(v,tools)+(v==Page::song ? songTop:chainTop);
   if (v==Page::chain && row>=barCount()) return c==1 && appendTarget(row) ? "Paste":"";
   int track=v==Page::song && c ? songTrack(bank,c):*pSongTrack;
   if (track>=p.tracksCount) return "";
@@ -430,14 +427,17 @@ static void trackerTap(Page v,int r,int c) {
     } else if (chopKey(r,c)<chopPickerCount) enterNote(9,chopKey(r,c));
     return;
   }
-  if (v==Page::phrase && tools==Dock::step && r==13 && c==2) {
-    batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return;
+  if (v==Page::phrase && tools==Dock::step && r==13) {
+    if (c==3) { batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return; }
+    const auto& note=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    setTiming(c==1 ? 0:int(note.timing)+c-1);
+    return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) {
     batch.mask=1u<<touchPhraseRow(); tools=Dock::selection; return;
   }
   if (v==Page::phrase && tools==Dock::selection && r<14) {
-    if (gridRow(v,tools,r)) batch.mask^=1u<<phraseStep(stepTop,r);
+    if (gridRow(v,tools,r)) batch.mask^=1u<<phraseStep(stepTop,r,tools);
     if (r==1 && c==1) batch.mask=0xffff;
     if (r==12 || r==13) {
       int action=(r-12)*3+c;
@@ -451,13 +451,6 @@ static void trackerTap(Page v,int r,int c) {
   }
   if (trackRow(v,tools,r)) { selectTrack(v,trackAt(v,r,c)); return; }
   auto& p=chipnomadState->project;
-  if (v==Page::phrase && r==1 && notePicker(tools)) {
-    if (touchPhraseIndex()<0) return;
-    auto& note=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
-    if (note.note>=p.pitchTable.length) { screenMessage(MESSAGE_TIME,"Choose a note first"); return; }
-    setTiming(c==1 ? 0 : int(note.timing)+c-1);
-    return;
-  }
   if (v==Page::phrase && r==1 && tools==Dock::closed &&
       p.instruments[cInstrument].type==InstrumentType::Sample) {
     silence();
@@ -470,21 +463,15 @@ static void trackerTap(Page v,int r,int c) {
     chooseSongTrack(songTrack(bank,c));
     return;
   }
-  if (v==Page::phrase && r==2) {
+  if (v==Page::phrase && r==gridFirst(v,tools)-1) {
     if (!c) effectColumns=(effectColumns+1)%4;
     if (c>=4) effectColumns=c-4;
   }
   if (v==Page::phrase && gridRow(v,tools,r) && c>=4) {
-    if (c<4+effectColumns) fxEditor.open(phraseStep(stepTop,r),c-4,1);
+    if (c<4+effectColumns) fxEditor.open(phraseStep(stepTop,r,tools),c-4,1);
     return;
   }
-  if (v==Page::chain && r==1 && (tools==Dock::closed || tools==Dock::tracks)) {
-    tools=tools==Dock::closed ? Dock::tracks:Dock::closed;
-    if (tools==Dock::tracks) chainTop=std::clamp(chainTop,*pChainRow-7,*pChainRow);
-    touchInvalidate();
-    return;
-  }
-  if (r==1 || r==2) return;
+  if (r<gridFirst(v,tools)) return;
   if (r==14) {
     if (c==2) tools=tools==Dock::menu ? Dock::closed:Dock::menu;
     else transport(c);
@@ -528,7 +515,7 @@ static void trackerTap(Page v,int r,int c) {
     tools=Dock::closed;
     return;
   }
-  if (r>=3+visibleRows(v,tools)) {
+  if (r>=gridEnd(v,tools)) {
     if (tools==Dock::chains) {
       int action=(r-11)*3+c;
       if (v==Page::chain) phraseAction(action);
@@ -557,7 +544,7 @@ static void trackerTap(Page v,int r,int c) {
     }
     return;
   }
-  int row=v==Page::phrase ? phraseStep(stepTop,r):r-3+(v==Page::song ? songTop:chainTop);
+  int row=v==Page::phrase ? phraseStep(stepTop,r,tools):r-gridFirst(v,tools)+(v==Page::song ? songTop:chainTop);
   if (v==Page::song) {
     int track=c ? bank+c-1:*pSongTrack;
     if (track!=*pSongTrack || row!=*pSongRow) *pChainRow=chainTop=chainField=0;
@@ -587,10 +574,10 @@ static void trackerTap(Page v,int r,int c) {
       (step.volume==EMPTY_VALUE_16 ? 100:step.volume);
   }
   if (draft==EMPTY_VALUE_16) draft=0;
-  // Opening the bottom editor leaves eight rows. Keep its target visible.
-  if (v==Page::phrase && r>10) stepTop=row-7;
+  // Keep the target visible when a bottom editor opens.
+  if (v==Page::phrase && (!c || stepField) && row-stepTop>=8) stepTop=row-7;
   if (c && v==Page::song && r>10) songTop=row-7;
-  if (c && v==Page::chain && r>10) chainTop=row-7;
+  if (c && v==Page::chain && r>10) chainTop=row-8;
   editRow=row;
   editTrack=*pSongTrack;
   editRef=chainId();

@@ -1,10 +1,18 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6g
+Android · Arbetsversion 0.2.8 Preview 6h
 
-Preview 6g omfattar 023–025 och bygger vidare på 6f. Utvärdera scrollning, markering och snabb notinmatning på telefon. Behåll 6f för jämförelse.
+Preview 6h omfattar 026–030. Användaren har skjutit upp telefonprovet av 6g och bett om fortsatt utveckling. Utvärdering av 6g och 6h kan göras gemensamt senare.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
+
+### Preview 6h – genomfört, telefonprov uppskjutet
+
+- 026. Centrera startskärmen och använd samma versionsnummer som Androidpaketet.
+- 027. Behåll namn, ändringsmarkering och Save i Song. Visa tolv rader i Chain. Tryck på aktiv Chain-flik för direkt spårval.
+- 028. Visa nio steg i Phrase även med piano eller chopval öppet. Enskild Timing nås via radnumret, gemensam Timing via markeringen.
+- 029. Förenkla fotraden i Instr och behåll Pool i avancerade verktyg.
+- 030. Provlyssna direkt på vågformen, undvik dubblerade kontroller och utöka vågformen i Manual och vid återgång till Phrase.
 
 ### Preview 6g – implementerat, telefonprov återstår
 
@@ -14,12 +22,11 @@ Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå reko
 
 ### Föreslagen fortsättning efter utvärdering
 
-1. **6h** – anpassa startskärmen och ta bort dubblerad information i Song, Chain, Phrase, Instr och Sample. Lägg den frigjorda ytan på rader och vågform. Kontrollera att markerad kedja och Microtiming fortfarande går att hitta.
-2. **6i** – lyssna under redigering av Microtiming, Swing och Humanize. Utgå från oförändrade original per steg, slumpa inom intervallen för timing, volym och längd, kontrollera Eager och Feel. Jämför stabila förslag via Shuffle och Original. Prova fler markeringar och Cancel före Apply.
-3. **6j** – grafisk trebands-EQ på noter, instrument och master. Kontrollera kurva mot uppmätt respons, Q, bypass, spektrum och ljudbelastning på telefon.
-4. **6k** – Play och Loop följer vald vågformsregion under redigering. Behåll direkt trimning och de fyra chopmetoderna.
-5. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
-6. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
+1. **6i** – lyssna under redigering av Microtiming, Swing och Humanize. Utgå från oförändrade original per steg, slumpa inom intervallen för timing, volym och längd, kontrollera Eager och Feel. Jämför stabila förslag via Shuffle och Original. Prova fler markeringar och Cancel före Apply.
+2. **6j** – grafisk trebands-EQ på noter, instrument och master. Kontrollera kurva mot uppmätt respons, Q, bypass, spektrum och ljudbelastning på telefon.
+3. **6k** – Play och Loop följer vald vågformsregion under redigering. Behåll direkt trimning och de fyra chopmetoderna.
+4. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
+5. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
 
 ### Preview 6f – implementerat, telefonprov återstår
 
