@@ -1,5 +1,13 @@
 # AMBR 0.2.8 Preview 6g
 
+Källkod [92d2faf0](https://github.com/svensalih/Choochoo-Touch/commit/92d2faf063e75da45c6f99f511386da990644dbb) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50239522728). GitHub har byggt och laddat upp [testpaketet för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50239522728/artifacts/17200862756). Det sista steget med Makefile.test körs efter uppladdningen.
+
+- Hela lokala Makefile.test godkänd. 1 395 av 1 395 testfall och 140 487 229 kontroller godkända. Inga testfall hoppades över. Separata minnestester för Stretch och Beads godkända.
+- Paket `se.svensalih.choochootouch.touch028p6g`, version 0.2.8-preview6g, versionskod 47. Android 8 eller senare, ARM64. Lokal APK kontrollerad med apksigner v2/v3, zipalign 16 KiB och integritetsprov av APK och ZIP. Exakt samma APK i det lokala arkivet. SHA-256 för den lokala APK-filen är `2a2eba3e898552f66e8c1bea22940e6644aff6ca0239007a536c323fd361d5ae`. Den separata GitHub-filen har eget testcertifikat.
+- Separat motorprov med en vanlig sampling, pitch 0 och hastighet 100. writeTapNote följt av chipnomadQueuePlaybackStartPhraseRow och 882 utgående ljudramar vid 44,1 kHz gav förväntad förflyttning på 20 ms. För källor vid 22 050, 32 000, 44 100, 48 000 och 96 000 Hz blev det 441, 640, 882, 960 och 1 920 källramar avrundat till närmaste ram. 30 kontroller godkända på värddatorn.
+- Ett lokalt Java-prov med simulerade Androidklasser körde sendTouch och onTouch ur SDLSurface. Stillastående tryck, sista förflyttning vid snabbt släpp, redan levererad rörelse, separat andrafinger och avbrott med två fingrar godkända. Layout och instrumentval godkända med AddressSanitizer och UndefinedBehaviorSanitizer.
+- Testmaterial i den lokala ZIP-filen omfattar provljudet AMBR-test-1234.wav och en lista med 20 rutor. Räknare, återställning, sparade värden och blockerad lagring provades i en simulerad webbläsarmiljö.
+
 17 riktade automatiska testfall godkända med 2 845 kontroller. Sex av fallen kör den faktiska gridkoden med syntetiska koordinater och klockslag. Övriga omfattar bland annat notinmatning, instrumentval, volym 0 och 100, stämning, chop 128 och spår. Kontroll av Androidsyntax, scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkänd.
 
 ### Telefonprov för 6g
