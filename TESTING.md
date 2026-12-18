@@ -1,5 +1,11 @@
 # AMBR 0.2.8 Preview 6k
 
+[Källkod 9aad81be](https://github.com/svensalih/Choochoo-Touch/commit/9aad81be0bc432dcfc8e5247d20c78f5d97e99b7) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50358794597/artifacts/17255545955)
+
+- GitHub Actions godkände [AMBR APK inklusive avslutande testsvit](https://github.com/svensalih/Choochoo-Touch/actions/runs/50358794597) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50358794602).
+- Lokalt godkändes alla 1 417 testfall med 140 550 237 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads gick igenom.
+- Android 8 eller senare, ARM64, version 51. Lokalt APK-bygge godkänt med apksigner v2/v3, zipalign med 16 KiB och integritetskontroll av APK och ZIP. Använd en av testutgåvorna. Den lokala och GitHubs APK har olika signeringsnycklar.
+- Separat lokalt belastningsprov med 8, 22,05, 44,1, 48 och 96 kHz in samt 44,1 och 48 kHz ut. För varje kombination kontrollerades 2 000 buffertar om 251 stereoramar mot förväntad loopposition inom 1,1 källramar. Därefter 1 000 buffertar med samtidiga ändringar av gränserna. Inga ogiltiga värden eller positioner observerades.
 - 71 riktade testfall godkända lokalt. Sju nya fall testar renderat mono- och stereoljud, källhastighet, looplängd, gränsbyten, avslut, fingerdrag, avbrutna gester, historik och Lazy. Pektesterna använder simulerade kontakter. Rösten testas separat med syntetiskt ljud.
 - scripts/test-touch-input.sh godkänd med simulerade enheter. Telefonprov uppskjutna. Ingen körning på Androidemulator.
 
