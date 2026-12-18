@@ -217,6 +217,11 @@ int main() {
   assert(releaseMotion(0,124,124,false)==0);
   assert(releaseMotion(0,124,124,true)==1);
   track=0;
+  assert(!strcmp(sourceLabel(),"Line In"));
+  openSources(); sourceTap(2);
+  assert(!strcmp(sourceLabel(),"Mic"));
+  openSources(); sourceTap(13);
+  assert(!*savedSource() && !strcmp(sourceLabel(),"Line In"));
   assert(strstr(sourceRow(11),"Manual"));
   sourceTap(11); assert(strstr(sourceRow(11),"Silence"));
   sourceTap(11); assert(strstr(sourceRow(11),"Release"));
@@ -229,7 +234,7 @@ int main() {
     openSources();
     assert(strstr(sourceRow(2),"Mic") && strstr(sourceRow(3),"USB"));
     sourceTap(take==1 ? 3:2);
-    assert(!sourceOwner && slotRow==15 && strstr(sourceLabel(),take==1 ? "USB":"Mic"));
+    assert(!sourceOwner && slotRow==15 && strstr(sourceLabel(),take==1 ? "Line In":"Mic"));
     openSources();
     sourceTap(14);
     assert(slotRow==15 && !sourceOwner);

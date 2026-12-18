@@ -1,9 +1,15 @@
+# AMBR 0.2.8 Preview 6f
+
+- Auto kräver att Android rapporterar en inspelningsbar extern ingång. En kabel som bara laddar eller ger ljud ut räcker inte. Flera externa ingångar samtidigt kräver ett manuellt val. Vid flera inbyggda mikrofoner väljer Auto den första. En sparad manuell ingång kan behöva väljas på nytt om dess namn eller id ändras.
+- Verklig ljudväg, behörigheter, latens, urkoppling och Androids kantgester återstår att testa på telefon. Väntan på tröskeln utan ljud sparar ingen tagning.
+- Trim och loopstart använder instrumentets befintliga 8-bitarsvärden. Snitt använder ljudramar. Vid täta snitt kan du behöva zooma för att flytta rätt punkt. Trim får inte korsa befintliga inre snitt.
+- Reset trim återställer markerad spelregion. Crop skapar en ny ljudkopia. Ångrahistoriken hör till den öppna redigeringssessionen. Behåll alltid originalet och säkerhetskopiera projekt.
+
 # AMBR 0.2.8 Preview 6e
 
 - Horisontell och vertikal känslighet behöver utvärderas på telefon. I Phrase markerar dragning över radnumren. Scrolla i övriga kolumner.
 - Song visar upp till fyra spår i taget. Om en grupp är kortare väljs dess sista spår när motsvarande kolumn saknas.
 - I Chain flyttar svep enbart mellan befintliga kedjor. Direktval av ett tomt spår via Track kan skapa en ny kedja och fras.
-- Samplerförslagen 019–022 planeras till Preview 6f. Behåll tidigare installation och säkerhetskopiera egna projekt.
 
 # AMBR 0.2.8 Preview 6c
 

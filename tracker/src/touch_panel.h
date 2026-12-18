@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 
@@ -54,12 +55,31 @@ constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
 constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
-inline bool chopHome=false, chopOpen=false, wideWave=false;
+inline bool inputsChanged=true;
+// A single snapshot from Android's layout thread. Window pixels, like SDL
+// finger events. Use proportional defaults before the first layout pass.
+inline std::atomic<uint32_t> waveMetrics{0};
+struct WaveArea {
+  int left=0,width=0,grip=0;
+};
+inline WaveArea waveArea(int width) {
+  const auto metrics=waveMetrics.load();
+  const int margin=std::min(width/5,metrics ? int(metrics>>16):width*7/100);
+  const int grip=metrics ? int(metrics&65535):width*12/100;
+  return {margin,std::max(1,width-2*margin),std::clamp(grip,1,std::max(1,width/4))};
+}
+struct WaveHandles {
+  int start=-1,end=-1,loop=-1,active=-1;
+};
+WaveHandles waveHandles(int width);
+void resetSampleTools();
+inline bool processOpen=false, chopOpen=false, wideWave=false, chopHome=false, sampleActions=false;
 inline Page tempoPage=Page::detail;
 inline bool trimOpen=false, returnToPhrase=false;
 inline int waveBottom() {
   if (tempoPage==Page::sampler) return 10;
-  if (!chopOpen) return returnToPhrase ? 12:13;
+  if (!chopOpen) return returnToPhrase ? 12:sampleActions ? 13:14;
+  if (chopHome) return 11;
   return trimOpen ? 14:wideWave ? 12:10;
 }
 inline bool tempoFooter(Page v) { return tracker(v) || v==Page::instruments || v==Page::sound; }
@@ -145,7 +165,7 @@ struct Surface {
     if (tempoPad(mode,r)) return r==13 ? 2:tappingTempo ? 1:5;
     if (tempoFooter(mode) && r==14) return 4;
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
-      return r==12 ? 1:2;
+      return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
@@ -179,13 +199,15 @@ struct Surface {
     if (mode==Page::sampler && r==1) return 4;
     if (r < 2) return 5;
     if (mode==Page::mixer) return 4;
-    if (mode==Page::sampler && r==3 && chopHome) return 2;
+    if (mode==Page::sampler && r==3 && processOpen) return 2;
     if (mode==Page::sampler && r>=10 && r<=12) return 2;
     if (r >= 11) return 4;
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
     if (tempoPad(mode,r)) return width*c/columnsAt(r);
+    if (mode==Page::sampler && r==14 && !chopOpen && (c==1 || c==2))
+      return c==1 ? width*3/10:width*7/10;
     if (r==1 && c==1 && ((mode==Page::song && tools==Dock::closed) ||
         (mode==Page::phrase && tools==Dock::selection))) return width*3/4;
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;

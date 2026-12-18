@@ -160,18 +160,27 @@ int main() {
     assert(vertical.motion(100,50,40,l.width));
     assert(!vertical.lateralMotion(200,40,l.width));
     touch::scrollPixels=0;
+    assert(touch::waveBottom()==14);
+    touch::sampleActions=true;
     assert(touch::waveBottom()==13);
+    touch::sampleActions=false;
     touch::returnToPhrase=true;
     assert(touch::waveBottom()==12);
     touch::returnToPhrase=false;
     touch::chopOpen=touch::trimOpen=true;
     assert(touch::waveBottom()==14);
     touch::chopOpen=touch::trimOpen=false;
-    touch::chopHome=true;
+    touch::Surface mainSample{l.width,l.height,Page::sampler};
+    assert(mainSample.columnsAt(14)==3);
+    assert(mainSample.hit(l.width/2,mainSample.y(14))==213);
+    touch::chopHome=touch::chopOpen=true;
+    assert(touch::waveBottom()==11);
+    touch::chopHome=false;
+    touch::processOpen=true;
     touch::Surface chops{l.width,l.height,Page::sampler};
     assert(chops.hit(0,chops.y(3))==124);
     assert(chops.hit(l.width-1,chops.y(3))==125);
-    touch::chopHome=false;
+    touch::processOpen=touch::chopOpen=false;
     touch::effectColumns=0;
     for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {

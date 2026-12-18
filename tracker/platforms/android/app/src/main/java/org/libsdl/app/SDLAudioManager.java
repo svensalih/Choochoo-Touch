@@ -19,7 +19,8 @@ public class SDLAudioManager {
 
     protected static AudioTrack mAudioTrack;
     // Modified for ChooChoo Touch. SDL calls open/read/close serially.
-    private static int requestedInput;
+    private static volatile int requestedInput;
+    private static volatile boolean inputLost;
     private static boolean routeConfirmed;
     protected static AudioRecord mAudioRecord;
     protected static Context mContext;
@@ -27,23 +28,39 @@ public class SDLAudioManager {
     private static final int[] NO_DEVICES = {};
 
     private static AudioDeviceCallback mAudioDeviceCallback;
+    // The first AudioDeviceCallback can repeat SDL's initial enumeration.
+    // Forward each input id only once, including when a device reconnects.
+    private static final java.util.Set<Integer> knownInputs =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static void initialize() {
         mAudioTrack = null;
         mAudioRecord = null;
         mAudioDeviceCallback = null;
+        knownInputs.clear();
 
         if(Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */)
         {
             mAudioDeviceCallback = new AudioDeviceCallback() {
                 @Override
                 public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
-                    Arrays.stream(addedDevices).forEach(deviceInfo -> addAudioDevice(deviceInfo.isSink(), deviceInfo.getId()));
+                    // SDL's first argument is is_capture. Match its initial scan.
+                    for (AudioDeviceInfo info : addedDevices) {
+                        if (isRecordable(info) && knownInputs.add(info.getId()))
+                            addAudioDevice(true, info.getId());
+                        if (info.isSink()) addAudioDevice(false, info.getId());
+                    }
                 }
 
                 @Override
                 public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
-                    Arrays.stream(removedDevices).forEach(deviceInfo -> removeAudioDevice(deviceInfo.isSink(), deviceInfo.getId()));
+                    for (AudioDeviceInfo info : removedDevices) {
+                        if (info.isSource() && knownInputs.remove(info.getId())) {
+                            if (info.getId() == requestedInput) inputLost = true;
+                            removeAudioDevice(true, info.getId());
+                        }
+                        if (info.isSink()) removeAudioDevice(false, info.getId());
+                    }
                 }
             };
         }
@@ -243,6 +260,7 @@ public class SDLAudioManager {
                         !mAudioRecord.setPreferredDevice(input)) {
                     throw new IllegalStateException("Input selection failed");
                 }
+                inputLost = false;
                 requestedInput = deviceId;
                 routeConfirmed = false;
                 mAudioRecord.startRecording();
@@ -354,11 +372,12 @@ public class SDLAudioManager {
             // always-present built-in microphone and USB audio interfaces.
             // Everything else (telephony, FM, loopback echoes of outputs...)
             // just adds noise to the device menu.
-            return Arrays.stream(audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
-                    .filter(deviceInfo -> deviceInfo.isSource()
-                            && (deviceInfo.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC
-                                || cableType(deviceInfo) != null))
+            int[] ids = Arrays.stream(audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                    .filter(SDLAudioManager::isRecordable)
                     .mapToInt(AudioDeviceInfo::getId).toArray();
+            knownInputs.clear();
+            for (int id : ids) knownInputs.add(id);
+            return ids;
         } else {
             return NO_DEVICES;
         }
@@ -372,12 +391,18 @@ public class SDLAudioManager {
      * name separately. Returns the product name reported by the framework,
      * with a type-based fallback when a device has none.
      */
+    private static boolean isRecordable(AudioDeviceInfo info) {
+        return info.isSource() && (info.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC
+                || cableType(info) != null);
+    }
+
     private static String cableType(AudioDeviceInfo info) {
         switch (info.getType()) {
             case AudioDeviceInfo.TYPE_USB_DEVICE:
             case AudioDeviceInfo.TYPE_USB_HEADSET:
             case AudioDeviceInfo.TYPE_USB_ACCESSORY: return "USB";
             case AudioDeviceInfo.TYPE_WIRED_HEADSET: return "Wired";
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL:
             case AudioDeviceInfo.TYPE_LINE_ANALOG: return "Line";
             default: return null;
         }
@@ -527,11 +552,13 @@ public class SDLAudioManager {
     // A preference is not a guarantee. Never forward a block from an
     // unconfirmed route. A negative read tells SDL the stream was lost.
     private static int checkedCapture(int count) {
+        if (inputLost) return AudioRecord.ERROR_DEAD_OBJECT;
         if (count <= 0) return count;
         AudioDeviceInfo actual = mAudioRecord.getRoutedDevice();
-        if (actual == null || actual.getId() != requestedInput) {
+        if (inputLost || actual == null || actual.getId() != requestedInput) {
             Log.e(TAG, "Input lost, requested " + requestedInput + ", routed " +
                     (actual == null ? "none" : actual.getId()));
+            inputLost = true;
             reportRoute(null);
             return AudioRecord.ERROR_DEAD_OBJECT;
         }

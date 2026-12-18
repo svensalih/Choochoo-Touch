@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6f
+
+- Auto föreslår Line In när Android hittar en extern ljudingång och Mic när den saknas. Tryck på källans namn för att byta manuellt eller återgå till Auto. Från Sample går det också att spela in ett spår.
+- Record och Load sample hittar en ledig instrumentplats om ljud redan finns. New slot har tagits bort.
+- Dra de nedre handtagen inåt i Sample. Provlyssna på vågformen, välj Apply trim eller Cancel. Använd Reset trim för att visa hela ljudet igen. När instrumentets loop är på går det även att dra loopstarten upptill.
+- Håll för att sätta ett snitt, dra för att flytta och dubbeltryck på snittet för att ta bort det. Chop öppnar metodvalet. Tryck på ljudnamnet för bearbetning, Save / WAV, Split stems och Advanced.
+- Inga ändringar i ljudmotorns musikaliska funktioner eller projektformat.
+
 # AMBR 0.2.8 Preview 6e
 
 - Phrase visar nio steg. Dra lodrätt över en värdekolumn för att scrolla och över radnumren för att markera. Markeringen följer med vid scrollning. All finns i markeringsvyns rubrik. T1–T8 finns kvar.

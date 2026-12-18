@@ -624,7 +624,17 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         }
       }
 #endif
+#ifdef ANDROID_BUILD
+      else if (event.type == SDL_AUDIODEVICEADDED && event.adevice.iscapture) {
+        touch::inputsChanged=true;
+      }
+#endif
       else if (event.type == SDL_AUDIODEVICEREMOVED) {
+#ifdef ANDROID_BUILD
+        if (event.adevice.iscapture) touch::inputsChanged=true;
+        // An unopened device disappeared. Do not interrupt an unrelated take.
+        if (!event.adevice.which) continue;
+#endif
         // An audio device was unplugged or its stream died (SDL posts this
         // for opened devices from both the hotplug path and the audio
         // thread's IO-error path). Handled on the UI thread by the app.

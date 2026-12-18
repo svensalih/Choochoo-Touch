@@ -6,17 +6,25 @@ static const char* savedSource() {
     appSettings.audioInputDeviceNames[index]:"";
 }
 
-static const char* sourceLabel() {
-  static char text[64];
+static int resolvedSource() {
   const char* name=savedSource();
-  snprintf(text,sizeof(text),cableName(name) ? "Line In  %.22s":"Input  %.22s",*name ? name:"Choose");
-  return text;
+  return chooseRecordingInput(audioInputManager,*name ? name:nullptr);
+}
+
+static const char* sourceLabel() {
+  char name[AUDIO_DEVICE_NAME_LENGTH+1]={};
+  int index=resolvedSource();
+  if (index==-2) return "Select input";
+  if (index<0 || audioInputManager.deviceName(index,name,sizeof(name)))
+    return *savedSource() ? "Input offline":"No input";
+  return cableName(name) ? "Line In":"Mic";
 }
 
 static bool resampleSources=false;
 static void openSources() {
   resampleSources=false;
   silence();
+  audioInputManager.disarmAll();
   audioInputManager.enumerate();
   sourceTop=0;
   sourceOwner=currentScreen;
@@ -31,7 +39,7 @@ static const char* sourceRow(int row) {
       appSettings.quickStop==2 ? "Stop    Release":"Stop    Manual";
   if (row==12) return appSettings.autoNormalize ? "Normalize   On":"Normalize   Off";
   if (row==1) return sourceLabel();
-  if (row==13) return "Refresh";
+  if (row==13) return *savedSource() ? "Auto":"> Auto";
   if (row==14) return "Done";
   if (row<2 || row>12) return "";
   int index=sourceTop+row-2;
@@ -39,13 +47,20 @@ static const char* sourceRow(int row) {
   char name[AUDIO_DEVICE_NAME_LENGTH+1]={};
   if (audioInputManager.deviceName(index,name,sizeof(name)) || !*name) return "";
   static char text[64];
-  snprintf(text,sizeof(text),"%s%s%.25s",!strcmp(name,savedSource()) ? "> ":"",cableName(name)?"Line In  ":"",name);
+  snprintf(text,sizeof(text),"%s%s%.25s",index==resolvedSource() ? "> ":"",cableName(name)?"Line In  ":"",name);
   return text;
 }
 
 static void sourceTap(int row) {
   if (row==14) { sourceOwner=nullptr; return; }
-  if (row==13) { openSources(); return; }
+  if (row==13) {
+    audioInputManager.disarmAll();
+    std::fill_n(appSettings.audioInputArmed,AUDIO_INPUT_MAX_ARMED,-1);
+    audioInputManager.enumerate();
+    if (settingsSave()) screenMessage(MESSAGE_TIME_ERROR,"Input setting not saved");
+    sourceOwner=nullptr;
+    return;
+  }
   if (row>=10 && row<=12) {
     if (row==10) {
       if (appSettings.quickStop==2) appSettings.quickStop=0;

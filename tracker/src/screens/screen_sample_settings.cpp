@@ -16,6 +16,7 @@
 #ifdef ANDROID_BUILD
 #include "../touch_recording.h"
 #include "../touch_waveform.h"
+#include "../touch_panel.h"
 #include "../touch_wave_edit.h"
 static bool takeClipped;
 #endif
@@ -2459,6 +2460,9 @@ static ScreenData screenSampleSettingsData = {
 };
 
 static void setup(int input) {
+#ifdef ANDROID_BUILD
+  touch::resetSampleTools();
+#endif
   if (input != -1) cInstrument = input;
   // Entering the screen always starts at the full-sample view. The
   // selection is seeded with the playback Region span - the whole sample

@@ -26,6 +26,9 @@ int chooseRecordingInput(Inputs& inputs,const char* saved) {
     if (inputs.deviceName(i,name,sizeof(name))) continue;
     bool mic=!strncmp(name,"Mic | ",6);
     if (saved ? (strcmp(name,saved)!=0 || (!mic && !cableName(name))) : !mic) continue;
+    // Android often exposes several built-in microphones. Auto uses the
+    // first one only when there is no external source.
+    if (!saved && match>=0) continue;
     if (match>=0) match=-2;
     else if (match==-1) match=i;
   }

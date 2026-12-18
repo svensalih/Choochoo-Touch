@@ -31,8 +31,13 @@ struct WaveWindow {
   }
 };
 
-constexpr int waveBody=-1, waveStart=-2, waveEnd=-3;
+constexpr int waveBody=-1, waveStart=-2, waveEnd=-3, waveLoop=-4;
 inline uint32_t boundary(const InstrumentSample& s,int mark) {
+  if (mark==waveLoop) {
+    const auto start=sampleMarkerToStartFrame(s.frameCount,s.start);
+    const auto end=sampleMarkerToEndFrame(s.frameCount,s.end);
+    return end>start ? std::clamp(sampleMarkerToStartFrame(s.frameCount,s.loopStart),start,end-1):start;
+  }
   if (mark==waveStart) return sampleMarkerToStartFrame(s.frameCount,s.start);
   if (mark==waveEnd) return sampleMarkerToEndFrame(s.frameCount,s.end);
   return sampleSliceStartFrame(&s,mark,s.start,s.end);
@@ -41,8 +46,19 @@ inline WaveWindow regionOf(const InstrumentSample& s) {
   auto first=boundary(s,waveStart),last=boundary(s,waveEnd);
   return first<last ? WaveWindow{first,last}:WaveWindow{0,s.frameCount};
 }
-inline int hitMarker(const InstrumentSample& s,WaveWindow window,int x,int w) {
-  int best=waveBody,distance=std::max(8,w/32)+1;
+inline int hitMarker(const InstrumentSample& s,WaveWindow window,int x,int w,int grip=0,
+                     bool bottom=false,bool top=false) {
+  if (bottom) {
+    int a=window.pixel(boundary(s,waveStart),w),b=window.pixel(boundary(s,waveEnd),w);
+    bool start=a>=0 && abs(x-a)<=grip, end=b>=0 && abs(x-b)<=grip;
+    if (start && (!end || abs(x-a)<=abs(x-b))) return waveStart;
+    return end ? waveEnd:waveBody;
+  }
+  if (top && s.loopMode) {
+    int loop=window.pixel(boundary(s,waveLoop),w);
+    if (loop>=0 && abs(x-loop)<=grip) return waveLoop;
+  }
+  int best=waveBody,distance=std::max({8,w/32,grip/2})+1;
   auto test=[&](int mark) {
     int pos=window.pixel(boundary(s,mark),w);
     if (pos>=0 && abs(pos-x)<distance) { best=mark; distance=abs(pos-x); }
@@ -88,6 +104,21 @@ inline uint32_t snapCut(const InstrumentSample& s,uint32_t f,uint32_t lo,uint32_
 }
 inline bool moveMarker(InstrumentSample& s,int mark,uint32_t target,bool snap) {
   if (s.frameCount<2 || s.start>=s.end || mark==waveBody) return false;
+  if (mark==waveLoop) {
+    if (!s.loopMode) return false;
+    auto lo=boundary(s,waveStart),hi=boundary(s,waveEnd);
+    if (hi<=lo) return false;
+    if (snap) target=snapCut(s,target,lo,hi-1);
+    int best=s.start;
+    int64_t error=INT64_MAX;
+    for (int i=s.start;i<s.end;++i) {
+      auto diff=std::abs(int64_t(sampleMarkerToStartFrame(s.frameCount,i))-target);
+      if (diff<error) { error=diff; best=i; }
+    }
+    if (best==s.loopStart) return false;
+    s.loopStart=best;
+    return true;
+  }
   int n=sampleSliceBoundCount(&s);
   if (mark>0) {
     if (mark>=n) return false;

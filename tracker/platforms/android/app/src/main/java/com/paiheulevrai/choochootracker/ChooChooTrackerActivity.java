@@ -62,6 +62,17 @@ public final class ChooChooTrackerActivity extends SDLActivity {
     private boolean requestedSharedStorage;
     private String importDirectory;
     static native void sampleReady(String name);
+    private static native void waveMetrics(int margin, int grip);
+
+    private void updateWaveMetrics(android.view.View view) {
+        float density = getResources().getDisplayMetrics().density;
+        int margin = Math.round(28 * density);
+        if (android.os.Build.VERSION.SDK_INT >= 29 && view.getRootWindowInsets() != null) {
+            android.graphics.Insets edges = view.getRootWindowInsets().getSystemGestureInsets();
+            margin = Math.max(margin, Math.max(edges.left, edges.right) + Math.round(4 * density));
+        }
+        waveMetrics(margin, Math.round(48 * density));
+    }
     static native void storageChoice(int action,String value);
 
     public void storageMenu(int kind,String name) {
@@ -286,6 +297,8 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         // Native code only selects this ready workspace as its current directory.
         seedWorkspace("choochootracker_data", getPrivateWorkspacePath());
         super.onCreate(savedInstanceState);
+        android.view.View decor = getWindow().getDecorView();
+        decor.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> updateWaveMetrics(v));
         hideSystemBars();
         if (isDirectStorageBuild() && !usesDirectWorkspace() && safWorkspace == null
                 && !getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(PREF_FOLDER_DECLINED, false))

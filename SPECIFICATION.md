@@ -733,3 +733,10 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 016. Nio synliga steg i Phrase. Scrolla över not, instrument, volym eller FX. Dra över radnumren för att markera flera steg. Ta bort 1–8 och 9–16. Behåll färggrupperna per fyra steg och T1–T8 med mute och solo.
 - 017. Elva rader i Song. Svep mellan T1–T4 och T5–T8. Håll radnumren på plats vid sidbyte, behåll vertikal scrollning och synkronisera spårmarkeringen med rubriken. Tryck på ett spårnamn för direktval.
 - 018. Behåll Chain från 6d med elva rader, horisontella svep och direktval via Track. Horisontell navigering ska aldrig skapa nytt innehåll på tomma spår.
+
+## 0.2.8 Preview 6f – ingång och vågform
+
+- 019. Auto ska inför en tagning prioritera en ansluten Line In framför Mic. Androids ljudingångar avgör valet, oberoende av laddning. Behåll manuellt val, snabbinspelning i Phrase och Instr samt resampling i Sample. Avsluta och bevara inspelat ljud om den aktiva ingången försvinner. Byt aldrig källa mitt i en tagning.
+- 020. Ersätter New slot i punkt 014. Record och Load sample ska använda en ledig instrumentplats när den aktuella redan innehåller ljud. Skydda befintliga samplingar.
+- 021. Lämna utrymme för Androids kantgester. Ge trimstart och slut inåtvända handtag. Visa position i tid under dragning. Behåll zoom, panorering, provlyssning, flytt och borttagning av snitt samt åtkomst till loopstart.
+- 022. Samla vågform, trim och snitt i Sample. Visa metodvalet Equal, Threshold, Lazy och Manual tillfälligt via Chop. Ljudnamnet öppnar bearbetning och vägen till WAV-menyn. Behåll villkorad återgång till Phrase, ångra och återställning.

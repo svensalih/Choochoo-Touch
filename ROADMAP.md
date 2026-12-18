@@ -1,12 +1,12 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6e
+Android · Arbetsversion 0.2.8 Preview 6f
 
-Preview 6e omfattar 016–018. Prova navigering och redigering i Song, Chain och Phrase på telefon innan nästa version.
+Preview 6f omfattar 019–022. Nästa beslut tas efter att ingångsvalet, flera tagningar och vågformens grepp har provats på telefon. Kontrollera samtidigt navigeringen i Song, Chain och Phrase från Preview 6e.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Planerad Preview 6f – inväntar separat startbesked
+### Preview 6f – implementerat, telefonprov återstår
 
 - 019. Identifiera USB-ljudingång och välj Line In eller Mic automatiskt. Behåll manuellt val och resampling. Stoppa och bevara inspelningen vid urkoppling.
 - 020. Ta bort New slot och skydda tidigare samplingar vid inspelning och import.

@@ -1,3 +1,19 @@
+# AMBR 0.2.8 Preview 6f
+
+Automatiska kontroller av ingångsval med simulerade enheter och pekflöden i scripts/test-touch-input.sh är godkända. De 21 riktade testerna omfattar bland annat inåtvända grepp, relativ förflyttning, nypzoom, loopstart, snitt, ångra, isolerad historik och BPM. De kördes med syntetiska kontakter på värddatorn.
+
+### Återstår på Android
+
+- [ ] Starta offline i ett separat projekt. Öppna Sample. Utan extern ljudingång ska Mic visas. Testa även med en ren laddkabel. Neka inspelningsbehörighet, prova sedan med behörighet.
+- [ ] Spela in via Record, välj Stop rec, lyssna på vågformen. Gör en andra tagning och ladda en WAV. Lyssna på alla tre via Instr. Avbryt filväljaren och kontrollera att tidigare ljud finns kvar.
+- [ ] Anslut Line In före och efter start. Kontrollera källans namn och spela en tydligt identifierbar signal. Prova även snabbinspelning i Phrase och Instr. Koppla ur under pågående tagning och kontrollera att slutet sparas utan mikrofonljud. Enbart väntan på signal ska inte ge en tom WAV.
+- [ ] Välj Line In manuellt och koppla ur. Ny inspelning ska blockeras tills du väljer annan källa eller Auto. Välj Resample from track i Sample och återgå sedan till Auto.
+- [ ] Dra nedre handtagen med Androids gestnavigering på. Kontrollera tidsvisning, provlyssning, Cancel, Apply trim, Reset trim och Undo. Prova loopgreppet med aktiverad instrumentloop.
+- [ ] Nyp och panorera. Sätt ett snitt med långtryck. Flytta, lyssna och dubbeltryck på snittet för att ta bort det. Kontrollera Undo och Redo. Prova alla fyra metoderna och 128 delar med zoom.
+- [ ] Tryck på namnet, prova Reverse och Undo edit. Exportera trimmad WAV via Save / WAV. Gå tillbaka till rätt steg i Phrase och kontrollera projektet efter sparning och öppning.
+
+Ingen emulator eller fysisk hårdvara har använts för dessa Androidprov.
+
 # AMBR 0.2.8 Preview 6e
 
 Källkod [cb45aa3f](https://github.com/svensalih/Choochoo-Touch/commit/cb45aa3f67ac72684f005e4df581df143e70cafc) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50175414113).

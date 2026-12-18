@@ -11,7 +11,7 @@ struct ChopEditor {
     touchSetWindow({0,s.frameCount});
   }
   void finishTrim(InstrumentSample& s,bool apply) {
-    mode=home;
+    mode=closed;
     if (apply && (pending.start!=s.start || pending.end!=s.end)) {
       remember(s);
       ChopMarks marks;
@@ -30,15 +30,21 @@ struct ChopEditor {
     touchSetWindow(regionOf(s));
   }
   bool snap=false,processed=false,reverted=false;
-  bool active() const {
-    return mode!=closed && owner==cInstrument && chipnomadState && !recording() &&
+  bool active() const { return mode!=closed && bound(); }
+  bool bound() const {
+    return data && owner==cInstrument && chipnomadState && !recording() &&
       chipnomadState->project.instruments[cInstrument].chip.sample.data==data;
   }
   bool compact() const { return mode==trim || mode==lazy || mode==manual; }
-  void open(InstrumentSample& s) {
-    mode=home; owner=cInstrument; data=s.data;
+  void bind(const InstrumentSample& s) {
+    if (bound()) return;
+    owner=cInstrument; data=s.data;
     level=std::clamp(100-int(s.autoSensitivity),1,99);
     selected=0; history.clear(); processed=reverted=false;
+  }
+  void open(InstrumentSample& s,Mode tool=home) {
+    bind(s);
+    mode=tool;
   }
   void remember(const InstrumentSample& s) {
     ChopMarks marks; marks.take(s); history.push(marks);
@@ -66,10 +72,11 @@ struct ChopEditor {
       if (mode==equal) return "Equal Chop   /   Parts";
       if (mode==manual) return "Hold to cut / Drag to move";
       if (mode==lazy) return number("Live cut  /  %d chops",sampleDecodeSliceCount(s.slice));
-      if (mode==home) return c?"Split stems":"Edit audio";
+      if (mode==home) return "Chop";
       if (mode==process) return c ? "Delete region":"Silence";
-      return "Trim / Chop";
+      return "";
     }
+    if (r==14 && mode==process) return !c ? "Save / WAV":c==1 ? "Split stems":"Advanced";
     if (r==14) {
       if (!c) return snap ? "Zero on":"Zero off";
       if (c==1) return s.slice ? "Clear cuts":"";
@@ -78,8 +85,8 @@ struct ChopEditor {
     if (r==13) {
       if (!c) return history.depth ? "Undo":processed && !reverted ? "Undo edit":"";
       if (c==1) return history.depth<history.limit ? "Redo":processed && reverted ? "Redo edit":"";
-      if (c==2) return "Stop";
-      return mode==home ? "Done":"Back";
+      if (c==2) return mode==closed ? (s.start || s.end!=255 ? "Reset trim":""):audition ? "Stop":"Hear region";
+      return mode==home || mode==process ? "Done":"Back";
     }
     if (compact()) {
       if (r!=12) return "";
@@ -89,7 +96,7 @@ struct ChopEditor {
     if (r<10 || r>12) return "";
     int i=(r-10)*2+c;
     static const char* labels[][6]={
-      {},{"Trim","Preview","Equal","Threshold","Lazy","Manual"},
+      {},{"","","Equal","Threshold","Lazy","Manual"},
       {},
       {"4","8","16","32","64","128"},
       {"Lower","Higher","-10","+10","Detect","Preview"},
@@ -97,8 +104,8 @@ struct ChopEditor {
       {},
       {"Crop","Normalize","Reverse","Fade in","Fade out","Preview"}
     };
-    if ((mode==home && i==1) || (mode!=equal && i==5)) {
-      if (!s.slice || mode==home || mode==process || mode==trim) return "Hear region";
+    if (mode==threshold && i==5) {
+      if (!s.slice) return "Hear region";
       return number("Hear chop %d",selected+1);
     }
     return labels[mode][i];
@@ -166,8 +173,13 @@ struct ChopEditor {
       return;
     }
     if (r==13) {
-      if (c==2) { silence(); return; }
-      if (c==3) { silence(); mode=mode==home ? closed:home; return; }
+      if (c==2) {
+        if (mode==closed) resetTrim(s);
+        else if (audition) silence();
+        else preview(s,true);
+        return;
+      }
+      if (c==3) { silence(); mode=mode==home || mode==process ? closed:home; return; }
       auto before=regionOf(s);
       if (history.step(s,c==1)) {
         changed(s);
@@ -186,9 +198,8 @@ struct ChopEditor {
     if (r<10 || r>12) return;
     int i=(r-10)*2+c;
     if (mode==home) {
-      if (i==1) { preview(s,true); return; }
+      if (i<2) return;
       silence();
-      if (!i) { beginTrim(s); return; }
       mode=Mode(i+1);
       if (mode==lazy) preview(s,true);
       return;
@@ -199,7 +210,7 @@ struct ChopEditor {
         screenMessage(MESSAGE_TIME,"Region too short"); return;
       }
       remember(s); s.stretchMode=0; sampleSliceInitEven(&s,sliceModeEqual,n);
-      mode=home; selected=0; changed(s); return;
+      mode=closed; selected=0; changed(s); return;
     }
     if (i==5) { preview(s); return; }
     if (mode==threshold) {
@@ -207,7 +218,7 @@ struct ChopEditor {
       ChopMarks before; before.take(s);
       if (!thresholdChop(s,level)) { screenMessage(MESSAGE_TIME,"No hits or over 60 s"); return; }
       history.push(before);
-      mode=home; selected=0; changed(s); return;
+      mode=closed; selected=0; changed(s); return;
     }
   }
 };

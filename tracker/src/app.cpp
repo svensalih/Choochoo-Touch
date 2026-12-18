@@ -1231,7 +1231,9 @@ void appActivateProject(void) {
   if (appSettings.audioInputEnabled) {
     audioInputManager.reconfigureRate(appSettings.audioSampleRate);
     audioInputManager.enumerate();
+#ifndef ANDROID_BUILD
     syncArmedDevicesFromSettings();
+#endif
   }
   audioInputManager.setMonitor(appSettings.audioInputEnabled ? appSettings.audioInputMonitor : 0);
 
@@ -1430,7 +1432,9 @@ static void refreshAudioDevices(bool showNotification) {
   }
   if (appSettings.audioInputEnabled) {
     audioInputManager.enumerate();
+#ifndef ANDROID_BUILD
     syncArmedDevicesFromSettings();
+#endif
   }
 }
 

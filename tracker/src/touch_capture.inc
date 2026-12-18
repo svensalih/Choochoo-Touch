@@ -8,7 +8,7 @@ int cableTarget(int id) {
   if (id<100 || (id-100)%8!=0) return -1;
   int row=(id-100)/8,slot=-1;
   auto v=page();
-  if (v==Page::sampler && row==13 && !recording() && touchInputTrack()<0 &&
+  if (v==Page::sampler && row==14 && !chopOpen && !recording() && touchInputTrack()<0 &&
       !chipnomadState->project.instruments[cInstrument].chip.sample.frameCount) return cInstrument;
   if (v==Page::instruments && row>=3 && row<=9) slot=instrumentTop+row-3;
   if (v==Page::slots && row>=3 && row<=12) slot=slotTop+row-3;

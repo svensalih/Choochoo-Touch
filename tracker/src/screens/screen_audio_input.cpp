@@ -411,14 +411,13 @@ bool touchArmCable() {
   int saved=appSettings.audioInputArmed[0];
   const char* preferred=saved>=0 && saved<appSettings.audioInputDeviceCount ?
     appSettings.audioInputDeviceNames[saved]:nullptr;
+  audioInputManager.disarmAll();
   audioInputManager.enumerate();
   int index=chooseRecordingInput(audioInputManager,preferred);
   if (index<0) {
-    screenMessage(MESSAGE_TIME_ERROR,"Choose Mic or Line In in Inputs");
+    screenMessage(MESSAGE_TIME_ERROR,"Input unavailable - tap source");
     return false;
   }
-  // An old armed index may belong to a different device after a hot plug.
-  audioInputManager.disarmAll();
   audioInputManager.reconfigureRate(appSettings.audioSampleRate);
   extern void androidRequireCable(bool);
   char name[AUDIO_DEVICE_NAME_LENGTH+1]={};
@@ -431,7 +430,7 @@ bool touchArmCable() {
     return false;
   }
   appSettings.audioInputEnabled=1;
-  persistArmedDevices();
+  // Auto is resolved afresh for every take. Only an explicit choice is saved.
   return true;
 }
 #endif

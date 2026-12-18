@@ -1,3 +1,11 @@
+## Preview 6f – Androids ingångar och en gemensam vågform
+
+Auto representeras av att ingen ingång är sparad. SDLAudioManager filtrerar inspelningsbara AudioDeviceInfo vid både upptäckt och anslutning. SDL får is_capture för källor. Enhetshändelser uppdaterar listan på gränssnittstråden när den är ledig. Ett borttaget oöppnat ljudkort ska inte avbryta andra tagningar. chooseRecordingInput används av både visning och inspelning. En manuellt vald källa måste matcha namnet. Android kontrollerar identiteten hos den routade ingången efter läsning. Förlorad källa avvisar blocket. SDL:s frånkopplingshändelse går via finishCable eller touchFinishExternal före omstart av ljudet. recordStop tömmer skrivkön, stänger en aktiv WAV och förkastar en tom tröskelväntan.
+
+Record och Load sample använder befintlig sökning efter lediga platser. Import från Sample byter plats först när filen har kommit tillbaka. Aktivt val av ersättning i instrumentredigeraren har kvar sin separata funktion.
+
+Android skickar skärmens marginal och greppstorlek i pixlar vid layoutändring. WaveArea används av både SDL-renderaren och gesttolkningen. Målet är 28 dp marginal eller systemets sidogest plus 4 dp, samt 48 dp grepp. På små ytor begränsas de till en femtedel respektive en fjärdedel av bredden. Drag beräknas från ursprungsläget. Nypning tar över och kasserar ett pågående flyttförslag. Trim är ett förslag tills Apply trim. Loopstart och snitt registreras vid släpp. En återanvänd PCM-adress får inte föra över historik till en ny session. Det är därför Sample nollställer verktygen vid start men behåller historiken mellan tillfälliga menyer.
+
 ## Preview 6e – navigering utan sidknappar
 
 Surface använder gridRow för både träfftest och cellinnehåll. Phrase har nio steg i normalvy och vid flerval. Öppna värdeeditorer har åtta. phraseOffset håller nedersta steget inom frasens 16 rader vid byte av vy. Radnummer går till markering och värdekolumner till scrollning. Vid scrollning i flervalsläget behålls masken med absoluta stegnummer. Färg och taktstreck följer också stegnumret.

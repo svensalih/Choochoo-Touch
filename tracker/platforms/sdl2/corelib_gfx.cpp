@@ -29,6 +29,12 @@ static bool sndRotationFailed = false;
 #ifdef ANDROID_BUILD
 #include "touch_panel.h"
 #include "touch_waveform.h"
+#include <jni.h>
+extern "C" JNIEXPORT void JNICALL
+Java_com_paiheulevrai_choochootracker_ChooChooTrackerActivity_waveMetrics(
+    JNIEnv*, jclass, jint margin, jint grip) {
+  touch::waveMetrics.store((uint32_t(margin)<<16) | uint32_t(grip));
+}
 touch::WaveLayers touchWaveLayers();
 #endif
 #endif
@@ -1981,9 +1987,11 @@ static void drawTouchWave(const touch::Surface& panel) {
   const int w=layers.wave->widthPixels, h=layers.wave->heightPixels;
   if (w<=0 || h<=0) return;
   const int y=panel.y(4), height=panel.y(touch::waveBottom())-y;
+  const auto area=touch::waveArea(physicalW);
+  const auto handles=touch::waveHandles(area.width);
   for (int x=0;x<w;++x) {
-    const int left=x*physicalW/w;
-    const int width=std::max(1,(x+1)*physicalW/w-left);
+    const int left=area.left+x*area.width/w;
+    const int width=std::max(1,area.left+(x+1)*area.width/w-left);
     auto stripe=[&](int color,int top,int bottom) {
       SDL_Rect rect{left,top,width,std::max(1,bottom-top)};
       setColor(color);
@@ -1997,38 +2005,65 @@ static void drawTouchWave(const touch::Surface& panel) {
     if (column.first<column.last)
       stripe(column.active ? touch::bright:touch::line,
              y+column.first*height/h,y+(column.last*height+h-1)/h);
-    if (selection==255 || cut || layers.mask(layers.loop,x))
+    if (selection==255 || cut)
       stripe(cut==255 ? touch::bright:touch::line,y,y+height);
-    const bool start=layers.mask(layers.start,x), end=layers.mask(layers.end,x);
-    if (start || end || layers.mask(layers.play,x)) stripe(touch::amber,y,y+height);
-    if (start || end || (cut && !layers.mask(layers.cuts,x-1))) {
-      // Trim handles at the bottom, interior cuts at the top.
-      const int size=std::max(3,physicalW/65);
-      SDL_Rect tab{start ? left:end ? left+width-2*size:left-size,
-                   start || end ? y+height-size:y,2*size,size};
-      setColor(start || end ? touch::amber:touch::bright);
+    if (layers.mask(layers.play,x)) stripe(touch::amber,y,y+height);
+    if (cut && !layers.mask(layers.cuts,x-1)) {
+      const int size=std::max(3,area.grip/7);
+      SDL_Rect tab{left-size,y,2*size,size};
+      setColor(touch::bright);
       SDL_RenderFillRect(renderer,&tab);
     }
   }
+  // Start and End point into the region. The loop grip uses the opposite
+  // edge, so it remains reachable when Loop starts exactly at Start.
+  const int unit=std::max(1,area.grip/24);
+  auto handle=[&](int pos,int direction,bool top) {
+    if (pos<0) return;
+    bool active=pos==handles.active;
+    int thick=unit*(active ? 4:2);
+    int left=area.left+pos;
+    SDL_Rect stem{left-thick/2,y,thick,height};
+    setColor(active ? 0xFFF3CF:top ? touch::bright:touch::amber);
+    SDL_RenderFillRect(renderer,&stem);
+    int span=area.grip*2/3;
+    int depth=area.grip/3;
+    SDL_Rect tab{left-(direction<0 ? span:0),top ? y:y+height-depth,span,depth};
+    SDL_RenderFillRect(renderer,&tab);
+    setColor(touch::background);
+    for (int i=1;i<=2;++i) {
+      SDL_Rect bar{tab.x+i*span/3,tab.y+depth/4,unit,depth/2};
+      SDL_RenderFillRect(renderer,&bar);
+    }
+  };
+  handle(handles.start,1,false);
+  handle(handles.end,-1,false);
+  handle(handles.loop,handles.loop>area.width/2 ? -1:1,true);
+  if (handles.active>=0 && handles.active!=handles.start && handles.active!=handles.end &&
+      handles.active!=handles.loop) {
+    SDL_Rect stem{area.left+handles.active-2*unit,y,4*unit,height};
+    setColor(0xFFF3CF);
+    SDL_RenderFillRect(renderer,&stem);
+  }
   // Draw last so the cursor remains distinct over peaks and slice boundaries.
-  const int cursor=layers.playhead(physicalW);
+  const int cursor=layers.playhead(area.width);
   if (cursor<0 && layers.frame>=0) {
     const bool before=uint32_t(layers.frame)<layers.begin;
     const int size=std::max(4,physicalW/45);
     setColor(0xFFF3CF);
     for (int i=0;i<size;++i) {
-      SDL_Rect line{before ? i:physicalW-1-i,y+height/2-i,1,2*i+1};
+      SDL_Rect line{area.left+(before ? i:area.width-1-i),y+height/2-i,1,2*i+1};
       SDL_RenderFillRect(renderer,&line);
     }
   }
   if (cursor>=0) {
-    const int unit=std::max(1,physicalW/420);
+    const int playX=area.left+cursor;
     for (int pass=0;pass<2;++pass) {
       const int radius=(2-pass)*unit;
       setColor(pass ? 0xFFF3CF : 0x15110B);
-      SDL_Rect line{cursor-radius,y,2*radius+1,height};
+      SDL_Rect line{playX-radius,y,2*radius+1,height};
       SDL_RenderFillRect(renderer,&line);
-      SDL_Rect cap{cursor-4*radius,y,8*radius+1,3*radius};
+      SDL_Rect cap{playX-4*radius,y,8*radius+1,3*radius};
       SDL_RenderFillRect(renderer,&cap);
     }
   }

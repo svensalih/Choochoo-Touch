@@ -45,6 +45,8 @@ struct Fixture {
   std::vector<int16_t> pcm;
   Fixture():pcm(48000) {
     directCancel();
+    testSurface::resetSampleTools();
+    waveMetrics.store((40u<<16)|48);
     appSettings.clockSource=ClockSource::internal;
     view=Page::sampler;
     s={}; s.frameCount=48000; s.end=255; s.data=pcm.data(); s.sampleRate=48000; s.channels=1;
@@ -54,8 +56,12 @@ struct Fixture {
     state.project.tickRate=50;
     heard=0;
   }
-  ~Fixture() { directCancel(); s.data=nullptr; chop.mode=ChopEditor::closed; }
+  ~Fixture() { waveMetrics.store(0); directCancel(); s.data=nullptr; chop.mode=ChopEditor::closed; }
   void send(Contact event,int x,unsigned time,int finger=1,int y=350) {
+    // Existing gesture fixtures use a 0..400 logical waveform. Android
+    // reports these contacts inside the inset 40..360 pixel area.
+    if (y>=Surface{400,800,view}.y(4) && y<Surface{400,800,view}.y(14) &&
+        tempoPage==Page::detail && view==Page::sampler) x=40+x*4/5;
     REQUIRE(testSurface::directContact(event,finger,x,y,400,800,time));
   }
   void tap(int x,unsigned time,int y=350) {
@@ -68,8 +74,74 @@ struct Fixture {
   }
 };
 
+TEST_CASE_FIXTURE(Fixture,"Inward grips stage relative trim changes without touching the screen edge") {
+  chop.mode=ChopEditor::closed;
+  auto area=waveArea(400);
+  CHECK(area.left==40);
+  CHECK(area.width==320);
+  CHECK(area.grip==48);
+  auto finger=[&](Contact event,int x,int t) {
+    REQUIRE(testSurface::directContact(event,1,x,row(13),400,800,t));
+  };
+  finger(Contact::down,80,10);
+  REQUIRE(direct.marker==waveStart);
+  finger(Contact::motion,112,40);
+  auto handles=testSurface::waveHandles(area.width);
+  CHECK(handles.active==handles.start);
+  CHECK(std::abs(handles.start-32)<=1);
+  finger(Contact::up,112,60);
+  CHECK(chop.mode==ChopEditor::trim);
+  finger(Contact::down,320,80);
+  finger(Contact::up,288,120);
+  CHECK(std::abs(int(boundary(chop.pending,waveEnd))-43200)<200);
+  CHECK(s.start==0);
+  chop.tap(s,14,0);
+  CHECK(chop.mode==ChopEditor::closed);
+  CHECK(s.start>0);
+  CHECK(s.end<255);
+  chop.open(s);
+  chop.tap(s,13,3);
+  CHECK(chop.history.depth==1);
+  testSurface::resetSampleTools();
+  chop.bind(s);
+  CHECK(chop.history.depth==0);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Loop handle moves independently from trim and can be undone") {
+  s.loopMode=1;
+  s.loopStart=0;
+  chop.mode=ChopEditor::closed;
+  send(Contact::down,30,10,1,row(4));
+  REQUIRE(direct.marker==waveLoop);
+  send(Contact::up,130,80,1,row(4));
+  CHECK(s.loopStart>0);
+  CHECK(s.start==0);
+  CHECK(s.end==255);
+  CHECK(chop.history.depth==1);
+  chop.tap(s,13,0);
+  CHECK(s.loopStart==0);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Sample tools separate cut methods from audio processing and keep history") {
+  for (int i=0;i<4;i++) {
+    chop.open(s);
+    chop.tap(s,11+i/2,i%2);
+    CHECK(chop.mode==ChopEditor::equal+i);
+  }
+  chop.open(s,ChopEditor::equal);
+  chop.tap(s,12,1);
+  CHECK(chop.mode==ChopEditor::closed);
+  CHECK(sampleSliceBoundCount(&s)==128);
+  chop.open(s,ChopEditor::process);
+  CHECK(std::strcmp(chop.text(s,14,0),"Save / WAV")==0);
+  chop.tap(s,13,3);
+  CHECK(chop.mode==ChopEditor::closed);
+  chop.tap(s,13,0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+}
+
 TEST_CASE_FIXTURE(Fixture,"Trim stages both handles, cancels cleanly and resets only after apply") {
-  chop.tap(s,10,0);
+  chop.beginTrim(s);
   REQUIRE(chop.mode==ChopEditor::trim);
   for(int r:{12,13,14}) for(int c=0;c<(r==13?4:2);++c) {
     CHECK_FALSE(std::strstr(chop.text(s,r,c),"Reset"));
@@ -98,11 +170,11 @@ TEST_CASE_FIXTURE(Fixture,"Trim stages both handles, cancels cleanly and resets 
   CHECK(window.first==boundary(s,waveStart));
   CHECK(window.last==boundary(s,waveEnd));
   CHECK(window.span()<48000);
-  CHECK(std::strcmp(chop.text(s,14,2),"Reset trim")==0);
+  CHECK(std::strcmp(chop.text(s,13,2),"Reset trim")==0);
   auto limited=window;
   showWave(s,{0,48000});
   CHECK(window.span()==limited.span());
-  chop.tap(s,14,2);
+  chop.tap(s,13,2);
   CHECK(window.span()==48000);
   CHECK(s.start==0);
   CHECK(s.end==255);
