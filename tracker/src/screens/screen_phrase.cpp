@@ -2230,6 +2230,10 @@ bool writeBatch(touch::Batch& b,int instrument) {
   return true;
 }
 
+bool touchTapNote(PhraseRow& row,int instrument) {
+  return touch::writeTapNote(row,chipnomadState->project,instrument,trackNote[*pSongTrack]);
+}
+
 void touchEditStep(int action,int value) {
   static PhraseRow copied;
   static bool ready;
@@ -2251,9 +2255,12 @@ void touchEditStep(int action,int value) {
   if (action==3) step.volume=value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127);
   if (action==4) step.instrument=value;
   if (action==5 || action==6) {
-    int note=action==5 ? trackNote[*pSongTrack]:value;
-    note=noteLockSnap(std::min(note,int(chipnomadState->project.pitchTable.length)-1),0);
-    touch::writeNote(step,note,action==5 ? value:cInstrument);
+    if (action==5) {
+      if (!touchTapNote(step,value)) return;
+    } else {
+      int note=noteLockSnap(std::min(value,int(chipnomadState->project.pitchTable.length)-1),0);
+      touch::writeNote(step,note,cInstrument);
+    }
     trackNote[*pSongTrack]=lastNote=step.note;
     lastInstrument=step.instrument;
   }

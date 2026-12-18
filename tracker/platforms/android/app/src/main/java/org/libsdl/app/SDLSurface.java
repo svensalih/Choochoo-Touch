@@ -195,6 +195,21 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         return SDLActivity.handleKeyEvent(v, keyCode, event, null);
     }
 
+    // SDL 2 uses the last motion coordinates for finger-up. Preserve
+    // Android's final position even during a quick swipe with no MOVE.
+    private final float[] lastX = new float[32], lastY = new float[32];
+    private void sendTouch(int device, int id, int action, float x, float y, float pressure) {
+        if (id >= 0 && id < lastX.length) {
+            if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP)
+                    && (x != lastX[id] || y != lastY[id])) {
+                SDLActivity.onNativeTouch(device, id, MotionEvent.ACTION_MOVE, x, y, pressure);
+            }
+            lastX[id] = x;
+            lastY[id] = y;
+        }
+        SDLActivity.onNativeTouch(device, id, action, x, y, pressure);
+    }
+
     // Touch events
     @Override
     public boolean onTouch(View v, MotionEvent event) {
@@ -249,7 +264,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
                             // see the documentation of getPressure(i)
                             p = 1.0f;
                         }
-                        SDLActivity.onNativeTouch(touchDevId, pointerFingerId, action, x, y, p);
+                        sendTouch(touchDevId, pointerFingerId, action, x, y, p);
                     }
                     break;
 
@@ -274,21 +289,15 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
                         // see the documentation of getPressure(i)
                         p = 1.0f;
                     }
-                    SDLActivity.onNativeTouch(touchDevId, pointerFingerId, action, x, y, p);
+                    sendTouch(touchDevId, pointerFingerId, action, x, y, p);
                     break;
 
                 case MotionEvent.ACTION_CANCEL:
+                    // SDL 2 has no cancel event. End every SDL contact with a
+                    // negative pressure reserved for cancellation in the app.
                     for (i = 0; i < pointerCount; i++) {
-                        pointerFingerId = event.getPointerId(i);
-                        x = event.getX(i) / mWidth;
-                        y = event.getY(i) / mHeight;
-                        p = event.getPressure(i);
-                        if (p > 1.0f) {
-                            // may be larger than 1.0f on some devices
-                            // see the documentation of getPressure(i)
-                            p = 1.0f;
-                        }
-                        SDLActivity.onNativeTouch(touchDevId, pointerFingerId, MotionEvent.ACTION_UP, x, y, p);
+                        SDLActivity.onNativeTouch(touchDevId, event.getPointerId(i),
+                                MotionEvent.ACTION_UP, event.getX(i) / mWidth, event.getY(i) / mHeight, -1.0f);
                     }
                     break;
 

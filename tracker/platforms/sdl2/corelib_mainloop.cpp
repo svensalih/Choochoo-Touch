@@ -364,7 +364,6 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
   } gesture = {};
 #ifdef ANDROID_BUILD
   touch::InstrumentHold hold;
-  touch::RowDrag rowDrag;
   bool fingerOnRows=false;
   extern void touchInvalidate();
   touch::TapPair pair;
@@ -390,7 +389,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #ifdef ANDROID_BUILD
     pair={};
     touch::directCancel();
-    touch::songSlide=touch::scrollPixels=0; rowDrag={}; fingerOnRows=false;
+    touch::cancelGrid(); fingerOnRows=false;
     touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
     stickFingers[0].fingerId = stickFingers[1].fingerId = -1;
@@ -752,6 +751,27 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #endif
 #ifdef TOUCH_INPUT
 #ifdef ANDROID_BUILD
+      // SDLSurface tags ACTION_CANCEL so an interrupted tap cannot
+      // become a note, a long press, or a release on a different control.
+      if (event.type==SDL_FINGERUP && event.tfinger.pressure<0) {
+        touch::directCancel();
+        pair={};
+        if (gesture.active && gesture.fingerId==event.tfinger.fingerId) {
+          if (gesture.moved==4) touch::releaseQuickTake();
+          touch::cancelGrid();
+          gesture.active=0;
+          hold.pending=fingerOnRows=false;
+          touchInvalidate();
+        }
+        continue;
+      }
+      if (gesture.active && fingerOnRows && event.type==SDL_FINGERDOWN) {
+        if (gesture.moved!=4) gesture.moved=1;
+        hold.pending=false;
+        pair={};
+        touch::cancelGrid();
+        continue;
+      }
       if (!gesture.active && (event.type==SDL_FINGERDOWN || event.type==SDL_FINGERMOTION || event.type==SDL_FINGERUP)) {
         int x,y,w,h;
         touchPosition(event.tfinger,&x,&y);
@@ -780,8 +800,9 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         if (action >= 0 && !gesture.active) {
           gesture = {event.tfinger.fingerId,1,dx,dy,-1,action,dx,0,0};
           downPage=touch::page();
-          rowDrag={};
-          fingerOnRows=touch::scrollGrid(downPage,touch::dock(),action);
+          int width,height;
+          gfxGetPhysicalSize(&width,&height);
+          fingerOnRows=touch::beginGrid(action,dx,dy,width,height);
           tapTarget=touch::gestureTarget(action);
           hold.begin(downPage,action,event.tfinger.timestamp,touch::dock());
           if (tapTarget>=0 || (fingerOnRows && action>=124 &&
@@ -847,22 +868,14 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
           int width,height;
           gfxGetPhysicalSize(&width,&height);
           if (gesture.moved==4) continue;
-          if (fingerOnRows && downPage==touch::page()) {
-            const touch::Surface grid{width,height,downPage,touch::dock()};
-            if ((downPage==touch::Page::chain || downPage==touch::Page::song) && touch::dock()==touch::Dock::closed &&
-                rowDrag.lateralMotion(x-gesture.startX,y-gesture.startY,width)) {
-              if (downPage==touch::Page::song) touch::dragSong(x-gesture.startX,width);
+          if (fingerOnRows) {
+            if (touch::moveGrid(x,y,width,height,event.tfinger.timestamp,false) ||
+                touchPanelHit(x,y)!=gesture.startRow) {
               gesture.moved=1;
               hold.pending=false;
-              continue;
+              pair={};
             }
-            if (rowDrag.motion(gesture.startY,y,std::max(1,grid.y(4)-grid.y(3)),width)) {
-              gesture.moved=1;
-              hold.pending=false;
-              if (rowDrag.change) touch::scroll(rowDrag.change);
-              touchInvalidate();
-              continue;
-            }
+            continue;
           }
           hold.motion(x-gesture.startX,y-gesture.startY,width);
           if (touch::adjust(gesture.startRow,gesture.startX,x,y,width,height,false)) continue;
@@ -980,19 +993,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
             int width,height;
             gfxGetPhysicalSize(&width,&height);
             if (fingerOnRows) {
-              if (gesture.moved!=4 && downPage==touch::page()) {
-                const touch::Surface grid{width,height,downPage,touch::dock()};
-                if ((downPage==touch::Page::chain || downPage==touch::Page::song) && touch::dock()==touch::Dock::closed &&
-                    rowDrag.lateralMotion(px-gesture.startX,py-gesture.startY,width)) {
-                  gesture.moved=1;
-                  hold.pending=false;
-                  touch::swipeTracks(downPage,rowDrag.direction(px-gesture.startX,py-gesture.startY,width));
-                } else if (rowDrag.motion(gesture.startY,py,std::max(1,grid.y(4)-grid.y(3)),width)) {
-                  gesture.moved=1;
-                  if (rowDrag.change) touch::scroll(rowDrag.change);
-                }
+              if (gesture.moved==4) touch::cancelGrid();
+              else if (touch::moveGrid(px,py,width,height,event.tfinger.timestamp,true)) {
+                gesture.moved=1;
+                hold.pending=false;
               }
-              touch::songSlide=touch::scrollPixels=0; fingerOnRows=false; touchInvalidate();
+              fingerOnRows=false;
             }
             hold.motion(px-gesture.startX,py-gesture.startY,width);
             if (touchPanelHit(px,py)==gesture.startRow) checkInstrumentHold(event.tfinger.timestamp);
@@ -1011,10 +1017,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
                 touch::specialTap(gesture.startRow,tapTarget,2);
               } else {
                 pair={gesture.startRow,tapTarget,downPage,event.tfinger.timestamp};
-                if (touch::previewOnRelease(tapTarget)) {
-                  touch::specialTap(pair.id,pair.target,1);
-                  pair.delivered=true;
-                }
+                pair.delivered=touch::deliverOnRelease(pair.id,pair.target);
               }
               gesture.moved=1;
             } else pair={};
@@ -1141,6 +1144,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
     touch::directTick(SDL_GetTicks());
+    if (fingerOnRows && gesture.active && gesture.moved==1) touch::tickGrid(SDL_GetTicks());
     checkInstrumentHold(SDL_GetTicks());
     if (!gesture.active && pair.target>=0 && SDL_GetTicks()-pair.time>=270u) {
       if (!pair.delivered && touch::page()==pair.page && touch::gestureTarget(pair.id)==pair.target)

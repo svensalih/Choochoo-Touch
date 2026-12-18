@@ -75,6 +75,79 @@ TEST_CASE("AMBR allocates eight independent empty tracks before any notes are wr
 }
 
 #include "touch_note.h"
+TEST_CASE("AMBR single tap previews and writes the untransposed root at volume 100") {
+  auto p=std::make_unique<Project>();
+  projectInit(p.get());
+  projectInitAY(p.get());
+  auto& table=p->pitchTable;
+  table.octaveSize=12;
+  table.length=96;
+  Phrase phrase;
+  phraseClear(&phrase);
+  auto& step=phrase.rows[2];
+  p->instruments[7].type=InstrumentType::Sample;
+  auto& sample=p->instruments[7].chip.sample;
+  sample.slice=0;
+  p->instruments[9].type=InstrumentType::Sample;
+  p->instruments[9].chip.sample.slice=0;
+  p->instruments[15].type=InstrumentType::none;
+  CHECK(touch::tapInstrument(*p,step,7,9)==7);
+  CHECK(touch::tapInstrument(*p,step,15,9)==9);
+  CHECK(touch::tapInstrument(*p,step,-1,15)==-1);
+  SUBCASE("audition leaves the row alone until the double tap interval expires") {
+    auto preview=step;
+    REQUIRE(touch::writeTapNote(preview,*p,7,65));
+    CHECK(preview.note==48);
+    CHECK(preview.instrument==7);
+    CHECK(preview.volume==100);
+    CHECK(step.note==EMPTY_VALUE_8);
+    CHECK(step.instrument==EMPTY_VALUE_8);
+    CHECK(step.volume==EMPTY_VALUE_16);
+    REQUIRE(touch::writeTapNote(step,*p,7,65));
+    CHECK(step.note==preview.note);
+    CHECK(step.instrument==preview.instrument);
+    CHECK(step.volume==preview.volume);
+    CHECK_FALSE(touch::writeTapNote(step,*p,9,65));
+    CHECK(step.instrument==7);
+  }
+  SUBCASE("explicit settings win even at zero volume") {
+    step.instrument=9;
+    step.volume=0;
+    step.timing=-3;
+    step.fx[0]={fxSLI,2};
+    CHECK(touch::tapInstrument(*p,step,7,15)==9);
+    REQUIRE(touch::writeTapNote(step,*p,7,29));
+    CHECK(step.instrument==9);
+    CHECK(step.volume==0);
+    CHECK(step.timing==-3);
+    CHECK(step.fx[0].value==2);
+  }
+  SUBCASE("no silent fallback if the instrument has been removed") {
+    step.instrument=15;
+    CHECK_FALSE(touch::writeTapNote(step,*p,7,65));
+    CHECK(step.note==EMPTY_VALUE_8);
+    CHECK(step.instrument==15);
+  }
+  SUBCASE("custom tuning has the same root fallback as the player") {
+    CHECK(touch::sampleRoot(table)==48);
+    table.octaveSize=19;
+    CHECK(touch::sampleRoot(table)==76);
+    table.length=76;
+    CHECK(touch::sampleRoot(table)==0);
+    REQUIRE(touch::writeTapNote(step,*p,7,65));
+    CHECK(step.note==0);
+  }
+  SUBCASE("chop notes and explicit slice 128 retain their mapping") {
+    sample.slice=sampleEncodeSlice(sliceModeEqual,128);
+    REQUIRE(touch::writeTapNote(step,*p,7,11));
+    CHECK(touch::chosenChop(step,128)==11);
+    step.note=EMPTY_VALUE_8;
+    step.fx[0]={fxSLI,128};
+    REQUIRE(touch::writeTapNote(step,*p,7,11));
+    CHECK(touch::chosenChop(step,128)==127);
+  }
+}
+
 TEST_CASE("AMBR note entry fills missing values and leaves explicit values and FX intact") {
   Phrase phrase;
   phraseClear(&phrase);

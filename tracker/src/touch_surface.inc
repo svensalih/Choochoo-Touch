@@ -30,6 +30,7 @@ const char* touchInputMeter();
 #include "meter_display.h"
 #include "synth/multimode_filter.h"
 void touchEditStep(int,int);
+bool touchTapNote(PhraseRow&,int);
 void touchImportWav(const char*,bool);
 void touchInvalidate();
 void touchDraftMarkers(const InstrumentSample&,int);
@@ -115,6 +116,20 @@ static void listen() {
   audioManager.previewMidiNote(note,100);
 }
 
+static int soundForTap(const PhraseRow& step) {
+  return tapInstrument(chipnomadState->project,step,cInstrument,trackSound[*pSongTrack]);
+}
+
+static void auditionNote(const PhraseRow& step,int milliseconds) {
+  auto& p=chipnomadState->project;
+  silence();
+  if (step.note>=p.pitchTable.length || step.instrument>=PROJECT_MAX_INSTRUMENTS ||
+      !step.volume || audioManager.preparePreviewInstrument(&p,step.instrument,nullptr)) return;
+  audition=timedPreview=true;
+  previewEffectRow(&step,{FX_ID_EMPTY,0},true);
+  previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(milliseconds);
+}
+
 static void enterNote(int action,int value) {
   if (action==9) {
     if (touchPhraseIndex()<0) return;
@@ -133,12 +148,8 @@ static void enterNote(int action,int value) {
   auto& step=p.phrases[phrase].rows[touchPhraseRow()];
   if (step.instrument>=PROJECT_MAX_INSTRUMENTS || step.note>=p.pitchTable.length) return;
   trackSound[*pSongTrack]=cInstrument=step.instrument;
-  if (selected(30) && action!=9) return;
-  silence();
-  if (!step.volume || audioManager.preparePreviewInstrument(&p,cInstrument,nullptr)) return;
-  audition=timedPreview=true;
-  previewEffectRow(&step,{FX_ID_EMPTY,0},true);
-  previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+  // The automatic note already sounded on finger-up.
+  if (action!=5 && (!selected(30) || action==9)) auditionNote(step,500);
 }
 
 #include "touch_sources.inc"
@@ -326,6 +337,8 @@ void scroll(int delta) {
     default: break;
   }
 }
+
+#include "touch_grid.inc"
 
 static const char* inputListRow(int row) {
   if (sourceOwner!=&screenSampleSettings) return sourceRow(row);
@@ -832,18 +845,6 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
-  if (v==Page::phrase && gridRow(v,tools,(id-100)/8) && (id-100)%8==0) {
-    Surface rows{w,h,v,tools};
-    int a=(id-100)/8,b=3;
-    while (b<2+visibleRows(v,tools) && y>=rows.y(b+1)) ++b;
-    static bool marking=false;
-    if (a==b && !marking) return false;
-    marking=!finish;
-    batch.range(phraseStep(stepTop,a),phraseStep(stepTop,b));
-    tools=Dock::selection;
-    touchInvalidate();
-    return true;
-  }
   if (v==Page::phrase && notePicker(tools) && (id-100)/8==1) {
     static bool dragging=false;
     if (!dragging && abs(x-startX)<std::max(6,w/40)) return false;
@@ -913,11 +914,17 @@ static constexpr int effectBase=noteBase+16;
 bool finishBeforeNextTap(int target) {
   return target>=noteBase || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
 }
-// An occupied note can sound on release. Empty cells still wait for the
-// double-tap window, since a single tap there writes to the project.
-bool previewOnRelease(int target) {
+// Resolve the sound on release. Keep a blank cell unchanged during the
+// double-tap window, so opening the picker never writes a provisional C4.
+bool deliverOnRelease(int id,int target) {
   if (target<noteBase || target>=effectBase || page()!=Page::phrase) return false;
-  return chipnomadState->project.phrases[touchPhraseIndex()].rows[target-noteBase].note!=EMPTY_VALUE_8;
+  auto step=chipnomadState->project.phrases[touchPhraseIndex()].rows[target-noteBase];
+  if (step.note!=EMPTY_VALUE_8) {
+    specialTap(id,target,1);
+    return true;
+  }
+  if (touchTapNote(step,soundForTap(step))) auditionNote(step,2000);
+  return false;
 }
 int gestureTarget(int id) {
   if (id<100) return -1;
@@ -964,12 +971,7 @@ void specialTap(int id,int target,int count) {
         if (step.instrument<PROJECT_MAX_INSTRUMENTS) cInstrument=step.instrument;
         openNotePicker();
         if (tools==Dock::chops && chopPickerCount>12) screenMessage(MESSAGE_TIME,"Tap range to enter chop number");
-      } else if (step.note<p.pitchTable.length && step.instrument<PROJECT_MAX_INSTRUMENTS &&
-                 step.volume && !audioManager.preparePreviewInstrument(&p,step.instrument,nullptr)) {
-        audition=timedPreview=true;
-        previewEffectRow(&step,{FX_ID_EMPTY,0},true);
-        previewEnd=std::chrono::steady_clock::now()+std::chrono::milliseconds(2000);
-      }
+      } else auditionNote(step,2000);
     }
   } else if (target>=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS) {
     int r=(id-100)/8;

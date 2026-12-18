@@ -1,3 +1,11 @@
+## Preview 6g – gester i rutnätet och provlyssning
+
+SDLSurface skickar den sista rörelsen före fingersläpp även när Android hoppat över en MOVE. SDL 2 använder den senast registrerade positionen vid UP. Vid ACTION_CANCEL reserveras negativt tryck för att avbryta kontakten i corelib_mainloop. Vid vybyte, avbrott eller ny kontakt rensas gestens tillstånd.
+
+GridContact i touch_grid.inc äger rörelsen från första kontakt till släpp. En rörelse utanför tröskeln för tryck förblir en rörelse. RowDrag nollställer överskott vid ändlägen. Vid markering sparas första absoluta steget och den tidigare bitmasken. Varje ny räckvidd kombineras med masken. tickGrid använder SDL-tid oberoende av antal pekhändelser. De yttre tre fjärdedelarna av första och sista synliga raden ger cirka 2–12 steg per sekund. Bara Phrase har flerstegsmarkering.
+
+deliverOnRelease provspelar en kopia av raden. Vid enkeltryck används samma writeTapNote i befintlig redigeringshistorik efter 270 ms eller när en annan cell trycks ned. Ingen extra provspelning vid skrivning. Dubbeltryck i samma cell öppnar väljaren. För vanlig tonal notinmatning används fyrdubbla oktavstorleken med samma reservvärde som i motorn. Automatisk C4 går förbi skalans notlås. Manuellt notval följer låset. Choppade instrument använder spårets tidigare not och behåller explicit Slice FX. Projektformat, ljudtråd och lagring är oförändrade.
+
 ## Preview 6f – Androids ingångar och en gemensam vågform
 
 Auto representeras av att ingen ingång är sparad. SDLAudioManager filtrerar inspelningsbara AudioDeviceInfo vid både upptäckt och anslutning. SDL får is_capture för källor. Enhetshändelser uppdaterar listan på gränssnittstråden när den är ledig. Ett borttaget oöppnat ljudkort ska inte avbryta andra tagningar. chooseRecordingInput används av både visning och inspelning. En manuellt vald källa måste matcha namnet. Android kontrollerar identiteten hos den routade ingången efter läsning. Förlorad källa avvisar blocket. SDL:s frånkopplingshändelse går via finishCable eller touchFinishExternal före omstart av ljudet. recordStop tömmer skrivkön, stänger en aktiv WAV och förkastar en tom tröskelväntan.

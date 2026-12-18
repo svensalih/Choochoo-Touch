@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6g
+
+- Första trycket på en tom notcell kan höras även om du sedan dubbeltrycker. Ingen not skrivs vid dubbeltryck. Den visuella ändringen vid enkeltryck kan dröja upp till dubbeltrycksfönstret på 270 ms plus omritning.
+- För originalhastighet används en vanlig sampling med Speed 100, Pitch 0 och utan transponering, synk eller påverkande effekter. Ett choppat instrument använder noten till att välja chop. Befintlig volym 0 ger avsiktlig tystnad.
+- Känslan i kantzonerna, avbrutna Androidgester, provlyssningslatens och ljud vid pågående uppspelning behöver bedömas på telefon. Prov med syntetiska pekhändelser täcker bara delar av händelsekedjan. Markering finns i Phrase, upp till 16 steg.
+
 # AMBR 0.2.8 Preview 6f
 
 - Auto kräver att Android rapporterar en inspelningsbar extern ingång. En kabel som bara laddar eller ger ljud ut räcker inte. Flera externa ingångar samtidigt kräver ett manuellt val. Vid flera inbyggda mikrofoner väljer Auto den första. En sparad manuell ingång kan behöva väljas på nytt om dess namn eller id ändras.

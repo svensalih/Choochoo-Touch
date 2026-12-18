@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6g
+
+- Dra över Note, Instr, Volume eller FX i Phrase för att scrolla. Vänd direkt vid första eller sista steget. Song och Chain har samma hantering av vertikala drag och behåller sidbytet.
+- Dra över radnumren i Phrase. Håll kvar vid kanten för att markera vidare. Tidigare val ligger kvar när du börjar ett nytt drag i samma markering.
+- Tryck kort på en tom notcell för att höra och lägga in C4 med valt instrument och volym 100. Redan angivet instrument, volym, timing och effekter ligger kvar. Choppade ljud behåller sin notmappning. Saknas användbart instrument öppnas instrumentvalet.
+- Dubbeltryck öppnar not- eller chopval utan att skriva en tillfällig not. Långtryck på en befintlig not raderar som tidigare. Inga ändringar i ljudmotorn eller projektformatet.
+
 # AMBR 0.2.8 Preview 6f
 
 - Auto föreslår Line In när Android hittar en extern ljudingång och Mic när den saknas. Tryck på källans namn för att byta manuellt eller återgå till Auto. Från Sample går det också att spela in ett spår.

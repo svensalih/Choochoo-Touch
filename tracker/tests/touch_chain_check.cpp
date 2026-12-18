@@ -36,13 +36,6 @@ void act(int row,int action) {
 }
 void check() {
   auto& p=project;
-  p.pitchTable.octaveSize=12;
-  p.pitchTable.length=96;
-  assert(sampleRoot(p.pitchTable)==48);
-  p.pitchTable.octaveSize=19;
-  assert(sampleRoot(p.pitchTable)==76);
-  p.pitchTable.length=76;
-  assert(sampleRoot(p.pitchTable)==0);
   p.tracksCount=2;
   for (auto& row:p.song) row[0]=EMPTY_VALUE_16;
   p.song[0][0]=4;
@@ -74,4 +67,4 @@ void check() {
   assert(p.patterns[10].bars[2].transpose==11);
 }
 }
-int main() { touch::check(); puts("Chain actions and sample root passed"); }
+int main() { touch::check(); puts("Chain actions passed"); }

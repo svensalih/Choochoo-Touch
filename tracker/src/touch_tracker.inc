@@ -51,6 +51,8 @@ static void restoreSound(int t) {
   auto& p=chipnomadState->project;
   int sound=soundFor(t);
   if (sound<0) {
+    // An unused track can start immediately with the last selected sound.
+    if (cInstrument<PROJECT_MAX_INSTRUMENTS && p.instruments[cInstrument].type!=InstrumentType::none) return;
     sound=0;
     while (sound<PROJECT_MAX_INSTRUMENTS-1 && p.instruments[sound].type!=InstrumentType::none) ++sound;
   }
@@ -574,8 +576,9 @@ static void trackerTap(Page v,int r,int c) {
     stepField=std::max(0,c-1);
     touchSelectStep(row,stepField);
     auto& step=p.phrases[touchPhraseIndex()].rows[row];
-    if (c==1 && step.note==EMPTY_VALUE_8 && p.instruments[cInstrument].type!=InstrumentType::none) {
-      int id=step.instrument<PROJECT_MAX_INSTRUMENTS ? step.instrument:cInstrument;
+    if (c==1 && step.note==EMPTY_VALUE_8) {
+      int id=soundForTap(step);
+      if (id<0) { openStepInstruments(r); return; }
       enterNote(5,id);
       tools=Dock::closed;
       return;

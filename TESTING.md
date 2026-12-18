@@ -1,3 +1,18 @@
+# AMBR 0.2.8 Preview 6g
+
+17 riktade automatiska testfall godkända med 2 845 kontroller. Sex av fallen kör den faktiska gridkoden med syntetiska koordinater och klockslag. Övriga omfattar bland annat notinmatning, instrumentval, volym 0 och 100, stämning, chop 128 och spår. Kontroll av Androidsyntax, scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkänd.
+
+### Telefonprov för 6g
+
+- [ ] Öppna ett separat testprojekt, ladda en vanlig WAV och gå till Phrase. Tryck kort på tom Note. Lyssna direkt. Kontrollera C-4, rätt instrument och 100. Prova en annan ton via dubbeltryck. Nästa tomma rad ska ge C-4 igen.
+- [ ] Tryck på befintlig not för att lyssna. Dubbeltryck på en tom not, stäng väljaren utan val och kontrollera att raden är tom. Prova långtryck för att radera en befintlig not.
+- [ ] Ange eget instrument och volym i förväg. Lägg till noten. Kontrollera värdena. Prova fler toner i snabb följd och under uppspelning. Kontrollera chopval separat.
+- [ ] Dra långsamt och snabbt över Note, Instr, Volume och FX i båda riktningarna. Fortsätt dra förbi sista raden och vänd utan att släppa. Avbryt en dragning genom att lämna appen. Kontrollera att inga celler ändrats.
+- [ ] Dra från första radnumret till nederkanten och håll still. Nå steg 16 och prova åt andra hållet. Flytta fingret inåt för att sakta ned. Kontrollera att scrollning stannar vid släpp. Dra en andra markering och tryck på enstaka steg för att växla dem.
+- [ ] Prova sidbyte och vertikal scrollning i Song och Chain. Spara och öppna igen. Kontrollera gamla projekt med en kopia.
+
+Ingen emulator eller fysisk telefon har använts för 6g.
+
 # AMBR 0.2.8 Preview 6f
 
 Källkod [42df8c34](https://github.com/svensalih/Choochoo-Touch/commit/42df8c34bfb1213164ca37629218f9ba51bfb577) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50235213900). GitHub har byggt och publicerat [testpaketet för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50235213900/artifacts/17200360256). Den lokala ZIP-filen innehåller även testlistan och provljudet.

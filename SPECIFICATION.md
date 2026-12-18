@@ -740,3 +740,9 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 020. Ersätter New slot i punkt 014. Record och Load sample ska använda en ledig instrumentplats när den aktuella redan innehåller ljud. Skydda befintliga samplingar.
 - 021. Lämna utrymme för Androids kantgester. Ge trimstart och slut inåtvända handtag. Visa position i tid under dragning. Behåll zoom, panorering, provlyssning, flytt och borttagning av snitt samt åtkomst till loopstart.
 - 022. Samla vågform, trim och snitt i Sample. Visa metodvalet Equal, Threshold, Lazy och Manual tillfälligt via Chop. Ljudnamnet öppnar bearbetning och vägen till WAV-menyn. Behåll villkorad återgång till Phrase, ångra och återställning.
+
+## 0.2.8 Preview 6g – direkt notinmatning och markering
+
+- 023. Scrolla genom värdekolumnerna i Phrase och genom rutnätet i Song och Chain. Tillåt omedelbar vändning vid kanten. Ett svep, avbrott eller försök att markera ska aldrig skriva en not eller utlösa ett långtryck.
+- 024. Dra över radnumren i Phrase och håll kvar nära övre eller nedre kanten för att fortsätta utanför synfältet. Öka hastigheten närmare kanten och behåll tidigare markerade steg under samma markering.
+- 025. Kort tryck på en tom notcell provspelar och lägger in C4 med senast valt instrument och volym 100. Behåll instrument och volym som redan är satta. Använd samplerns grundton för vanliga samplingar och befintlig notmappning för chops. Dubbeltryck ska öppna väljaren utan att först skriva en not.

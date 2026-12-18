@@ -2,11 +2,6 @@
 #include "project.h"
 
 namespace touch {
-inline int sampleRoot(const PitchTable& table) {
-  const int root=4*table.octaveSize;
-  return root<table.length ? root:0;
-}
-
 struct ChainCopy {
   bool ready=false;
   ViewMode mode{};

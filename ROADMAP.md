@@ -1,10 +1,25 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6f
+Android · Arbetsversion 0.2.8 Preview 6g
 
-Preview 6f omfattar 019–022. Nästa beslut tas efter att ingångsvalet, flera tagningar och vågformens grepp har provats på telefon. Kontrollera samtidigt navigeringen i Song, Chain och Phrase från Preview 6e.
+Preview 6g omfattar 023–025 och bygger vidare på 6f. Utvärdera scrollning, markering och snabb notinmatning på telefon. Behåll 6f för jämförelse.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
+
+### Preview 6g – implementerat, telefonprov återstår
+
+- 023. Separera tryck, långtryck och vertikal scrollning i Phrase, Song och Chain. Behåll sidbyte i Song och Chain.
+- 024. Markera från radnumren i Phrase. Scrolla automatiskt vid båda kanterna och kombinera flera markeringar.
+- 025. Provspela direkt och sätt C4, valt instrument och volym 100 på en tom notrad. Bevara befintliga fält och chopval.
+
+### Föreslagen fortsättning efter utvärdering
+
+1. **6h** – anpassa startskärmen och ta bort dubblerad information i Song, Chain, Phrase, Instr och Sample. Lägg den frigjorda ytan på rader och vågform. Kontrollera att markerad kedja och Microtiming fortfarande går att hitta.
+2. **6i** – lyssna under redigering av Microtiming, Swing och Humanize. Utgå från oförändrade original per steg, slumpa inom intervallen för timing, volym och längd, kontrollera Eager och Feel. Jämför stabila förslag via Shuffle och Original. Prova fler markeringar och Cancel före Apply.
+3. **6j** – grafisk trebands-EQ på noter, instrument och master. Kontrollera kurva mot uppmätt respons, Q, bypass, spektrum och ljudbelastning på telefon.
+4. **6k** – Play och Loop följer vald vågformsregion under redigering. Behåll direkt trimning och de fyra chopmetoderna.
+5. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
+6. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
 
 ### Preview 6f – implementerat, telefonprov återstår
 
