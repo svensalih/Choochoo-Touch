@@ -1,5 +1,12 @@
 # AMBR 0.2.8 Preview 6f
 
+Källkod [42df8c34](https://github.com/svensalih/Choochoo-Touch/commit/42df8c34bfb1213164ca37629218f9ba51bfb577) och [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/50235213900). GitHub har byggt och publicerat [testpaketet för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50235213900/artifacts/17200360256). Den lokala ZIP-filen innehåller även testlistan och provljudet.
+
+- Samtliga 1 388 lokala testfall i Makefile.test godkända. Totalt 140 487 038 kontroller. Inga fall hoppades över. Stretch och Beads klarade minnestesterna. Layout och instrumentval godkända med AddressSanitizer, LeakSanitizer och UndefinedBehaviorSanitizer.
+- Androids syntaxkontroll samt WavTapCheck och AudioExtractCheck godkända. Ett separat lokalt Java-prov med simulerade Androidklasser körde SDLAudioManager. Det skilde en USB-ingång från en USB-utgång och avvisade lästa block från en oväntad mikrofon. Den avbrutna strömmen fortsatte neka block även om ursprungligt id återkom.
+- Lokal APK för ARM64 och Android 8 eller senare. Versionskod 46, paket `se.svensalih.choochootouch.touch028p6f`. Signatur v2/v3, zipalign 16 KiB, ZIP-integritet och identisk APK i det lokala arkivet kontrollerade. SHA-256 för den lokala APK-filen är `0af943ce24d33b06bd9e1dcbeb21767ec13d4581c6a38abf137ddfd731cc36f2`. GitHub bygger med en egen tillfällig nyckel.
+- Lokalt testmaterial omfattar en stereofil med fyra grupper om en, två, tre respektive fyra pulser vid 48 kHz. Checklistans 22 rutor, räknare, återställning och hantering av blockerad lagring kontrollerades med simulerad webbläsarlagring.
+
 Automatiska kontroller av ingångsval med simulerade enheter och pekflöden i scripts/test-touch-input.sh är godkända. De 21 riktade testerna omfattar bland annat inåtvända grepp, relativ förflyttning, nypzoom, loopstart, snitt, ångra, isolerad historik och BPM. De kördes med syntetiska kontakter på värddatorn.
 
 ### Återstår på Android
