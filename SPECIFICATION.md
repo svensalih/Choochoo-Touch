@@ -754,3 +754,9 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 - 028. Ta bort Earlier, ticks och Later från not- och chopväljaren. Behåll justering för enskilt markerat steg och flera markerade steg samt tecknen + och − vid radnummer.
 - 029. Ta bort Pool från huvudsidan i Instr och behåll funktionen i de avancerade verktygen.
 - 030. Ta bort Hear region och extra Stop från redigeringsmenyerna i Sample. Utnyttja frigjord plats för vågformen. Behåll trim, samtliga chopmetoder, provlyssning, övergripande Stop och separat avslutning av inspelning.
+
+## 0.2.8 Preview 6i – justera rytm under uppspelning
+
+- 031. Microtiming, Swing och Humanize ska kunna förhandslyssnas på kommande noter under uppspelning. Stöd dragning på värden, markering av flera steg, Cancel samt Apply eller Done. Behåll den kompakta vyn för enskild Timing.
+- 032. Timing ±4 ska kunna ge alla heltal −4 till +4 inklusive noll för en not som utgår från noll. Velocity och Length varierar individuellt i procent från ursprunglig volym respektive befintlig OFF-tid. Respektera motorns intervall. Eager styr tendensen mot tidigare eller senare spel. Behåll Feel om det fyller en egen musikalisk funktion.
+- 033. Varje förslag ska vara stabilt mellan varven. Jämför Original och tre förslag, skapa ett nytt med Shuffle. En ändring av en parameter ska inte slumpa om övriga dimensioner. Bekräfta en gång eller förkasta hela utkastet.

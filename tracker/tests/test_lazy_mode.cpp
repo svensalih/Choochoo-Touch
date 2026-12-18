@@ -1,3 +1,4 @@
+#include "touch_batch.h"
 #include <cstdio>
 #include "live_preview.h"
 // Phase 3 (LAZY slice mode) engine-level tests. The UI layer
@@ -312,6 +313,51 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   REQUIRE(chipnomadQueueLiveFX(engine.state,0,0,0,1,{fxPAN,20}));
   engine.render(1764);
   CHECK(track.note.fx[fxPAN].fxValue==200);
+}
+
+TEST_CASE("Rhythm edits during sample playback sound like committed values without restarting") {
+  EngineSample sample;
+  sample.init(44100);
+  enum Mode { original, live, committed, cancelled };
+  auto render=[&](Mode mode,touch::Batch b) {
+    LazyEngine engine(sample.s,0);
+    auto* state=engine.state;
+    auto& p=state->project;
+    p.song[0][0]=0;
+    p.chains[0].rows[0].phrase=0;
+    for (int i:{0,1,2}) {
+      auto& row=p.phrases[0].rows[i];
+      row.note=48; row.instrument=0; row.volume=80;
+    }
+    touch::RhythmPreview edit(p,0,0,b);
+    if (mode==committed) {
+      b.setGroove(p.grooveSettings,0);
+      b.apply(p.phrases[0].rows,p.pitchTable.length);
+    }
+    REQUIRE(chipnomadQueueProjectRefresh(state));
+    REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+    std::vector<float> out(2*20000);
+    chipnomadRender(state,out.data(),882);
+    if (mode==live || mode==cancelled) {
+      REQUIRE(chipnomadQueueRhythmPreview(state,0,edit.phrase,edit.groove));
+    }
+    chipnomadRender(state,out.data()+2*882,882);
+    if (mode==cancelled) REQUIRE(chipnomadQueueProjectRefresh(state));
+    for (int pos=1764;pos<20000;pos+=512)
+      chipnomadRender(state,out.data()+2*pos,std::min(512,20000-pos));
+    return out;
+  };
+  touch::Batch b;
+  b.mask=6; b.delta=-2; b.jitter=2; b.velocity=20;
+  const auto dry=render(original,b);
+  for (auto op:{touch::BatchOp::timing,touch::BatchOp::humanize,touch::BatchOp::swing}) {
+    b.op=op;
+    if (op==touch::BatchOp::swing) { b.scope=1; b.amount=67; }
+    const auto wet=render(live,b);
+    CHECK(bool(wet!=dry));
+    CHECK(bool(wet==render(committed,b)));
+    CHECK(bool(dry==render(cancelled,b)));
+  }
 }
 
 TEST_CASE("Groove swing scopes combine with earlier and later offsets") {

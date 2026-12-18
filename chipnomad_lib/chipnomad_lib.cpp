@@ -187,15 +187,43 @@ class AudioCommandQueue {
 
   int takeStopRequest() { return stopRequested_.exchange(0, std::memory_order_acq_rel); }
 
-  int pushProject(const Project& project, int sampleRate, uint32_t maxFrames, int index=-1, const Phrase* audition=nullptr) {
-    return publishProject(project, sampleRate, maxFrames,index,audition);
+  int pushProject(const Project& project, int sampleRate, uint32_t maxFrames, int index=-1,
+                  const Phrase* audition=nullptr, const GrooveSettings* groove=nullptr) {
+    return publishProject(project, sampleRate, maxFrames,index,audition,groove);
   }
 
   int pushScale(uint8_t root, ScalePreset preset) {
     return pushCommand(kSetScale, root, preset);
   }
 
+  // Same single producer as project publication. Full edits supersede any
+  // pending drag. Don't let a preview overtake a still pending full edit.
+  int pushRhythm(int index,const Phrase& phrase,const GrooveSettings& groove) {
+    if (projectPublished_.load(std::memory_order_acquire)>=0) return 0;
+    int slot=findFree(rhythmSlots_);
+    if (slot<0) return 0;
+    rhythmSlots_[slot].value={index,phrase,groove};
+    rhythmSlots_[slot].state.store(kPublished,std::memory_order_release);
+    int old=rhythmPublished_.exchange(slot,std::memory_order_acq_rel);
+    if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);
+    return 1;
+  }
+  void discardRhythm() {
+    int old=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
+    if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);
+  }
+  void applyRhythm(Project& audio) {
+    if (rhythmPublished_.load(std::memory_order_acquire)<0) return;
+    int slot=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
+    if (slot<0) return;
+    const auto& edit=rhythmSlots_[slot].value;
+    audio.phrases[edit.index]=edit.phrase;
+    audio.grooveSettings=edit.groove;
+    rhythmSlots_[slot].state.store(kFree,std::memory_order_release);
+  }
+
   void discardProject() {
+    discardRhythm();
     int old = projectPublished_.exchange(-1, std::memory_order_acq_rel);
     if (old >= 0) releaseProject(old);
     beadsPool_.collect();
@@ -663,6 +691,7 @@ class AudioCommandQueue {
   enum { kFree, kPublished, kReading };
   template <typename T> struct Slot { T value; std::atomic<int> state{kFree}; };
   struct Settings { uint64_t trackMask = ~UINT64_C(0); LoopRange loopRange{}; uint8_t loopDirty = 0; };
+  struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; };
   struct ProjectSnapshot {
     Project project;
     PreparedBlends blends;
@@ -709,7 +738,7 @@ class AudioCommandQueue {
     }
     return -1;
   }
-  int publishProject(const Project& project, int sampleRate, uint32_t maxFrames, int index, const Phrase* audition) {
+  int publishProject(const Project& project, int sampleRate, uint32_t maxFrames, int index, const Phrase* audition, const GrooveSettings* groove) {
     int slot = findFree(projectSlots_);
     if (slot < 0) {
       int superseded = projectPublished_.exchange(-1, std::memory_order_acq_rel);
@@ -720,6 +749,7 @@ class AudioCommandQueue {
     projectSlots_[slot].value.project = project;
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
+    if (groove) snapshot.grooveSettings=*groove;
     projectSlots_[slot].value.blends.prepare(snapshot);
     prepareClapRuntimeSet(project, projectSlots_[slot].value.clapInstruments,
       projectSlots_[slot].value.clapInserts, sampleRate, maxFrames);
@@ -734,6 +764,7 @@ class AudioCommandQueue {
     }
     prepareVocoders(project, projectSlots_[slot].value.vocoders);
     projectSlots_[slot].state.store(kPublished, std::memory_order_release);
+    discardRhythm();
     int old = projectPublished_.exchange(slot, std::memory_order_acq_rel);
     if (old >= 0) releaseProject(old);
     beadsPool_.collect();
@@ -1075,6 +1106,8 @@ class AudioCommandQueue {
   VocoderPool::Handle activeVocoders_[VOICE_OWNER_COUNT * 4];
   float beadsSampleRate_ = 0;
   Slot<ProjectSnapshot> projectSlots_[kSlotCount];
+  Slot<RhythmEdit> rhythmSlots_[kSlotCount];
+  std::atomic<int> rhythmPublished_{-1};
   PreparedBlends initialBlends_;
   int activeProjectSlot_ = -1;
   ClapRuntimePtr initialClapInstruments_[VOICE_OWNER_COUNT][PROJECT_MAX_INSTRUMENTS];
@@ -2291,10 +2324,17 @@ int chipnomadQueueProjectRefresh(ChipNomadState* state) {
     : 0;
 }
 
-int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase) {
+int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
+                                const GrooveSettings& groove) {
+  return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
+    ? state->audioCommands->pushRhythm(index,phrase,groove) : 0;
+}
+
+int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase,
+                            const GrooveSettings* groove) {
   return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
     ? state->audioCommands->pushProject(state->project,state->sampleRate,
-        (uint32_t)std::max(4096,state->mixBufferSize/2),index,&phrase) : 0;
+        (uint32_t)std::max(4096,state->mixBufferSize/2),index,&phrase,groove) : 0;
 }
 
 void chipnomadRequestClapStop(ChipNomadState* state) {
@@ -2554,6 +2594,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int wasPlaying = playbackIsPlaying(&state->playbackState);
   const int transportWasPlaying = playbackTransportIsPlaying(&state->playbackState);
   state->audioCommands->applyProject(state);
+  state->audioCommands->applyRhythm(state->audioProject);
   state->playbackState.p = &state->audioProject;
   // Timed playback start: a queued start-at-time fires on the first
   // tick frame at or after its target host time. Uses the frame's

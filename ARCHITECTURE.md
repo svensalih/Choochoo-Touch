@@ -1,3 +1,11 @@
+## Preview 6i – rytm under uppspelning
+
+RhythmPreview utgår från en kopia av projektets valda Phrase och GrooveSettings vid varje ändring. Enskild Timing sätter ett absolut värde med gränser från grannstegen. Markeringens Timing är relativ. Samma Batch::apply och Batch::setGroove används vid bekräftelse i writeBatch. Cancel, skärmbyte och byte av projekt släpper utkastet. Spår och Phrase kontrolleras före publicering och skrivning.
+
+Under ett drag överför gränssnittstråden högst en ny kopia per uppdatering till AudioCommandQueue. Tre förallokerade platser och ett atomiskt index förmedlar det senaste värdet från en producent till ljudtråden. Ljudtråden hämtar det vid nästa motortick utan att återställa röster, spårpositioner eller effektkedjor. Ett väntande komplett projekt har företräde. Producenten försöker då igen. När en annan projektändring måste överföras samtidigt inkluderas utkastet i den fullständiga ljudkopian. Cancel och bekräftelse publicerar det aktuella projektet och ersätter väntande utkast.
+
+Humanize använder förslagets frö, stegets index och ett separat slumptal per parameter och OFF-kolumn. Timing väljer heltal inklusive noll inom återstående utrymme för ±5 ticks. Om alla förskjutningar hittills är lika prövas ett annat tillåtet värde. Eager påverkar sannolikheten för ett ensidigt intervall. Feel påverkar bland annat taktslag, svaga noter och gradvis tidsförskjutning. Velocity och Length använder heltalsdelen av respektive procentuellt spelrum. Ingen effektkolumn byts ut. Original och förslag behöver inga nya fält i projektfilen.
+
 ## Preview 6h – startskärm och arbetsyta
 
 TitleLayout använder fönstrets pixelmått för både teckning och tryck. Android visar originalets AMBR-logotyp direkt ur titeltexturen och ritar texten med gränssnittets teckensnitt. Autosparningsfel har företräde framför korta meddelanden. Makefile.android för in versionName från Gradle via AMBR_VERSION. Skriptet för APK använder samma versionsnamn.

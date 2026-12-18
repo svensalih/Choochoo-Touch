@@ -248,7 +248,12 @@ int chipnomadReserveRenderBuffers(ChipNomadState* state, int frames);
 int chipnomadQueueTrackEnabled(ChipNomadState* state, const uint8_t enabled[PROJECT_MAX_TRACKS]);
 // Offline only, with the audio device paused.
 void chipnomadCollectSoundbanks(ChipNomadState* state);
-int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase);
+// The editor owns the source. These calls only affect playback.
+int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase,
+                           const GrooveSettings* groove=nullptr);
+// Latest draft wins. Retry next UI tick if a full project is pending.
+int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
+                                const GrooveSettings& groove);
 int chipnomadQueueProjectRefresh(ChipNomadState* state);
 // Main-thread control around audio-device pause/reconfiguration.
 void chipnomadRequestClapStop(ChipNomadState* state);

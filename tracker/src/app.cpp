@@ -1463,17 +1463,26 @@ void androidStorage(int,const char*);
 #include "touch_surface.inc"
 #endif
 
-static int publishPlaybackSnapshot() {
+static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
-  if (touch::batchOpen && touch::humanMenu && touch::choices.current>=0 &&
-      touch::page()==touch::Page::batch) {
-    auto& project=chipnomadState->project;
+  if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
+  if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {
     int index=touch::batchPhrase;
-    auto preview=touch::choices.preview(project.phrases[index],project.pitchTable.length);
-    return chipnomadAuditionPhrase(chipnomadState,index,preview);
+    touch::RhythmPreview edit(chipnomadState->project,index,touch::batchTrack,
+                              touch::batch,touch::originalBatch());
+    // A simultaneous project change (including Play) needs a full refresh.
+    // Continuous drags only send the edited phrase and groove.
+    int queued=audioProjectDirty ?
+      chipnomadAuditionPhrase(chipnomadState,index,edit.phrase,&edit.groove) :
+      chipnomadQueueRhythmPreview(chipnomadState,index,edit.phrase,edit.groove);
+    if (queued) {
+      audioProjectDirty=0;
+      touch::rhythmDirty=false;
+    }
+    return;
   }
 #endif
-  return chipnomadQueueProjectRefresh(chipnomadState);
+  if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) audioProjectDirty=0;
 }
 
 void appOnEvent(MainLoopEventData eventData) {
@@ -1696,7 +1705,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
   case MainLoopEvent::midiInput:
     if (chipnomadState && chipnomadState->sampleRate > 0) {
       updateMidiAuditionInstrument();
-      if (audioProjectDirty && publishPlaybackSnapshot()) audioProjectDirty = 0;
+      publishPlaybackSnapshot();
       const PlaybackStatus* playback = nullptr;
       midiRouterProcessInput(chipnomadState->midiRouter, midiAuditionInstrument, *pSongTrack,
         appSettings.midiAutoChannel ? appSettings.midiAutoChannel - 1 : -1,
@@ -1788,7 +1797,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
     }
     if ((motionRecordChanged || midiRecordChanged) && currentScreen == &screenPhrase)
       currentScreen->fullRedraw();
-    if (audioProjectDirty && publishPlaybackSnapshot()) audioProjectDirty = 0;
+    publishPlaybackSnapshot();
 
 #if defined(ANDROID_BUILD) || defined(WEB_BUILD)
     refreshDynamicMidiConnections();

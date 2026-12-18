@@ -2201,8 +2201,7 @@ bool writeBatch(touch::Batch& b,int instrument) {
   EditHistoryScope edit("Phrase selection");
   if (b.op==touch::BatchOp::swing && b.scope) {
     if (!editHistoryCapture(EditObject::groove)) return false;
-    auto& g=p.grooveSettings;
-    (b.scope==1 ? g.track[*pSongTrack]:g.global)=b.groove();
+    b.setGroove(p.grooveSettings,*pSongTrack);
   } else if (b.op==touch::BatchOp::eq && b.scope==2) {
     if (!editHistoryCapture(EditObject::masterEQ) || !editHistoryCapture(EditObject::groove)) return false;
     p.masterEQ=b.eq;

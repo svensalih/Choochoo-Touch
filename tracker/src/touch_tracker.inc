@@ -122,6 +122,10 @@ static int selectedRow(Page v) {
 
 static int phraseChops();
 static int chopKey(int,int);
+static int stepTiming(int row) {
+  if (batchOpen && batch.single && row==batch.first()) return batch.delta;
+  return chipnomadState->project.phrases[touchPhraseIndex()].rows[row].timing;
+}
 static bool trackerFocus(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::chops && (r==11 || r==12) && phraseChops()) {
     auto& row=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
@@ -131,7 +135,7 @@ static bool trackerFocus(Page v,int r,int c) {
     return (batch.mask&(1u<<phraseStep(stepTop,r,tools)))!=0;
   if (v==Page::phrase && r==13 && tools==Dock::step && c<3 && touchPhraseIndex()>=0 &&
       chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].note!=EMPTY_VALUE_8)
-    return 1+std::clamp(int(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].timing),-1,1)==c;
+    return 1+std::clamp(stepTiming(touchPhraseRow()),-1,1)==c;
   if (trackRow(v,tools,r)) return trackAt(v,r,c)==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
@@ -180,7 +184,7 @@ static const char* trackerCell(Page v,int r,int c) {
     const auto& step=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
     if (step.note>=p.pitchTable.length) return "";
     if (c!=1) return !c ? "-":"+";
-    return number("Timing %+d",step.timing);
+    return number("Timing %+d",stepTiming(touchPhraseRow()));
   }
   if (v==Page::phrase && tools==Dock::chopNumber) {
     if (r==1) {
@@ -255,6 +259,7 @@ static const char* trackerCell(Page v,int r,int c) {
       return items[(r-11)*3+c];
     }
     if (tools==Dock::step) {
+      if (batchOpen && batch.single && r==12) return !c ? "Cancel":c==2 ? "Done":"";
       const char* edits[]={"Copy","Paste","Delete",editHistoryCanUndo()?"Undo":"",editHistoryCanRedo()?"Redo":"","Done"};
       return edits[(r-11)*3+c];
     }
@@ -288,7 +293,7 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v!=Page::song) active=active && play.chainRow==(v==Page::chain ? row:*pChainRow);
   if (v==Page::phrase) active=active && play.phraseRow==row;
   if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
-    auto offset=p.phrases[touchPhraseIndex()].rows[row].timing;
+    auto offset=stepTiming(row);
     if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
     if (offset>0) return number(active ? ">%02d+":"%02d+",row+1);
   }
@@ -398,12 +403,14 @@ static void setTiming(int ticks) {
   if (phrase<0 || row<0 || row>=16) return;
   auto& rows=p.phrases[phrase].rows;
   if (rows[row].note>=p.pitchTable.length) return;
-  int low=row ? -5+std::clamp(int(rows[row-1].timing),0,5):-5;
-  int high=row<15 ? 5+std::clamp(int(rows[row+1].timing),-5,0):5;
-  int next=std::clamp(ticks,low,high);
-  if (next==rows[row].timing) return;
-  touchEditStep(8,next);
-  appPublishProjectEdit();
+  if (!batchOpen) {
+    if (ticks==rows[row].timing) return;
+    batch.mask=1u<<row;
+    openBatch(int(BatchOp::timing),true);
+  }
+  batch.delta=ticks;
+  batch.delta=batch.timingAt(rows,row);
+  rhythmDirty=true;
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
@@ -429,8 +436,7 @@ static void trackerTap(Page v,int r,int c) {
   }
   if (v==Page::phrase && tools==Dock::step && r==13) {
     if (c==3) { batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return; }
-    const auto& note=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
-    setTiming(c==1 ? 0:int(note.timing)+c-1);
+    setTiming(c==1 ? 0:stepTiming(touchPhraseRow())+c-1);
     return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) {

@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6i
+
+- Tryck på ett radnummer i Phrase och ändra Timing. Tecknet vid raden följer förhandslyssningen. Tryck på Done för att behålla ändringen eller Cancel för att återställa den.
+- Dra över radnumren för att markera flera steg. Dra i värdet under Timing, Swing eller Humanize medan låten spelar. Minus och plus finns kvar för små ändringar.
+- Swing visar det sparade värdet för vald nivå. Inherit tar bort en lokal inställning. Ett byte av nivå lämnar det förra utkastet.
+- Humanize räknar från varje nots ursprungsläge. Eager styr riktningen. Feel betonar taktslag och är avstängt från början. Length visas som tillgängligt när en markerad not har en positiv OFF-tid.
+- Shuffle ger ett nytt förslag. Original, Latest, Previous och Older går att jämföra. Done sparar det valda förslaget i ett ångrasteg. Projektformatet är oförändrat.
+
 # AMBR 0.2.8 Preview 6h
 
 - Startskärmen centrerar logotyp, Pocket Tracker, aktuell version och meny. Ett nytt projekt kan skapas direkt via New. Resume visas när ett projekt kan återupptas.

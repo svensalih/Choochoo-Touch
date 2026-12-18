@@ -100,7 +100,9 @@ void cancelGrid() {
   scrollPixels=songSlide=0;
 }
 
+static bool rhythmDragging;
 bool beginGrid(int id,int x,int y,int width,int height) {
+  rhythmDragging=false;
   cancelGrid();
   Page view=page();
   if (id<100 || width<=0 || height<=0) return false;

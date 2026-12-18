@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6i
+
+- Ändringen hörs när motorn nästa gång planerar den berörda noten. En redan spelad eller schemalagd not kan behöva nästa varv. Motorns befintliga regler för spårhastighet, stegtid och kombinationer med andra effekter gäller. Sammanlagd förskjutning med Swing begränsas till ±5 ticks.
+- Stegets Swing har företräde framför Track som i sin tur har företräde framför Global. Flera procenttal kan ge samma antal ticks. Vid olika värden i en markering visas det första stegets värde. Apply utan justering behåller skillnaderna.
+- Length varierar befintliga positiva OFF-värden på markerade noter. Det skapar inga nya OFF-kommandon. Små procentändringar kan motsvara mindre än ett helt tick eller volymsteg.
+- Byt nivå i Swing eller lämna en enskild Timing-redigering utan Done för att förkasta utkastet. Bekräfta först om du vill behålla ändringen.
+- Pekprecision, hörbara störningar och belastning under långvarig uppspelning på Android återstår att kontrollera. Grafisk EQ hör till nästa planerade uppdatering.
+
 # AMBR 0.2.8 Preview 6h
 
 - Telefonprovet är uppskjutet. Avläsning på små skärmar, start med återställningsvarning och växling mellan väljare under pågående uppspelning behöver bedömas på Android.

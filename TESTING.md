@@ -1,3 +1,17 @@
+# AMBR 0.2.8 Preview 6i
+
+- 19 riktade testfall godkända med 15 285 kontroller i Makefile.test. Urvalet var `Batch *,Humanize *,Groove *,Rhythm *,*swing*`. Androids syntaxkontroll med NDK och scripts/test-touch-input.sh gick igenom.
+- test_touch_rhythm.cpp kör redigeraren med simulerade pekval, spårbyte och historik. Kontrollerna omfattar bland annat byte av Swing-nivå, tre förslag, Original, Cancel, bekräftelse och OFF.
+- test_touch_batch.cpp kontrollerar bland annat 256 frön för varje Eager-läge −100, 0 och +100, procentgränser, nollvärden, oberoende parametrar och 1 000 publiceringar före ljudtrådens nästa läsning.
+- test_lazy_mode.cpp jämför 20 000 stereoramar vid 44,1 kHz för en syntetisk sampling. Ändring under pågående uppspelning gav samma resultat som förinställda värden i samtliga tre fall. Cancel före nästa berörda not gav samma utdata som originalet.
+
+### Uppskjutet telefonprov
+
+- [ ] Spela en kort loop. Tryck på ett radnummer med en not, dra Timing åt båda håll, välj Cancel och upprepa med Done. Kontrollera radtecken och Undo.
+- [ ] Markera flera noter. Prova Swing på Selection, Track och Global. Lyssna även på andra spår och kontrollera att Cancel återställer rytmen.
+- [ ] Jämför Original med tre Humanize-förslag under flera varv. Ändra Timing och Velocity. Prova Length på en not med OFF. Bekräfta, spara och öppna igen.
+- [ ] Lyssna efter klick, dubbla eller uteblivna noter och tappad synk vid snabba drag. Telefon och emulator är ännu inte provade.
+
 # AMBR 0.2.8 Preview 6h
 
 [GitHub Actions för 85f2da48](https://github.com/svensalih/Choochoo-Touch/actions/runs/50270235851) slutfördes med godkänt resultat. Alla 1 396 testfall och 140 487 249 kontroller godkända, inga överhoppade fall. [Hämta APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50270235851/artifacts/17213989054). Den lokala APK-filen och GitHubs APK har olika signeringsnycklar. Välj en av dem.

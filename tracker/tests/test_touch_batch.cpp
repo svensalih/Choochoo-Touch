@@ -119,15 +119,16 @@ TEST_CASE("Batch Shuffle uses original timing, relative dynamics and existing OF
   touch::HumanChoices ideas;
   ideas.open(b); ideas.shuffle(b);
   b.eager=100;
-  CHECK(ideas.preview(source,120).rows[0].timing==-3);
+  auto early=ideas.preview(source,120).rows[0].timing;
+  CHECK(early>=-3); CHECK(early<=0);
   ideas.shuffle(b);
   auto p=ideas.preview(source,120);
-  CHECK(p.rows[0].timing==3);
+  CHECK(p.rows[0].timing>=0); CHECK(p.rows[0].timing<=3);
   CHECK(p.rows[0].volume>=36); CHECK(p.rows[0].volume<=44);
   CHECK(p.rows[0].fx[0].value>=5); CHECK(p.rows[0].fx[0].value<=15);
   CHECK(p.rows[1].fx[0].value==123);
   ideas.choose(b,1);
-  CHECK(ideas.preview(source,120).rows[0].timing==-3);
+  CHECK(ideas.preview(source,120).rows[0].timing==early);
   b.jitter=b.velocity=b.duration=0;
   ideas.shuffle(b);
   auto dry=ideas.preview(source,120);
@@ -185,4 +186,101 @@ TEST_CASE("Autofill count excludes holes and protected effects") {
   b.apply(p.rows,120);
   for (int i=0;i<16;++i) if (p.rows[i].fx[0].command==fxSPT) --count;
   CHECK(count==0);
+}
+
+TEST_CASE("Humanize uses inclusive ranges and independent stable dimensions") {
+  Phrase source; phraseClear(&source);
+  auto& r=source.rows[0];
+  r.note=48; r.volume=47; r.fx[0]={fxOFF,19}; r.fx[1]={fxOFF,0};
+  source.rows[1]=r; source.rows[1].volume=0;
+  source.rows[3]=r; source.rows[3].timing=-4;
+  touch::Batch b; b.op=touch::BatchOp::humanize; b.mask=11;
+  b.jitter=4; b.velocity=b.duration=20;
+  for (int eager:{-100,0,100}) {
+    unsigned seen=0;
+    b.eager=eager;
+    for (b.seed=1;b.seed<=256;b.seed++) {
+      auto a=source,c=source;
+      b.apply(a.rows,120);
+      int timing=a.rows[0].timing;
+      REQUIRE(std::abs(timing)<=4);
+      seen|=1u<<(timing+4);
+      CHECK(std::abs(int(a.rows[0].volume)-47)<=9);
+      CHECK(std::abs(int(a.rows[0].fx[0].value)-19)<=3);
+      CHECK(a.rows[0].fx[1].value==0);
+      CHECK(a.rows[1].volume==0);
+      CHECK(a.rows[3].timing>=-5);
+      CHECK(a.rows[3].timing<=0);
+      b.jitter=0; b.apply(c.rows,120); b.jitter=4;
+      for (int i:{0,1,3}) {
+        CHECK(a.rows[i].volume==c.rows[i].volume);
+        CHECK(a.rows[i].fx[0].value==c.rows[i].fx[0].value);
+      }
+    }
+    CHECK(seen==(eager==0 ? 511u:eager<0 ? 31u:496u));
+  }
+}
+
+TEST_CASE("Rhythm drafts preserve originals across scope changes and single step timing") {
+  auto* state=chipnomadCreate();
+  auto& p=state->project;
+  projectInitAY(&p);
+  auto& rows=p.phrases[0].rows;
+  rows[0].note=48; rows[1].note=48; rows[1].timing=-2; rows[2].note=48;
+  p.grooveSettings.global=60;
+  touch::Batch b; b.mask=5; b.delta=5;
+  auto draft=[&](){return touch::RhythmPreview(p,0,1,b);};
+  CHECK(draft().phrase.rows[0].timing==5);
+  CHECK(draft().phrase.rows[1].timing==-2);
+  CHECK(draft().phrase.rows[2].timing==5);
+  b.single=true; b.mask=1;
+  CHECK(draft().phrase.rows[0].timing==3);
+  b.delta=-5;
+  CHECK(draft().phrase.rows[0].timing==-5);
+  b.single=false; b.op=touch::BatchOp::swing; b.division=1; b.amount=67;
+  CHECK(draft().phrase.rows[0].swing==167);
+  b.scope=1;
+  CHECK(draft().phrase.rows[0].swing==0);
+  CHECK(draft().groove.track[1]==167);
+  b.scope=2;
+  CHECK(draft().groove.track[1]==0);
+  CHECK(draft().groove.global==167);
+  CHECK(touch::RhythmPreview(p,0,1,b,true).groove.global==60);
+  CHECK(rows[0].timing==0);
+  CHECK(rows[0].swing==0);
+  CHECK(p.grooveSettings.global==60);
+  chipnomadDestroy(state);
+}
+
+TEST_CASE("Rhythm drag coalesces updates and cannot override cancel or a pending full refresh") {
+  auto* state=chipnomadCreate();
+  auto& p=state->project;
+  projectInitAY(&p);
+  p.phrases[0].rows[1].note=48;
+  chipnomadInitChips(state,44100,nullptr);
+  auto ph=p.phrases[0];
+  auto g=p.grooveSettings;
+  float buffer[1764]{};
+  REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+  CHECK_FALSE(chipnomadQueueRhythmPreview(state,-1,ph,g));
+  for (int i=0;i<1000;++i) {
+    ph.rows[1].timing=i%11-5; g.global=50+i%26;
+    REQUIRE(chipnomadQueueRhythmPreview(state,0,ph,g));
+  }
+  chipnomadRender(state,buffer,882);
+  CHECK(state->audioProject.grooveSettings.global==g.global);
+  CHECK(state->audioProject.phrases[0].rows[1].timing==ph.rows[1].timing);
+  CHECK(p.grooveSettings.global==0);
+  CHECK(p.phrases[0].rows[1].timing==0);
+  REQUIRE(chipnomadQueueRhythmPreview(state,0,ph,g));
+  REQUIRE(chipnomadQueueProjectRefresh(state));
+  CHECK_FALSE(chipnomadQueueRhythmPreview(state,0,ph,g));
+  chipnomadRender(state,buffer,882);
+  CHECK(state->audioProject.grooveSettings.global==0);
+  CHECK(state->audioProject.phrases[0].rows[1].timing==0);
+  REQUIRE(chipnomadAuditionPhrase(state,0,ph,&g));
+  chipnomadRender(state,buffer,882);
+  CHECK(state->audioProject.grooveSettings.global==g.global);
+  CHECK(state->audioProject.phrases[0].rows[1].timing==ph.rows[1].timing);
+  chipnomadDestroy(state);
 }

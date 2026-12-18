@@ -1,7 +1,8 @@
 // Temporary editor for a selection on one Phrase track.
 static Batch batch;
 static HumanChoices choices;
-static bool batchOpen;
+static bool batchOpen, rhythmDirty, swingEdited, lengthAvailable;
+static int batchTrack=-1;
 static int batchPhrase=-1, batchInstrument=-1;
 static void loadBatchEQ() {
   auto& p=chipnomadState->project;
@@ -23,14 +24,44 @@ static void loadBatchEQ() {
     batch.bypass=p.grooveSettings.masterBypass;
   }
 }
-static void openBatch(int op) {
+static bool validBatch() {
+  return currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex() &&
+    batchTrack==*pSongTrack && (!batch.single ||
+      (tools==Dock::step && touchPhraseRow()==batch.first()));
+}
+
+static void cancelBatch() {
+  if (!batchOpen) return;
+  batchOpen=rhythmDirty=humanMenu=batch.single=false;
+  if (batch.rhythm()) appPublishProjectEdit();
+  touchInvalidate();
+}
+
+static bool originalBatch() {
+  return (humanMenu && choices.current<0) ||
+         (batch.op==BatchOp::swing && !swingEdited) ||
+         (batch.op==BatchOp::timing && !batch.single && !batch.delta);
+}
+
+static void loadSwing() {
+  const auto& p=chipnomadState->project;
+  int encoded=batch.scope==2 ? p.grooveSettings.global : batch.scope==1 ?
+    p.grooveSettings.track[batchTrack] : p.phrases[batchPhrase].rows[batch.first()].swing;
+  batch.amount=encoded%100;
+  batch.division=encoded>=100;
+  swingEdited=false;
+}
+
+static void openBatch(int op,bool single=false) {
   if (!batch.mask || touchPhraseIndex()<0) return;
   batchPhrase=touchPhraseIndex();
+  batchTrack=*pSongTrack;
+  batch.single=single;
   auto& p=chipnomadState->project;
   auto& row=p.phrases[batchPhrase].rows[batch.first()];
   batchInstrument=touchFXInstrument(batch.first());
   if (batchInstrument>=PROJECT_MAX_INSTRUMENTS) batchInstrument=cInstrument;
-  if (batchInstrument>=PROJECT_MAX_INSTRUMENTS ||
+  if (batchInstrument<0 || batchInstrument>=PROJECT_MAX_INSTRUMENTS ||
       p.instruments[batchInstrument].type==InstrumentType::none) batchInstrument=-1;
   batch.op=BatchOp(op);
   humanMenu=batch.op==BatchOp::humanize;
@@ -40,11 +71,48 @@ static void openBatch(int op) {
   batch.scope=0;
   if (batch.fill>=5) batch.fx=row.fx[batch.fill-5];
   if (batch.op==BatchOp::eq) loadBatchEQ();
+  if (batch.op==BatchOp::timing) batch.delta=single ? row.timing:0;
+  if (batch.op==BatchOp::swing) loadSwing();
   batchOpen=true;
   if (humanMenu) {
+    lengthAvailable=false;
+    for (int i=0;i<16;++i) {
+      auto& step=p.phrases[batchPhrase].rows[i];
+      if ((batch.mask&(1u<<i)) && step.note<p.pitchTable.length)
+        for (auto fx:step.fx) if (fx.command==fxOFF && fx.value) lengthAvailable=true;
+    }
     choices.suggest(batch);
-    appPublishProjectEdit();
+    rhythmDirty=true;
   }
+}
+// All rhythm controls share the same range for taps and horizontal drags.
+struct RhythmControl {
+  int* field=nullptr;
+  int low=0,high=0,step=1;
+  int value() const { return std::clamp(*field,low,high); }
+  void set(int v) const {
+    v=std::clamp(v,low,high);
+    if (batch.op==BatchOp::swing) {
+      swingEdited=true;
+      if (v==49) v=0; // one position below 50% clears this override
+    }
+    *field=v;
+    if (humanMenu) choices.adjust(batch);
+    rhythmDirty=true;
+    touchInvalidate();
+  }
+};
+static RhythmControl rhythmControl(int r) {
+  if (batch.op==BatchOp::timing && r==2) return {&batch.delta,-5,5};
+  if (batch.op==BatchOp::swing && r==4) return {&batch.amount,49,75,5};
+  if (humanMenu) {
+    if (r==2) return {&batch.jitter,0,5};
+    if (r==3) return {&batch.velocity,0,100,10};
+    if (r==4) return {&batch.feel,0,100,10};
+    if (r==5) return {&batch.eager,-100,100,10};
+    if (r==6 && lengthAvailable) return {&batch.duration,0,100,10};
+  }
+  return {};
 }
 static const char* batchText(int r,int c) {
   static char buf[64];
@@ -73,7 +141,8 @@ static const char* batchText(int r,int c) {
     if (r==3) text=number("Velocity +/- %d%%",batch.velocity);
     if (r==4) text=number("Feel %d%%",batch.feel);
     if (r==5) text=number(batch.eager<0?"Eager %d%% early":"Eager %d%% late",std::abs(batch.eager));
-    if (r==6) text=number("Length OFF +/- %d%%",batch.duration);
+    if (r==6 && !lengthAvailable) return c==1 ? "Length needs OFF":"";
+    if (r==6) text=number("Length +/- %d%%",batch.duration);
     if (r==7) return "Shuffle";
     if (r>=8 && r<=11) {
       const char* labels[]={"Original","Latest","Previous","Older"};
@@ -85,7 +154,7 @@ static const char* batchText(int r,int c) {
   if (batch.op==BatchOp::swing) {
     if (r==2) text=batch.scope==0?"Selection":batch.scope==1?"Track":"Global";
     if (r==3) text=batch.division?"SP  1/8":"MPC  1/16";
-    if (r==4) text=batch.amount ? number("Swing %d%%",batch.amount):"Inherit";
+    if (r==4) text=batch.amount ? number("Swing %d%%",batch.amount):batch.scope==2?"Off":"Inherit";
     if (r==5 && c==1 && batch.amount) {
       auto ticks=chipnomadState->project.grooves[0].speed[0];
       if (!ticks || ticks==EMPTY_VALUE_8) return "";
@@ -129,20 +198,17 @@ static const char* batchText(int r,int c) {
   return c==1 ? text:!c?"-":"+";
 }
 static void batchTap(int r,int c) {
-  if (!r || (r==14 && c==2) || (r==13 && batch.op==BatchOp::humanize && choices.current<0)) {
-    batchOpen=false;
-    appPublishProjectEdit();
-    return;
-  }
+  if (!validBatch() || !r || (r==14 && c==2)) { cancelBatch(); return; }
   if (r==14) { transport(c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
     if (batch.op==BatchOp::fill && batch.fill>=5 && batch.fx.command>=fxTotalCount) {
       screenMessage(MESSAGE_TIME,"Set FX on first step"); return;
     }
-    if (humanMenu) batch=choices.options[choices.current];
-    if (!writeBatch(batch,batchInstrument)) { screenMessage(MESSAGE_TIME,"Cannot apply selection"); return; }
-    batchOpen=false;
+    if (!originalBatch() && !writeBatch(batch,batchInstrument)) {
+      screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
+    }
+    batchOpen=rhythmDirty=humanMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
     return;
@@ -151,25 +217,26 @@ static void batchTap(int r,int c) {
   auto change=[&](int& field,int lo,int hi,int big=1) {
     field=std::clamp(field+d*(c==1 ? big:1),lo,hi);
   };
-  if (batch.op==BatchOp::timing) change(batch.delta,-5,5);
-  if (batch.op==BatchOp::humanize) {
-    if (r==2) change(batch.jitter,0,5);
-    if (r==3) change(batch.velocity,0,100,10);
-    if (r==4) change(batch.feel,0,100,10);
-    if (r==5) change(batch.eager,-100,100,10);
-    if (r==6) change(batch.duration,0,100,10);
-    if (r>=2 && r<=6) choices.adjust(batch);
+  auto control=rhythmControl(r);
+  if (control.field) {
+    control.set(control.value()+d*(c==1 ? control.step:1));
+    return;
+  }
+  if (humanMenu && r>=7 && r<=11) {
     if (r==7) choices.shuffle(batch);
-    if (r>=8 && r<=11) choices.choose(batch,r-9);
-    if (r>=2) appPublishProjectEdit();
+    else choices.choose(batch,r-9);
+    rhythmDirty=true;
   }
   if (batch.op==BatchOp::swing) {
-    if (r==2) batch.scope=(batch.scope+d+3)%3;
-    if (r==3) batch.division^=1;
-    if (r==4) {
-      if (!batch.amount) batch.amount=50;
-      else if (batch.amount==50 && d<0) batch.amount=0;
-      else change(batch.amount,50,75,5);
+    if (r==2) {
+      batch.scope=(batch.scope+d+3)%3;
+      loadSwing();
+      rhythmDirty=true;
+    }
+    if (r==3) {
+      batch.division^=1;
+      if (!batch.amount) batch.amount=58;
+      rhythmDirty=swingEdited=true;
     }
   }
   if (batch.op==BatchOp::fill) {

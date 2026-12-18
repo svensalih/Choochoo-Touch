@@ -66,7 +66,8 @@ static int savedPhrase=-1,savedStep,savedTop,savedField;
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
 static PhraseCopy phraseCopy;
-void resetSounds() { sourceOwner=nullptr; chainCopy.ready=phraseCopy.ready=false; sampleReturn.row=instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+static void cancelBatch();
+void resetSounds() { cancelBatch(); sourceOwner=nullptr; chainCopy.ready=phraseCopy.ready=false; sampleReturn.row=instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -81,6 +82,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  cancelBatch();
   instrumentReturn.row=-1;
   slotRow=-1;
   pickerSlot=-1;
@@ -184,9 +186,8 @@ static bool recording();
 
 Page page() {
   if (batchOpen) {
-    if (currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex()) return Page::batch;
-    batchOpen=false;
-    appPublishProjectEdit();
+    if (!validBatch()) cancelBatch();
+    else if (!batch.single) return Page::batch;
   }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
   chopHome=chop.mode==ChopEditor::home;
@@ -672,6 +673,14 @@ void activate(int r,int c) {
     return;
   }
   auto& p=chipnomadState->project;
+  if (batchOpen && batch.single && !(r==13 && c<3) && !(r==14 && c<2)) {
+    if (r==12) {
+      batchTap(c==2 ? 13:14,2);
+      touchInvalidate();
+      return;
+    }
+    cancelBatch();
+  }
   if (tempoCell(v,r,c)) { if (!recording()) openTempo(false); return; }
   if (v==Page::batch) { batchTap(r,c); touchInvalidate(); return; }
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
@@ -824,6 +833,10 @@ void activate(int r,int c) {
 int slider(int r,int c) {
   auto& p=chipnomadState->project;
   auto v=page();
+  if (v==Page::batch && c==1) {
+    auto field=rhythmControl(r);
+    if (field.field) return scale(field.value()-field.low,field.high-field.low+1,255);
+  }
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
   if (v==Page::fxValue && r==4) return scale(EffectEditor::display(fxEditor.value)-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
   if (v==Page::sound && r==13 && c==1) {
@@ -854,15 +867,16 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
-  if (v==Page::phrase && tools==Dock::step && id==100+13*8+1) {
-    static bool dragging=false;
-    if (!dragging && abs(x-startX)<std::max(6,w/40)) return false;
-    dragging=!finish;
-    editHistoryGesture(!finish);
-    const Surface panel{w,h,v,tools};
-    auto b=panel.bounds(13,1);
-    setTiming(scale(x-b.left,b.right-b.left,10)-5);
-    if (finish) editHistoryGesture(false);
+  const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
+  if (inlineTiming || (v==Page::batch && (id-100)%8==1)) {
+    int row=(id-100)/8;
+    auto field=rhythmControl(row);
+    if (!inlineTiming && !field.field) return false;
+    if (!rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
+    rhythmDragging=!finish;
+    const auto b=Surface{w,h,v,tools}.bounds(row,1);
+    if (inlineTiming) setTiming(scale(x-b.left,b.right-b.left,10)-5);
+    else field.set(field.low+scale(x-b.left,b.right-b.left,field.high-field.low));
     return true;
   }
   if (v==Page::detail || tracker(v) || recording()) return false;

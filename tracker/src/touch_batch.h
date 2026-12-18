@@ -14,15 +14,32 @@ struct Batch {
   int delta=0, jitter=1, velocity=8, amount=58, division=0,scope=0;
   int interval=4, pulses=1, fill=0,note=48,instrument=0,volume=100;
   FXCell fx{FX_ID_EMPTY,0};
-  int feel=40,eager=0,duration=0;
+  int feel=0,eager=0,duration=0;
+  bool single=false;
   int band=0;
   bool bypass=false;
   InstrumentEQ eq{};
   uint32_t seed=1;
-  int randOffset(int size) {
-    if (!size) return 0;
-    seed^=seed<<13; seed^=seed>>17; seed^=seed<<5;
-    return int(seed%uint32_t(2*size+1))-size;
+  // Separate, reproducible draws by row and dimension. Changing timing must
+  // never reroll velocity, even if an earlier note has no OFF or is muted.
+  uint32_t draw(int row,int stream) const {
+    uint32_t x=seed+0x9e3779b9u*uint32_t(1+row*8+stream);
+    x=(x^(x>>16))*0x7feb352du;
+    x=(x^(x>>15))*0x846ca68bu;
+    return x^(x>>16);
+  }
+  int between(int row,int stream,int low,int high) const {
+    return low+int((uint64_t(draw(row,stream))*unsigned(high-low+1))>>32);
+  }
+  bool rhythm() const {
+    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::swing;
+  }
+  // An absolute editor for one note and a relative shift for a selection.
+  int timingAt(const PhraseRow* rows,int i) const {
+    if (!single) return std::clamp(int(rows[i].timing)+delta,-5,5);
+    int low=i ? -5+std::clamp(int(rows[i-1].timing),0,5):-5;
+    int high=i<15 ? 5+std::clamp(int(rows[i+1].timing),-5,0):5;
+    return std::clamp(delta,low,high);
   }
   void range(int a,int b) {
     mask=0;
@@ -38,10 +55,13 @@ struct Batch {
     return fx.command<fxTotalCount && (command==FX_ID_EMPTY || command==fx.command);
   }
   uint8_t groove() const { return amount ? amount+100*division : 0; }
-  void apply(PhraseRow* rows,int length) {
+  void setGroove(GrooveSettings& g,int track) const {
+    if (scope==1) g.track[track]=groove();
+    else if (scope==2) g.global=groove();
+  }
+  void apply(PhraseRow* rows,int length) const {
     int start=first(), firstShift=99;
     bool varied=false;
-    const uint32_t seedPhase=seed;
     for (int i=start;i<16;++i) {
       if (!(mask&(1u<<i))) continue;
       auto& row=rows[i];
@@ -54,36 +74,49 @@ struct Batch {
         if (fill>=5 && fill<=7) row.fx[fill-5]=fx;
         continue;
       }
-      if (op==BatchOp::swing) { row.swing=groove(); continue; }
+      if (op==BatchOp::swing) { if (!scope) row.swing=groove(); continue; }
       if (row.note>=length) continue;
-      if (op==BatchOp::timing) row.timing=std::clamp(int(row.timing)+delta,-5,5);
+      if (op==BatchOp::timing) row.timing=timingAt(rows,i);
       if (op==BatchOp::humanize) {
         const int v=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
         const bool strong=i%4==0;
         if (jitter) {
           int lo=std::max(-jitter,-5-int(row.timing));
           int hi=std::min(jitter,5-int(row.timing));
-          // Smooth phase across the phrase and reduce scatter on the beat.
-          float f=feel*.01f;
-          float drift=(int(seedPhase%201)-100)*.0015f*(i-7.5f)/8.f;
-          float random=randOffset(1000)*.001f;
-          float local=random*(1.f-f*(strong?.8f:.25f))+f*(drift+std::max(0,100-v)*.004f);
-          float bias=eager*.01f;
-          int shift=std::clamp(int(std::round(jitter*(bias+(1.f-std::abs(bias))*local))),lo,hi);
-          if (!varied && shift==firstShift && lo<hi && !eager)
-            shift=shift==hi ? shift-1:shift+1;
+          // Eager biases the sign without forcing a fixed shift at 100%.
+          const bool biased=between(i,1,1,100)<=std::abs(eager);
+          if (biased && eager<0) hi=0;
+          if (biased && eager>0) lo=0;
+          int shift=between(i,0,lo,hi);
+          if (feel) {
+            // Feel anchors strong beats, delays quieter notes and introduces
+            // gradual drift. With Feel off every integer is equally eligible.
+            float f=feel*.01f;
+            float drift=(int(seed%201)-100)*.0015f*(i-7.5f)/8.f;
+            shift=std::clamp(int(std::round(shift*(1-f*(strong?.8f:.25f))+
+              jitter*f*(drift+std::max(0,100-v)*.004f))),lo,hi);
+          }
+          // Avoid a uniform shift when two or more steps can vary.
+          if (!varied && shift==firstShift && lo<hi) {
+            int other=between(i,2,lo,hi-1);
+            shift=other>=shift ? other+1:other;
+          }
           if (firstShift==99) firstShift=shift;
           else if (shift!=firstShift) varied=true;
           row.timing+=shift;
         }
         if (velocity && v) {
-          int span=(v*velocity+50)/100;
-          int accent=strong ? span*feel/200:0;
-          row.volume=std::clamp(v+std::min(span,randOffset(span)+accent),1,127);
+          const int span=v*velocity/100;
+          const int accent=strong ? span*feel/200:0;
+          int change=std::min(span,between(i,3,-span,span)+accent);
+          if (change) row.volume=std::clamp(v+change,1,127);
         }
-        if (duration) for (auto& fx:row.fx) {
-          if (fx.command==fxOFF && fx.value)
-            fx.value=std::clamp(int(fx.value)+randOffset((fx.value*duration+50)/100),1,255);
+        if (duration) for (int lane=0;lane<3;++lane) {
+          auto& fx=row.fx[lane];
+          if (fx.command==fxOFF && fx.value) {
+            const int span=fx.value*duration/100;
+            fx.value=std::clamp(int(fx.value)+between(i,4+lane,-span,span),1,255);
+          }
         }
       }
       if (op==BatchOp::eq) {
@@ -94,6 +127,19 @@ struct Batch {
         row.noteEQ.bypass=bypass;
       }
     }
+  }
+};
+
+// Rebuild both fields from the unedited project on each change of scope.
+// The same operations are used by writeBatch when the user confirms.
+struct RhythmPreview {
+  Phrase phrase;
+  GrooveSettings groove;
+  RhythmPreview(const Project& p,int index,int track,const Batch& b,bool original=false)
+    : phrase(p.phrases[index]),groove(p.grooveSettings) {
+    if (original || !b.rhythm()) return;
+    if (b.op==BatchOp::swing && b.scope) b.setGroove(groove,track);
+    else b.apply(phrase.rows,p.pitchTable.length);
   }
 };
 
@@ -129,8 +175,7 @@ struct HumanChoices {
   Phrase preview(const Phrase& source,int length) const {
     Phrase copy=source;
     if (current>=0) {
-      Batch selected=options[current];
-      selected.apply(copy.rows,length);
+      options[current].apply(copy.rows,length);
     }
     return copy;
   }
