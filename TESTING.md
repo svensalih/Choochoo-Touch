@@ -1,5 +1,13 @@
 # AMBR 0.2.8 Preview 6k1
 
+[Källkod 5d9b0bc2](https://github.com/svensalih/Choochoo-Touch/commit/5d9b0bc2a897dc0a71992a26500e866cc11593f1) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50640218532/artifacts/17372111848)
+
+- [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50640218540) godkänd. [Android-bygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50640218532) godkänt inklusive avslutande testsvit och uppladdning av APK-filen.
+- Lokalt godkändes samtliga 1 424 testfall med 140 550 374 kontroller, inga överhoppade fall. Stretch och Beads klarade minnestesterna. Första körningen räknade de två tillkommande trimpositionerna i chopsens minnesbudget. Kontrollen mäter nu dessa fält separat och verifierar att de startar på noll.
+- Godkänt lokalt för scripts/test-touch-input.sh med simulerade enheter och för tools/test_web_storage.cjs. Den lokala APK-filen har versionskod 52, Android 8 eller senare, ARM64. Signaturerna v2 och v3, 16 KiB zipalign, originalbiblioteket i APK och integriteten i APK och ZIP verifierades. Lokal APK och GitHub-bygge har olika tillfälliga signeringsnycklar. Installera en av dem.
+- Extra lokalt ljudprov med sparad och återöppnad .cct, 32 lika långa chops, 44,1 kHz källfil. I Song och Phrase mättes tonerna under tre varv vid 44,1 och 48 kHz ut med buffertar på 128, 192, 251, 512 och 1 024 ljudramar. Samtliga 300 mätfönster hade förväntat antal positiva nollgenomgångar inom ett. Den låga tonen på 220 Hz följdes av 880 Hz på steg 04–05 och 08–09. Felet på telefonen gick inte att återskapa.
+- Extra lokalt Threshold-prov med åtta avklingande anslag av varierande styrka och en kort inledande tystnad. 0, 50 och 90 procent gav 9, 5 respektive 2 delar. Antalet ökade aldrig när tröskeln höjdes i steg om tio procentenheter.
+
 Riktade lokala prov godkända för precisionsgränser i .cct, regionlyssning, Threshold, Lazy, enskild choploop, flera ångrade ändringar och simulerade volymgester. Ljudprovet med 32 delar använder en syntetisk inspelning och kontrollerar både uppspelningsposition och frekvens för Equal, Threshold och Lazy med samma gränser. Ingen telefon eller emulator har använts.
 
 ### Telefonprov med kopia av projektet
@@ -7,7 +15,7 @@ Riktade lokala prov godkända för precisionsgränser i .cct, regionlyssning, Th
 - [ ] Song → New med osparad ändring. Prova först Cancel och därefter Discard i en testkopia.
 - [ ] Byt mellan ett använt och tomt spår från Phrase. Kontrollera i Song att inget skapats. Tryck på tom cell, växla till Chain, kontrollera spår och första Phrase direkt.
 - [ ] Markera flera steg. Prova Deselect, All och Cancel.
-- [ ] Mixer → spårnamn och Menu → Resample Tn. Spela in ett enskilt spår medan två spår låter olika.
+- [ ] Mixer → spårnamn och Menu → Resample Tn. Tryck Record och sedan Play om Ready visas. Spela in ett enskilt spår medan två spår låter olika.
 - [ ] Sätt 100 i Instr och Phrase med siffror och dra vertikalt. Spara, öppna och jämför. Kontrollera även en gammal låt.
 - [ ] Testa trim med Zero av, zooma, dra yttergränserna mycket kort och kontrollera efter sparning. Växla Threshold från lågt till högt på ojämna anslag och prova både Cancel och Apply.
 - [ ] Lazy → Cut startar lyssning. Sätt flera snitt, prova Loop på en del, sedan Play på hela området. Blanda ljud- och markörändringar och prova Undo och Redo flera gånger.
