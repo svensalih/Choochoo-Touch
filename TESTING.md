@@ -1,5 +1,13 @@
 # AMBR 0.2.8 Preview 6m
 
+[Källkod c034a5a5](https://github.com/svensalih/Choochoo-Touch/commit/c034a5a5368ad0e19e2ac159bd75fac3d9dae8ad) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50684090373/artifacts/17389317423)
+
+- [GitHub Actions för Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/50684090373) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50684090448) godkända inklusive de avslutande testerna.
+- Lokalt godkända 1 426 testfall, 140 550 431 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads gick igenom.
+- Android 8 eller senare, ARM64, versionskod 53. Den lokala APK-filen klarade v2/v3-signaturkontroll och zipalign med 16 KiB. APK och ZIP integritetskontrollerades. Lokal och automatisk testversion har olika certifikat.
+- Extra lokalt prov med Android-koden för Phrase i en värdprocess med simulerad skärm. Första redigeringen provades med not, instrument, FX, Autofill och volym. Varje fall ångrades och återställdes. Vid 80 BPM och 44,1 kHz anslöt nya T2 på samma steg som T1 i den femte bufferten om 128 ramar efter uppdatering. Första försöket krävde anslutning redan i första bufferten. Ljudmotorn applicerar ändringen vid en tickgräns. I det justerade provet användes högst en tick avrundad till hela buffertar. Därefter 100 spårbyten under uppspelning med kontroller av steg, rullposition, kolumn och instrument. Totalt 612 kontroller godkända. Detta mäter inte fysisk latens.
+- Testlåten AMBR-6m-test.cct skapades med tre syntetiska samplingar. Filen öppnades med projektläsaren och renderades i ljudmotorn. Fyra ljudande slag på T1 och sju fria spår kontrollerades. Testmaterialet ligger i den separata leveransen AMBR-6m-test.zip.
+
 29 riktade testfall godkända med 11 936 kontroller. Testerna täcker bland annat tomma spår, återgång till sparad markör, allokering i Classic och förenklade projekt, Undo och Redo av första noten samt tillägg av spår under uppspelning. scripts/test-touch-input.sh godkänd med simulerade ingångar inklusive Note kontra Instr, misslyckad import, inspelning och byte av destination. Inga telefon- eller emulatorprov utförda i denna version.
 
 ### På telefon
