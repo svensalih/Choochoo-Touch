@@ -778,3 +778,7 @@ Markera flera steg på pekskärm. Kombinera tidigare och senare noter, separat H
 Spårval ska visa korrekt Chain utan att skapa data. Tomma celler ska kunna fyllas med direkttryck. Det ska gå att tömma en markering, avbryta och starta ett nytt projekt utan risk för oavsiktlig överskrivning. Resampling ska kunna väljas från respektive spår. Instr och Phrase ska dela volymskala med vertikal dragning och numerisk inmatning.
 
 Kräv att varje intilliggande chop startar på rätt steg. Yttre trim- och chopgränser ska kunna finjusteras. Threshold ska visa resultatet under drag, Lazy ska kunna starta på Cut och Loop ska kunna upprepa en enskild chop. Flera ändringar ska kunna ångras i följd i ljudredigeraren.
+
+## 0.2.8 Preview 6m – direkt arbete i Phrase
+
+Spårval i Phrase ska behålla vyn även för ett oanvänt spår. Visa ett tomt rutnät utan att skriva till projektet. Skapa saknade referenser vid första redigeringen. Minns steg, kolumn, rullning och instrument per spår under arbetet. Normal redigering ska kunna göras medan låten spelar. Hämta eller spela in ljud direkt till ursprungssteget. En import påbörjad från den tomma notcellen ska kunna ge ljud och not i samma flöde. Behåll möjligheten att tilldela bara instrumentet.

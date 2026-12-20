@@ -306,7 +306,7 @@ bool beginGrid(int id,int x,int y,int width,int height);
 bool moveGrid(int x,int y,int width,int height,unsigned now,bool release);
 void tickGrid(unsigned now);
 void cancelGrid();
-void openStepInstruments(int row);
+void openStepInstruments(int row,bool fromNote=false);
 int cableTarget(int id);
 int gestureTarget(int id);
 bool finishBeforeNextTap(int target);

@@ -19,6 +19,7 @@ bool touchWriteFX(int,int,int,FXCell);
 #include "touch_song.h"
 #include "screens/screen_project.h"
 int touchPhraseIndex();
+bool touchBlankGrid();
 int touchPhraseRow();
 void touchSelectStep(int,int);
 void touchSelectSong(int,int);
@@ -57,19 +58,28 @@ bool touchSoundReferenced(int);
 namespace touch {
 static const AppScreen* sourceOwner;
 static int sourceTop;
-static InstrumentReturn instrumentReturn, sampleReturn;
+static InstrumentReturn instrumentReturn, sampleReturn, slotDestination;
+static TrackCursor cursors[PROJECT_MAX_TRACKS];
 static int slotRow=-1,slotTop,slotPrevious,slotPhrase;
 static const char* slotText(int,int);
 static int pickerSlot=-1,category=-1,pendingType=-1,typeTop;
 static const char* typeRow(int);
 static const char* instrumentRow(int,int);
 
-static int savedPhrase=-1,savedStep,savedTop,savedField;
+static void rememberTrackCursor();
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
 static PhraseCopy phraseCopy;
 static void cancelBatch();
-void resetSounds() { cancelBatch(); sourceOwner=nullptr; chainCopy.ready=phraseCopy.ready=false; sampleReturn.row=instrumentReturn.row=-1; savedPhrase=-1; std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1); }
+void resetSounds() {
+  cancelBatch();
+  sourceOwner=nullptr;
+  chainCopy.ready=phraseCopy.ready=false;
+  slotDestination={};
+  slotRow=sampleReturn.row=instrumentReturn.row=-1;
+  std::fill_n(cursors,PROJECT_MAX_TRACKS,TrackCursor{});
+  std::fill_n(trackSound,PROJECT_MAX_TRACKS,-1);
+}
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
@@ -139,9 +149,8 @@ static void auditionNote(const PhraseRow& step,int milliseconds) {
 
 static void enterNote(int action,int value) {
   if (action==9) {
-    if (touchPhraseIndex()<0) return;
     auto& p=chipnomadState->project;
-    auto test=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    auto test=readPhrase(p,touchPhraseIndex()).rows[touchPhraseRow()];
     if (!writeChop(test,value,cInstrument,p.pitchTable.length)) {
       screenMessage(MESSAGE_TIME_ERROR,"Slice needs one free FX column");
       return;
@@ -213,7 +222,7 @@ Page page() {
   returnToPhrase=sampleReturn.row>=0 && currentScreen==&screenSampleSettings && !recording() &&
                  chipnomadState && chipnomadState->project.instruments[cInstrument].chip.sample.frameCount;
   wideWave=chop.compact() && !tempoPad(Page::sampler,11);
-  if (fxEditor.phrase>=0) {
+  if (fxEditor.phrase>=0 || fxEditor.blank) {
     if (currentScreen==&screenPhrase && touchPhraseIndex()==fxEditor.phrase)
       return fxEditor.help ? Page::fxPick : fxEditor.numeric ? Page::fxValue :
         fxEditor.group>=0 ? Page::fxList : Page::fxPick;
@@ -228,7 +237,7 @@ Page page() {
   if (detailed && detailed != currentScreen) detailed = nullptr;
   if (detailed) return Page::detail;
   if (slotRow>=0) {
-    if (currentScreen==&screenPhrase && touchPhraseIndex()==slotPhrase)
+    if (currentScreen==&screenPhrase && slotDestination.matches(*pSongTrack,*pSongRow,*pChainRow,touchPhraseIndex()))
       return pickerSlot>=0 ? Page::types:Page::slots;
     slotRow=pickerSlot=-1;
   }
@@ -245,7 +254,7 @@ Page page() {
     chainView=false;
     return Page::song;
   }
-  if (currentScreen == &screenPhrase && touchPhraseIndex() >= 0) {
+  if (currentScreen == &screenPhrase && (touchPhraseIndex() >= 0 || touchBlankGrid())) {
     stepTop=phraseOffset(stepTop,tools);
     return Page::phrase;
   }
@@ -299,14 +308,12 @@ static void openSong(int row,int track) {
 }
 
 static void rememberSampleStep() {
-  savedPhrase=touchPhraseIndex();
-  savedStep=touchPhraseRow();
-  savedTop=stepTop;
-  savedField=stepField;
+  rememberTrackCursor();
+  int savedPhrase=touchPhraseIndex(),savedStep=touchPhraseRow();
   sampleReturn={savedStep,savedPhrase,*pSongTrack,*pSongRow,*pChainRow,stepTop};
   // A tapped note can belong to a different sample than the last edited one.
   auto& p=chipnomadState->project;
-  int sound=p.phrases[savedPhrase].rows[savedStep].instrument;
+  int sound=readPhrase(p,savedPhrase).rows[savedStep].instrument;
   if (sound<PROJECT_MAX_INSTRUMENTS && p.instruments[sound].type==InstrumentType::Sample)
     cInstrument=sound;
 }
@@ -497,7 +504,7 @@ bool focus(int r,int c) {
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
-  if (v==Page::slots) return r>=3 && r<13 && slotTop+r-3==
+  if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (v==Page::types) {
     auto item=category>=0 && pendingType<0 && r>=3 && r<=12 ? touchTypeItem(category,typeTop+r-3):nullptr;
@@ -671,11 +678,7 @@ static void transport(int c) {
 static void phraseHistory(bool redo) {
   if (!(redo ? editHistoryRedo() : editHistoryUndo())) return;
   appPublishProjectEdit();
-  auto& p=chipnomadState->project;
-  if (p.song[*pSongRow][*pSongTrack]==EMPTY_VALUE_16)
-    screenSetup(&screenSong,0);
-  else
-    screenSetup(&screenPhrase,-2);
+  screenSetup(&screenPhrase,-2);
 }
 
 static void resampleTrack(int track) {
@@ -750,13 +753,7 @@ void activate(int r,int c) {
       if (c==4) { silence(); return; }
     }
     const auto fromInstrument=instrumentReturn;
-    if (instrumentReturn.row>=0) {
-      savedStep=instrumentReturn.row;
-      savedPhrase=instrumentReturn.phrase;
-      savedField=1;
-      savedTop=instrumentReturn.top;
-      instrumentReturn.row=-1;
-    }
+    instrumentReturn.row=-1;
     // A second visit to the active Chain tab opens its track chooser.
     if (v==Page::chain && tabPages[c]==v && !recording()) {
       tools=tools==Dock::tracks ? Dock::closed:Dock::tracks;
@@ -766,13 +763,10 @@ void activate(int r,int c) {
       return;
     }
     if (recording() || tabPages[c]==v) return;
-    if (v==Page::phrase) {
-      savedPhrase=touchPhraseIndex();
-      savedStep=touchPhraseRow();
-      savedTop=stepTop;
-      savedField=stepField;
-    }
-
+    if (v==Page::phrase) rememberTrackCursor();
+    if (c==2 && (v==Page::instruments || v==Page::sound) && fromInstrument.row<0 &&
+        p.instruments[cInstrument].type!=InstrumentType::none)
+      trackSound[*pSongTrack]=cInstrument;
     if (c>=3) {
       navigate(c-1);
       if (c==3 && fromInstrument.row>=0) sampleReturn=fromInstrument;
@@ -782,11 +776,6 @@ void activate(int r,int c) {
       silence();
       leaveSample();
       switchLevel(v,c);
-      if (c==2 && currentScreen==&screenPhrase && savedPhrase>=0 && touchPhraseIndex()==savedPhrase) {
-        stepTop=savedTop;
-        stepField=savedField;
-        touchSelectStep(savedStep,savedField);
-      }
     }
     return;
   }
@@ -1007,7 +996,7 @@ bool finishBeforeNextTap(int target) {
 // double-tap window, so opening the picker never writes a provisional C4.
 bool deliverOnRelease(int id,int target) {
   if (target<noteBase || target>=effectBase || page()!=Page::phrase) return false;
-  auto step=chipnomadState->project.phrases[touchPhraseIndex()].rows[target-noteBase];
+  auto step=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[target-noteBase];
   if (step.note!=EMPTY_VALUE_8) {
     specialTap(id,target,1);
     return true;
@@ -1045,14 +1034,18 @@ void specialTap(int id,int target,int count) {
   if (target>=noteBase) {
     int row=target-noteBase;
     auto& p=chipnomadState->project;
-    auto& step=p.phrases[touchPhraseIndex()].rows[row];
+    auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
     if (count==1 && step.note==EMPTY_VALUE_8) {
       activate((id-100)/8,1);
     } else {
+      silence();
+      if (count==3 && step.note==EMPTY_VALUE_8 && step.instrument==EMPTY_VALUE_8 && step.volume==EMPTY_VALUE_16) {
+        openStepInstruments((id-100)/8,true);
+        return;
+      }
       stepField=0;
       touchSelectStep(row,0);
       tools=Dock::closed;
-      silence();
       if (count==3) {
         touchEditStep(7,0);
         appPublishProjectEdit();

@@ -1,14 +1,15 @@
 // The list overlays Phrase so selection never switches to a different step.
-void openStepInstruments(int row) {
+void openStepInstruments(int row,bool fromNote) {
   if (page()!=Page::phrase || !gridRow(Page::phrase,tools,row)) return;
   slotRow=phraseStep(stepTop,row,tools);
   tools=Dock::closed;
   slotPhrase=touchPhraseIndex();
+  slotDestination={slotRow,slotPhrase,*pSongTrack,*pSongRow,*pChainRow,stepTop,fromNote};
   slotPrevious=cInstrument;
   pickerSlot=-1;
   stepField=1;
   touchSelectStep(slotRow,stepField);
-  int id=chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
+  int id=slotPhrase<0 ? cInstrument:chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
   if (id>=PROJECT_MAX_INSTRUMENTS) id=cInstrument;
   slotTop=std::min(id/10*10,PROJECT_MAX_INSTRUMENTS-10);
   touchInvalidate();
@@ -32,7 +33,7 @@ static const char* slotText(int r,int c) {
   const char* name=sound.type==InstrumentType::none ? "-----":sound.name[0] ?
     sound.name:getInstrumentDefinition(sound.type)->uiName;
   snprintf(text,sizeof(text),"%c %02d    %.24s",
-    p.phrases[slotPhrase].rows[slotRow].instrument==id ? '>':' ',id,name);
+    slotPhrase>=0 && p.phrases[slotPhrase].rows[slotRow].instrument==id ? '>':' ',id,name);
   return caption(text);
 }
 
@@ -40,9 +41,13 @@ static void assignSlot() {
   pickerSlot=-1;
   int row=slotRow;
   slotRow=-1;
-  if (currentScreen!=&screenPhrase || touchPhraseIndex()!=slotPhrase) return;
-  touchSelectStep(row,1);
-  touchEditStep(4,cInstrument);
+  if (currentScreen!=&screenPhrase || row!=slotDestination.row ||
+      !slotDestination.matches(*pSongTrack,*pSongRow,*pChainRow,touchPhraseIndex())) return;
+  stepTop=slotDestination.top;
+  stepField=slotDestination.fromNote ? 0:1;
+  touchSelectStep(row,stepField);
+  touchEditStep(slotDestination.fromNote ? 5:4,cInstrument);
+  if (touchPhraseIndex()<0) return;
   trackSound[*pSongTrack]=cInstrument;
   appPublishProjectEdit();
 }

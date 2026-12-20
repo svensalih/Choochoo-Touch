@@ -28,6 +28,7 @@ static bool prepareBlank(int target) {
       chipnomadState->project.instruments[target].type!=InstrumentType::none) return false;
   if (v==Page::slots) { returnRow=slotRow; returnPhrase=slotPhrase; slotRow=-1; }
   if (v==Page::instruments && instrumentReturn.row>=0) {
+    slotDestination=instrumentReturn;
     slotPrevious=cInstrument;
     returnRow=instrumentReturn.row;
     returnPhrase=instrumentReturn.phrase;

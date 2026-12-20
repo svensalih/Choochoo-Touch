@@ -247,3 +247,41 @@ TEST_CASE("AMBR renders the first sample installed during playback on a new or e
     CHECK(heard);
   }
 }
+
+TEST_CASE("Phrase track visits carry the step without allocating and restore a matching cursor") {
+  auto song=std::make_unique<Project>();
+  auto& p=*song;
+  projectInitAY(&p);
+  for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
+    p.viewMode=mode;
+    auto first=touch::trackDestination(p,0,1,3,14,7,2,{});
+    CHECK(first.phrase==-1);
+    CHECK(first.bar==0);
+    CHECK(first.step==14);
+    CHECK(first.top==7);
+    CHECK(first.field==2);
+    CHECK(touch::readPhrase(p,first.phrase).rows[14].note==EMPTY_VALUE_8);
+    CHECK(p.song[0][1]==EMPTY_VALUE_16);
+    CHECK(touch::trackDestination(p,0,1,0,4,0,0,first).step==14);
+    CHECK(touch::trackDestination(p,1,1,0,4,0,0,first).step==4);
+    REQUIRE(touch::createAtCursor(p,0,1,0));
+    int ref=p.song[0][1];
+    int ph=touch::barValue(p,ref,0);
+    REQUIRE(ph<PROJECT_MAX_PHRASES);
+    CHECK_FALSE(touch::createAtCursor(p,0,1,0));
+    auto next=touch::trackDestination(p,0,1,1,5,0,1,first);
+    CHECK(next.step==5);
+    CHECK(next.phrase==ph);
+    CHECK(touch::trackDestination(p,0,1,0,13,6,0,next).step==5);
+    if (mode==ViewMode::simplified) p.patterns[ref].length=2;
+    REQUIRE(touch::createAtCursor(p,0,1,1));
+    CHECK(touch::barValue(p,ref,0)==ph);
+    CHECK(touch::barValue(p,ref,1)!=ph);
+    auto bar2=touch::trackDestination(p,0,1,1,9,2,1,{});
+    CHECK(bar2.bar==1);
+    CHECK(touch::trackDestination(p,0,1,0,1,0,0,bar2).bar==1);
+    REQUIRE(touch::writeBar(p,ref,1,false,ph));
+    CHECK(touch::trackDestination(p,0,1,0,1,0,0,bar2).step==1);
+    p.song[0][1]=EMPTY_VALUE_16;
+  }
+}

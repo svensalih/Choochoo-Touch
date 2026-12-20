@@ -4,7 +4,7 @@ struct EffectEditor {
   uint8_t instrument=EMPTY_VALUE_8;
   int entries[fxTotalCount]{};
   FXCell value{FX_ID_EMPTY,0};
-  bool cleared=false,numeric=false,replaceDigit=true;
+  bool blank=false,cleared=false,numeric=false,replaceDigit=true;
 
   bool help=false;
   int helpRow=0;
@@ -100,6 +100,7 @@ struct EffectEditor {
 
   void close() {
     silence();
+    blank=false;
     phrase=-1;
     touchInvalidate();
   }
@@ -107,7 +108,7 @@ struct EffectEditor {
   void apply(bool start=true,bool finish=true) {
     FXCell cell=value;
     cell.value=uint8_t(std::clamp(display(cell),low,high));
-    auto old=chipnomadState->project.phrases[phrase].rows[row].fx[column];
+    auto old=phrase<0 ? FXCell{FX_ID_EMPTY,0}:chipnomadState->project.phrases[phrase].rows[row].fx[column];
     if (old.command!=cell.command || old.value!=cell.value) {
       if (!touchWriteFX(phrase,row,column,cell)) {
         value=old;
@@ -145,13 +146,13 @@ struct EffectEditor {
   void open(int step,int lane,int taps) {
     help=false;
     phrase=touchPhraseIndex();
-    if (phrase<0) return;
+    blank=phrase<0;
     row=step;
     column=lane;
     tools=Dock::closed;
     touchSelectStep(row,0);
     stepField=0;
-    value=chipnomadState->project.phrases[phrase].rows[row].fx[column];
+    value=blank ? FXCell{FX_ID_EMPTY,0}:chipnomadState->project.phrases[phrase].rows[row].fx[column];
     instrument=touchFXInstrument(row);
     if (instrument>=PROJECT_MAX_INSTRUMENTS) instrument=EMPTY_VALUE_8;
     if (taps==3) { clear(false); return; }

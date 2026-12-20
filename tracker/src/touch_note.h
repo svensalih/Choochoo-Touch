@@ -4,6 +4,13 @@
 #include "synth/sample_voice.h"
 
 namespace touch {
+// A blank grid has no project ID. Never borrow an unused phrase for display.
+inline const Phrase& readPhrase(const Project& p,int id) {
+  if (id>=0 && id<PROJECT_MAX_PHRASES) return p.phrases[id];
+  static const Phrase empty=[] { Phrase ph{}; phraseClear(&ph); return ph; }();
+  return empty;
+}
+
 // Match the untransposed sample root in chipnomad_lib.cpp, including
 // projects with a custom pitch table that does not reach octave four.
 inline int sampleRoot(const PitchTable& table) {

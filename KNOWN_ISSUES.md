@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6m
+
+- Telefonprov återstår för markör, snabb import, mikrofon, Line In och uppspelning under redigering. Filväljare och Androids hantering av ljudfokus kan påverka pågående ljud.
+- Markörminnet gäller under sessionen och sparar senaste besökta position per spår. Det skrivs inte till .cct. Ett nytt spår kan använda det senast valda ljudet. Håll på en helt tom notcell för att välja ett annat.
+- Timing, Swing, Humanize och EQ via flermarkering förutsätter en befintlig Phrase. Autofill kan starta på ett tomt spår. Delade Phrases fungerar som tidigare.
+
 # AMBR 0.2.8 Preview 6k1
 
 - På telefonen har det andra ljudet ibland uteblivit på angränsande steg. Användarens originalprojekt saknas. Provet med separata frekvenser på T1 vid 80 BPM återger båda ljuden. Behåll ärendet öppet.

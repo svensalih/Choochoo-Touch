@@ -1,15 +1,21 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6k1
+Android · Arbetsversion 0.2.8 Preview 6m
 
-6k1 följer upp telefonproven för 6e och 6f. Kontrollera särskilt spårbyten, trimgränser, Threshold, resampling, volym och intilliggande chops. Fortsätt med 6l efter utvärdering och nytt startbesked.
+6k1 godkänd i användarens telefonprov. 6l var en arbetsflödesanalys utan APK. Prioritera direkt arbete i Phrase innan nya musikfunktioner.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Preview 6k1 – korrigeringar före 6l
+### Preview 6m – spårbyte i Phrase, telefonprov återstår
+
+- 040. Tomma spår öppnas i Phrase utan att allokera innehåll. Minns markör, kolumn och rullning. Behåll valda instrument per spår.
+- 041. Skapa Chain och Phrase vid första redigering och behåll pågående uppspelning. Prova ångra och gör om.
+- 042. Direkt import eller inspelning från tom Note-cell med återgång till rätt steg. Skydda instrumenttilldelning från oavsiktliga noter.
+
+### Preview 6k1 – telefonprov godkänt
 
 - Genomfört i kod. Direktredigering av tomma spår, New, Deselect, Cancel, val av resamplingsspår, trimprecision, Threshold, Lazy, choploop, historik och samma volymskala.
-- Öppet. Jämför stegen 04–05 och 08–09 på T1 med originalprojektet på telefonen. Syntetiska tester ger båda tonerna.
+- Användaren bekräftade att angränsande chops fungerar. Önskemålet om fortsatt förenkling av Song, Chain och Phrase ledde till 6l.
 
 ### Preview 6k – genomfört, telefonprov återstår
 
@@ -45,8 +51,11 @@ Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå reko
 
 ### Föreslagen fortsättning efter utvärdering
 
-1. **6l** – granska Split stems med kända separata källor innan funktionen flyttas till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
-2. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
+1. **6n** – Make unique för en delad Phrase på samma plats, inklusive skydd för delade kedjor och Undo.
+2. **6o** – duplicera hela Song-rader utan överskrivning.
+3. **6p** – spårnamn och navigation.
+4. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
+5. Därefter föreslås 8 effekter, 9 Tables och instrument, 10 mixer och export, 11 användbarhet, 12 prestanda och 13 Stem separation. Granska Split stems med kända separata källor före eventuell flytt till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
 
 ### Preview 6f – implementerat, telefonprov återstår
 

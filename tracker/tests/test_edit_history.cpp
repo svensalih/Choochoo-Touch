@@ -2,6 +2,7 @@
 #include "edit_history.h"
 #include "app.h"
 #include "project_utils.h"
+#include "touch_song.h"
 #include "screens.h"
 #include "screen_instrument.h"
 #include "chipnomad_lib_live_stick.h"
@@ -375,4 +376,27 @@ TEST_CASE_FIXTURE(HistoryFixture,"Phrase copy preserves music and shares only in
     REQUIRE(clip.paste(p,7,3,0,false)==3);
     CHECK(touch::barValue(p,7,3)!=id);
   }
+}
+
+TEST_CASE_FIXTURE(HistoryFixture, "First Phrase edit on a blank track is one reversible action") {
+  auto& p=project();
+  REQUIRE(p.song[0][1]==EMPTY_VALUE_16);
+  int chain,phrase;
+  {
+    EditHistoryScope edit("Touch step");
+    REQUIRE(touch::createAtCursor(p,0,1,0));
+    chain=p.song[0][1];
+    phrase=touch::barValue(p,chain,0);
+    REQUIRE(phrase<PROJECT_MAX_PHRASES);
+    REQUIRE(editHistoryCapture(EditObject::phrase,phrase));
+    p.phrases[phrase].rows[12].note=48;
+  }
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[0][1]==EMPTY_VALUE_16);
+  CHECK(p.chains[chain].rows[0].phrase==EMPTY_VALUE_16);
+  CHECK(p.phrases[phrase].rows[12].note==EMPTY_VALUE_8);
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[0][1]==chain);
+  CHECK(p.chains[chain].rows[0].phrase==phrase);
+  CHECK(p.phrases[phrase].rows[12].note==48);
 }

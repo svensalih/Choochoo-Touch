@@ -2180,6 +2180,7 @@ LoopRange phraseScreenGetLoopRange(void) {
 }
 
 #ifdef ANDROID_BUILD
+bool touchBlankGrid() { return !hasPhrase && !isFxEdit && phraseRows==scratchPhraseRows; }
 int touchPhraseIndex() { return hasPhrase && !isFxEdit ? phraseIdx : -1; }
 int touchPhraseRow() { return screen.cursorRow; }
 void touchSelectStep(int row,int col) {
@@ -2193,12 +2194,31 @@ void touchSelectStep(int row,int col) {
 #ifdef ANDROID_BUILD
 // Whole-step operations retain effects and timing. Use the same write isolation as MIDI.
 #include "touch_note.h"
+#include "touch_song.h"
 #include "touch_batch.h"
 #include "screen_instrument.h"
+// Enclose the allocation and the first write in one history scope. Bind the
+// existing editor to the new reference without restarting transport.
+static bool prepareTouchPhrase() {
+  if (hasPhrase) return true;
+  if (!touchBlankGrid() || !touch::createAtCursor(chipnomadState->project,*pSongRow,*pSongTrack,*pChainRow)) {
+    screenMessage(MESSAGE_TIME_ERROR,"No free chain or phrase");
+    return false;
+  }
+  setup(-2);
+  return hasPhrase;
+}
+
 bool writeBatch(touch::Batch& b,int instrument) {
-  if (!hasPhrase || !phraseRows || screen.selectMode || !b.mask) return false;
+  if (!phraseRows || screen.selectMode || !b.mask) return false;
   auto& p=chipnomadState->project;
   EditHistoryScope edit("Phrase selection");
+  if (!hasPhrase) {
+    if (b.op!=touch::BatchOp::fill) return false;
+    bool any=false;
+    for (int i=0;i<16;++i) any|=b.fillTarget(i,phraseRows[i]);
+    if (!any || !prepareTouchPhrase()) return false;
+  }
   if (b.op==touch::BatchOp::swing && b.scope) {
     if (!editHistoryCapture(EditObject::groove)) return false;
     b.setGroove(p.grooveSettings,*pSongTrack);
@@ -2241,9 +2261,17 @@ bool touchTapNote(PhraseRow& row,int instrument) {
 void touchEditStep(int action,int value) {
   static PhraseRow copied;
   static bool ready;
-  if (!hasPhrase || !phraseRows || isFxEdit || screen.selectMode) return;
+  if (!phraseRows || isFxEdit || screen.selectMode) return;
   const int row=screen.cursorRow;
   if (row<0 || row>=16) return;
+  if (!hasPhrase) {
+    if (action==0 || action==2 || action==7 || action==8 ||
+        (action==3 && value==EMPTY_VALUE_16) || (action==4 && value==EMPTY_VALUE_8)) return;
+    if (action==5) {
+      auto probe=phraseRows[row];
+      if (!touchTapNote(probe,value)) return;
+    }
+  }
   if (action==0) {
     copied=phraseRows[row];
     ready=true;
@@ -2252,6 +2280,7 @@ void touchEditStep(int action,int value) {
   }
   if (action==1 && !ready) { screenMessage(MESSAGE_TIME,"Copy a step first"); return; }
   EditHistoryScope history("Touch step");
+  if (!prepareTouchPhrase()) return;
   if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return;
   auto& step=phraseRows[row];
   if (action==1) step=copied;
@@ -2260,7 +2289,14 @@ void touchEditStep(int action,int value) {
   if (action==4) step.instrument=value;
   if (action==5 || action==6) {
     if (action==5) {
-      if (!touchTapNote(step,value)) return;
+      if (!touchTapNote(step,value)) {
+        // A deleted instrument may have left an invalid number in a blank row.
+        // Only replace it when the picker supplied a valid sound.
+        auto replacement=step;
+        replacement.instrument=EMPTY_VALUE_8;
+        if (!touchTapNote(replacement,value)) return;
+        step=replacement;
+      }
     } else {
       int note=noteLockSnap(std::min(value,int(chipnomadState->project.pitchTable.length)-1),0);
       touch::writeNote(step,note,cInstrument);
@@ -2295,6 +2331,7 @@ bool touchWriteFX(int phrase,int row,int column,FXCell value) {
   auto previous=phraseRows[row].fx[column];
   if (previous.command==value.command && previous.value==value.value) return true;
   EditHistoryScope edit("Phrase FX");
+  if (!prepareTouchPhrase()) return false;
   if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
   phraseRows[row].fx[column]=value;
   projectModified=1;

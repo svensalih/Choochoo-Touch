@@ -7,7 +7,7 @@ static int batchPhrase=-1, batchInstrument=-1;
 static int eqFirst,eqNotes;
 static void loadBatchEQ() {
   auto& p=chipnomadState->project;
-  auto& row=p.phrases[batchPhrase].rows[eqFirst];
+  auto& row=::touch::readPhrase(p,batchPhrase).rows[eqFirst];
   instrumentEQDefaults(&batch.eq);
   batch.bypass=false;
   if (batch.scope==0) {
@@ -51,26 +51,30 @@ static bool originalBatch() {
 static void loadSwing() {
   const auto& p=chipnomadState->project;
   int encoded=batch.scope==2 ? p.grooveSettings.global : batch.scope==1 ?
-    p.grooveSettings.track[batchTrack] : p.phrases[batchPhrase].rows[batch.first()].swing;
+    p.grooveSettings.track[batchTrack] : ::touch::readPhrase(p,batchPhrase).rows[batch.first()].swing;
   batch.amount=encoded%100;
   batch.division=encoded>=100;
   swingEdited=false;
 }
 
 static void openBatch(int op,bool single=false) {
-  if (!batch.mask || touchPhraseIndex()<0) return;
+  if (!batch.mask) return;
+  if (touchPhraseIndex()<0 && BatchOp(op)!=BatchOp::fill) {
+    screenMessage(MESSAGE_TIME,"Add notes first");
+    return;
+  }
   batchPhrase=touchPhraseIndex();
   batchTrack=*pSongTrack;
   batch.single=single;
   auto& p=chipnomadState->project;
-  auto& row=p.phrases[batchPhrase].rows[batch.first()];
+  auto& row=::touch::readPhrase(p,batchPhrase).rows[batch.first()];
   batch.op=BatchOp(op);
   eqMenu=batch.op==BatchOp::eq;
   if (eqMenu) {
     eqFirst=batch.first();
     eqNotes=0;
     for (int i=0;i<16;++i) {
-      if (!(batch.mask&(1u<<i)) || p.phrases[batchPhrase].rows[i].note>=p.pitchTable.length) continue;
+      if (!(batch.mask&(1u<<i)) || ::touch::readPhrase(p,batchPhrase).rows[i].note>=p.pitchTable.length) continue;
       if (!eqNotes) eqFirst=i;
       ++eqNotes;
     }
@@ -97,7 +101,7 @@ static void openBatch(int op,bool single=false) {
   if (humanMenu) {
     lengthAvailable=false;
     for (int i=0;i<16;++i) {
-      auto& step=p.phrases[batchPhrase].rows[i];
+      auto& step=::touch::readPhrase(p,batchPhrase).rows[i];
       if ((batch.mask&(1u<<i)) && step.note<p.pitchTable.length)
         for (auto fx:step.fx) if (fx.command==fxOFF && fx.value) lengthAvailable=true;
     }
@@ -143,7 +147,7 @@ static const char* batchText(int r,int c) {
     int notes=0;
     auto& p=chipnomadState->project;
     for (int i=0;i<16;++i)
-      if ((batch.mask&(1u<<i)) && p.phrases[batchPhrase].rows[i].note<p.pitchTable.length) ++notes;
+      if ((batch.mask&(1u<<i)) && ::touch::readPhrase(p,batchPhrase).rows[i].note<p.pitchTable.length) ++notes;
     if (humanMenu) snprintf(buf,sizeof(buf),"T%d   %d steps   %d notes",*pSongTrack+1,batch.count(),notes);
     else if (batch.op==BatchOp::swing && batch.scope) {
       if (batch.scope==2) return "Swing   All tracks";
@@ -200,7 +204,7 @@ static const char* batchText(int r,int c) {
     if (r==8 && batch.fill==4) text=number("Timing %+d",batch.delta);
     if (r==9 && c==1) {
       int count=0;
-      auto& phrase=chipnomadState->project.phrases[batchPhrase];
+      const auto& phrase=::touch::readPhrase(chipnomadState->project,batchPhrase);
       for (int i=0;i<16;++i) count+=batch.fillTarget(i,phrase.rows[i]);
       return number("Write to %d steps",count);
     }
@@ -256,7 +260,7 @@ static void batchTap(int r,int c) {
   if (batch.op==BatchOp::fill) {
     if (r==2) {
       batch.fill=(batch.fill+d+8)%8;
-      if (batch.fill>=5) batch.fx=p.phrases[batchPhrase].rows[batch.first()].fx[batch.fill-5];
+      if (batch.fill>=5) batch.fx=::touch::readPhrase(p,batchPhrase).rows[batch.first()].fx[batch.fill-5];
     }
     if (r==3) { change(batch.interval,1,16); batch.pulses=std::min(batch.pulses,batch.interval); }
     if (r==4) change(batch.pulses,1,batch.interval);

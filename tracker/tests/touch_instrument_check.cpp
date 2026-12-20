@@ -50,7 +50,7 @@ static void transport(int) {}
 void scroll(int) {}
 void press(int) { assert(false && "No legacy command required for type selection"); }
 bool selected(int) { return false; }
-static InstrumentReturn instrumentReturn, sampleReturn;
+static InstrumentReturn instrumentReturn, sampleReturn, slotDestination;
 static void openSound() {}
 #include "touch_instruments.inc"
 static int trackSound[8],track=0,*pSongTrack=&track;
@@ -62,14 +62,18 @@ static void touchImportWav(const char* path,bool editor) {
   assert(!editor);
   state.project.instruments[cInstrument].chip.sample.frameCount=strcmp(path,"bad") ? 100:0;
 }
-static int touchPhraseIndex() { return 0; }
-static void touchSelectStep(int row,int field) { assert(field==1); selectedStep=row; }
+static int pos,*pSongRow=&pos,*pChainRow=&pos;
+static int phraseId=0,noteWrites=0;
+static int touchPhraseIndex() { return phraseId; }
+static void touchSelectStep(int row,int field) { assert(field==1 || field==0); selectedStep=row; }
 static void touchEditStep(int action,int id) {
-  assert(action==4);
+  assert(action==4 || action==5);
+  noteWrites+=action==5;
+  phraseId=0;
   state.project.phrases[0].rows[selectedStep].instrument=id;
 }
 #include "touch_step_instruments.inc"
-static int pos,*pSongRow=&pos,*pChainRow=&pos;
+static void rememberTrackCursor() {}
 static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument; instrumentTop=10; }
 #include "touch_instrument_return.inc"
 #include "touch_quick_wav.inc"
@@ -280,5 +284,31 @@ int main() {
   startCable(17);
   releaseQuickTake();
   assert(!recording() && heldSlot==-1 && steps[15].instrument==17);
+  assert(!noteWrites);
+  activePage=Page::phrase;
+  currentScreen=&screenPhrase;
+  phraseId=-1;
+  openStepInstruments(11,true);
+  activePage=Page::slots;
+  assert(quickWav(Page::slots,18,"good"));
+  assert(noteWrites==1 && stepField==0 && steps[15].instrument==18);
+  activePage=Page::phrase;
+  phraseId=-1;
+  openStepInstruments(11,true);
+  activePage=Page::slots;
+  assert(!quickWav(Page::slots,19,"bad"));
+  assert(phraseId==-1 && noteWrites==1);
+  slotTap(14,0);
+  activePage=Page::phrase;
+  openStepInstruments(11,true);
+  activePage=Page::slots;
+  startCable(19);
+  finishCable();
+  assert(noteWrites==2 && steps[15].instrument==19);
+  activePage=Page::phrase;
+  openStepInstruments(11,true);
+  ++track;
+  assignSlot();
+  assert(noteWrites==2);
   puts("Repeat recording and direct input selection passed (mock devices)");
 }

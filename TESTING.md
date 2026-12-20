@@ -1,3 +1,19 @@
+# AMBR 0.2.8 Preview 6m
+
+29 riktade testfall godkända med 11 936 kontroller. Testerna täcker bland annat tomma spår, återgång till sparad markör, allokering i Classic och förenklade projekt, Undo och Redo av första noten samt tillägg av spår under uppspelning. scripts/test-touch-input.sh godkänd med simulerade ingångar inklusive Note kontra Instr, misslyckad import, inspelning och byte av destination. Inga telefon- eller emulatorprov utförda i denna version.
+
+### På telefon
+
+- [ ] Välj en låt med oanvänt T2. Ställ T1 på steg 13, välj T2 och kontrollera att steg 13 syns i Phrase. Byt tillbaka. Kontrollera i Song att T2 fortfarande är tomt.
+- [ ] Håll på en tom Note i T2. Avbryt ljudvalet. Ingen kedja ska ha skapats.
+- [ ] Upprepa och tryck på en ledig instrumentplats. Dubbeltryck på en WAV. Kontrollera samma steg, C4 och 100 för en vanlig sampling.
+- [ ] Håll på Instr i T3 och tilldela ett ljud. Kontrollera att noten är tom. Lägg noten separat.
+- [ ] Håll på en helt tom Note i T4, håll på en ledig plats, spela in och stoppa. Kontrollera not och ljud på ursprungssteget. Upprepa med Line In när tillgängligt.
+- [ ] Välj olika steg på T1 och T2. Växla flera gånger. Prova instrumentminne, dubbeltryck för Mute och långtryck för Solo.
+- [ ] Under Play, välj ett tomt spår och lägg en not med ett redan tillgängligt ljud. Kontrollera att övriga spår fortsätter och att det nya ljudet hörs när steget passeras.
+- [ ] Prova Menu → Undo direkt efter första noten på ett nytt spår. Kontrollera i Song och prova Redo. Prova även Autofill och FX som första ändring.
+- [ ] Spara en kopia, öppna på nytt och kontrollera alla ljud, steg och referenser.
+
 # AMBR 0.2.8 Preview 6k1
 
 [Källkod 5d9b0bc2](https://github.com/svensalih/Choochoo-Touch/commit/5d9b0bc2a897dc0a71992a26500e866cc11593f1) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50640218532/artifacts/17372111848)

@@ -59,11 +59,41 @@ static void restoreSound(int t) {
   cInstrument=sound;
 }
 
+static void rememberTrackCursor() {
+  cursors[*pSongTrack]={*pSongRow,chainId(),*pChainRow,touchPhraseIndex(),
+                        touchPhraseRow(),stepTop,stepField};
+}
+
 static void selectTrack(Page v,int t) {
   auto& p=chipnomadState->project;
   if (t<0 || t>=p.tracksCount) return;
   int row=*pSongRow,step=v==Page::phrase ? touchPhraseRow():0;
-  // Only project initialization (Page::detail) may create while selecting.
+  if (v==Page::phrase) {
+    // Preserve the vertical position on a first visit. A return visit restores
+    // this track's own cursor, including the chain row and scroll window.
+    rememberTrackCursor();
+    auto dest=trackDestination(p,row,t,*pChainRow,step,stepTop,stepField,cursors[t]);
+    touchSelectSong(row,t);
+    *pChainRow=dest.bar;
+    step=dest.step;
+    stepTop=dest.top;
+    stepField=dest.field;
+    chainField=0;
+    chainTop=dest.bar>=8 ? 7:0;
+    bank=t/4*4;
+    chainView=false;
+    tools=Dock::closed;
+    restoreSound(t);
+    screenSetup(&screenPhrase,-2);
+    screenApplyPending();
+    if (currentScreen==&screenPhrase) {
+      stepTop=phraseOffset(std::clamp(stepTop,step-8,step),tools);
+      touchSelectStep(step,stepField);
+    }
+    touchInvalidate();
+    return;
+  }
+  // Chain keeps its explicit + Phrase action.
   if (v!=Page::detail && p.song[row][t]==EMPTY_VALUE_16) {
     touchSelectSong(row,t);
     *pChainRow=chainField=chainTop=0;
@@ -138,17 +168,17 @@ static int phraseChops();
 static int chopKey(int,int);
 static int stepTiming(int row) {
   if (batchOpen && batch.single && row==batch.first()) return batch.delta;
-  return chipnomadState->project.phrases[touchPhraseIndex()].rows[row].timing;
+  return readPhrase(chipnomadState->project,touchPhraseIndex()).rows[row].timing;
 }
 static bool trackerFocus(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::chops && (r==11 || r==12) && phraseChops()) {
-    auto& row=chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    auto& row=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()];
     return chosenChop(row,phraseChops())==chopKey(r,c);
   }
   if (v==Page::phrase && tools==Dock::selection && gridRow(v,tools,r))
     return (batch.mask&(1u<<phraseStep(stepTop,r,tools)))!=0;
   if (v==Page::phrase && r==13 && tools==Dock::step && c<3 && touchPhraseIndex()>=0 &&
-      chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()].note!=EMPTY_VALUE_8)
+      readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()].note!=EMPTY_VALUE_8)
     return 1+std::clamp(stepTiming(touchPhraseRow()),-1,1)==c;
   if (trackRow(v,tools,r)) return trackAt(v,r,c)==*pSongTrack;
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
@@ -174,9 +204,8 @@ static bool appendTarget(int row) {
 static int chopPage=0;
 static int phraseChops() {
   int phrase=touchPhraseIndex();
-  if (phrase<0) return 0;
   auto& p=chipnomadState->project;
-  int id=p.phrases[phrase].rows[touchPhraseRow()].instrument;
+  int id=readPhrase(p,phrase).rows[touchPhraseRow()].instrument;
   if (id>=PROJECT_MAX_INSTRUMENTS) id=cInstrument;
   if (id>=PROJECT_MAX_INSTRUMENTS || p.instruments[id].type!=InstrumentType::Sample) return 0;
   return sampleDecodeSliceCount(p.instruments[id].chip.sample.slice);
@@ -187,15 +216,16 @@ static void openNotePicker() {
   chopPickerCount=phraseChops();
   tools=chopPickerCount ? Dock::chops:Dock::piano;
   if (chopPickerCount)
-    chopPage=chosenChop(chipnomadState->project.phrases[touchPhraseIndex()].rows[touchPhraseRow()],chopPickerCount)/12;
+    chopPage=chosenChop(readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()],chopPickerCount)/12;
 }
 static int chopKey(int r,int c) { return chopIndex(chopPage,r,c,chopPickerCount); }
 
 static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::step && r==13) {
+    if (touchPhraseIndex()<0) return "";
     if (c==3) return "Humanize 16";
     auto& p=chipnomadState->project;
-    const auto& step=p.phrases[touchPhraseIndex()].rows[touchPhraseRow()];
+    const auto& step=readPhrase(p,touchPhraseIndex()).rows[touchPhraseRow()];
     if (step.note>=p.pitchTable.length) return "";
     if (c!=1) return !c ? "-":"+";
     return number("Timing %+d",stepTiming(touchPhraseRow()));
@@ -250,6 +280,11 @@ static const char* trackerCell(Page v,int r,int c) {
       if (c) return c==1 ? "New":"Save";
       snprintf(line,sizeof(line),"%.19s%s",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",
                projectModified?"*":"");
+    }
+    else if (touchPhraseIndex()<0) {
+      if (p.instruments[cInstrument].type==InstrumentType::none)
+        snprintf(line,sizeof(line),"T%d   Tap Note to load",*pSongTrack+1);
+      else snprintf(line,sizeof(line),"T%d   Empty   Instr %02d",*pSongTrack+1,cInstrument);
     }
     else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
       snprintf(line,sizeof(line),"T%d  Ch %d  Ph %d   Sample %02d",*pSongTrack+1,ref,touchPhraseIndex(),cInstrument);
@@ -325,7 +360,7 @@ static const char* trackerCell(Page v,int r,int c) {
     int id=barValue(p,ref,row,c==2);
     return id==EMPTY_VALUE_16 ? "--":number(c==2 ? "%+d":"%02d",id);
   }
-  auto& step=p.phrases[touchPhraseIndex()].rows[row];
+  auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
   if (c>=4 && c<7) {
     auto cell=step.fx[c-4];
     if (cell.command>=fxTotalCount) return "---";
@@ -343,12 +378,31 @@ static const char* trackerCell(Page v,int r,int c) {
   return step.volume==EMPTY_VALUE_16 ? "--":number("%d",step.volume);
 }
 
+static void restoreTrackCursor() {
+  if (currentScreen!=&screenPhrase) return;
+  const auto& cursor=cursors[*pSongTrack];
+  bool same=cursor.matches(*pSongRow,chainId(),touchPhraseIndex()) && cursor.bar==*pChainRow;
+  stepTop=same ? cursor.top:0;
+  stepField=same ? cursor.field:0;
+  touchSelectStep(same ? cursor.step:0,stepField);
+}
+
 static void switchLevel(Page v,int tab) {
   tools=Dock::closed;
   auto& p=chipnomadState->project;
   if (!tab) {
     chainView=false;
     screenSetup(&screenSong,0);
+    return;
+  }
+  if (tab==2 && (chainId()==EMPTY_VALUE_16 ||
+      (barCount() && *pChainRow>=0 && *pChainRow<barCount() &&
+       barValue(p,chainId(),*pChainRow)==EMPTY_VALUE_16))) {
+    if (chainId()==EMPTY_VALUE_16) *pChainRow=0;
+    chainView=false;
+    screenSetup(&screenPhrase,-2);
+    screenApplyPending();
+    restoreTrackCursor();
     return;
   }
   if (chainId()==EMPTY_VALUE_16) { selectTrack(Page::chain,*pSongTrack); return; }
@@ -377,7 +431,7 @@ static void switchLevel(Page v,int tab) {
   stepTop=stepField=0;
   screenSetup(&screenPhrase,-1);
   screenApplyPending();
-  if (currentScreen==&screenPhrase) touchSelectStep(0,0);
+  restoreTrackCursor();
 }
 
 static void saveCell(Page v,bool alternate) {
@@ -608,10 +662,10 @@ static void trackerTap(Page v,int r,int c) {
   } else {
     stepField=std::max(0,c-1);
     touchSelectStep(row,stepField);
-    auto& step=p.phrases[touchPhraseIndex()].rows[row];
+    auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
     if (c==1 && step.note==EMPTY_VALUE_8) {
       int id=soundForTap(step);
-      if (id<0) { openStepInstruments(r); return; }
+      if (id<0) { openStepInstruments(r,true); return; }
       enterNote(5,id);
       tools=Dock::closed;
       return;

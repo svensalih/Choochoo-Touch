@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6m
+
+- I Phrase öppnar T1–T8 även oanvända spår direkt. Markören följer med vid första besöket. Återbesök återställer spårets egen position och kolumn i samma arrangemang. Val av spår startar inte om transporten.
+- Tomma spår visar ett tomt rutnät. Första redigeringen skapar saknade referenser. Att bläddra mellan spår och avbryta ett ljudval skapar ingen Chain eller Phrase.
+- Håll på en helt tom Note-cell för att välja ett annat ljud direkt. Om inget ljud kan användas räcker ett kort tryck. Tryck på en ledig instrumentplats för import eller håll på den för snabbinspelning. Från Note sätts även en not när ljudet tilldelas. Från Instr tilldelas enbart instrumentet. Befintliga noters gester är kvar.
+- Behåller spårens instrumentminne och kontrollerar att returen till Phrase avser rätt spår, Song-rad, Chain-rad och Phrase. Inga nya permanenta reglage.
+
 # AMBR 0.2.8 Preview 6k1
 
 - Song har New bredvid Save och frågar innan osparade ändringar kastas. Val av spår flyttar markören mellan vyerna utan att fylla tomma spår. Tryck direkt på en tom Song-cell eller + Phrase i en tom Chain för att skapa innehåll. Deselect tömmer markeringen och Cancel stänger den.

@@ -1,3 +1,11 @@
+## Preview 6m – tomt rutnät och första redigering
+
+TrackDestination läser endast projektet. TrackCursor sparar den senaste positionen per spår i minnet. Återanvändning kräver samma Song-rad, Chain och Phrase på den sparade Chain-raden. Vid första besöket används källspårets steg och om möjligt samma Chain-rad. I annat fall används första tillgängliga frasen eller ett tomt rutnät.
+
+Skärmen öppnas med setup(-2) vid spårbyte. Befintliga scratchPhraseRows och en skrivskyddad tom Phrase används för läsning utan projektplats. prepareTouchPhrase kopplar in createAtCursor inuti redigeringens historik. openCell hanterar en tom Song-cell. En befintlig kedja får bara den aktuella tomma referensen ifylld. En vanlig not och de nytillkomna referenserna ingår i samma ångrasteg. Instrumentets ljudimport har sin egen livscykel.
+
+InstrumentReturn skiljer på Note och Instr och kontrollerar destinationen innan ljudet tilldelas. Val av spår skickar inget nytt Play. Ljudmotorns befintliga projektuppdatering publicerar den första ändringen. Ingen ändring av .cct-formatet, ljudmotorn eller antal steg.
+
 ## Preview 6k1 – redigering och lagring
 
 - Navigering håller reda på aktiv Song-cell separat från skapande med openCell. Tom Chain visar ett explicit mål för första Phrase. Resample väljer inspelningskälla och öppnar Sample. Inspelning startar först på Record.

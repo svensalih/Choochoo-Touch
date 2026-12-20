@@ -4,6 +4,7 @@ static void setLevel(Page v,int value) {
   if (v==Page::phrase) {
     if (editRow!=touchPhraseRow() || *pSongTrack!=editTrack || editRef!=chainId()) return;
     touchEditStep(3,value);
+    editRef=chainId();
     appPublishProjectEdit();
   } else if (v==Page::sound) changeSound(3,value);
   else {

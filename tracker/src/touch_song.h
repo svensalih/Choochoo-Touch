@@ -2,6 +2,8 @@
 #include "edit_history.h"
 #include "pattern_utils.h"
 #include "project_utils.h"
+#include "touch_instrument_return.h"
+#include <algorithm>
 
 namespace touch {
 struct Destination { int bar; bool created; };
@@ -77,6 +79,44 @@ inline bool writeBar(Project& p,int ref,int bar,bool transpose,int value) {
 }
 
 namespace touch {
+// Read-only track navigation. Follow the source step on a first visit, or
+// return to a saved bar if its arrangement identity is still valid.
+inline TrackCursor trackDestination(const Project& p,int song,int track,int bar,
+                                    int step,int top,int field,const TrackCursor& saved) {
+  int ref=p.song[song][track];
+  int count=ref>=PROJECT_MAX_CHAINS ? 0:p.viewMode==ViewMode::simplified ?
+    std::min(16,int(p.patterns[ref].length)):16;
+  auto phraseAt=[&](int i) {
+    if (i<0 || i>=count) return -1;
+    int id=barValue(p,ref,i);
+    return id<PROJECT_MAX_PHRASES ? id:-1;
+  };
+  if ((saved.bar<count || (!count && !saved.bar)) &&
+      saved.matches(song,ref,phraseAt(saved.bar))) return saved;
+  if (phraseAt(bar)<0) {
+    bar=0;
+    for (int i=0;i<count;++i)
+      if (phraseAt(i)>=0) { bar=i; break; }
+  }
+  return {song,ref,bar,phraseAt(bar),step,top,field};
+}
+
+// Called only inside the first real edit, never while browsing. An existing
+// chain can also be empty (for example after clearing its last reference).
+inline bool createAtCursor(Project& p,int song,int track,int bar) {
+  if (song<0 || song>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount ||
+      track>=PROJECT_MAX_TRACKS || bar<0 || bar>=16) return false;
+  int ref=p.song[song][track];
+  if (ref==EMPTY_VALUE_16) return bar==0 && openCell(&p,song,track).created;
+  bool simple=p.viewMode==ViewMode::simplified;
+  if (ref>=(simple ? PROJECT_MAX_PATTERNS:PROJECT_MAX_CHAINS) ||
+      (simple && bar>=p.patterns[ref].length) || barValue(p,ref,bar)!=EMPTY_VALUE_16) return false;
+  int id=findEmptyPhraseForTrack(&p,track);
+  if (id==EMPTY_VALUE_16 || !writeBar(p,ref,bar,false,id)) return false;
+  phraseClear(&p.phrases[id]);
+  return true;
+}
+
 // Snapshot all 16 steps. Instruments remain ordinary project references.
 struct PhraseCopy {
   Phrase data{};
