@@ -17,6 +17,7 @@ bool touchWriteFX(int,int,int,FXCell);
 #include <chrono>
 // The same page and row definitions drive rendering and hit testing.
 #include "touch_song.h"
+#include "screens/screen_project.h"
 int touchPhraseIndex();
 int touchPhraseRow();
 void touchSelectStep(int,int);
@@ -38,7 +39,7 @@ void touchDraftMarkers(const InstrumentSample&,int);
 void touchChopRedraw(int);
 touch::WaveWindow touchWindow();
 void touchSetWindow(touch::WaveWindow);
-bool touchProcessWave(int);
+bool touchProcessWave(int,InstrumentSample&);
 bool takeImportedWav(char*,int);
 InstrumentVoicePostSettings* touchFilter();
 
@@ -77,12 +78,15 @@ static bool chainView;
 static int chainTop;
 static int chainField;
 static int draft;
+static bool confirmNew;
+static int volumeDigits=-1;
 static Page editorPage;
 static int editRow,editTrack,editRef;
 static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  confirmNew=false; volumePad=Page::detail;
   cancelBatch();
   instrumentReturn.row=-1;
   slotRow=-1;
@@ -199,9 +203,10 @@ Page page() {
     const auto& sample=chipnomadState->project.instruments[cInstrument].chip.sample;
     if (sample.data) {
       chop.bind(sample);
-      sampleActions=chop.history.limit || chop.processed || sample.start || sample.end!=255;
+      sampleActions=chop.history.limit || sampleTrimmed(sample);
     } else chop.data=nullptr;
   }
+  thresholdOpen=chop.mode==ChopEditor::threshold;
   chopOpen=chop.mode!=ChopEditor::closed;
   trimOpen=chop.mode==ChopEditor::trim;
   manualOpen=chop.mode==ChopEditor::manual;
@@ -233,8 +238,10 @@ Page page() {
       chainTop=std::min(chainTop,16-closedRows(Page::chain));
     }
     bank=*pSongTrack/4*4;
-    if (chainView && chipnomadState->project.song[*pSongRow][*pSongTrack]<PROJECT_MAX_CHAINS)
+    if (chainView) {
+      if (chipnomadState->project.song[*pSongRow][*pSongTrack]==EMPTY_VALUE_16) chainTop=0;
       return Page::chain;
+    }
     chainView=false;
     return Page::song;
   }
@@ -285,21 +292,10 @@ static void openSong(int row,int track) {
     if (currentScreen==&screenPhrase) touchSelectStep(0,0);
     return;
   }
-  auto result = openCell(&p,row,track);
   touchSelectSong(row,track);
-  if (result.bar < 0) {
-    screenMessage(MESSAGE_TIME_ERROR,"No free slot or empty chain");
-    return;
-  }
-  if (result.created) {
-    projectModified=1;
-    appPublishProjectEdit();
-  }
-  *pChainRow=result.bar;
-  stepField=stepTop=0;
-  screenSetup(&screenPhrase,-1);
-  screenApplyPending();
-  if (currentScreen == &screenPhrase) touchSelectStep(0,0);
+  chainView=true;
+  screenSetup(&screenSong,0);
+  screenMessage(MESSAGE_TIME,"Tap + Phrase to create");
 }
 
 static void rememberSampleStep() {
@@ -318,6 +314,7 @@ static bool recording() { return currentScreen==&screenSampleSettings && touchTa
 static void leaveSample() {
   if (currentScreen==&screenSampleSettings) {
     silence();
+    chop.history.clear();
     command(keyOpt);
     screenApplyPending();
   }
@@ -398,6 +395,10 @@ static const char* captureStatus() {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (volumePad==v && v!=Page::detail && r>=11 && r<=13) {
+    if (r<13) return number("%d",chopDigit(r,c));
+    return !c ? (v==Page::phrase ? "Clear":"Cancel"):c==1 ? number("Vol %d",draft):"Done";
+  }
   if (tempoCell(v,r,c)) return bpmText();
   if (tempoPad(v,r)) return padText(r,c);
   if (v==Page::batch) return batchText(r,c);
@@ -429,7 +430,7 @@ const char* cell(int r,int c) {
     return footer[c];
   }
   if (v==Page::mixer) {
-    if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":"";
+    if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":c==2 ? "Resample":"";
     int t=mixBank+c;
     if (t>=p.tracksCount) return "";
     if (r==2) return trackLabel(t);
@@ -457,6 +458,7 @@ const char* cell(int r,int c) {
     if (const char* status=captureStatus()) return status;
     if (const char* status=gestureReadout()) return status;
     auto& inst=p.instruments[cInstrument];
+    if (thresholdOpen) return "Threshold Chop";
     if (v==Page::sampler && chop.active() && inst.chip.sample.slice) {
       static char info[40];
       snprintf(info,sizeof(info),"Chop %d / %d   Instr %d",chop.selected+1,
@@ -468,7 +470,8 @@ const char* cell(int r,int c) {
   if (v==Page::sampler && chop.active() && r>=3)
     return chop.text(p.instruments[cInstrument].chip.sample,r,c);
   if (r==3) {
-    if (recording()) return touchInputMeter();
+    if (recording()) return c?"":touchInputMeter();
+    if (c) return "Resample";
     if (touchInputTrack()>=0) return number("Input   Resample T%d",touchInputTrack()+1);
     return sourceLabel();
   }
@@ -488,6 +491,7 @@ bool focus(int r,int c) {
   if (v==Page::batch && eqMenu)
     return (r==0 && c==batch.scope) || (r==10 && c==batch.band) ||
       (r==13 && !c && batch.bypass) || (r==14 && !c && selected(30));
+  if (volumePad==v && r>=11 && r<=13) return false;
   if (tempoPad(v,r)) return false;
   if (tempoCell(v,r,c)) return tempoPage==v;
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
@@ -674,15 +678,26 @@ static void phraseHistory(bool redo) {
     screenSetup(&screenPhrase,-2);
 }
 
+static void resampleTrack(int track) {
+  if (track<0 || track>=chipnomadState->project.tracksCount) return;
+  navigate(2);
+  screenApplyPending();
+  if (page()==Page::sampler) {
+    touchSetInputTrack(track);
+    screenMessage(MESSAGE_TIME,"T%d ready - tap Record",track+1);
+  }
+}
 #include "touch_tracker.inc"
 #include "touch_instruments.inc"
 #include "touch_step_instruments.inc"
 #include "touch_instrument_return.inc"
+#include "touch_volume.inc"
 
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,tools}.columnsAt(r)) return;
+  if (confirmNew && !(v==Page::song && r==1 && tools==Dock::closed)) confirmNew=false;
   if (!*cell(r,c)) {
     if (v==Page::fxValue) fxEditor.close();
     return;
@@ -702,6 +717,7 @@ void activate(int r,int c) {
   if (v==Page::sampler && !recording()) {
     auto& inst=p.instruments[cInstrument];
     auto& sample=inst.chip.sample;
+    if (thresholdOpen && r==2) return;
     if (r==2 && sample.data && !trimOpen) {
       silence();
       if (processOpen) chop.mode=ChopEditor::closed;
@@ -779,6 +795,7 @@ void activate(int r,int c) {
   if ((v==Page::slots && r==13) || (v==Page::instruments && r==1 && c==1) ||
       (v==Page::sampler && r==3 && !recording())) {
     openSources();
+    if (v==Page::sampler && c) resampleSources=true;
     return;
   }
   if (v==Page::slots) { slotTap(r,c); return; }
@@ -788,7 +805,19 @@ void activate(int r,int c) {
     return;
   }
   if (v==Page::instruments) { instrumentTap(r,c); return; }
-  if (tracker(v)) { trackerTap(v,r,c); return; }
+  if (tracker(v)) {
+    // Long presses go directly to trackerTap to preserve Paste on empty cells.
+    bool create=tools==Dock::closed && gridRow(v,tools,r) &&
+      ((v==Page::song && c && p.song[songTop+r-3][bank+c-1]==EMPTY_VALUE_16) ||
+       (v==Page::chain && c==1 && chainTop+r-2<barCount() &&
+        barValue(p,chainId(),chainTop+r-2)==EMPTY_VALUE_16));
+    trackerTap(v,r,c);
+    if (create && tools==Dock::numeric) saveCell(v,true);
+    if (v==Page::phrase && tools==Dock::numeric && stepField==2 && c==3) {
+      volumePad=v; volumeDigits=-1;
+    }
+    return;
+  }
   int i=r-3;
   if (r==1) { transport(transportKey(v,c)); return; }
   if (recording() && (r!=14 || c)) return;
@@ -802,9 +831,15 @@ void activate(int r,int c) {
     if (c==2) screenSetup(&screenSettings,0);
     return;
   }
-  if (r==2) return;
+  if (r==2 && v!=Page::mixer) return;
   if (v==Page::mixer) {
-    if (r==13) mixBank=c*4;
+    if (r==2) { resampleTrack(mixBank+c); return; }
+    if (r==13 && c==2) {
+      navigate(2);
+      screenApplyPending();
+      if (page()==Page::sampler) { openSources(); resampleSources=true; }
+    }
+    else if (r==13) mixBank=c*4;
     else if (r==11 || r==12) touchMixEdit(mixBank+c,r-6,CellEditAction::tap);
     appPublishProjectEdit();
     return;
@@ -846,6 +881,8 @@ void activate(int r,int c) {
 }
 
 int slider(int r,int c) {
+  if (volumePad!=Page::detail && r>=11 && r<=13) return -1;
+  if (page()==Page::sampler && thresholdOpen && r==10) return chop.level*255/100;
   auto& p=chipnomadState->project;
   auto v=page();
   if (v==Page::batch && eqMenu) {
@@ -862,7 +899,7 @@ int slider(int r,int c) {
   if (v==Page::fxValue && r==4) return scale(EffectEditor::display(fxEditor.value)-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
   if (v==Page::sound && r==13 && c==1) {
     auto field=soundValue(soundRow);
-    if (!field.label || field.high<=field.low) return -1;
+    if (!field.label || field.high<=field.low || (soundGroup==SoundGroup::basic && soundRow==3)) return -1;
     if (field.high==FILTER_CUTOFF_MAX_HZ) return filterControlFromCutoff(field.value);
     return scale(field.value-field.low,field.high-field.low+1,255);
   }
@@ -888,6 +925,11 @@ int meter(int c,int height) {
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   if (id<100 || w<=0 || h<=0) return false;
   auto v=page();
+  if (v==Page::sampler && thresholdOpen && !tempoPad(v,(id-100)/8) && ((id-100)/8==10 || (id-100)/8==11)) {
+    int value=scale(x,w,100);
+    if (value!=chop.level) chop.detect(chipnomadState->project.instruments[cInstrument].chip.sample,value);
+    return true;
+  }
   if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
   if (inlineTiming || (v==Page::batch && (id-100)%8==1)) {
@@ -935,7 +977,7 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     auto& inst=p.instruments[cInstrument];
     previewDirty=audition;
     int value=scale(x,w,255);
-    if (r==10) inst.volume=value;
+    if (r==10) return false;
     if (r==11) inst.chip.sample.pitch=scale(x,w,96)-48;
     if (r==12) touchFilter()->filterCutoffHz=filterCutoffFromControl(value);
   } else return false;

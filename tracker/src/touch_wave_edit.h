@@ -1,6 +1,7 @@
 #pragma once
 #include "touch_chop.h"
 #include <cmath>
+#include <cstdlib>
 
 namespace touch {
 // Half-open source frames. Always compute the transform from the gesture's
@@ -34,12 +35,12 @@ struct WaveWindow {
 constexpr int waveBody=-1, waveStart=-2, waveEnd=-3, waveLoop=-4;
 inline uint32_t boundary(const InstrumentSample& s,int mark) {
   if (mark==waveLoop) {
-    const auto start=sampleMarkerToStartFrame(s.frameCount,s.start);
-    const auto end=sampleMarkerToEndFrame(s.frameCount,s.end);
+    const auto start=sampleFirst(s);
+    const auto end=sampleLast(s);
     return end>start ? std::clamp(sampleMarkerToStartFrame(s.frameCount,s.loopStart),start,end-1):start;
   }
-  if (mark==waveStart) return sampleMarkerToStartFrame(s.frameCount,s.start);
-  if (mark==waveEnd) return sampleMarkerToEndFrame(s.frameCount,s.end);
+  if (mark==waveStart) return sampleFirst(s);
+  if (mark==waveEnd) return sampleLast(s);
   return sampleSliceStartFrame(&s,mark,s.start,s.end);
 }
 inline WaveWindow regionOf(const InstrumentSample& s) {
@@ -132,23 +133,20 @@ inline bool moveMarker(InstrumentSample& s,int mark,uint32_t target,bool snap) {
     s.sliceBounds[mark]=f;
     return true;
   }
-  // Start and End use different native 8-bit mappings. Choose the closest
-  // legal marker without dropping any interior slices or changing their notes.
-  const bool left=mark==waveStart;
-  auto limit=left ? (n>1 ? boundary(s,1):boundary(s,waveEnd))
-                  : (n>1 ? boundary(s,n-1):boundary(s,waveStart));
-  auto& value=left ? s.start:s.end;
-  int best=value;
-  int64_t error=INT64_MAX;
-  for (int i=left?0:s.start+1;i<=(left?s.end-1:255);++i) {
-    auto f=left ? sampleMarkerToStartFrame(s.frameCount,i):sampleMarkerToEndFrame(s.frameCount,i);
-    if (left ? f>=limit:f<=limit) continue;
-    auto diff=std::abs(int64_t(f)-target);
-    if (diff<error) { error=diff; best=i; }
-  }
-  if (best==value) return false;
+  // Keep the frame-exact window and a compatible coarse approximation.
+  bool left=mark==waveStart;
+  auto a=sampleFirst(s), b=sampleLast(s);
+  uint32_t lo=left ? 0:(n>1 ? boundary(s,n-1):a)+1;
+  uint32_t hi=left ? (n>1 ? boundary(s,1):b)-1:s.frameCount;
+  if (hi<lo || hi>s.frameCount) return false;
+  target=std::clamp(target,lo,hi);
+  if (snap) target=snapCut(s,target,lo,hi);
+  if (target==(left?a:b)) return false;
   materialize(s);
-  value=best;
+  (left?a:b)=target;
+  s.trimFirst=a; s.trimLast=b;
+  s.start=std::min<uint64_t>(254,uint64_t(a)*255/(s.frameCount-1));
+  s.end=std::max<uint64_t>(s.start+1,(uint64_t(b)*256-1)/s.frameCount);
   if (left && n) s.sliceBounds[0]=boundary(s,waveStart);
   if (s.loopStart<s.start || s.loopStart>s.end) s.loopStart=s.start;
   return true;
@@ -170,15 +168,43 @@ inline bool rebaseCuts(InstrumentSample& copy,uint32_t first,uint32_t last) {
 
 struct MarkHistory {
   ChopMarks entries[64];
+  // Each edit owns either metadata or the PCM displaced by the edit.
+  InstrumentSample audio[64]{};
   int depth=0,limit=0;
-  void clear() { depth=limit=0; }
-  void push(const ChopMarks& before) {
-    if (depth==64) { memmove(entries,entries+1,63*sizeof(ChopMarks)); --depth; }
+  MarkHistory()=default;
+  MarkHistory(const MarkHistory&)=delete;
+  ~MarkHistory() { clear(); }
+  void clear() {
+    for (auto& a:audio) { free(a.data); a.data=nullptr; }
+    depth=limit=0;
+  }
+  void dropOldest() {
+    free(audio[0].data);
+    --depth; --limit;
+    memmove(entries,entries+1,depth*sizeof(ChopMarks));
+    memmove(audio,audio+1,depth*sizeof(InstrumentSample));
+    audio[depth].data=nullptr;
+  }
+  void push(const ChopMarks& before,InstrumentSample* previous=nullptr) {
+    for (int i=depth;i<limit;++i) { free(audio[i].data); audio[i].data=nullptr; }
+    limit=depth;
+    if (depth==64) dropOldest();
+    if (previous) {
+      size_t bytes=size_t(previous->frameCount)*previous->channels*2;
+      for (int i=0;i<depth;++i) if (audio[i].data)
+        bytes+=size_t(audio[i].frameCount)*audio[i].channels*2;
+      while (depth && bytes>64u*1024*1024) {
+        if (audio[0].data) bytes-=size_t(audio[0].frameCount)*audio[0].channels*2;
+        dropOldest();
+      }
+      audio[depth]=*previous;
+    }
     entries[depth++]=before;
     limit=depth;
   }
   bool step(InstrumentSample& s,bool redo) {
     if (redo ? depth==limit:!depth) return false;
+    if (audio[redo ? depth:depth-1].data) return false;
     auto& entry=entries[redo ? depth++:--depth];
     ChopMarks current;
     current.take(s);

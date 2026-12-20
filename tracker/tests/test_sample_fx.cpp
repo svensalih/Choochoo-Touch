@@ -105,6 +105,58 @@ static PhraseRow makeRow(uint8_t note) {
 // slice, not the pitch), so after rendering N frames the cursor sits at
 // sliceStart + N.
 
+TEST_CASE("Adjacent chops restart on the same instrument at 80 BPM") {
+  EngineSample es;
+  es.init(44100*16);
+  SUBCASE("Equal") { sampleSliceInitEven(&es.s,sliceModeEqual,32); }
+  SUBCASE("Threshold") { sampleSliceInitEven(&es.s,sliceModeAuto,32); }
+  SUBCASE("Lazy") { sampleSliceInitEven(&es.s,sliceModeLazy,32); }
+  // Alternate recognisable frequencies so a stale playhead cannot pass by
+  // simply producing a nonzero output on the next step.
+  for (int i=0;i<32;++i) {
+    double hz=(i==5 || i==20) ? 880:220;
+    for (int f=0;f<22050;++f)
+      es.data[i*22050+f]=int16_t(18000*std::sin(f*6.28318530718*hz/44100));
+  }
+  LazyEngine engine(es.s,0);
+  auto& p=engine.state->project;
+  p.tickRate=32;
+  p.song[0][0]=16;
+  p.chains[16].rows[0].phrase=16;
+  const int chops[]={21,0,0,12,6,0,0,11,21};
+  for (int i=0;i<9;i++) if (chops[i]) {
+    auto& row=p.phrases[16].rows[i];
+    row.note=chops[i]-1; row.volume=100; row.instrument=0;
+  }
+  REQUIRE(chipnomadQueueProjectRefresh(engine.state));
+  REQUIRE(chipnomadQueuePlaybackStartSong(engine.state,0,0,1));
+  int seen=0;
+  for (int i=0;i<1600 && seen<9;i++) {
+    engine.render(128);
+    auto& t=chipnomadGetPlaybackStatus(engine.state)->tracks[0];
+    if (t.phraseRow!=seen) continue;
+    if (chops[seen]) {
+      int pos=int(engine.voice()->playbackFrame());
+      int first=es.s.sliceBounds[chops[seen]-1];
+      CAPTURE(seen); CAPTURE(pos); CAPTURE(first);
+      CHECK(pos>=first);
+      CHECK(pos<=first+128);
+      CHECK(engine.voice()->active());
+      engine.render(512);
+      float audio[4096]{};
+      for (int k=0;k<16;++k) chipnomadRender(engine.state,audio+k*256,128);
+      int rises=0;
+      for (int k=2;k<4096;k+=2)
+        if (audio[k-2]<=0 && audio[k]>0) ++rises;
+      int expected=chops[seen]==6 || chops[seen]==21 ? 41:10;
+      CAPTURE(rises);
+      CHECK(std::abs(rises-expected)<=2);
+    }
+    ++seen;
+  }
+  CHECK(seen==9);
+}
+
 TEST_CASE("SLI slice selection") {
 SUBCASE("SLI plays the numbered slice regardless of note pitch") {
   EngineSample es;

@@ -34,6 +34,11 @@ int main() {
   s.frameCount=44100;
   inst.pan=128;
   openSound();
+  for (int i=0;i<=127;i++) assert(volumeShown(volumeRaw(i))==i);
+  inst.volume=255;
+  assert(soundValue(3).value==127 && !*soundText(13,0));
+  changeSound(3,100);
+  assert(soundValue(3).value==100 && inst.volume==201);
   assert(strstr(soundText(4,0),"Center") && strstr(soundText(8,0),"100.00%"));
   soundTap(6,0);
   soundTap(13,0);

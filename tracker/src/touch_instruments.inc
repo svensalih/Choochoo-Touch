@@ -1,3 +1,4 @@
+#include "touch_volume_scale.h"
 // The same full-width text rows are used for empty and occupied slots.
 static const char* typeText(const SelectionItem* item) {
   if (!item) return "";
@@ -126,7 +127,7 @@ static const char* instrumentRow(int r,int c) {
   }
   if (r==14) return !c ? (inst.type==InstrumentType::none?"":"Sound"):selected(30) ? "Stop":"Play";
   if (inst.type==InstrumentType::none) return r==10 ? "Tap import  Hold REC  2x Type":"";
-  if (r==10) return number("Volume    %d",inst.volume);
+  if (r==10) return number("Volume    %d",volumeShown(inst.volume));
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
   if (r==12 && touchFilter()) return number("Cutoff    %d Hz",int(touchFilter()->filterCutoffHz));
   if (r==13) {

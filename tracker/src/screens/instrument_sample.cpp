@@ -1,3 +1,4 @@
+#include "touch_volume_scale.h"
 #include "screen_instrument.h"
 #include "field_style.h"
 #include "corelib_gfx.h"
@@ -28,9 +29,8 @@ static void updateSamplePreview(const InstrumentSample* sample) {
     samplePreviewWidth = width;
     samplePreviewHeight = height;
   }
-  uint32_t start = sample->frameCount ? (uint64_t)sample->start * (sample->frameCount - 1) / 255 : 0;
-  uint32_t end = sample->end == 255 ? sample->frameCount :
-    (uint64_t)(sample->end + 1) * sample->frameCount / 256;
+  uint32_t start = sampleFirst(*sample);
+  uint32_t end = sampleLast(*sample);
   if (start > end) { uint32_t swap = start; start = end; end = swap + 1; }
   renderPCM16Preview(samplePreviewBitmap, sample->data, start, end, sample->channels);
 }
@@ -61,6 +61,9 @@ static void onSampleLoaded(const char* path) {
   // stored bounds (the .cct slice line is parsed before the WAV load).
   uint32_t cueFrames[PROJECT_SAMPLE_MAX_SLICES];
   uint8_t cueCount = 0;
+#ifdef ANDROID_BUILD
+  const bool firstLoad=!instrument->chip.sample.data;
+#endif
   const int loadResult = sampleLoadWav16Cues(path, &instrument->chip.sample, cueFrames,
                                              &cueCount, error, sizeof(error));
   if (loadResult) {
@@ -70,6 +73,10 @@ static void onSampleLoaded(const char* path) {
     // file's markers make no sense on the new audio. The processing
     // selection is session-only editor state and is re-seeded from the
     // Region when the Sample Edit screen is entered.
+#ifdef ANDROID_BUILD
+    if (firstLoad) instrument->volume=volumeRaw(100);
+#endif
+    instrument->chip.sample.trimFirst=instrument->chip.sample.trimLast=0;
     instrument->chip.sample.start = 0;
     instrument->chip.sample.end = 255;
     // The loop wrap marker belongs to the old audio: a new file starts

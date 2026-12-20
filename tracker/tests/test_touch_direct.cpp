@@ -28,8 +28,10 @@ static void silence() { audition=false; }
 static void listen() { heard=-1; }
 static int sampleRoot(int) { return 36; }
 static bool repeating=false;
+static uint32_t firstFrame,lastFrame;
 static int playingStart=-1,playingEnd=-1,starts=0;
 static void updateEditorRegion(const InstrumentSample* s,bool loop) {
+  firstFrame=sampleFirst(*s); lastFrame=sampleLast(*s);
   playingStart=s->start; playingEnd=s->end; repeating=loop;
 }
 static bool playEditorRegion(const InstrumentSample* s,bool loop) {
@@ -44,7 +46,18 @@ static void previewEffectRow(PhraseRow* row,FXCell,bool) { heard=row->fx[1].valu
 static WaveWindow window;
 static WaveWindow touchWindow() { return window; }
 static void touchSetWindow(WaveWindow v) { window=v; }
-static bool touchProcessWave(int) { return false; }
+static bool simulateEdit=false;
+static bool touchProcessWave(int op,InstrumentSample& previous) {
+  if (!simulateEdit) return false;
+  auto& s=state.project.instruments[0].chip.sample;
+  if (op>=0) {
+    previous=s;
+    previous.data=(int16_t*)calloc(s.frameCount,sizeof(int16_t));
+    previous.data[0]=s.data[0]+1;
+  }
+  std::swap(s,previous);
+  return true;
+}
 static void touchChopRedraw(int) {}
 static void touchDraftMarkers(const InstrumentSample&,int) {}
 #include "touch_chop.inc"
@@ -148,6 +161,7 @@ TEST_CASE_FIXTURE(Fixture,"Loop handle moves independently from trim and can be 
 }
 
 TEST_CASE_FIXTURE(Fixture,"Sample tools separate cut methods from audio processing and keep history") {
+  pcm[12000]=30000; pcm[24000]=16000;
   for (int i=0;i<4;i++) {
     chop.open(s);
     chop.tap(s,11+i/2,i%2);
@@ -362,11 +376,11 @@ TEST_CASE("Moving trim handles keeps interior cut frames and prevents collapsed 
   s.frameCount=48000;
   s.end=255;
   for (auto mode:{sliceModeEqual,sliceModeLazy,sliceModeAuto}) {
-    s.start=0; s.end=255;
+    s.start=0; s.end=255; s.trimFirst=s.trimLast=0;
     sampleSliceInitEven(&s,mode,4);
     REQUIRE(touch::moveMarker(s,touch::waveStart,30000,false));
     REQUIRE(touch::moveMarker(s,touch::waveEnd,20000,false));
-    CHECK(s.sliceBounds[0]==sampleMarkerToStartFrame(s.frameCount,s.start));
+    CHECK(s.sliceBounds[0]==sampleFirst(s));
     CHECK(s.sliceBounds[0]<12000);
     CHECK(s.sliceBounds[1]==12000);
     CHECK(s.sliceBounds[3]==36000);
@@ -375,7 +389,7 @@ TEST_CASE("Moving trim handles keeps interior cut frames and prevents collapsed 
     CHECK(touch::moveMarker(s,2,900,false));
     CHECK(s.sliceBounds[2]==12001);
   }
-  s.start=0; s.end=255;
+  s.start=0; s.end=255; s.trimFirst=s.trimLast=0;
   s.slice=sampleEncodeSlice(sliceModeEqual,128);
   memset(s.sliceBounds,0,sizeof(s.sliceBounds));
   REQUIRE(touch::moveMarker(s,127,47000,false));
@@ -478,5 +492,140 @@ TEST_CASE_FIXTURE(Fixture,"Lazy inserts a cut at the playing cursor without inte
   CHECK(boundary(s,chop.selected)==2000);
   CHECK(starts==1);
   CHECK(audition);
+}
+}
+
+namespace touch::testSurface {
+TEST_CASE_FIXTURE(Fixture,"Threshold adjusts draft points without changing the saved cuts") {
+  for (int i=0;i<4;i++) pcm[6000+i*10000]=int16_t(30000/(i+1));
+  chop.tap(s,11,1);
+  REQUIRE(chop.mode==ChopEditor::threshold);
+  chop.detect(s,0);
+  int many=sampleSliceBoundCount(&chop.pending);
+  CHECK(many>=4);
+  chop.detect(s,90);
+  CHECK(sampleSliceBoundCount(&chop.pending)<many);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  chop.tap(s,12,1);
+  CHECK(sampleDecodeSliceMode(s.slice)==sliceModeEqual);
+  chop.tap(s,11,1);
+  chop.detect(s,0);
+  chop.tap(s,12,0);
+  CHECK(sampleSliceBoundCount(&s)==many);
+  CHECK(sampleDecodeSliceMode(s.slice)==sliceModeAuto);
+  chop.tap(s,13,0);
+  CHECK(sampleDecodeSliceMode(s.slice)==sliceModeEqual);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Lazy waits for the first Cut and a tapped chop loops in isolation") {
+  chop.tap(s,12,0);
+  REQUIRE(chop.mode==ChopEditor::lazy);
+  CHECK(starts==0);
+  chop.tap(s,12,1);
+  CHECK(starts==1);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  chop.tap(s,12,1);
+  CHECK(sampleSliceBoundCount(&s)==5);
+  chop.toggleLoop(s);
+  chop.hear(s,14000);
+  CHECK(repeating);
+  CHECK(firstFrame==12000);
+  CHECK(lastFrame==24000);
+  chop.play(s);
+  CHECK(firstFrame==0);
+  CHECK(lastFrame==48000);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Trim preserves sub-marker precision, through history and playback") {
+  s.slice=0;
+  chop.beginTrim(s);
+  REQUIRE(moveMarker(chop.pending,waveStart,1,false));
+  REQUIRE(moveMarker(chop.pending,waveEnd,47999,false));
+  chop.tap(s,14,0);
+  chop.play(s);
+  CHECK(firstFrame==1);
+  CHECK(lastFrame==47999);
+  chop.tap(s,13,0);
+  CHECK(firstFrame==0);
+  CHECK(lastFrame==48000);
+  chop.tap(s,13,1);
+  CHECK(firstFrame==1);
+  CHECK(lastFrame==47999);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Audio edits and marker moves share chronological Undo and Redo") {
+  simulateEdit=true;
+  s.data=(int16_t*)calloc(s.frameCount,sizeof(int16_t));
+  chop.open(s,ChopEditor::process);
+  chop.tap(s,11,0);
+  chop.tap(s,10,1);
+  chop.remember(s);
+  s.loopStart=55;
+  CHECK(s.data[0]==2);
+  chop.tap(s,13,0);
+  CHECK(s.loopStart==0);
+  chop.tap(s,13,0);
+  CHECK(s.data[0]==1);
+  chop.tap(s,13,0);
+  CHECK(s.data[0]==0);
+  for (int i=0;i<3;i++) chop.tap(s,13,1);
+  CHECK(s.data[0]==2);
+  CHECK(s.loopStart==55);
+  free(s.data);
+  s.data=nullptr;
+  chop.history.clear();
+  simulateEdit=false;
+}
+}
+
+namespace touch::testSurface {
+#include "touch_volume_scale.h"
+static int volumeDigits=-1,draft,editRow=2,editTrack=0,editRef=0,track=0,*pSongTrack=&track;
+static bool previewDirty,editing;
+static int touchPhraseRow(){ return 2; }
+static int chainId(){ return 0; }
+static int stepVolume=-1;
+static void touchEditStep(int op,int value) { if (op==3) stepVolume=value; }
+static void editHistoryGesture(bool open) { editing=open; }
+static bool editHistoryCaptureModel(int) { return true; }
+struct EditHistoryScope { explicit EditHistoryScope(const char*) {} };
+enum class SoundGroup { basic };
+static SoundGroup soundGroup;
+static int soundRow;
+static int stepTop;
+static void changeSound(int,int) {}
+#include "touch_volume.inc"
+TEST_CASE_FIXTURE(Fixture,"Volume drag and digit entry share the scale and leave Phrase scrolling alone") {
+  auto& inst=state.project.instruments[0];
+  inst.type=InstrumentType::Sample;
+  inst.volume=volumeRaw(100);
+  view=Page::instruments;
+  auto sendLevel=[&](Contact event,int r,int c,int offset=0) {
+    auto bounds=Surface{400,800,view,tools}.bounds(r,c);
+    return testSurface::volumeContact(event,1,(bounds.left+bounds.right)/2,(bounds.top+bounds.bottom)/2+offset,400,800);
+  };
+  REQUIRE(sendLevel(Contact::down,10,0));
+  REQUIRE(sendLevel(Contact::motion,10,0,-120));
+  REQUIRE(sendLevel(Contact::up,10,0,-120));
+  CHECK(inst.volume==255);
+  CHECK_FALSE(editing);
+  auto pressKey=[&](int r,int c) {
+    REQUIRE(sendLevel(Contact::down,r,c));
+    REQUIRE(sendLevel(Contact::up,r,c));
+  };
+  pressKey(10,0);
+  pressKey(11,0); pressKey(12,4); pressKey(12,4);
+  pressKey(13,2);
+  CHECK(volumeShown(inst.volume)==100);
+  view=Page::phrase;
+  CHECK_FALSE(sendLevel(Contact::down,5,3));
+  tools=Dock::numeric;
+  volumePad=view;
+  draft=100;
+  pressKey(12,0); pressKey(12,4); pressKey(13,2);
+  CHECK(stepVolume==60);
+  CHECK(tools==Dock::closed);
+  CHECK(volumePad==Page::detail);
+  inst.type=InstrumentType::none;
 }
 }

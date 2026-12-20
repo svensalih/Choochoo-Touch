@@ -64,7 +64,7 @@ struct FluxPeak {
 int sampleDetectTransients(const InstrumentSample* sample,
                            uint32_t loopStart, uint32_t loopEnd,
                            uint8_t maxCount, uint8_t sensitivity,
-                           uint32_t* outFrames, uint8_t* outCount) {
+                           uint32_t* outFrames, uint8_t* outCount, float* strengths) {
   if (outCount) *outCount = 0;
   if (!sample || !sample->data || !outFrames || !outCount) return 1;
   if (sample->frameCount == 0 || sample->channels == 0) return 1;
@@ -212,6 +212,7 @@ int sampleDetectTransients(const InstrumentSample* sample,
             [](const FluxPeak& a, const FluxPeak& b) { return a.frame < b.frame; });
   uint8_t count = 0;
   for (const FluxPeak& peak : accepted) {
+    if (strengths) strengths[count]=peak.flux;
     outFrames[count++] = peak.frame;
   }
   *outCount = count;
@@ -223,8 +224,8 @@ uint8_t sampleSliceInitAuto(InstrumentSample* sample, uint8_t count) {
   if (count < 1) count = 1;
   if (count > PROJECT_SAMPLE_MAX_SLICES) count = PROJECT_SAMPLE_MAX_SLICES;
   // Loop region with the same swap/fallback rules as the playback path.
-  uint32_t loopStart = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-  uint32_t loopEnd = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+  uint32_t loopStart = sampleFirst(*sample);
+  uint32_t loopEnd = sampleLast(*sample);
   if (loopStart > loopEnd) {
     const uint32_t swap = loopStart;
     loopStart = loopEnd;

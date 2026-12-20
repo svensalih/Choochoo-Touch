@@ -1,3 +1,18 @@
+# AMBR 0.2.8 Preview 6k1
+
+Riktade lokala prov godkända för precisionsgränser i .cct, regionlyssning, Threshold, Lazy, enskild choploop, flera ångrade ändringar och simulerade volymgester. Ljudprovet med 32 delar använder en syntetisk inspelning och kontrollerar både uppspelningsposition och frekvens för Equal, Threshold och Lazy med samma gränser. Ingen telefon eller emulator har använts.
+
+### Telefonprov med kopia av projektet
+
+- [ ] Song → New med osparad ändring. Prova först Cancel och därefter Discard i en testkopia.
+- [ ] Byt mellan ett använt och tomt spår från Phrase. Kontrollera i Song att inget skapats. Tryck på tom cell, växla till Chain, kontrollera spår och första Phrase direkt.
+- [ ] Markera flera steg. Prova Deselect, All och Cancel.
+- [ ] Mixer → spårnamn och Menu → Resample Tn. Spela in ett enskilt spår medan två spår låter olika.
+- [ ] Sätt 100 i Instr och Phrase med siffror och dra vertikalt. Spara, öppna och jämför. Kontrollera även en gammal låt.
+- [ ] Testa trim med Zero av, zooma, dra yttergränserna mycket kort och kontrollera efter sparning. Växla Threshold från lågt till högt på ojämna anslag och prova både Cancel och Apply.
+- [ ] Lazy → Cut startar lyssning. Sätt flera snitt, prova Loop på en del, sedan Play på hela området. Blanda ljud- och markörändringar och prova Undo och Redo flera gånger.
+- [ ] Vid 80 BPM, T1, Chain 16, Phrase 16, instrument 00 och volym 100 ska rad 01, 04, 05, 08 och 09 spela chop 21, 12, 6, 11 och 21. Jämför med projektet som uppvisade felet.
+
 # AMBR 0.2.8 Preview 6k
 
 [Källkod 9aad81be](https://github.com/svensalih/Choochoo-Touch/commit/9aad81be0bc432dcfc8e5247d20c78f5d97e99b7) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50358794597/artifacts/17255545955)

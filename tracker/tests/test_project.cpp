@@ -495,6 +495,7 @@ TEST_CASE("projects embed loaded samples in a ZIP container") {
   std::strcpy(sample.path, "samples/original.wav");
   sample.sampleRate = 8000;
   sample.frameCount = 4;
+  sample.trimFirst=1; sample.trimLast=3;
   sample.channels = 1;
   sample.data = static_cast<int16_t*>(std::malloc(4 * sizeof(int16_t)));
   REQUIRE(sample.data != nullptr);
@@ -512,6 +513,8 @@ TEST_CASE("projects embed loaded samples in a ZIP container") {
   const InstrumentSample& result = loaded.instruments[0].chip.sample;
   REQUIRE(result.data != nullptr);
   CHECK(result.frameCount == 4);
+  CHECK(sampleFirst(result)==1);
+  CHECK(sampleLast(result)==3);
   CHECK(result.sampleRate == 8000);
   CHECK(result.data[0] == -1000);
   CHECK(result.data[3] == 4000);

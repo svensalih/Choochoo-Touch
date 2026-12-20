@@ -2,8 +2,8 @@
 static std::future<bool> stems;
 static void splitStems(const InstrumentSample& s) {
   if (stems.valid()) { screenMessage(MESSAGE_TIME,"Splitting stems..."); return; }
-  int start=sampleMarkerToStartFrame(s.frameCount,s.start);
-  int frames=int(sampleMarkerToEndFrame(s.frameCount,s.end))-start;
+  int start=sampleFirst(s);
+  int frames=int(sampleLast(s))-start;
   int channels=s.channels,rate=s.sampleRate;
   if (!s.data || channels<1 || channels>2 || rate<1 || frames<1 || frames>2880000) {
     screenMessage(MESSAGE_TIME_ERROR,"Trim to 2.88M frames max"); return;

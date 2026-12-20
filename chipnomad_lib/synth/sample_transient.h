@@ -19,4 +19,4 @@ struct InstrumentSample;
 int sampleDetectTransients(const InstrumentSample* sample,
                            uint32_t loopStart, uint32_t loopEnd,
                            uint8_t maxCount, uint8_t sensitivity,
-                           uint32_t* outFrames, uint8_t* outCount);
+                           uint32_t* outFrames, uint8_t* outCount, float* strengths = nullptr);

@@ -388,7 +388,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
     gesture.active = 0;
 #ifdef ANDROID_BUILD
     pair={};
-    touch::directCancel();
+    touch::cancelVolumeGesture(); touch::directCancel();
     touch::cancelGrid(); fingerOnRows=false;
     touch::finishCable();
     int hadStick = stickFingers[0].fingerId != -1 || stickFingers[1].fingerId != -1;
@@ -754,7 +754,7 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
       // SDLSurface tags ACTION_CANCEL so an interrupted tap cannot
       // become a note, a long press, or a release on a different control.
       if (event.type==SDL_FINGERUP && event.tfinger.pressure<0) {
-        touch::directCancel();
+        touch::cancelVolumeGesture(); touch::directCancel();
         pair={};
         if (gesture.active && gesture.fingerId==event.tfinger.fingerId) {
           if (gesture.moved==4) touch::releaseQuickTake();
@@ -785,7 +785,8 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
         }
         auto type=event.type==SDL_FINGERDOWN ? touch::Contact::down :
           event.type==SDL_FINGERUP ? touch::Contact::up : touch::Contact::motion;
-        if (touch::directContact(type,event.tfinger.fingerId,x,y,w,h,event.tfinger.timestamp)) {
+        if (touch::volumeContact(type,event.tfinger.fingerId,x,y,w,h) ||
+            touch::directContact(type,event.tfinger.fingerId,x,y,w,h,event.tfinger.timestamp)) {
           pair={};
           continue;
         }

@@ -663,7 +663,7 @@ bool playEditorRegion(const InstrumentSample* sample,bool loop) {
   audioLock();
   bool ok=regionPreview.begin(*sample,aSampleRate,loop);
   if (ok) {
-    editorFrame.store(sampleMarkerToStartFrame(sample->frameCount,sample->start),std::memory_order_relaxed);
+    editorFrame.store(sampleFirst(*sample),std::memory_order_relaxed);
     previewMode=PREVIEW_REGION;
   }
   audioUnlock();

@@ -87,3 +87,12 @@ TEST_CASE_FIXTURE(RegionFixture,"Region rejects invalid audio and cannot follow 
   CHECK_FALSE(preview.matches(pcm.data()));
 }
 }
+
+TEST_CASE_FIXTURE(RegionFixture,"Frame-exact selection shorter than one legacy step loops at its real length") {
+  s.trimFirst=4102; s.trimLast=4109;
+  REQUIRE(preview.begin(s,48000,true));
+  CHECK(run(703)==4105);
+  ++s.trimFirst;
+  REQUIRE(preview.update(s,true));
+  CHECK(run(603)==4108);
+}

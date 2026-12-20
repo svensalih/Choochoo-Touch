@@ -80,6 +80,7 @@ int sampleOpCrop(InstrumentSample* s, uint32_t selStart, uint32_t selEnd) {
   free(s->data);
   s->data = data;
   s->frameCount = length;
+  s->trimFirst=s->trimLast=0;
   s->start = remapMarkerCrop(oldFrameCount, oldStart, start, length, 0);
   s->end = remapMarkerCrop(oldFrameCount, oldEnd, start, length, 1);
   return sampleOpOk;
@@ -138,6 +139,7 @@ int sampleOpDelete(InstrumentSample* s, uint32_t selStart, uint32_t selEnd) {
   free(s->data);
   s->data = data;
   s->frameCount = newFrameCount;
+  s->trimFirst=s->trimLast=0;
   s->start = remapMarkerDelete(oldFrameCount, oldStart, start, removed, newFrameCount, 0);
   s->end = remapMarkerDelete(oldFrameCount, oldEnd, start, removed, newFrameCount, 1);
   return sampleOpOk;
@@ -216,6 +218,8 @@ int sampleOpApplyUndo(InstrumentSample* s, SampleUndo* slot) {
   s->frameCount = slot->header.frameCount;
   s->sampleRate = slot->header.sampleRate;
   s->channels = slot->header.channels;
+  s->trimFirst=slot->header.trimFirst;
+  s->trimLast=slot->header.trimLast;
   s->start = slot->header.start;
   s->end = slot->header.end;
   // Slice state travels with the undo too: AUTO detection and the slice

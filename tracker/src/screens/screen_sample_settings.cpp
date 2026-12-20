@@ -1,3 +1,4 @@
+#include "touch_volume_scale.h"
 #include "screens.h"
 #include "common.h"
 #include "corelib_gfx.h"
@@ -170,8 +171,8 @@ static InstrumentSample* currentSample(void) {
 // like SampleVoice::configure clamps it. Used for the cell readout and the
 // waveform marker.
 static uint32_t loopStartDisplayFrame(const InstrumentSample* sample) {
-  uint32_t startFrame = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-  uint32_t endFrame = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+  uint32_t startFrame = sampleFirst(*sample);
+  uint32_t endFrame = sampleLast(*sample);
   if (startFrame > endFrame) {
     uint32_t swap = startFrame;
     startFrame = endFrame;
@@ -732,8 +733,8 @@ static uint32_t zoomFineStep(uint32_t baseStep) {
 static uint32_t anchorFrame(const InstrumentSample* sample,
                             const SampleEditorSelection* selection, int anchor) {
   switch (anchor) {
-    case kViewAnchorStart: return sampleMarkerToStartFrame(sample->frameCount, sample->start);
-    case kViewAnchorEnd: return sampleMarkerToEndFrame(sample->frameCount, sample->end);
+    case kViewAnchorStart: return sampleFirst(*sample);
+    case kViewAnchorEnd: return sampleLast(*sample);
     case kViewAnchorSelStart: return selection->start;
     case kViewAnchorSelEnd: return selection->end;
     case kViewAnchorLoopStart: return sampleMarkerToStartFrame(sample->frameCount, sample->loopStart);
@@ -820,8 +821,8 @@ static void updateSamplePreview(const InstrumentSample* sample, const SampleEdit
 
   // Calculate actual start/end positions in frames
   uint32_t frameCount = sample->frameCount;
-  uint32_t startFrame = sampleMarkerToStartFrame(frameCount, sample->start);
-  uint32_t endFrame = sampleMarkerToEndFrame(frameCount, sample->end);
+  uint32_t startFrame = sampleFirst(*sample);
+  uint32_t endFrame = sampleLast(*sample);
   if (startFrame > endFrame) { uint32_t swap = startFrame; startFrame = endFrame; endFrame = swap + 1; }
 
   // Determine if we should use start/end or full range
@@ -1471,8 +1472,8 @@ static void settingsDoSaveToSample(void) {
   uint8_t cueCount = 0;
   const uint8_t count = sampleDecodeSliceCount(sample->slice);
   if (count > 0) {
-    const uint32_t startFrame = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-    const uint32_t endFrame = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+    const uint32_t startFrame = sampleFirst(*sample);
+    const uint32_t endFrame = sampleLast(*sample);
     const int boundsPopulated = count <= PROJECT_SAMPLE_MAX_SLICES &&
       (sample->sliceBounds[0] != 0 || (count > 1 && sample->sliceBounds[1] != 0));
     for (uint8_t i = 0; i < count; ++i) {
@@ -1654,7 +1655,7 @@ static void recordStop(void) {
   if (!result) {
     free(sample->data);
     *sample=take;
-    if (externalTake) chipnomadState->project.instruments[recordInstrument].volume=100;
+    chipnomadState->project.instruments[recordInstrument].volume=volumeRaw(100);
   } else free(take.data);
 #else
   audioManager.pause();
@@ -1673,6 +1674,7 @@ static void recordStop(void) {
   // A fresh recording starts with the full playback region, and an empty
   // instrument name picks up the file name (same as a file load). The loop
   // wrap marker belongs to the old audio, so it resets too.
+  sample->trimFirst=sample->trimLast=0;
   sample->start = 0;
   sample->end = 255;
   sample->loopStart = 0;
@@ -1695,8 +1697,8 @@ static void recordStop(void) {
   // fresh Region span, slice index clamped. This wipes the live capture
   // rendering and shows the recorded waveform like a freshly loaded file.
   if (recordInstrument == cInstrument) {
-    editorSelection.start = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-    editorSelection.end = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+    editorSelection.start = sampleFirst(*sample);
+    editorSelection.end = sampleLast(*sample);
     editorSelection.active = 1;
     zoomOutFull(sample, &editorView);
     settingsClampCurrentSlice(sample);
@@ -2286,6 +2288,7 @@ static int settingsOnEdit(int col, int row, CellEditAction action) {
     // spelled out here (same shape as the Select row below).
     action = convertMultiAction(action);
     uint8_t* value = col == 0 ? &sample->start : &sample->end;
+    const auto previous=*value;
     if (action == CellEditAction::tap) {
       handled = 1;
     } else if (action == CellEditAction::clear) {
@@ -2304,14 +2307,15 @@ static int settingsOnEdit(int col, int row, CellEditAction action) {
         handled = 1;
       }
     }
+    if (previous!=*value) sample->trimFirst=sample->trimLast=0;
     marker = col == 0 ? kViewAnchorStart : kViewAnchorEnd;
     // Keep the loop start marker inside the playback region: when a Region
     // edit moves the markers past it, snap the marker to the Region START
     // (the same predictable behavior as the markers themselves when the
     // region shrinks past them).
     if (handled) {
-      const uint32_t regionStart = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-      const uint32_t regionEnd = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+      const uint32_t regionStart = sampleFirst(*sample);
+      const uint32_t regionEnd = sampleLast(*sample);
       const uint32_t loopFrame = sampleMarkerToStartFrame(sample->frameCount, sample->loopStart);
       if (loopFrame < regionStart || loopFrame >= regionEnd) {
         sample->loopStart = sample->start;
@@ -2328,8 +2332,8 @@ static int settingsOnEdit(int col, int row, CellEditAction action) {
     if (frameCount == 0) return 0;
     uint32_t* handle = col == 0 ? &editorSelection.start : &editorSelection.end;
     if (action == CellEditAction::tap) {
-      uint32_t markerPos = col == 0 ? sampleMarkerToStartFrame(frameCount, sample->start)
-                                    : sampleMarkerToEndFrame(frameCount, sample->end);
+      uint32_t markerPos = col == 0 ? sampleFirst(*sample)
+                                    : sampleLast(*sample);
       if (editorSelection.active && *handle == markerPos) return 0;
       *handle = markerPos;
       handled = 1;
@@ -2475,8 +2479,8 @@ static void setup(int input) {
   sampleOpFreeUndo(&editorUndo);
   sliceStashInstrument = -1;
   zoomOutFull(sample, &editorView);
-  editorSelection.start = sampleMarkerToStartFrame(sample->frameCount, sample->start);
-  editorSelection.end = sampleMarkerToEndFrame(sample->frameCount, sample->end);
+  editorSelection.start = sampleFirst(*sample);
+  editorSelection.end = sampleLast(*sample);
   editorSelection.active = 1;
   sampleEditorNormalizeState(sample, &editorSelection, &editorView);
   zoomHoldActive = 0;
@@ -2910,12 +2914,12 @@ void touchSetWindow(touch::WaveWindow window) {
 }
 
 // Keep the original file and PCM intact until the edited copy is safely stored.
-bool touchProcessWave(int op) {
+bool touchProcessWave(int op,InstrumentSample& swap) {
   auto* s=currentSample();
   if (!s || !s->data || !s->frameCount) return false;
   if (op>=0) {
-    uint32_t first=sampleMarkerToStartFrame(s->frameCount,s->start);
-    uint32_t last=sampleMarkerToEndFrame(s->frameCount,s->end);
+    uint32_t first=sampleFirst(*s);
+    uint32_t last=sampleLast(*s);
     if (last<=first) return false;
     if (op==7 && (s->slice || last-first>=s->frameCount)) {
       screenMessage(MESSAGE_TIME,"Select part of an unsliced WAV");
@@ -2945,13 +2949,13 @@ bool touchProcessWave(int op) {
     int result=sampleOpErrorRange;
     if (op==0) {
       result=sampleOpCrop(&copy,first,last);
-      copy.start=copy.loopStart=0; copy.end=255;
+      copy.trimFirst=copy.trimLast=0; copy.start=copy.loopStart=0; copy.end=255;
       if (!copy.slice) memset(copy.sliceBounds,0,sizeof(copy.sliceBounds));
     }
     if (op==6) result=sampleOpSilence(&copy,first,last);
     if (op==7) {
       result=sampleOpDelete(&copy,first,last);
-      copy.start=copy.loopStart=0; copy.end=255;
+      copy.trimFirst=copy.trimLast=0; copy.start=copy.loopStart=0; copy.end=255;
     }
     if (op==1) result=sampleOpNormalize(&copy,first,last);
     if (op==2) result=sampleOpReverse(&copy,first,last);
@@ -2961,20 +2965,11 @@ bool touchProcessWave(int op) {
       free(copy.data); screenMessage(MESSAGE_TIME_ERROR,"%s",error); return false;
     }
     snprintf(copy.path,sizeof(copy.path),"samples/Recordings/edit_%04d.wav",id);
-    sampleOpFreeUndo(&editorUndo);
-    editorUndo.header=copy;
-    editorUndo.header.data=nullptr;
-    editorUndo.data=copy.data;
-    editorUndo.active=1;
+    swap=copy;
   }
-  if (!editorUndo.active) { screenMessage(MESSAGE_TIME,"Nothing to undo"); return false; }
+  if (!swap.data) return false;
   audioManager.pause();
-  auto old=*s;
-  *s=editorUndo.header;
-  s->data=editorUndo.data;
-  editorUndo.header=old;
-  editorUndo.header.data=nullptr;
-  editorUndo.data=old.data;
+  std::swap(*s,swap);
   chipnomadQueueProjectRefresh(chipnomadState);
   audioManager.resume();
   if (recordState==RecordState::complete && recordInstrument==cInstrument) {

@@ -113,9 +113,9 @@ int main() {
       }
     }
     touch::Surface song{l.width,l.height,Page::song};
-    assert(song.columnsAt(1)==2);
-    assert(song.hit(l.width*3/4,song.y(1))==109);
-    assert(song.hit(l.width*3/4-1,song.y(1))==108);
+    assert(song.columnsAt(1)==3);
+    assert(song.hit(l.width*3/4,song.y(1))==110);
+    assert(song.hit(l.width*3/4-1,song.y(1))==109);
     for (int n:{4,8,16,32,64,128}) {
       touch::chopPickerCount=n;
       touch::Surface picker{l.width,l.height,Page::phrase,touch::Dock::chops};

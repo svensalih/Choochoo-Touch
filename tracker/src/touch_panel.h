@@ -101,6 +101,8 @@ struct WaveHandles {
 WaveHandles waveHandles(int width);
 void resetSampleTools();
 inline bool processOpen=false, chopOpen=false, wideWave=false, chopHome=false, sampleActions=false;
+inline Page volumePad=Page::detail;
+inline bool thresholdOpen=false;
 inline Page tempoPage=Page::detail;
 inline bool trimOpen=false, manualOpen=false, returnToPhrase=false;
 inline int sampleReturnRow() { return sampleActions ? 12:13; }
@@ -120,6 +122,8 @@ inline bool tappingTempo=false;
 
 inline bool tempoPad(Page v,int r) { return v!=Page::detail && v==tempoPage && r>=11 && r<=13; }
 enum class Contact { down, motion, up };
+void cancelVolumeGesture();
+bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height);
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
@@ -195,7 +199,10 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (mode!=Page::detail && volumePad==mode && r>=11 && r<=13) return r==13?3:5;
+    if (mode==Page::sampler && r==3 && !chopOpen) return 2;
     if (tempoPad(mode,r)) return r==13 ? 2:tappingTempo ? 1:5;
+    if (mode==Page::sampler && thresholdOpen && (r==10 || r==11)) return 1;
     if (tempoFooter(mode) && r==14) return mode==Page::instruments ? 3:4;
     if (mode==Page::sampler && !chopOpen && returnToPhrase && r==sampleReturnRow()) return 1;
     if (mode==Page::sampler && chopOpen && !trimOpen && r==13) return 3;
@@ -215,7 +222,7 @@ struct Surface {
       if (mode==Page::phrase && tools==Dock::selection && r==1) return 2;
       if (trackRow(mode,tools,r)) return 4;
       if (r==14) return 3;
-      if (r==1 && mode==Page::song && tools==Dock::closed) return 2;
+      if (r==1 && mode==Page::song && tools==Dock::closed) return 3;
       if (r==1) return 1;
       if (mode==Page::phrase && tools==Dock::step && r==13) return 4;
       if (r>=11 && r<=12) {
@@ -242,15 +249,15 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
-    if (tempoPad(mode,r)) return width*c/columnsAt(r);
+    if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
     if (mode==Page::phrase && tools==Dock::step && r==13) {
       constexpr int units[]={0,3,10,13,20};
       return width*units[c]/20;
     }
     if (mode==Page::sampler && r==14 && !chopOpen && (c==1 || c==2))
       return c==1 ? width*3/10:width*7/10;
-    if (r==1 && c==1 && ((mode==Page::song && tools==Dock::closed) ||
-        (mode==Page::phrase && tools==Dock::selection))) return width*3/4;
+    if (r==1 && mode==Page::song && tools==Dock::closed && (c==1 || c==2)) return c==1 ? width/2:width*3/4;
+    if (r==1 && c==1 && mode==Page::phrase && tools==Dock::selection) return width*2/3;
     if (mode==Page::batch && eqMenu) {
       if (r==12 && (c==1 || c==2)) return c==1 ? width/6:width-width/6;
       return width*c/columnsAt(r);

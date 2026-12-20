@@ -490,6 +490,8 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   // Manual slice boundaries in frames (start of each slice; the last slice
   // ends at the loop end marker). Empty (all zero) = even/auto placement.
   uint32_t sliceBounds[PROJECT_SAMPLE_MAX_SLICES];
+  // Optional half-open PCM window. Zero end keeps legacy marker semantics.
+  uint32_t trimFirst, trimLast;
 };
 
 // Playback window mapping: Start/End are stored as 0-255 normalized values;
@@ -502,6 +504,21 @@ static inline uint32_t sampleMarkerToStartFrame(uint32_t frameCount, uint8_t sta
 
 static inline uint32_t sampleMarkerToEndFrame(uint32_t frameCount, uint8_t end) {
   return end == 255 ? frameCount : (uint32_t)((uint64_t)(end + 1) * frameCount / 256);
+}
+
+static inline bool sampleExactWindow(const InstrumentSample& s) {
+  return s.trimFirst<s.trimLast && s.trimLast<=s.frameCount && s.start<s.end;
+}
+static inline uint32_t sampleFirstAt(const InstrumentSample& s, uint8_t marker) {
+  return marker==s.start && sampleExactWindow(s) ? s.trimFirst:sampleMarkerToStartFrame(s.frameCount,marker);
+}
+static inline uint32_t sampleLastAt(const InstrumentSample& s, uint8_t marker) {
+  return marker==s.end && sampleExactWindow(s) ? s.trimLast:sampleMarkerToEndFrame(s.frameCount,marker);
+}
+static inline uint32_t sampleFirst(const InstrumentSample& s) { return sampleFirstAt(s,s.start); }
+static inline uint32_t sampleLast(const InstrumentSample& s) { return sampleLastAt(s,s.end); }
+static inline bool sampleTrimmed(const InstrumentSample& s) {
+  return sampleFirst(s)>0 || sampleLast(s)<s.frameCount;
 }
 
 // 2xSCWF is a pair of forward-looping, one-cycle PCM waveforms.  It shares

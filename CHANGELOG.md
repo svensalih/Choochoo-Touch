@@ -1,3 +1,12 @@
+# AMBR 0.2.8 Preview 6k1
+
+- Song har New bredvid Save och frågar innan osparade ändringar kastas. Val av spår flyttar markören mellan vyerna utan att fylla tomma spår. Tryck direkt på en tom Song-cell eller + Phrase i en tom Chain för att skapa innehåll. Deselect tömmer markeringen och Cancel stänger den.
+- Välj Resample i Sample, tryck på spårets namn i Mixer eller välj Menu → Resample Tn i trackern. Starta med Record.
+- Dra de yttre gränserna med precision ned till en ljudram vid tillräcklig zoom. Threshold visar skärpunkter och antal under drag. Första Cut i Lazy startar ljudet. Slå på Loop och tryck på en chop för att upprepa den.
+- Undo och Redo i Sample håller flera markör- och ljudändringar i samma historik.
+- Volume i Instr och Phrase visar 0–127. Dra uppåt eller nedåt, eller tryck och skriv ett värde. I Phrase väljer du först cellen. Nya importer och inspelningar i tomma instrument får nivån 100.
+- Lagt till ljudtest för två intilliggande chops. Telefonfelet är fortfarande öppet.
+
 # AMBR 0.2.8 Preview 6k
 
 - I Sample spelar Play upp området mellan start och slut i originalhastighet. Utan trim hörs hela samplet. Loop kan slås på före Play eller under uppspelning. Stäng av Loop för att spela till slutet en sista gång.

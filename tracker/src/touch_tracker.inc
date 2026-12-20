@@ -63,6 +63,20 @@ static void selectTrack(Page v,int t) {
   auto& p=chipnomadState->project;
   if (t<0 || t>=p.tracksCount) return;
   int row=*pSongRow,step=v==Page::phrase ? touchPhraseRow():0;
+  // Only project initialization (Page::detail) may create while selecting.
+  if (v!=Page::detail && p.song[row][t]==EMPTY_VALUE_16) {
+    touchSelectSong(row,t);
+    *pChainRow=chainField=chainTop=0;
+    bank=t/4*4;
+    tools=Dock::closed;
+    chainView=true;
+    restoreSound(t);
+    screenSetup(&screenSong,0);
+    screenApplyPending();
+    screenMessage(MESSAGE_TIME,"Tap + Phrase to create T%d",t+1);
+    touchInvalidate();
+    return;
+  }
   auto dest=openCell(&p,row,t);
   int ref=p.song[row][t];
   if (ref>=PROJECT_MAX_CHAINS) { screenMessage(MESSAGE_TIME_ERROR,"No free track slot"); return; }
@@ -106,7 +120,7 @@ void swipeTracks(Page v,int direction) {
   }
   if (v!=Page::chain) return;
   auto& p=chipnomadState->project;
-  // Browsing must never allocate a chain. Explicit choices retain New behavior.
+  // Swipes browse existing chains only.
   for (int t=*pSongTrack+direction;t>=0 && t<p.tracksCount;t+=direction) {
     if (p.song[*pSongRow][t]>=PROJECT_MAX_CHAINS) continue;
     selectTrack(Page::chain,t);
@@ -214,9 +228,9 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
   if (v==Page::phrase && tools==Dock::selection) {
-    if (r==1) return c ? "All":number("Selected %d  /  Tap rows",batch.count());
+    if (r==1) return c ? "All":number("Deselect %d",batch.count());
     if (r==12 || r==13) {
-      static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Done"};
+      static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Cancel"};
       if (r==12 && c==1) return number("Humanize %d",batch.count());
       return items[(r-12)*3+c];
     }
@@ -232,7 +246,8 @@ static const char* trackerCell(Page v,int r,int c) {
       if (v==Page::song) snprintf(line,sizeof(line),"Chain %d",draft);
       else snprintf(line,sizeof(line),"Row %d    %s    %d",editRow+1,stepField==1 ? "Instrument":"Volume",draft);
     } else if (v==Page::song) {
-      if (c) return "Save";
+      if (confirmNew) return !c ? "Discard edits?":c==1 ? "Cancel":"Discard";
+      if (c) return c==1 ? "New":"Save";
       snprintf(line,sizeof(line),"%.19s%s",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",
                projectModified?"*":"");
     }
@@ -243,7 +258,7 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (r==14) return c==0 ? "Play":c==1 ? "Stop":tools==Dock::menu ? "Close":"Menu";
   if (r>=11 && tools==Dock::menu) {
-    const char* entries[]={projectModified?"Save *":"Save","Save As","Recent","Project","Record",loop ? "Loop on":"Loop off","BPM","More",
+    const char* entries[]={projectModified?"Save *":"Save","Save As","Recent","Project","Record",loop ? "Loop on":"Loop off",number("Resample T%d",*pSongTrack+1),"More",
       editHistoryCanUndo()?"Undo":"",editHistoryCanRedo()?"Redo":"","Settings","Files"};
     return entries[(r-11)*4+c];
   }
@@ -274,7 +289,7 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (r==gridFirst(v,tools)-1) {
     if (v==Page::song) return !c ? "Row":trackLabel(songTrack(bank,c));
-    if (v==Page::chain) return !c ? "Row":c==1 ? "Phrase":"Transp";
+    if (v==Page::chain) return !c ? number("T%d",*pSongTrack+1):c==1 ? "Phrase":"Transp";
     if (c>=4) return number("FX %d",c-3);
     static const char* heads[]={"FX +","Note","Instr","Volume"};
     if (!c && effectColumns==3) return "Hide";
@@ -284,6 +299,8 @@ static const char* trackerCell(Page v,int r,int c) {
     return heads[c];
   }
   int row=v==Page::phrase ? phraseStep(stepTop,r,tools):r-gridFirst(v,tools)+(v==Page::song ? songTop:chainTop);
+  if (v==Page::chain && ref==EMPTY_VALUE_16)
+    return row==0 ? (!c ? "01":c==1 ? "+ Phrase":""):"";
   if (v==Page::chain && row>=barCount()) return c==1 && appendTarget(row) ? "Paste":"";
   int track=v==Page::song && c ? songTrack(bank,c):*pSongTrack;
   if (track>=p.tracksCount) return "";
@@ -334,8 +351,8 @@ static void switchLevel(Page v,int tab) {
     screenSetup(&screenSong,0);
     return;
   }
-  if (chainId()==EMPTY_VALUE_16) { selectTrack(tab==1 ? Page::chain:Page::detail,*pSongTrack); return; }
-  if (!barCount()) { screenMessage(MESSAGE_TIME,"Select a Song cell and New"); return; }
+  if (chainId()==EMPTY_VALUE_16) { selectTrack(Page::chain,*pSongTrack); return; }
+  if (!barCount()) { screenMessage(MESSAGE_TIME,"Tap an empty Song cell"); return; }
   if (*pChainRow<0 || *pChainRow>=barCount()) *pChainRow=0;
   if (tab==1) {
     chainView=true;
@@ -353,7 +370,7 @@ static void switchLevel(Page v,int tab) {
   if (barValue(p,chainId(),*pChainRow)>=PROJECT_MAX_PHRASES) {
     chainView=true;
     screenSetup(&screenSong,0);
-    screenMessage(MESSAGE_TIME,"Select a Phrase cell and New");
+    screenMessage(MESSAGE_TIME,"Tap an empty Phrase cell");
     return;
   }
   chainView=false;
@@ -444,10 +461,10 @@ static void trackerTap(Page v,int r,int c) {
   }
   if (v==Page::phrase && tools==Dock::selection && r<14) {
     if (gridRow(v,tools,r)) batch.mask^=1u<<phraseStep(stepTop,r,tools);
-    if (r==1 && c==1) batch.mask=0xffff;
+    if (r==1) batch.mask=c ? 0xffff:0;
     if (r==12 || r==13) {
       int action=(r-12)*3+c;
-      if (action==5) tools=Dock::closed;
+      if (action==5) { batch.mask=0; tools=Dock::closed; }
       else {
         if (!batch.mask) screenMessage(MESSAGE_TIME,"Select steps first");
         else openBatch(action);
@@ -464,7 +481,18 @@ static void trackerTap(Page v,int r,int c) {
     screenSetup(&screenSampleSettings,cInstrument);
     return;
   }
-  if (v==Page::song && r==1 && tools==Dock::closed) { if (c) saveSongNow(); else songMenu(); return; }
+  if (v==Page::song && r==1 && tools==Dock::closed) {
+    bool discard=confirmNew;
+    confirmNew=false;
+    if (discard ? c==2:c==1) {
+      if (projectModified && !discard) confirmNew=true;
+      else { silence(); resetSounds(); projectCreateNewFromScreen(&screenSong); }
+    } else if (!discard) {
+      if (c==2) saveSongNow(); else songMenu();
+    }
+    touchInvalidate();
+    return;
+  }
   if (v==Page::song && r==2 && c && tools==Dock::closed) {
     chooseSongTrack(songTrack(bank,c));
     return;
@@ -492,8 +520,9 @@ static void trackerTap(Page v,int r,int c) {
     else if (action==3) screenSetup(&screenProject,0);
     else if (action==4) transport(2);
     else if (action==5) transport(3);
-    else if (action==6) openTempo(false);
+    else if (action==6) resampleTrack(*pSongTrack);
     else if (action==7) {
+      if (v==Page::chain && !barCount()) return;
       if (v==Page::chain && p.viewMode==ViewMode::classic && !canonicalSimplifiedActive) {
         screenSetup(&screenChain,-1);
         screenApplyPending();
@@ -558,6 +587,17 @@ static void trackerTap(Page v,int r,int c) {
     restoreSound(track);
     draft=chainId();
   } else if (v==Page::chain) {
+    if (chainId()==EMPTY_VALUE_16 && !row && c==1) {
+      auto created=openCell(&p,*pSongRow,*pSongTrack);
+      if (created.created) {
+        *pChainRow=chainField=0;
+        tools=Dock::closed;
+        projectModified=1;
+        appPublishProjectEdit();
+        touchInvalidate();
+      } else screenMessage(MESSAGE_TIME_ERROR,"No free chain or phrase");
+      return;
+    }
     if (row>=barCount()) {
       if (c==1 && appendTarget(row)) pastePhrase(phraseCopy,row,false);
       return;

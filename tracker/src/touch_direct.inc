@@ -75,7 +75,7 @@ static WaveWindow availableWave(const InstrumentSample& s) {
 }
 static void showWave(const InstrumentSample& s,WaveWindow window) {
   touchSetWindow(window.within(availableWave(s)));
-  if (chop.mode==ChopEditor::trim) touchDraftMarkers(chop.pending,chop.selected);
+  if (chop.mode==ChopEditor::trim || chop.mode==ChopEditor::threshold) touchDraftMarkers(chop.pending,chop.selected);
 }
 
 struct DirectGesture {
@@ -130,7 +130,8 @@ static WaveTap previousWave;
 // recycled the previous PCM address for the same instrument slot.
 void resetSampleTools() {
   if (audition) silence();
-  chop.repeat=false;
+  chop.history.clear();
+  chop.singleChop=chop.repeat=false;
   chop.mode=ChopEditor::closed;
   chop.data=nullptr;
   previousWave={};
@@ -177,6 +178,10 @@ void directCancel() {
 
 static void waveTap(InstrumentSample& s,unsigned now) {
   auto& g=direct;
+  if (chop.mode==ChopEditor::threshold) {
+    chop.hear(chop.pending,g.window.frame(g.startX-g.area.left,g.area.width));
+    return;
+  }
   const int tolerance=std::max(12,g.w/24);
   if (previousWave.data==s.data && previousWave.owner==g.owner && previousWave.mark==g.marker &&
       g.started-previousWave.time<300u && abs(previousWave.x-g.startX)<tolerance &&
@@ -193,7 +198,7 @@ static void waveTap(InstrumentSample& s,unsigned now) {
   }
   previousWave={s.data,g.owner,g.startX,g.startY,g.marker,now};
   if (chop.mode==ChopEditor::trim) chop.preview(s,true);
-  else if (!s.slice && !chop.active() && !chop.repeat && !s.start && s.end==255) listen();
+  else if (!s.slice && !chop.active() && !chop.repeat && !sampleTrimmed(s)) listen();
   else chop.hear(s,g.window.frame(g.startX-g.area.left,g.area.width));
   touchInvalidate();
 }
@@ -206,7 +211,7 @@ static void checkDirectHold(unsigned now) {
     if (page()==g.view) openTempo(true);
   } else if (g.kind==DirectGesture::wave && g.validWave()) {
     // Holding a handle before starting a drag must never create a second cut.
-    if (g.marker!=waveBody || chop.mode==ChopEditor::trim) return;
+    if (g.marker!=waveBody || chop.mode==ChopEditor::trim || chop.mode==ChopEditor::threshold) return;
     g.held=true;
     previousWave={};
     auto& s=chipnomadState->project.instruments[g.owner].chip.sample;
@@ -270,6 +275,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
       const int grip=std::min(g.area.grip,(panel.y(waveBottom())-panel.y(4))/3);
       g.marker=hitMarker(g.draft,g.window,x-g.area.left,g.area.width,g.area.grip,
                          y>=panel.y(waveBottom())-grip,y<panel.y(4)+grip);
+      if (chop.mode==ChopEditor::threshold) g.marker=waveBody;
       if (chop.mode==ChopEditor::trim && (g.marker>0 || g.marker==waveLoop)) g.marker=waveBody;
     }
     if (g.kind!=G::wave) previousWave={};
@@ -332,7 +338,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
         const double delta=double(dx)*g.window.span()/g.area.width;
         auto target=uint32_t(std::clamp(std::round(boundary(base,g.marker)+delta),0.,double(s.frameCount)));
         const bool changed=moveMarker(g.draft,g.marker,target,chop.snap);
-        if (g.marker==waveStart || g.marker==waveEnd) chop.follow(g.draft);
+        if (g.marker==waveStart || g.marker==waveEnd) { chop.singleChop=false; chop.follow(g.draft); }
         if (release) {
           if (changed && (g.marker==waveStart || g.marker==waveEnd)) {
             chop.bind(s);

@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6k1
+
+- På telefonen har det andra ljudet ibland uteblivit på angränsande steg. Användarens originalprojekt saknas. Provet med separata frekvenser på T1 vid 80 BPM återger båda ljuden. Behåll ärendet öppet.
+- Threshold analyserar högst 60 sekunder och kan ge högst 128 chops. Ljud med lika starka anslag kan ge samma antal över delar av reglagets område. Sänk nivån för fler snitt.
+- Stäng av Zero och zooma in för exakt placering. Äldre appversioner kan tappa den nya precisionen vid omsparning. Behåll en kopia.
+- Historiken gäller under redigering i Sample och blir kortare för långa ljud. Nya instrument på nivå 100 kan låta starkare än i 6k där 100 av 255 användes. Äldre sparade nivåer räknas bara om för visning.
+- Telefon, fysisk USB-ingång, enhetslatens och faktisk pekrespons återstår att prova.
+
 # AMBR 0.2.8 Preview 6k
 
 - Play i Sample kräver framåtriktade gränser. För äldre instrument med omvända markörer visas en uppmaning. Instrumentet ändras inte automatiskt.

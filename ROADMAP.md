@@ -1,10 +1,15 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6k
+Android · Arbetsversion 0.2.8 Preview 6k1
 
-Preview 6k omfattar 037–039. Play och Loop följer vald region i Sample. Telefonprovet för 6g–6k återstår.
+6k1 följer upp telefonproven för 6e och 6f. Kontrollera särskilt spårbyten, trimgränser, Threshold, resampling, volym och intilliggande chops. Fortsätt med 6l efter utvärdering och nytt startbesked.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
+
+### Preview 6k1 – korrigeringar före 6l
+
+- Genomfört i kod. Direktredigering av tomma spår, New, Deselect, Cancel, val av resamplingsspår, trimprecision, Threshold, Lazy, choploop, historik och samma volymskala.
+- Öppet. Jämför stegen 04–05 och 08–09 på T1 med originalprojektet på telefonen. Syntetiska tester ger båda tonerna.
 
 ### Preview 6k – genomfört, telefonprov återstår
 

@@ -1,3 +1,11 @@
+## Preview 6k1 – redigering och lagring
+
+- Navigering håller reda på aktiv Song-cell separat från skapande med openCell. Tom Chain visar ett explicit mål för första Phrase. Resample väljer inspelningskälla och öppnar Sample. Inspelning startar först på Record.
+- Instr visar avrundat råvärde × 127 / 255. Bara vid redigering översätts användarvärdet tillbaka till instrumentets åttabitarsnivå. Phrase behåller sin egen 0–127-nivå. Instrumentets och notens förstärkning multipliceras fortfarande.
+- InstrumentSample lagrar det exakta halvöppna intervallet [trimFirst, trimLast) i källans ljudramar. Projektfältet `Trim frames` är valfritt. De gamla markörerna finns kvar för äldre läsare. Sample-röst, förhandslyssning, stretch och export använder samma gränser. RegionPreview publicerar region och loopflagga atomärt.
+- Threshold analyserar regionen en gång och filtrerar sedan de starkaste transienterna mot reglagets nivå. Snitten ligger i ett utkast fram till Apply. Lazy använder den aktiva förhandslyssningens källposition. Lyssning på en chop ändrar inte instrumentets loop.
+- Historiken växlar markördata eller ljudbuffertar i kronologisk ordning. Nya ändringar efter Undo släpper den övergivna grenen. Högst 64 steg sparas i Sample. Äldre steg gallras över 64 MiB ljuddata, med undantag för senaste ljudändringen.
+
 ## Preview 6k – uppspelning av markerat område
 
 I Sample går Play och Loop till ChopEditor när inspelning är inaktiv. Området hämtas från trimutkastet eller instrumentets start och slut. Under drag skickas gränserna direkt från gestens utkast till RegionPreview. Avbruten gest återgår till förra gränserna. Markörhistoriken är oförändrad. Zoom styr bara visningsfönstret.

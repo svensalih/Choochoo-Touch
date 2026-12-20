@@ -9,17 +9,20 @@
 // While running, the UI only publishes one complete pair of markers + Loop.
 class RegionPreview {
   InstrumentSample source{};
-  std::atomic<uint32_t> request{0};
-  uint32_t applied=0,first=0,last=0;
+  std::atomic<uint64_t> request{0};
+  uint64_t applied=0;
+  uint32_t first=0,last=0;
   double step=1;
   bool running=false;
-  static constexpr uint32_t repeat=1u<<16;
+  static constexpr uint64_t repeat=uint64_t(1)<<63;
 public:
   bool matches(const void* data) const { return data && data==source.data; }
   void clear() { source.data=nullptr; running=false; }
   bool update(const InstrumentSample& s,bool loop) {
     if (!matches(s.data) || s.frameCount!=source.frameCount || s.start>=s.end) return false;
-    request.store(uint32_t(s.start)|(uint32_t(s.end)<<8)|(loop?repeat:0),std::memory_order_release);
+    uint64_t a=sampleFirst(s),b=sampleLast(s);
+    if (b>=0x80000000ULL) return false;
+    request.store(a|(b<<32)|(loop?repeat:0),std::memory_order_release);
     return true;
   }
   bool begin(const InstrumentSample& s,int outputRate,bool loop) {
@@ -39,11 +42,12 @@ public:
   int render(SampleVoice& voice,float* out,int frames) {
     const auto next=request.load(std::memory_order_acquire);
     if (running && next!=applied) {
-      uint8_t a=uint8_t(next),b=uint8_t(next>>8);
-      first=sampleMarkerToStartFrame(source.frameCount,a);
-      last=std::max(first+1,sampleMarkerToEndFrame(source.frameCount,b));
+      first=uint32_t(next);
+      last=std::max(first+1,uint32_t((next&~repeat)>>32));
+      source.trimFirst=first; source.trimLast=last;
+      source.start=0; source.end=255;
       const auto pos=voice.playbackFrame();
-      voice.configure(&source,0,1,100,a,b,(next&repeat)?1:0,20000,0);
+      voice.configure(&source,0,1,100,0,255,(next&repeat)?1:0,20000,0);
       if (!applied || pos<first || (pos>=last && (next&repeat))) voice.noteOn();
       else if (pos>=last) { voice.kill(); running=false; }
       applied=next;

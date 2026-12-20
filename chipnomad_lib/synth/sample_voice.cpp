@@ -163,8 +163,8 @@ uint8_t sampleSliceBoundCount(const InstrumentSample* sample) {
 // rules as SampleVoice::configure).
 static void sampleSliceLoopRegion(const InstrumentSample* sample, uint8_t start, uint8_t end,
                                   uint32_t* loopStart, uint32_t* loopEnd) {
-  uint32_t s = sampleMarkerToStartFrame(sample->frameCount, start);
-  uint32_t e = sampleMarkerToEndFrame(sample->frameCount, end);
+  uint32_t s = sampleFirstAt(*sample,start);
+  uint32_t e = sampleLastAt(*sample,end);
   if (s > e) {
     uint32_t swap = s;
     s = e;
@@ -383,8 +383,8 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
   if (sliceCount) {
     // When slicing is enabled, divide the LOOP REGION (start to end) into slices
     // This ensures slices follow the start/end markers
-    uint32_t loopStartFrame = sampleMarkerToStartFrame(sample_->frameCount, start);
-    uint32_t loopEndFrame = sampleMarkerToEndFrame(sample_->frameCount, end);
+    uint32_t loopStartFrame = sampleFirstAt(*sample_,start);
+    uint32_t loopEndFrame = sampleLastAt(*sample_,end);
     if (loopStartFrame > loopEndFrame) {
       uint32_t swap = loopStartFrame;
       loopStartFrame = loopEndFrame;
@@ -411,8 +411,8 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
       reverse_ = forceReverse != 0;
     }
   } else {
-    startFrame = sampleMarkerToStartFrame(sample_->frameCount, start);
-    endFrame = sampleMarkerToEndFrame(sample_->frameCount, end);
+    startFrame = sampleFirstAt(*sample_,start);
+    endFrame = sampleLastAt(*sample_,end);
     // SPL 01 forces reverse regardless of the marker order; the legacy
     // Start > End marker convention still applies when not forced. The
     // window is stored ascending either way - reverse playback walks it

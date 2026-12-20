@@ -1,3 +1,4 @@
+#include "touch_volume_scale.h"
 // The instrument list owns selection. This view only edits the selected slot.
 enum class SoundGroup { basic, envelope, filter, stretch, replace };
 static SoundGroup soundGroup;
@@ -41,7 +42,7 @@ static SoundValue soundValue(int row) {
     if (row==7) return {"Cutoff",post->filterCutoffHz,FILTER_CUTOFF_MIN_HZ,FILTER_CUTOFF_MAX_HZ};
     if (row==8) return {"Resonance",post->filterResonance};
   } else if (soundGroup==SoundGroup::basic) {
-    if (row==3) return {"Volume",inst.volume};
+    if (row==3) return {"Volume",volumeShown(inst.volume),0,127};
     if (row==4) return {"Pan",inst.pan};
     if (inst.type==InstrumentType::Sample) {
       auto& s=inst.chip.sample;
@@ -90,6 +91,7 @@ static const char* soundText(int r,int c) {
     post->filterEnabled?"+ Filter   On":"+ Filter   Off";
   if (r==12) return number("Table   %02d  >",cInstrument);
   if (r==14) return !c?"Undo":c==1?(audition?"Stop":"Preview"):"More";
+  if (r==13 && soundGroup==SoundGroup::basic && soundRow==3) return "";
   if (r==13) {
     auto field=soundValue(soundRow);
     if (!field.label) return "";
@@ -132,7 +134,7 @@ static const char* soundText(int r,int c) {
     if (r==7 || r==8) {
       auto frames=inst.chip.sample.frameCount;
       if (frames) {
-        auto pos=r==7?sampleMarkerToStartFrame(frames,n):sampleMarkerToEndFrame(frames,n);
+        auto pos=r==7?sampleFirst(inst.chip.sample):sampleLast(inst.chip.sample);
         snprintf(text,sizeof(text),"%s    %.2f%%",field.label,100.0*pos/frames);
       }
     }
@@ -155,12 +157,13 @@ static void changeSound(int r,int value) {
   EditHistoryScope edit("Instrument");
   if (!editHistoryCaptureModel(cInstrument)) return;
   if (soundGroup==SoundGroup::basic) {
-    if (r==3) inst.volume=value;
+    if (r==3) inst.volume=volumeRaw(value);
     else if (r==4) inst.pan=value;
     else if (inst.type==InstrumentType::Sample) {
       auto& s=inst.chip.sample;
       if (r==5) s.pitch=value;
       if (r==6) s.fineTune=value;
+      if (r==7 || r==8) s.trimFirst=s.trimLast=0;
       if (r==7) s.start=value;
       if (r==8) s.end=value;
       if (r==9) s.loopMode=(s.loopMode+1)%5;
