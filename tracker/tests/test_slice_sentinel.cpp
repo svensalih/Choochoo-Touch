@@ -108,18 +108,23 @@ TEST_CASE("Slice sentinel encoding, defaults and layout") {
     getInstrumentFunctions(InstrumentType::Sample).init(&p.instruments[0]);
     const InstrumentSample* sample = &p.instruments[0].chip.sample;
     CHECK(sample->autoSensitivity == 50);
+    CHECK(sample->trimFirst == 0);
+    CHECK(sample->trimLast == 0);
     CHECK(sample->slice == 0);
     for (int i = 0; i < PROJECT_SAMPLE_MAX_SLICES; ++i) CHECK(sample->sliceBounds[i] == 0);
   }
 
   SUBCASE("InstrumentSample slicing fields add about 516 bytes") {
     // autoSensitivity (1 byte) + alignment padding + sliceBounds (4 * 128).
-    // The exact sizeof delta depends on tail padding, so bound it: the new
-    // fields must occupy between 513 and 520 bytes (1 + up to 3 internal
-    // padding + 512 bounds + up to 4 tail padding).
-    CHECK(sizeof(((InstrumentSample*)0)->sliceBounds) == 128 * sizeof(uint32_t));
-    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) <= 520);
-    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) >= 513);
+    // Keep the original slice budget independent of the two trim positions.
+    constexpr auto sliceBytes = offsetof(InstrumentSample, trimFirst) -
+                                offsetof(InstrumentSample, autoSensitivity);
+    CHECK(sizeof(InstrumentSample::sliceBounds) == 128 * sizeof(uint32_t));
+    CHECK(sliceBytes >= 513);
+    CHECK(sliceBytes <= 516);
+    CHECK(offsetof(InstrumentSample, trimLast) == offsetof(InstrumentSample, trimFirst) + sizeof(uint32_t));
+    // Allow at most four bytes of final alignment padding as before.
+    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) <= 520 + 2 * sizeof(uint32_t));
   }
 }
 
