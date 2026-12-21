@@ -1,5 +1,14 @@
 # AMBR 0.2.8 Preview 6n
 
+[Källkod fa01f146](https://github.com/svensalih/Choochoo-Touch/commit/fa01f146f3098cbb0f29c620f460da9d0cd291a6) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50704166038/artifacts/17397148581)
+
+- [GitHub Actions för Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/50704166038) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50704166194) godkända inklusive de avslutande testerna.
+- Lokalt godkända 1 430 testfall med 140 550 615 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads gick igenom. Java-tester för WAV-val och ljudimport godkända.
+- Android 8 eller senare, ARM64, versionskod 54. Den lokala APK-filen klarade v2/v3-signaturkontroll och zipalign med 16 KiB. APK och ZIP integritetskontrollerades. Det medföljande biblioteket stämde byte för byte med bygget och innehöll det nya menyvalet. Lokal och automatisk APK har varsin tillfällig testnyckel. Installera en av dem bredvid 6m.
+- Extra lokala prov i värdprocess med simulerad skärm. 333 kontroller av utdrag ur Androids Chain-kod och åtgärdsmenyn på samtliga 16 rader, inklusive rullning, ändrat mål, markering, Undo och Redo. 72 kontroller av notinmatning med Androids Phrase-kod i både klassisk och förenklad redigerare. Ångrade och återställde not och kopia i tur och ordning, sparade och öppnade filen på nytt. Detta provar inte Androids fysiska pekhändelser.
+- Separat AMBR-6n-test.zip med interaktiv krysslista och AMBR-6n-test.cct med tre inbyggda syntetiska samplingar. Krysslistans räknare, återställning och lokala lagring provades i en simulerad webbläsarmiljö.
+- Testlåten öppnades i ljudmotorn. Tre renderingar om vardera 529 200 stereoramar vid 44,1 kHz, 80 BPM, fyra takter, Loop av. Referensen och varianten med Make unique under uppspelning var identiska i alla fyra takter. En tillagd not på steg 03 under uppspelning gav skillnad endast i första takten. 144 kontroller godkända.
+
 Fyra riktade tester godkända med 184 kontroller, inklusive Classic, förenklade Patterns, dolda rader, transponering, FX, EQ, timing, delade och egna kedjor, platsbrist, Undo, Redo och återöppning av .cct med identiska kopior. Det första sparprovet använde ett ogiltigt råvärde för Q. Efter korrigering av testdata till 48 inom tillåtna 24–96 gick provet igenom. NDK-syntaxkontroll och scripts/test-touch-input.sh godkända, inklusive träffytor för Make unique och Redo. Inga prov på telefon eller emulator utförda.
 
 ### På telefon
@@ -7,7 +16,7 @@ Fyra riktade tester godkända med 184 kontroller, inklusive Classic, förenklade
 - [ ] 6n.01 Öppna AMBR-6n-test.cct. T1 i Song har samma Chain på rad 01 och 02. Gå till Chain från 01. Kontrollera stjärnan efter båda Phrase-numren.
 - [ ] 6n.02 Håll på första Phrase-numret och välj Make unique. Kontrollera att rad 01 får ett eget nummer utan stjärna. Rad 02 ska vara kvar med stjärna.
 - [ ] 6n.03 Välj Menu → Undo och därefter Menu → Redo. Jämför både Chain och Song. Ett tryck i taget ska återställa hela ändringen.
-- [ ] 6n.04 Välj den nya frasen och lägg till en not på steg 03 under Play. Lyssna genom alla fyra takter. Bara första takten ska ha ett extra slag.
+- [ ] 6n.04 Stäng av Loop via Menu. Välj den nya frasen och lägg till en not på steg 03 under Play. Lyssna genom alla fyra takter. Bara första takten ska ha ett extra slag.
 - [ ] 6n.05 Kontrollera att den andra Song-raden har ursprunglig Chain och två oförändrade Phrases. Jämför efter Save As och återöppning.
 - [ ] 6n.06 Prova Make unique på den andra takten i första Chain. Denna gång ska Chain-numret ligga kvar. Kontrollera Copy, Paste och Duplicate i en testkopia.
 
