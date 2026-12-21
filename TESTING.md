@@ -2,6 +2,15 @@
 
 Riktade motortester och pekvyns tester omfattar DSN och RSN, rätt ljudande steg, provlyssning, båda nivåkurvorna, grannkolumner, byte, rensning och återställning. En separat mätning på 6p-projektet AMBR-4-bars.cct visar förändrad signal redan under första varvet vid 44,1 och 48 kHz efter ändring 0 → 255 vid 0,5 s. 156 mätningar med fasta inställningar och 13 mätningar av provlyssning och algoritmer gav samma mätvärden som i 6p.
 
+### Verifierat för 7a
+
+- [Källkod b72d84c5](https://github.com/svensalih/Choochoo-Touch/commit/b72d84c53d64faef63049f1c2fbb0e5eceeb424d), [Android-bygge](https://github.com/svensalih/Choochoo-Touch/actions/runs/50845265627) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50845265699). Båda körningarna godkändes. [Test-APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50845265627/artifacts/17457836560).
+- Hela den lokala testsviten godkändes med 1 445 testfall och 140 553 476 kontroller. Inga fall hoppades över. Stretch och Beads klarade minnestesterna. Även scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkändes.
+- Lokal APK för ARM64, Android 8 eller senare. Paket se.svensalih.choochootouch.touch028p7a, versionskod 59. Kontrollerad med apksigner, zipalign och aapt. SHA-256 för den lokala APK-filen är 70047d06f904b7ab0e9cb167ea3ebbd4f16595fa6e29b30498dc72829c1cbc86. GitHub-bygget har en annan testnyckel. Välj ett av byggena.
+- Två extra prov utanför testsviten klarade 90 kontroller. Testlåten AMBR-7a-test.cct sparades, öppnades och spelades i motorn. Båda spåren samt sändningar under pågående uppspelning kontrollerades. Vid 48 kHz följde ekots båda kanaler en 240 bildrutor lång nivåändring över flera ljudblock i båda riktningarna. Största uppmätta avvikelse var under 0,0000001 i flyttalssignalen.
+- AMBR-7a-test.zip innehåller checklistan och projektet med två inbyggda ljud. ZIP-innehåll, räknare, återställning och lokal lagring kontrollerades separat. Checklistans JavaScript testades med simulerade webbläsarobjekt.
+- Varken Androidtelefon eller emulator har testats. Faktisk pekrespons och hörbara störningar behöver utvärderas på telefon.
+
 ## Telefonprov
 
 - [ ] **7a.01** Öppna AMBR-7a-test.cct. Spela från Song, rad 01. Lyssna efter ackordet på T1 och virveln på T2. Börja med låg volym.
