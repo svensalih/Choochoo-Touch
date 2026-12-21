@@ -1,5 +1,12 @@
 # AMBR 0.2.8 Preview 6o
 
+[Källkod 65868d4b](https://github.com/svensalih/Choochoo-Touch/commit/65868d4bedd0edbcd7214952476c2f92a80a7903) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50727815591/artifacts/17406254221)
+
+- [Android-bygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50727815591) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50727815654) godkändes inklusive sluttesterna.
+- Lokalt godkändes samtliga 1 440 testfall med 140 551 257 kontroller. Minnestesterna för Beads och Stretch gick igenom.
+- Lokal APK för ARM64, Android 8 eller senare, versionskod 57. Kontrollerade signering v2/v3, zipalign 16 KiB, ZIP, APK och att den paketerade bibliotekskoden matchade bygget och innehöll de nya menyvalen. Installera antingen GitHub-bygget eller det lokala bygget bredvid 6n.2. Byggena använder olika testnycklar.
+- Separat prov på värddatorn med simulerad skärm, Androids nummerfördelning och riktig ljudmotor. Alla 107 kontroller godkändes, inklusive radmeny, infogning, radering, Make unique, historik och återöppning. Tre renderingar om vardera 396 900 stereoramar vid 44,1 kHz gav identiskt ljud. Referensen hade en färdig kopia. I de andra två lades Repeat respektive Duplicate till under uppspelning av första takten.
+- AMBR-6o-test.zip innehåller en interaktiv lista och en låt med inbyggda ljud. Listans räknare, återställning och lokala lagring provades i simulerad webbläsarmiljö. Öppna AMBR-6o-test.cct för telefonprovet. På rad 01 har T1, T2, T3 och T8 nummer 10, 20, 30 och 80. Rad 02 har 12, 22, 32 och 82.
 - scripts/test-touch-input.sh gick igenom med Androids numrering i båda lägena. Testade åtta spår, långtrycksgräns, avbrutet långtryck vid rörelse och menyns tryckytor vid tre bredder.
 - 14 riktade testfall med 826 godkända kontroller omfattade radoperationer, historik, markeringar, delade referenser, spårnamn och Make unique. Sju lediga platser för åtta spår avbröt hela kopieringen. Även enbart en markering på sista raden blockerade förskjutning.
 - Ingen emulator eller fysisk telefon har använts för denna version.
