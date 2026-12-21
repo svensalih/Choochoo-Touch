@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7a
+
+- I Phrase → FX + → Track FX väljer du Delay send (echo) eller Reverb send (room). Dra för att ändra hur mycket av den ljudande noten som skickas till effekten. Redan skapade ekon och efterklang får klinga ut.
+- En ny sändning börjar nära halva signalnivån. Send visar nivån i procent. Knappsatsen anger fortfarande Value 0–255. Sparade låtar behåller sina värden och sin ljudkurva.
+- Ett kort sample som spelat färdigt vid separat provlyssning kan höras igen när du släpper reglaget. Under låtuppspelning triggas inga extra slag.
+- DEL heter Note delay (ticks) i pekvyn. Det senarelägger en not. DSN ger eko.
+
 # AMBR 0.2.8 Preview 6p
 
 - I Chain visar T1 Ch11 spår och kedja i samma rubrik. I Phrase betyder Ph 10* att frasen delas. Ett kort tips förklarar Make unique vid den första delade frasen med stoppad uppspelning. Håll på 10* i Chain för att göra en egen kopia.

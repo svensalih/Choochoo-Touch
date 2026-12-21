@@ -1,4 +1,5 @@
 #include "touch_note.h"
+#include "send_gain.h"
 #include "touch_context.h"
 #include <future>
 #include "touch_stems.h"
@@ -202,13 +203,16 @@ void chooseType();
 #include "touch_sound.inc"
 static void transport(int);
 static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start,bool finish) {
+  auto& project=chipnomadState->project;
+  auto& step=project.phrases[phrase].rows[row];
+  const bool send=value.command==fxRSN || value.command==fxDSN;
+  // Match sequencer column order if the same send appears twice.
+  if (send) for (auto cell : step.fx) if (cell.command==value.command) value=cell;
   if (selected(30)) {
     if (audition) silence();
     chipnomadQueueLiveFX(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,row,value);
     return;
   }
-  auto& project=chipnomadState->project;
-  auto& step=project.phrases[phrase].rows[row];
   if (step.note>=project.pitchTable.length || instrument>=PROJECT_MAX_INSTRUMENTS || !step.volume) return;
   if (!timedPreview) {
     silence();
@@ -216,7 +220,11 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
     audition=timedPreview=true;
     start=true;
   }
-  previewEffectRow(&step,value,start || (finish && !chipnomadLiveFX(value.command)));
+  // An expired one-shot has no input left to feed the send. Replay once
+  // on release in stopped preview, never retrigger a held sample or Song.
+  const bool ended=finish && !start && send &&
+    project.instruments[instrument].type==InstrumentType::Sample && previewSampleFrame()<0;
+  previewEffectRow(&step,value,start || ended || (finish && !chipnomadLiveFX(value.command)));
   previewEnd=std::chrono::steady_clock::now()+std::chrono::seconds(3);
 }
 #include "touch_fx.inc"
@@ -935,7 +943,7 @@ int slider(int r,int c) {
     if (field.field) return scale(field.value()-field.low,field.high-field.low+1,255);
   }
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
-  if (v==Page::fxValue && r==4) return scale(EffectEditor::display(fxEditor.value)-fxEditor.low,fxEditor.high-fxEditor.low+1,255);
+  if (v==Page::fxValue && r==4) return fxEditor.sliderPosition();
   if (v==Page::sound && r==13 && c==1) {
     auto field=soundValue(soundRow);
     if (!field.label || field.high<=field.low || (soundGroup==SoundGroup::basic && soundRow==3)) return -1;
@@ -987,8 +995,7 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   int r=(id-100)/8,c=(id-100)%8;
   auto& p=chipnomadState->project;
   if (v==Page::fxValue && r==4) {
-    fxEditor.value.value=fxEditor.low+scale(x,w,fxEditor.high-fxEditor.low);
-    fxEditor.replaceDigit=true;
+    fxEditor.moveSlider(x,w);
     editHistoryGesture(!finish);
     fxEditor.apply(false,finish);
     if (finish) editHistoryGesture(false);

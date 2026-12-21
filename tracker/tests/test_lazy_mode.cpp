@@ -315,6 +315,82 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   CHECK(track.note.fx[fxPAN].fxValue==200);
 }
 
+TEST_CASE("Live sends change a sustained sample before the next loop without restarting") {
+  EngineSample sample;
+  sample.init(88200);
+  for (size_t i=0;i<sample.data.size();++i)
+    sample.data[i]=int16_t(12000*std::sin(i*.047));
+  for (auto id : {fxDSN,fxRSN}) for (bool preview : {false,true}) {
+    CAPTURE(id);
+    CAPTURE(preview);
+    auto play=[&](bool change) {
+      LazyEngine engine(sample.s,0);
+      auto* state=engine.state;
+      auto& p=state->project;
+      p.tickRate=32;
+      p.song[0][0]=0;
+      p.chains[0].rows[0].phrase=0;
+      auto& row=p.phrases[0].rows[0];
+      row.note=48; row.instrument=0; row.volume=100;
+      row.fx[0]={id,0};
+      p.delayTicks=3;
+      REQUIRE(chipnomadQueueProjectRefresh(state));
+      if (preview) REQUIRE(chipnomadQueuePlaybackStartPhraseRow(state,0,&row));
+      else REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+      engine.render(8820);
+      auto* voice=state->sampleVoices[0][0];
+      const double before=voice->playbackFrame();
+      REQUIRE(before>8000);
+      REQUIRE(chipnomadQueueLiveFX(state,0,preview?-1:0,0,0,{id,uint8_t(change?255:0)}));
+      // Wrong mode and wrong step must never reach this voice.
+      REQUIRE(chipnomadQueueLiveFX(state,0,preview?0:-1,0,0,{id,82}));
+      if (!preview) REQUIRE(chipnomadQueueLiveFX(state,0,0,0,1,{id,72}));
+      std::vector<float> out(44100);
+      for (int i=0;i<22050;i+=128) chipnomadRender(state,out.data()+i*2,std::min(128,22050-i));
+      CHECK(voice->playbackFrame()>before+21000);
+      CHECK(state->playbackState.tracks[0].note.fx[id].fxValue==(change?255:0));
+      CHECK(row.fx[0].value==0); // queue never writes the editor project
+      return out;
+    };
+    const auto dry=play(false), wet=play(true);
+    double diff=0;
+    for (size_t i=0;i<wet.size();++i) diff+=std::abs(wet[i]-dry[i]);
+    CHECK(diff>1.);
+  }
+}
+
+TEST_CASE("Live send snapshot follows replacement, duplicate columns, clear and undo") {
+  EngineSample sample;
+  sample.init(88200);
+  LazyEngine engine(sample.s,0);
+  auto* state=engine.state;
+  auto& p=state->project;
+  p.song[0][0]=0; p.chains[0].rows[0].phrase=0;
+  auto& row=p.phrases[0].rows[0];
+  row.note=48; row.instrument=0; row.volume=100;
+  row.fx[0]={fxDSN,73};
+  auto publish=[&] {
+    REQUIRE(chipnomadQueueProjectRefresh(state));
+    engine.render(1764);
+  };
+  REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+  publish();
+  auto& note=state->playbackState.tracks[0].note;
+  REQUIRE(note.fx[fxDSN].isOn);
+  row.fx[2]={fxDSN,201}; publish();
+  CHECK(note.fx[fxDSN].fxValue==201);
+  row.fx[2]={fxRSN,88}; publish();
+  CHECK(note.fx[fxDSN].fxValue==73);
+  CHECK(note.fx[fxRSN].fxValue==88);
+  row.fx[0]={FX_ID_EMPTY,0}; publish();
+  CHECK_FALSE(note.fx[fxDSN].isOn);
+  CHECK(note.fx[fxRSN].isOn);
+  row.fx[0]={fxDSN,73}; publish();
+  CHECK(note.fx[fxDSN].isOn);
+  CHECK(note.fx[fxDSN].fxValue==73);
+  CHECK_FALSE(state->playbackState.tracks[1].note.fx[fxDSN].isOn);
+}
+
 TEST_CASE("Rhythm edits during sample playback sound like committed values without restarting") {
   EngineSample sample;
   sample.init(44100);

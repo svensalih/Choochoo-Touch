@@ -641,6 +641,7 @@ static int preparePreviewInstrument(const Project* source, int instrument, const
   project.instruments[0] = patch ? *patch : source->instruments[instrument];
   memcpy(project.eqBanks,source->eqBanks,sizeof(project.eqBanks));
   project.masterEQ=context.masterEQ;
+  copyPreviewReturns(project,context);
   project.grooveSettings.masterBypass=context.grooveSettings.masterBypass;
   memcpy(project.tables, source->tables, sizeof(project.tables));
   project.tables[0] = source->tables[instrument];

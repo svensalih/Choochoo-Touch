@@ -2,6 +2,8 @@
 #include <cstring>
 #include "doctest.h"
 #include "chipnomad_lib.h"
+#include "send_gain.h"
+#include "touch_panel.h"
 #include "corelib_gfx.h"
 #include "screens.h"
 #include "monk_patch.h"
@@ -287,6 +289,7 @@ int touchFXList(uint8_t,int,int*,int);
 const char* touchFXName(uint8_t,FXId);
 void touchFXLimits(uint8_t,FXId,int&,int&);
 namespace touchFxTest {
+using touch::scale;
 enum class Dock { closed };
 static Dock tools;
 static int stepField;
@@ -436,4 +439,51 @@ TEST_CASE("Touch FX help preserves the cell and signed pitch crosses zero") {
   editor.tap(3,0);
   editor.tap(8,2);
   CHECK(cell.value==0);
+}
+
+TEST_CASE("Touch FX send slider spans real amplitude and preserves typed bytes on both curves") {
+  PopupSession session;
+  auto& project=chipnomadState->project;
+  getInstrumentFunctions(InstrumentType::Sample).init(&project.instruments[0]);
+  auto& step=project.phrases[0].rows[1];
+  step.note=48;
+  auto& editor=touchFxTest::fxEditor;
+  CHECK(std::string(touchFXName(0,fxDEL))=="Note delay (ticks)");
+  for (int curve : {0,1}) for (auto cmd : {fxDSN,fxRSN}) {
+    CAPTURE(curve);
+    CAPTURE(cmd);
+    project.perceptualEffects=curve;
+    step.fx[0]={FX_ID_EMPTY,0};
+    step.fx[1]={fxPAN,82};
+    editor.open(1,0,1);
+    editor.tap(3,0); // Track FX
+    REQUIRE(editor.group>=0);
+    int index=0;
+    while (index<editor.count && editor.entries[index]!=cmd) ++index;
+    REQUIRE(index<editor.count);
+    editor.tap(2+index,0); // help must leave the cell untouched
+    CHECK(step.fx[0].command==FX_ID_EMPTY);
+    editor.tap(13,0);
+    REQUIRE(step.fx[0].command==cmd);
+    CHECK(std::abs(editor.sendLevel()-.5f)<.015f);
+    CHECK(std::string(editor.text(3,0)).find('%')!=std::string::npos);
+    int last=-1;
+    for (int x=0;x<=255;++x) {
+      editor.moveSlider(x,256);
+      CHECK(editor.sliderPosition()>=last);
+      CHECK(std::abs(editor.sliderPosition()-x)<=6);
+      if (x==0 || x==255) CHECK(editor.value.value==x);
+      last=editor.sliderPosition();
+    }
+    editor.tap(5,1);editor.tap(5,1);editor.tap(6,0); // type 224
+    CHECK(step.fx[0].value==224);
+    CHECK(std::string(editor.text(3,0))==(curve?"Send   58%":"Send   87%"));
+    editor.open(1,0,2);
+    CHECK(step.fx[0].value==224);
+    editor.tap(12,0);
+    CHECK(editor.sliderPosition()==0);
+    CHECK(step.fx[0].command==FX_ID_EMPTY);
+    CHECK(step.fx[1].value==82);
+    editor.close();
+  }
 }

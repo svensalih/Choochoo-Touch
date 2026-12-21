@@ -1,3 +1,11 @@
+## Preview 7a – styr sändningen för den ljudande noten
+
+DSN och RSN använder samma kommandokö och kontroll av spår, Song-rad, Chain-rad och steg som övriga direktstyrda FX. En separat provlyssning accepterar bara kommandon avsedda för den. Vid projektuppdatering jämförs sändningarna på samma ljudande not i båda versionerna. Det gör att även rensning, byte och ångring återställer rätt sändning. Sista kolumnen för samma kommando gäller. Delade Phrases är fortfarande delade.
+
+Ljudtråden håller två korta ramper per spår utan nya allokeringar. En ändrad sändning övergår till sitt mål på cirka 5 ms, med samma förstärkning i båda kanalerna. Effektbussen hålls aktiv även vid nedgång till noll. Nästa not har sitt eget anslag. Ingen buffert för eko eller rum nollställs av reglaget.
+
+send_gain.h delar mixerns befintliga nivåberäkning mellan ljud och gränssnitt. Motorn läser fortfarande heltalsprocent ur lagrade FX-värden. Vid dragning räknas önskad amplitud tillbaka till en representerbar nivå enligt projektets perceptualEffects. Endast nyval får ett startvärde. Förhandslyssning lånar PCM och kopierar låtens inställningar för effektreturer till en egen motor. Projektformat och befintlig uppspelning är oförändrade.
+
 ## Preview 6p – samma koordinater vid ritning och tryck
 
 Android skickar redan pixelmåttet för 48 dp via waveMetrics. SDL läser det mellan gester och låser samma antal synliga rader för ritning, rullning, markering och träfftest. Surface ger de sista 0–3 rutnätsraderna noll höjd och hoppar över dem. Flikarnas och verktygens logiska radnummer är oförändrade. Med 640 dp tillgänglig höjd visas sex Phrase-steg, med 800 dp nio. Utan mätvärde behålls standardlayouten.

@@ -1,4 +1,5 @@
 #include "audio_monitor.h"
+#include "send_gain.h"
 #include "chipnomad_lib.h"
 #include "clap_host.h"
 #include <type_traits>
@@ -145,10 +146,39 @@ static int soundingPhrase(Project& p,const PlaybackTrackState& track,int t) {
   return playbackResolvePhraseAt(&p,track.liveSong,t,track.liveChain);
 }
 
+static float effectiveTrackSend(ChipNomadState*, int, bool);
+
+// A live drag changes only the feed into the effect. Do not reset the effect
+// buffer or smooth sequenced hits, which must keep their original attack.
+struct LiveSendRamp {
+  float current = 0;
+  int remaining = 0;
+  void begin(float previous, int sampleRate) {
+    if (!remaining) current = previous;
+    remaining = std::max(1, sampleRate / 200);
+  }
+  float next(float target) {
+    if (!remaining) return target;
+    current += (target - current) / remaining;
+    return --remaining ? current : target;
+  }
+};
+
 class AudioCommandQueue {
   using VocoderPool = TrackAudioVocoderPool<VOICE_OWNER_COUNT * 4>;
  public:
   MidiRecording midiRecording;
+  struct SendRamps { LiveSendRamp reverb, delay; };
+  SendRamps sends[PROJECT_MAX_TRACKS]{};
+
+  void changeSend(ChipNomadState* state, int t, FXId id, int value) {
+    auto& fx = state->playbackState.tracks[t].note.fx[id];
+    if (value < 0 ? !fx.isOn : fx.isOn && fx.fxValue == value) return;
+    auto& ramp = id == fxRSN ? sends[t].reverb : sends[t].delay;
+    ramp.begin(effectiveTrackSend(state, t, id == fxRSN), state->sampleRate);
+    fx.isOn = value >= 0;
+    if (fx.isOn) fx.fxValue = uint8_t(value);
+  }
   LatestFrame<EQPreview> eqEdits;
   struct Reference { int track=-1,id=0,transpose=0; bool phrase=false; };
   LatestFrame<Reference> auditions;
@@ -414,8 +444,26 @@ class AudioCommandQueue {
     for (int t=0;t<snapshot.project.tracksCount;t++) {
       auto& track=state->playbackState.tracks[t];
       int ph=soundingPhrase(snapshot.project,track,t);
-      if (ph>=0 && ph<PROJECT_MAX_PHRASES)
-        track.soundingEQ=snapshot.project.phrases[ph].rows[track.liveStep].noteEQ;
+      if (ph<0 || ph>=PROJECT_MAX_PHRASES) continue;
+      const auto& row=snapshot.project.phrases[ph].rows[track.liveStep];
+      track.soundingEQ=row.noteEQ;
+      // Apply, replacement, Clear and Undo all arrive as project snapshots.
+      // Compare only the held step. Never replay a note or reset table FX
+      // when an unrelated cell changes.
+      if (track.mode==PlaybackMode::none || track.mode==PlaybackMode::stopped ||
+          track.mode==PlaybackMode::phraseRow || soundingPhrase(state->audioProject,track,t)!=ph)
+        continue;
+      const auto& old=state->audioProject.phrases[ph].rows[track.liveStep];
+      if (row.note!=old.note || row.instrument!=old.instrument) continue;
+      for (FXId id : {fxRSN, fxDSN}) {
+        auto send = [id](const PhraseRow& r) {
+          int value = -1;
+          for (auto cell : r.fx) if (cell.command==id) value=cell.value;
+          return value;
+        };
+        const int value=send(row);
+        if (value!=send(old)) changeSend(state,t,id,value);
+      }
     }
 #endif
     state->audioProject = snapshot.project;
@@ -682,6 +730,10 @@ class AudioCommandQueue {
           } else if (track.mode == PlaybackMode::phraseRow || track.liveSong != command.b ||
                      track.liveChain != command.c || track.liveStep != command.d) break;
           const auto& cell = command.row.fx[0];
+          if (cell.command == fxRSN || cell.command == fxDSN) {
+            changeSend(state, command.a, cell.command, cell.value);
+            break;
+          }
           if (cell.command == fxVOL) {
             // Replace the previous offset instead of accumulating each slider event.
             auto& vol = track.note.fx[fxVOL];
@@ -1509,13 +1561,6 @@ static int instrumentFXCutoff(uint8_t value) {
   return (int)filterCutoffFromControl(value);
 }
 
-// Sends need to become audible earlier than master returns, while zero remains
-// a true off state and full scale remains unity.
-static float mixerSendGain(uint8_t value) {
-  if (value == 0) return 0.0f;
-  return powf(10.0f, -36.0f * (100 - value) / 2000.0f);
-}
-
 static float phraseGain(const PlaybackState* playback, const PlaybackTrackState* track,
                         const Instrument* instrument) {
   const float layer = track->note.layerGainActive ? track->note.volume1 / 255.0f : 1.0f;
@@ -1648,7 +1693,7 @@ static float effectiveTrackSend(ChipNomadState* state, int trackIdx,
     }
   }
   value = clampInt(value, 0, 100);
-  return state->audioProject.perceptualEffects ? mixerSendGain((uint8_t)value) : value / 100.0f;
+  return sendGain::mixer(value, state->audioProject.perceptualEffects);
 }
 
 static int effectivePan(ChipNomadState* state, int trackIdx, bool instrumentPan) {
@@ -2230,6 +2275,7 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   if (!state) return;
   assert(voiceTracks > 0 && voiceTracks <= PROJECT_MAX_TRACKS);
   state->audioCommands->midiRecording.clear();
+  for (auto& ramps : state->audioCommands->sends) ramps = {};
   state->stopTransition = {};
 #if defined(ANDROID_BUILD) || defined(TEST)
   // A first sampler may rebuild its voice pool before the queued edit
@@ -2525,6 +2571,7 @@ int chipnomadQueuePlaybackStartPhrase(ChipNomadState* state, int trackIdx, int s
 }
 bool chipnomadLiveFX(FXId command) {
   switch (command) {
+    case fxRSN: case fxDSN:
     case fxPAN: case fxTPN: case fxVOL: case fxSVL:
     case fxSCF: case fxSRS: case fxSCF2: case fxSRS2:
     case fxSCF3: case fxSRS3: case fxSSP: case fxSPT: return true;
@@ -2714,6 +2761,7 @@ static void updateInstrumentVoices(ChipNomadState* state, uint64_t dueMicros) {
 }
 
 static void resetPlaybackAudio(ChipNomadState* state) {
+  for (auto& ramps : state->audioCommands->sends) ramps = {};
   state->masterEffects->reset();
   memset(state->audioWaveHistory, 0, sizeof(state->audioWaveHistory));
   state->audioWavePosition = 0;
@@ -2804,8 +2852,10 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   if (!wasPlaying && playbackIsPlaying(&state->playbackState) && state->masterInsertChain)
     state->masterInsertChain->reset();
   for (int t = 0; t < state->audioProject.tracksCount; ++t)
-    if (state->playbackState.tracks[t].note.noteTriggered && state->insertChains[t])
-      state->insertChains[t]->trigger();
+    if (state->playbackState.tracks[t].note.noteTriggered) {
+      state->audioCommands->sends[t] = {};
+      if (state->insertChains[t]) state->insertChains[t]->trigger();
+    }
   const int isPlaying = playbackIsPlaying(&state->playbackState);
   // Auditioning a note/row is not a transport start for external gear.
   const int transportPlaying = playbackTransportIsPlaying(&state->playbackState);
@@ -2852,8 +2902,11 @@ static void activeEffectBuses(ChipNomadState* state, bool* reverb, bool* delay) 
   *reverb = state->masterEffects->reverbTailActive();
   *delay = state->masterEffects->delayTailActive();
   for (int i = 0; i < state->audioProject.tracksCount; ++i) {
-    *reverb |= effectiveTrackSend(state, i, true) > 0.0f;
-    *delay |= effectiveTrackSend(state, i, false) > 0.0f;
+    auto& ramps = state->audioCommands->sends[i];
+    if (!state->playbackState.trackEnabled[i])
+      ramps = {};
+    *reverb |= ramps.reverb.remaining || effectiveTrackSend(state, i, true) > 0.0f;
+    *delay |= ramps.delay.remaining || effectiveTrackSend(state, i, false) > 0.0f;
   }
   *reverb |= *delay && state->audioProject.delayReverbSend > 0;
 }
@@ -3311,7 +3364,10 @@ static bool processClapInsert(void* opaque, int slot, float* left, float* right,
 
 static void processTrackMix(ChipNomadState* state, float* output, int frames) {
   for (int t = 0; t < state->audioProject.tracksCount; ++t) {
-    if (!(state->trackMixMask & (1u << t)) || !trackNeedsRender(state, t)) continue;
+    if (!(state->trackMixMask & (1u << t)) || !trackNeedsRender(state, t)) {
+      state->audioCommands->sends[t] = {};
+      continue;
+    }
     float* samples = state->insertBuffer + (size_t)t * state->mixBufferSize;
     if (state->insertActive[t]) {
       const float* sidechain[2] = {
@@ -3326,10 +3382,18 @@ static void processTrackMix(ChipNomadState* state, float* output, int frames) {
       memcpy(state->audioInputTrackCurrent + (size_t)t * state->mixBufferSize,
              samples, (size_t)frames * 2 * sizeof(float));
     if (!state->playbackState.trackEnabled[t]) continue;
-    float reverb = effectiveTrackSend(state, t, true), delay = effectiveTrackSend(state, t, false);
+    auto& ramps = state->audioCommands->sends[t];
+    const float reverbTarget = effectiveTrackSend(state, t, true);
+    const float delayTarget = effectiveTrackSend(state, t, false);
+    float reverb = reverbTarget, delay = delayTarget;
+    const int rampSamples = 2 * std::max(ramps.reverb.remaining, ramps.delay.remaining);
     bool excludeFromMaster = state->masterSidechainExcludeMask & (1u << t);
     bool routed = state->audioInputRoutedTrackMask & (1u << t);
     for (int i = 0; i < frames * 2; ++i) {
+      if (i < rampSamples && !(i & 1)) {
+        reverb = ramps.reverb.next(reverbTarget);
+        delay = ramps.delay.next(delayTarget);
+      }
       float sample = samples[i], previous = output[i];
       state->audioMonitor->add(t, i, sample);
       if (audioRecorderWantsTrackSample(t))

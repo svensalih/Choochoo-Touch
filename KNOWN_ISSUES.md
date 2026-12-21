@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7a
+
+- Send anger signalen in till effekten före eventuell modulation. Hur mycket som hörs beror också på låtens retur och effektinställningar. Heltalsprocent i mixern ger små steg. Knappsatsen behåller alla värden 0–255.
+- Vid 80 BPM och 12 ticks hörs första ekot efter cirka 375 ms. Ett avslutat slag under låtuppspelning får den nya inställningen nästa gång det spelas. Vid separat provlyssning kan ett avslutat sample spelas om när du släpper. En ljudande ton fortsätter.
+- Telefonprov återstår för hörbara klick, snabba drag och fördröjning. Testversionen har egen lagring och tillfällig signering.
+
 # AMBR 0.2.8 Preview 6p
 
 - Radhöjden är en avvägning. På 640 dp blir den cirka 47 dp. På ännu kortare skärmar kan den bli mindre. Anpassningen påverkar Song, Chain och Phrase. Många öppna FX-kolumner kan fortfarande ge smala celler.

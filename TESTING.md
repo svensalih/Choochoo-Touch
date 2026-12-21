@@ -1,3 +1,17 @@
+# AMBR 0.2.8 Preview 7a
+
+Riktade motortester och pekvyns tester omfattar DSN och RSN, rätt ljudande steg, provlyssning, båda nivåkurvorna, grannkolumner, byte, rensning och återställning. En separat mätning på 6p-projektet AMBR-4-bars.cct visar förändrad signal redan under första varvet vid 44,1 och 48 kHz efter ändring 0 → 255 vid 0,5 s. 156 mätningar med fasta inställningar och 13 mätningar av provlyssning och algoritmer gav samma mätvärden som i 6p.
+
+## Telefonprov
+
+- [ ] **7a.01** Öppna AMBR-7a-test.cct. Spela från Song, rad 01. Lyssna efter ackordet på T1 och virveln på T2. Börja med låg volym.
+- [ ] **7a.02** Gå till T1, Phrase 10. Visa FX 1 med FX +. Dubbeltryck på DSN på steg 01. Dra mellan 0 % och 100 % medan ackordet klingar. Lyssna efter ekot före nästa varv.
+- [ ] **7a.03** Sätt DSN till 0. Visa FX 2 med FX +. Dubbeltryck på RSN på steg 01 och dra. Lyssna efter efterklang, inga extratoner och inga klick. Virveln ska vara oförändrad.
+- [ ] **7a.04** Stoppa, gå till T2, Phrase 20. Dubbeltryck på DSN på steg 05. Dra tills slaget klingat ut och släpp. Ett nytt slag ska höras. Prova Preview igen.
+- [ ] **7a.05** Skriv 224. Kontrollera Value 224 och Send 58 % i testlåten. Jämför med 0. Prova Clear FX och ångra ändringen.
+- [ ] **7a.06** Välj en tom FX-cell på notraden. Öppna Track FX och tryck på förkortningen för hjälp. Välj effekt. Kontrollera att ny sändning startar ungefär mitt på reglaget. DEL i Sequencer FX senarelägger noten.
+- [ ] **7a.07** Spara med Save As, öppna igen och jämför. Öppna också en kopia av en äldre låt utan att ändra dess effekter och jämför med 6p.
+
 # AMBR 0.2.8 Preview 6p
 
 [Källkod 74a8566e](https://github.com/svensalih/Choochoo-Touch/commit/74a8566e97fbac68e00770f427ad66a0ebb507f0)

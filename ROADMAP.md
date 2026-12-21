@@ -1,10 +1,18 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6p
+Android · Arbetsversion 0.2.8 Preview 7a
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Preview 6p – orientering och läsbarhet, telefonprov återstår
+### Preview 7a – Delay och Reverb i Phrase, telefonprov återstår
+
+- 058. Ändra mängden eko och rum på en ljudande not under uppspelning eller separat provlyssning. Bevara effektens utklingning.
+- 059. Låt reglaget följa signalnivån. Visa procent och behåll direktinmatning 0–255. Förklara skillnaden mellan note delay och echo.
+- 060. Jämför projekt från 6p, kontrollera Clear FX, Undo, korta och långa ljud. Utvärdera 7a innan något nytt steg startas.
+
+Förslag till senare beslut är resonans och nivåhantering i 7b, därefter Saturation och Bitcrusher i 7c. Variabel Phrase-längd ligger kvar för senare utvärdering.
+
+### Preview 6p – orientering och läsbarhet, positivt telefonprov
 
 - 055. Visa Chain-nummer vid spåret och markera delade Phrases i notvyn. Visa tillfälliga råd i rubriken när uppspelningen står still.
 - 056. Skilj på lediga platser och laddade instrument, visa ingångsvalet och ange om radering gäller not, steg eller hel rad.

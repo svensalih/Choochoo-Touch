@@ -974,6 +974,9 @@ void touchFXLimits(uint8_t instrument,FXId command,int& low,int& high) {
 
 #if defined(ANDROID_BUILD) || defined(TEST)
 const char* touchFXName(uint8_t instrument,FXId command) {
+  if (command==fxDEL) return "Note delay (ticks)";
+  if (command==fxDSN) return "Delay send (echo)";
+  if (command==fxRSN) return "Reverb send (room)";
   NativeFXInfo native{};
   if (nativeInfo(instrument,command,native) && native.label && *native.label)
     return native.label;

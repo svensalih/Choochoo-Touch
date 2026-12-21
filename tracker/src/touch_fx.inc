@@ -15,6 +15,18 @@ struct EffectEditor {
   static int display(FXCell cell) {
     return bipolar(cell.command) ? int(int8_t(cell.value)):int(cell.value);
   }
+  bool send() const { return value.command==fxDSN || value.command==fxRSN; }
+  bool perceptual() const { return chipnomadState->project.perceptualEffects; }
+  float sendLevel() const { return sendGain::fromCell(value.value,perceptual()); }
+  int sliderPosition() const {
+    if (send()) return cleared ? 0 : int(std::lround(255*sendLevel()));
+    return scale(display(value)-low,high-low+1,255);
+  }
+  void moveSlider(int x,int width) {
+    value.value=send() ? sendGain::fromSlider(scale(x,width,255),perceptual()) :
+      low+scale(x,width,high-low);
+    replaceDigit=true;
+  }
   const char* tip() const {
     switch (value.command) {
       case fxSLI: return "Choose a slice instead of using note pitch. Enable slice mode and try 1 for the first slice.";
@@ -41,7 +53,9 @@ struct EffectEditor {
       case fxSPT: return "Shift sample pitch. Try -12 for one octave down or +12 for one octave up.";
       case fxVOL: return "Change relative volume. Start at 0. Try -1 to soften the note or +1 to accent it.";
       case fxPAN: case fxTPN: return "Move the sound left or right. Use 0 for left, 128 for center and 255 for right.";
-      case fxDEL: return "Delay the note by ticks. Try 1 for a slightly late hit. Keep it shorter than the step.";
+      case fxDSN: return "Add echoes to this hit. Drag to send more or less sound to Delay. The original stays audible. Type 0 to turn off the send.";
+      case fxRSN: return "Add room to this hit. Drag to send more or less sound to Reverb. The original stays audible. Type 0 to turn off the send.";
+      case fxDEL: return "Start this note later by a number of ticks. For echoes use DSN in Track FX.";
       case fxRET: return "Repeat the note. Try a short interval for a drum roll.";
       case fxSLP: return "Choose sample playback. Try 0 for forward, 1 for reverse or 2 for a loop.";
       case fxSCF: return "Set filter cutoff. Enable the filter and lower the value to soften a low-pass sound.";
@@ -201,8 +215,10 @@ struct EffectEditor {
       return line;
     }
     if (r==2 && cleared) return "Cleared - adjust to set";
+    if (r==2 && send()) return number("Value   %d / 255",value.value);
     if (r==2) return number(bipolar(value.command) ? "Value    %+d":"Value    %d",display(value));
     if (r==3) {
+      if (send()) return cleared ? "" : number("Send   %d%%",int(std::lround(100*sendLevel())));
       if (bipolar(value.command)) return value.command==fxSPT || value.command==fxPIT ?
         "Semitones   +/-":"Change sign   +/-";
       int n=value.value;
@@ -220,6 +236,7 @@ struct EffectEditor {
       }
     }
     if (r==4) {
+      if (send()) return "0%                100%";
       snprintf(line,sizeof(line),"%d                 %d",low,high);
       return line;
     }
@@ -265,6 +282,7 @@ struct EffectEditor {
           if (item==fxPAN || item==fxTPN) value.value=128;
           if (item==fxSVL || item==fxSCF) value.value=255;
           if (item==fxSSP) value.value=51;
+          if (item==fxDSN || item==fxRSN) value.value=sendGain::fromSlider(128,perceptual());
         }
         selectInstrumentFX(&value,FXId(item),instrument);
         if (value.command==item) editValue(changed);
@@ -295,11 +313,11 @@ struct EffectEditor {
     } else if (r==9) { value.value=display(value)/10; replaceDigit=false; }
     else if (r==10) { list(-1); return; }
     else if (r==12 && !c) { clear(true); return; }
-    else if (cleared && (r==2 || r==12)) {
+    else if (cleared && (r==2 || (send() && r==3) || r==12)) {
       hearFX(phrase,row,instrument,{FX_ID_EMPTY,0},true,true);
       return;
     }
-    else if (r!=2 && r!=12) { close(); return; }
+    else if (r!=2 && !(send() && r==3) && r!=12) { close(); return; }
     apply();
   }
 };
