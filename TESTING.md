@@ -1,5 +1,12 @@
 # AMBR 0.2.8 Preview 6n.1
 
+[Källkod f444befe](https://github.com/svensalih/Choochoo-Touch/commit/f444befe87348728200dd7b2e9c07bff936ca7d8) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50719193364/artifacts/17403956935)
+
+- [Android-bygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50719193364) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50719193347) godkända inklusive de avslutande testerna.
+- Lokalt godkända 1 436 testfall med 140 550 832 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads samt Java-tester för WAV-val och ljudimport gick igenom.
+- Android 8 eller senare, ARM64, versionskod 55. Den lokala APK-filen klarade v2/v3-signaturkontroll och zipalign med 16 KiB. APK och ZIP integritetskontrollerades. Ljudbiblioteket stämde byte för byte med bygget och hade de nya menytexterna. Lokal och automatisk APK har varsin tillfällig testnyckel. Installera en av dem bredvid 6n.
+- Separat AMBR-6n1-test.zip med interaktiv krysslista och testprojekt. Krysslistans räknare, återställning och sparning med och utan lokal lagring provades i simulerad webbläsarmiljö.
+- Testade de åtta stegens projektändringar i ordning med väljarens kod på värddatorn, simulerad skärm, Song-tilldelning och dialog. Alla 79 kontroller gick igenom, inklusive ångra och öppna en sparad kopia. Ett separat prov med projektläsaren och skrivaren från 6n i den nya testmiljön gav 326 godkända kontroller. Alla tre WAV-filer var identiska efter omsparning. De nya namnen försvann vid omsparning med den äldre koden.
 - Tio riktade testfall med 401 godkända kontroller. Testerna täcker bland annat pekflödet från rutnät till lista, dubbeltryck, långtryck, historik, namn, ogiltiga mål, klassiskt och förenklat läge samt redigering utan oavsiktlig placering. scripts/test-touch-input.sh gick igenom.
 - Separat prov av ljudmotorn på värddatorn med 43 943 godkända kontroller. Öppnade 6n-projektet, sparade en ny testlåt med tre inbyggda WAV-filer och öppnade den igen. Provspelade Chains 16, 17 och 32 samt Phrases 99 och 16 vid 80 BPM och 44,1 kHz. Kontrollerade ljud på förväntade steg, avslut efter 2, 1, 2, 1 respektive 1 takt och oförändrade referenser efter ljudanropen.
 - Ingen emulator eller fysisk telefon har använts för 6n.1. Testa på en kopia. Kontrollera även att låtens uppspelning går att starta om med Play efter provlyssning.
