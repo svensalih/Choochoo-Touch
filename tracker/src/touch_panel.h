@@ -53,7 +53,7 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
 enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection };
 constexpr bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
@@ -68,7 +68,7 @@ constexpr int chopDigit(int row,int column) { return ((row-11)*5+column+1)%10; }
 inline bool tracker(Page v) { return v==Page::song || v==Page::chain || v==Page::phrase; }
 constexpr Page tabPages[]={Page::song,Page::chain,Page::phrase,Page::sampler,Page::instruments,Page::mixer};
 constexpr const char* tabNames[]={"Song","Chain","Phrase","Sample","Instr","Mixer"};
-inline bool hasTabs(Page v) { return tracker(v) || v==Page::sound || v==Page::sampler || v==Page::instruments || v==Page::mixer || v==Page::inputs; }
+inline bool hasTabs(Page v) { return tracker(v) || v==Page::arrange || v==Page::sound || v==Page::sampler || v==Page::instruments || v==Page::mixer || v==Page::inputs; }
 Dock dock();
 int phraseTop();
 // Chain and the note/chop pickers have only a column header below the tabs.
@@ -154,6 +154,7 @@ inline int scrollPixels=0;
 inline bool scrollGrid(Page v,Dock d,int id) {
   if (id<100) return false;
   int row=(id-100)/8;
+  if (v==Page::arrange) return row>=3 && row<=12;
   if (v==Page::song && row==2 && d==Dock::closed) return true;
   // Dragging a Phrase row number selects steps, even on the last visible row.
   return gridRow(v,d,row) && (v!=Page::phrase || (id-100)%8!=0);
@@ -212,6 +213,7 @@ struct Surface {
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
+    if (mode==Page::arrange) return r==2 || r==14 ? 3:1;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
     if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {
       if (r==14 || (mode==Page::fxValue && r>=5 && r<=8)) return 3;

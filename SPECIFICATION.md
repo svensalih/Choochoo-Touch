@@ -786,3 +786,7 @@ Spårval i Phrase ska behålla vyn även för ett oanvänt spår. Visa ett tomt 
 ## 0.2.8 Preview 6n – Make unique
 
 Visa en diskret symbol för delade Phrases i Chain. Långtryck på en delad Phrase ska erbjuda Make unique på samma rad. Kopiera samtliga steg med noter, instrumentnummer, volym, timing, swing, EQ och effekter. Om flera Song-celler använder samma Chain ska bara den valda Song-cellen få en egen Chain. Bevara transponering, övriga referenser och låtens längd. Undo och Redo ska omfatta hela åtgärden. Behåll Copy, Paste och Duplicate. Inga nya permanenta knappar.
+
+## 0.2.8 Preview 6n.1 – arrangera i Song och Chain
+
+Ett tryck i en Song-cell ska visa tillgängliga Chains. Motsvarande tryck i kolumnen Phrase i Chain ska visa tillgängliga Phrases. Visa nummer, namn, ursprungsspår och längd. Prioritera det egna spåret och visa varje nummer en gång. I listan ska kort tryck provspela, dubbeltryck placera och långt tryck öppna för redigering. Kräv bekräftelse före placering om materialet saknar en plats att öppna. Behåll möjligheten att skapa nytt, skriva in nummer, tömma en cell, ångra och göra om. Placering ska återanvända befintliga referenser. Namn ska kunna sparas utan att bryta läsning av äldre projekt.

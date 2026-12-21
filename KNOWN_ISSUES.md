@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 6n.1
+
+- Provlyssning i listan tar över transporten. Starta låten igen med Play efteråt. Mute, Solo och målets transponering kan påverka vad som hörs.
+- Dubbeltryck återanvänder ett nummer. Om rubriken i Phrase-listan visar shared påverkar ändringar i kedjan alla dess placeringar. Använd Duplicate för en separat Chain, eller Make unique för att variera en delad Phrase på en plats.
+- Längden i listan räknar sammanhängande takter från början fram till första tomma raden. Varje Phrase har 16 steg. Effekter som ändrar spelförloppet kan ge annan faktisk speltid.
+- Egna namn kan ha upp till 15 tecken ur A–Z, a–z, siffror, mellanslag, bindestreck och understreck. Äldre versioner kan tappa dessa namn vid omsparning. Prova på en kopia.
+- Pekgester, tangentbord, ljudutgång och läsbarhet på en fysisk telefon återstår att prova.
+
 # AMBR 0.2.8 Preview 6n
 
 - Stjärnan i Chain räknar även frasreferenser i kedjor som för tillfället saknas i Song och dolda Pattern-rader. Det skyddar material som kan återanvändas senare.

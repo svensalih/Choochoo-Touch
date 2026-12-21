@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6n.1
+
+- Tryck i en spårkolumn i Song för att välja Chain, eller i Phrase-kolumnen i Chain för att välja en takt. Listan visar nummer, namn, spår och längd. Tecknet > visar vad som redan ligger i cellen.
+- I listan kan du trycka en gång för att lyssna på en del, dubbeltrycka för att lägga in den och hålla kvar för att öppna dess befintliga plats. Om delen saknar placering får du först bekräfta var den ska ligga.
+- Name döper det valda numret. Alla som använder samma nummer ser samma namn. New chain och New phrase skapar nytt i en tom cell. Number, Edit och Clear gäller målcellen. Placering och namnbyte kan ångras var för sig.
+- Långtryck direkt i rutnätet behåller menyn för bland annat Copy, Paste och Make unique.
+
 # AMBR 0.2.8 Preview 6n
 
 - I Chain visar en stjärna efter numret att en Phrase är delad. Håll på numret och välj **Make unique** för att variera just den takten. Den får ett eget nummer på samma rad.

@@ -277,6 +277,9 @@ void chipnomadStopClapAudio(ChipNomadState* state);
 void chipnomadServiceClapMainThread(ChipNomadState* state);
 int chipnomadQueuePlaybackScale(ChipNomadState* state, uint8_t root, ScalePreset preset);
 void chipnomadDiscardQueuedProject(ChipNomadState* state);
+// One pass through a Chain or Phrase on the destination track, even when
+// the reference hasn't been placed in Song. Stop cancels a pending preview.
+bool chipnomadAuditionReference(ChipNomadState* state,int track,bool phrase,int id,int transpose=0);
 void chipnomadQueuePlaybackStop(ChipNomadState* state);
 // Sends Note Off for every currently active MIDI Out note, plus a blanket
 // CC123 (All Notes Off) / CC120 (All Sound Off) on every channel as a final

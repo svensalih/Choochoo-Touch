@@ -1,0 +1,142 @@
+#pragma once
+#include "touch_song.h"
+#include <cstdio>
+#include <cstring>
+
+namespace touch {
+// This list is a set of references, not a clipboard. Keep the first playable
+// location for editing, preferring the destination track over other tracks.
+struct Arrangement {
+  struct Source {
+    int song=-1,track=-1,bar=-1;
+  };
+  struct Item {
+    int id=-1;
+    Source source;
+  };
+  static constexpr int visible=10;
+  Item items[PROJECT_MAX_PHRASES];
+  int count=0,top=0,selected=-1,unplaced=-1;
+  bool active=false,phrase=false,listening=false,sharedParent=false;
+  int song=0,track=0,bar=0,parent=-1,original=-1;
+  uint64_t revision=0;
+
+  static int bars(const Project& p,int ref) {
+    if (ref<0 || ref>=PROJECT_MAX_CHAINS) return 0;
+    int limit=p.viewMode==ViewMode::simplified ? std::min(16,int(p.patterns[ref].length)):16;
+    int n=0;
+    while (n<limit && barValue(p,ref,n)<PROJECT_MAX_PHRASES) ++n;
+    return n;
+  }
+
+  int limit() const { return phrase ? PROJECT_MAX_PHRASES:PROJECT_MAX_CHAINS; }
+  int idAt(int row) const {
+    int index=top+row-3;
+    return row>=3 && row<3+visible && index>=0 && index<count ? items[index].id:-1;
+  }
+  int maxTop() const { return std::max(0,count-visible); }
+  bool matches(const Project& p,int row,int t,int b) const {
+    return active && revision==editHistoryRevision() && song==row && track==t &&
+           track<p.tracksCount && (!phrase || bar==b) && p.song[song][track]==parent &&
+           (!phrase || barValue(p,parent,bar)==original);
+  }
+  const char* name(const Project& p,int id) const {
+    if (id<0 || id>=limit()) return "";
+    if (phrase) return p.phrases[id].name;
+    return p.viewMode==ViewMode::simplified ? p.patterns[id].name:p.chains[id].name;
+  }
+  bool rename(Project& p,int id,const char* text) {
+    if (!active || id<0 || id>=limit() || !text || std::strlen(text)>=ARRANGEMENT_NAME_SIZE ||
+        text[std::strspn(text," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")])
+      return false;
+    bool simple=p.viewMode==ViewMode::simplified;
+    auto* label=phrase ? p.phrases[id].name:simple ? p.patterns[id].name:p.chains[id].name;
+    if (!std::strcmp(text,label)) return true;
+    {
+      EditHistoryScope edit(phrase ? "Name phrase":"Name chain");
+      if (!editHistoryCapture(&p,phrase ? EditObject::phrase:
+                              simple ? EditObject::pattern:EditObject::chain,id)) return false;
+      std::memset(label,0,ARRANGEMENT_NAME_SIZE);
+      std::memcpy(label,text,std::strlen(text));
+    }
+    revision=editHistoryRevision();
+    return true;
+  }
+  bool open(Project& p,bool pickPhrase,int row,int t,int b) {
+    active=false;
+    if (row<0 || row>=PROJECT_MAX_LENGTH || t<0 || t>=PROJECT_MAX_TRACKS ||
+        t>=p.tracksCount || (pickPhrase && (b<0 || b>=16))) return false;
+    song=row; track=t; bar=pickPhrase ? b:0; phrase=pickPhrase;
+    parent=p.song[row][t];
+    if (parent!=EMPTY_VALUE_16 && parent>=PROJECT_MAX_CHAINS) return false;
+    if (phrase && parent==EMPTY_VALUE_16 && bar!=0) return false;
+    if (phrase && parent!=EMPTY_VALUE_16 && p.viewMode==ViewMode::simplified &&
+        bar>=p.patterns[parent].length &&
+        (bar!=p.patterns[parent].length || barValue(p,parent,bar)!=EMPTY_VALUE_16 ||
+         barValue(p,parent,bar,true)!=0)) return false;
+    original=phrase ? barValue(p,parent,bar):parent;
+    selected=original<limit() ? original:-1;
+    sharedParent=phrase && parent!=EMPTY_VALUE_16 && viewModeIsUsedElsewhere(&p,parent,t,row);
+    count=top=0;
+    unplaced=-1;
+    listening=false;
+    revision=editHistoryRevision();
+    bool seen[PROJECT_MAX_PHRASES]{},visited[PROJECT_MAX_CHAINS]{};
+    auto add=[&](int id,Source source) {
+      if (id<0 || id>=limit() || seen[id]) return;
+      seen[id]=true;
+      items[count++]={id,source};
+    };
+    auto visit=[&](int r,int tr) {
+      int ref=p.song[r][tr];
+      if (ref>=PROJECT_MAX_CHAINS || visited[ref]) return;
+      visited[ref]=true;
+      if (!phrase) { add(ref,{r,tr,0}); return; }
+      int length=p.viewMode==ViewMode::simplified ? std::min(16,int(p.patterns[ref].length)):16;
+      for (int i=0;i<length;++i) add(barValue(p,ref,i),{r,tr,i});
+    };
+    if (selected>=0) add(selected,{row,t,bar});
+    visit(row,t);
+    for (int r=0;r<PROJECT_MAX_LENGTH;++r) visit(r,t);
+    for (int tr=0;tr<std::min(PROJECT_MAX_TRACKS,p.tracksCount);++tr)
+      if (tr!=t) for (int r=0;r<PROJECT_MAX_LENGTH;++r) visit(r,tr);
+    // Keep unplaced music recoverable after Clear, without listing every
+    // unused slot. A gap at the start of a chain does not erase later bars.
+    for (int id=0;id<limit();++id) {
+      if (seen[id]) continue;
+      if (phrase ? !phraseIsEmpty(&p,id) : p.viewMode==ViewMode::simplified ?
+          !patternIsEmpty(&p,id):!chainIsEmpty(&p,id)) add(id,{});
+    }
+    active=true;
+    return true;
+  }
+
+  // Place by reference. A missing parent and a new Phrase must be undone
+  // together. Preserve transposition and never overwrite a hidden bar.
+  bool placePhrase(Project& p,int id,bool create=false) {
+    if (!phrase || !matches(p,song,track,bar) ||
+        (!create && (id<0 || id>=PROJECT_MAX_PHRASES))) return false;
+    const bool simple=p.viewMode==ViewMode::simplified;
+    EditHistoryScope edit("Place phrase");
+    int ref=parent;
+    if (parent==EMPTY_VALUE_16) {
+      ref=simple ? findEmptyPatternForTrack(&p,track):findEmptyChainForTrack(&p,track);
+      if (ref==EMPTY_VALUE_16 || !editHistoryCapture(&p,EditObject::song)) return false;
+    }
+    if (!editHistoryCapture(&p,simple ? EditObject::pattern:EditObject::chain,ref)) return false;
+    if (create) {
+      id=findEmptyPhraseForTrack(&p,track);
+      if (id==EMPTY_VALUE_16) return false;
+      phraseClear(&p.phrases[id]);
+    }
+    if (simple) {
+      auto& pat=p.patterns[ref];
+      if (parent==EMPTY_VALUE_16) { patternClear(&pat); pat.length=1; }
+      if (bar==pat.length) ++pat.length;
+      pat.bars[bar].phrase=id;
+    } else p.chains[ref].rows[bar].phrase=id;
+    p.song[song][track]=ref;
+    return true;
+  }
+};
+}

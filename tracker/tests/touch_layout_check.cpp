@@ -212,10 +212,17 @@ int main() {
     assert(chops.hit(l.width-1,chops.y(3))==125);
     touch::processOpen=touch::chopOpen=false;
     touch::effectColumns=0;
-    for (auto page : {Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
+    for (auto page : {Page::arrange, Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
       for (auto dock:{touch::Dock::tracks,touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::step,touch::Dock::chains}) {
       touch::Surface grid{l.width,l.height,page,dock};
+      if (page==Page::arrange) {
+        assert(grid.columnsAt(2)==3 && grid.columnsAt(14)==3);
+        for (int r=3;r<=12;++r) {
+          assert(grid.columnsAt(r)==1);
+          assert(grid.hit(l.width-1,grid.y(r))==100+8*r);
+        }
+      }
       if (page==Page::types || page==Page::instruments) {
         for (int r=3;r<=9;++r) {
           assert(grid.columnsAt(r)==1);

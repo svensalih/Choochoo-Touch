@@ -246,6 +246,7 @@ int allocateTrackSlot(bool* freeSlots, int size, int track) {
 }
 
 bool chainSlotIsPristine(Project* p, int chain) {
+  if (p->chains[chain].name[0]) return false;
   for (const auto& row : p->chains[chain].rows)
     if (row.phrase != EMPTY_VALUE_16 || row.transpose != 0) return false;
   return true;

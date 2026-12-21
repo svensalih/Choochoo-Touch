@@ -1,12 +1,18 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6n
+Android · Arbetsversion 0.2.8 Preview 6n.1
 
-6m fungerade bra enligt användarens telefonprov. Nästa prov gäller variationer på en delad Phrase i 6n.
+6n fungerade enligt användarens telefonprov. Det var svårt att hitta och placera färdiga Chains i Song. Nästa prov gäller hur det känns att bygga ett arrangemang från en lista med ljud och namn.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Preview 6n – Make unique, telefonprov återstår
+### Preview 6n.1 – arrangera med provlyssning, telefonprov återstår
+
+- 046. Välj Chains i Song och Phrases i Chain. Visa aktuellt spår först, följt av andra spår och material utan placering.
+- 047. Prova ljudet med ett tryck, placera med dubbeltryck och öppna befintligt material med långtryck. Behåll sifferinmatning och åtgärdsmenyn på rutnätet.
+- 048. Visa namn och längd. Spara egna namn med låten. Testa äldre projekt, delade referenser, Undo och Redo.
+
+### Preview 6n – Make unique, positivt telefonprov
 
 - 043. Markera delade Phrases med en stjärna i Chain och visa Make unique vid långtryck.
 - 044. Frikoppla en vald Phrase på samma plats. Dela upp en återanvänd Chain endast för den aktuella Song-cellen. Bevara instrumentreferenser och längd.

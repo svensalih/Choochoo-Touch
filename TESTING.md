@@ -1,3 +1,20 @@
+# AMBR 0.2.8 Preview 6n.1
+
+- Tio riktade testfall med 401 godkända kontroller. Testerna täcker bland annat pekflödet från rutnät till lista, dubbeltryck, långtryck, historik, namn, ogiltiga mål, klassiskt och förenklat läge samt redigering utan oavsiktlig placering. scripts/test-touch-input.sh gick igenom.
+- Separat prov av ljudmotorn på värddatorn med 43 943 godkända kontroller. Öppnade 6n-projektet, sparade en ny testlåt med tre inbyggda WAV-filer och öppnade den igen. Provspelade Chains 16, 17 och 32 samt Phrases 99 och 16 vid 80 BPM och 44,1 kHz. Kontrollerade ljud på förväntade steg, avslut efter 2, 1, 2, 1 respektive 1 takt och oförändrade referenser efter ljudanropen.
+- Ingen emulator eller fysisk telefon har använts för 6n.1. Testa på en kopia. Kontrollera även att låtens uppspelning går att starta om med Play efter provlyssning.
+
+## Telefonprov med AMBR-6n1-test.cct
+
+- [ ] **6n.1.01** Tryck i tomma T1 på rad 03 i Song. Main och Fill från T1 ska föregå Offbeats från T2. Tryck kort på varje namn, lyssna efter baskagge, virvel respektive hi-hat. Cancel ska lämna cellen tom.
+- [ ] **6n.1.02** Öppna samma lista och dubbeltryck på Main. Kontrollera att 16 hamnar på rad 03. Testa Menu → Undo och Redo.
+- [ ] **6n.1.03** Tryck på 16 på rad 03 och håll på Fill i listan. Chain 17 ska öppnas vid sin befintliga plats. Rad 03 i Song ska behålla 16.
+- [ ] **6n.1.04** I Chain 17, tryck i den tomma Phrase-cellen på rad 02. Lyssna på Break, som har ett slag först på steg 13. Dubbeltryck på Four kicks och testa Undo och Redo.
+- [ ] **6n.1.05** Tryck på 17 i Song och välj Name 17. Skriv Bridge. Stäng listan, spara under nytt namn med Save As, öppna igen och kontrollera namn och placeringar.
+- [ ] **6n.1.06** I tomma T1 på rad 04 i Song, testa Number med 32. Ta bort länken med Clear 32 och kontrollera att T2 är kvar. Testa New chain i samma cell och ångra.
+- [ ] **6n.1.07** Öppna Chain 17 via Edit 17. I listan på tomma rad 03, håll på Break. Tryck Cancel och kontrollera att raden är tom. Upprepa och välj Place 99 here & edit. Ångra placeringen.
+- [ ] **6n.1.08** Öppna Chain 16 från Song-rad 03. Kontrollera shared i Phrase-listan och stäng med Cancel. Håll på 16* i själva rutnätet och välj Make unique. Kontrollera att bara rad 03 i Song fått en egen kedja. Ångra.
+
 # AMBR 0.2.8 Preview 6n
 
 [Källkod fa01f146](https://github.com/svensalih/Choochoo-Touch/commit/fa01f146f3098cbb0f29c620f460da9d0cd291a6) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50704166038/artifacts/17397148581)

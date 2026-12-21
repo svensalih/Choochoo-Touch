@@ -1,3 +1,11 @@
+## Preview 6n.1 – val och provlyssning av referenser
+
+touch_arrangement.h bygger vid öppning en lista över unika nummer och deras första kända position. Den aktuella cellen prioriteras, därefter aktuell Chain, aktuellt spår, andra spår och använt material utan Song-position. touch_arrangement.inc hanterar pekgester och Androids dialoger. Målspår, rad, referens och editHistoryRevision kontrolleras före ändring. En förälder som saknas och den valda frasen placeras inom samma EditHistoryScope. Ett namnbyte har egen historik.
+
+chipnomadAuditionReference skickar spår, typ, nummer och transponering via LatestFrame. Ljudtråden stoppar tidigare uppspelning och använder sequencerns Chain- eller Phrase-läge. Före varje tick lånar den den första Song-raden i audioProject och vid behov första takten i Chain och Pattern 0. Efter ticken återställs de fälten och playheadMode. Redigerarens projekt och publicerade kopia lämnas orörda. Stop tar även bort en väntande provlyssning. Arbetet kräver ingen kopia av hela projektet per tick.
+
+Chain, Pattern och Phrase har ett namnfält om 16 byte inklusive avslutande nolla. Projektskrivaren lägger frivilliga rader med prefixet ## AMBR name före EOF. C avser Chain, B avser Pattern och P avser Phrase. Saknade namn får tomma fält. Namngivna tomma objekt skyddas vid sökning efter lediga nummer. Historik och kopiering följer de befintliga objekten.
+
 ## Preview 6n – frikoppla en enskild Phrase
 
 PhraseUsage räknar referenser i Song, Chains och Patterns i gränssnittstråden. En Phrase kan vara delad genom sin överordnade Chain även om bara en enda Chain-rad nämner numret. En sparad men inaktiv referens räknas också. Cachen för ritning följer projekt och editHistoryRevision, inklusive Undo och Redo. resetSounds nollställer projektkopplingen.

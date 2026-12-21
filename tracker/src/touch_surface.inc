@@ -16,7 +16,7 @@ bool touchWriteFX(int,int,int,FXCell);
 #include "touch_instrument_return.h"
 #include <chrono>
 // The same page and row definitions drive rendering and hit testing.
-#include "touch_song.h"
+#include "touch_arrangement.h"
 #include "screens/screen_project.h"
 int touchPhraseIndex();
 bool touchBlankGrid();
@@ -56,6 +56,18 @@ int touchCurrentType();
 void touchSelectType(int);
 bool touchSoundReferenced(int);
 namespace touch {
+static Arrangement arrangement;
+static const char* arrangementText(int,int);
+static void arrangementDialog(int,const std::string&);
+static void stopArrangement() {
+  if (arrangement.listening) chipnomadQueuePlaybackStop(chipnomadState);
+  arrangement.listening=false;
+}
+static void closeArrangement() {
+  stopArrangement();
+  arrangement.active=false;
+  touchInvalidate();
+}
 static const AppScreen* sourceOwner;
 static int sourceTop;
 static InstrumentReturn instrumentReturn, sampleReturn, slotDestination;
@@ -74,6 +86,7 @@ static const Project* usageOwner;
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 void resetSounds() {
+  if (arrangement.active) closeArrangement();
   cancelBatch();
   sourceOwner=nullptr;
   chainCopy.ready=phraseCopy.ready=false;
@@ -100,6 +113,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  if (arrangement.active) closeArrangement();
   confirmNew=false; volumePad=Page::detail;
   cancelBatch();
   instrumentReturn.row=-1;
@@ -203,6 +217,12 @@ static bool recording();
 #include "touch_batch.inc"
 
 Page page() {
+  if (arrangement.active) {
+    if (currentScreen==&screenSong && chipnomadState &&
+        arrangement.matches(chipnomadState->project,*pSongRow,*pSongTrack,*pChainRow))
+      return Page::arrange;
+    closeArrangement();
+  }
   if (batchOpen) {
     if (!validBatch()) cancelBatch();
     else if (!batch.single) return Page::batch;
@@ -335,6 +355,10 @@ void scroll(int delta) {
   if (tracker(page()) && tools!=Dock::selection) tools=Dock::closed;
   switch (page()) {
     case Page::fxList: case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
+    case Page::arrange:
+      arrangement.top=std::clamp(arrangement.top+delta,0,arrangement.maxTop());
+      arrangement.unplaced=-1;
+      break;
     case Page::sources: sourceTop=std::clamp(sourceTop+delta,0,std::max(0,audioInputManager.deviceCount()-8)); break;
     case Page::chain: chainTop=std::clamp(chainTop+delta,0,16-closedRows(Page::chain)); break;
     case Page::song: songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-closedRows(Page::song)); break;
@@ -415,6 +439,7 @@ const char* cell(int r,int c) {
   if (v==Page::batch) return batchText(r,c);
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
+  if (v==Page::arrange) return arrangementText(r,c);
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return inputListRow(r);
   if (v==Page::slots && r==13) return sourceLabel();
@@ -499,6 +524,8 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
+    arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && eqMenu)
     return (r==0 && c==batch.scope) || (r==10 && c==batch.band) ||
       (r==13 && !c && batch.bypass) || (r==14 && !c && selected(30));
@@ -567,7 +594,9 @@ void pollImport() {
   int action;
   std::string value;
   if (takeStorageChoice(action,value) && !recording()) {
-    if (action<5 || (page()==Page::sampler && storageSlot==cInstrument)) {
+    if (action>=9 && action<=12) {
+      if (page()==Page::arrange) arrangementDialog(action,value);
+    } else if (action<5 || (page()==Page::sampler && storageSlot==cInstrument)) {
       if (!storageAction(action,value)) screenMessage(MESSAGE_TIME_ERROR,"File operation failed");
       touchInvalidate();
     }
@@ -695,6 +724,7 @@ static void resampleTrack(int track) {
   }
 }
 #include "touch_tracker.inc"
+#include "touch_arrangement.inc"
 #include "touch_instruments.inc"
 #include "touch_step_instruments.inc"
 #include "touch_instrument_return.inc"
@@ -710,6 +740,12 @@ void activate(int r,int c) {
     return;
   }
   auto& p=chipnomadState->project;
+  if (v==Page::arrange) {
+    if (r) { arrangementTap(r,c); return; }
+    closeArrangement();
+    v=page();
+    if (tabPages[c]==v) return;
+  }
   if (batchOpen && batch.single && !(r==13 && c<3) && !(r==14 && c<2)) {
     if (r==12) {
       batchTap(c==2 ? 13:14,2);
@@ -799,13 +835,9 @@ void activate(int r,int c) {
   }
   if (v==Page::instruments) { instrumentTap(r,c); return; }
   if (tracker(v)) {
-    // Long presses go directly to trackerTap to preserve Paste on empty cells.
-    bool create=tools==Dock::closed && gridRow(v,tools,r) &&
-      ((v==Page::song && c && p.song[songTop+r-3][bank+c-1]==EMPTY_VALUE_16) ||
-       (v==Page::chain && c==1 && chainTop+r-2<barCount() &&
-        barValue(p,chainId(),chainTop+r-2)==EMPTY_VALUE_16));
+    // Long presses still enter trackerTap directly for the clipboard menu.
+    if (openArrangement(v,r,c)) return;
     trackerTap(v,r,c);
-    if (create && tools==Dock::numeric) saveCell(v,true);
     if (v==Page::phrase && tools==Dock::numeric && stepField==2 && c==3) {
       volumePad=v; volumeDigits=-1;
     }
@@ -993,8 +1025,9 @@ namespace touch {
 // Keep track and instrument identities distinct while waiting for a second tap.
 static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
 static constexpr int effectBase=noteBase+16;
+static constexpr int arrangementBase=effectBase+16*3;
 bool finishBeforeNextTap(int target) {
-  return target>=noteBase || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
+  return (target>=noteBase && target<arrangementBase) || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
 }
 // Resolve the sound on release. Keep a blank cell unchanged during the
 // double-tap window, so opening the picker never writes a provisional C4.
@@ -1012,6 +1045,10 @@ int gestureTarget(int id) {
   if (id<100) return -1;
   int row=(id-100)/8,col=(id-100)%8;
   auto v=page();
+  if (v==Page::arrange) {
+    int ref=arrangement.idAt(row);
+    return ref<0 ? -1:arrangementBase+ref;
+  }
   if (v==Page::phrase && tools==Dock::selection) return -1;
   if (trackRow(v,tools,row) && col<4) {
     int t=trackAt(v,row,col);
@@ -1031,6 +1068,10 @@ int gestureTarget(int id) {
 
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
+  if (page()==Page::arrange) {
+    arrangementGesture((id-100)/8,count);
+    return;
+  }
   if (target>=effectBase) {
     fxEditor.open((target-effectBase)/3,(target-effectBase)%3,count);
     return;

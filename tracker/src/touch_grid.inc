@@ -78,10 +78,11 @@ struct GridContact {
     const Surface panel{width,height,view,tools};
     const int size=std::max(1,panel.y(4)-panel.y(3));
     if (!drag.motion(origin,py,size,width)) return true;
-    int& top=view==Page::phrase ? stepTop:view==Page::chain ? chainTop:songTop;
+    int& top=view==Page::arrange ? arrangement.top:view==Page::phrase ? stepTop:
+             view==Page::chain ? chainTop:songTop;
     const int before=top;
     if (drag.change) scroll(drag.change);
-    const int limit=(view==Page::song ? PROJECT_MAX_LENGTH:16)-visibleRows(view,tools);
+    const int limit=view==Page::arrange ? arrangement.maxTop():(view==Page::song ? PROJECT_MAX_LENGTH:16)-visibleRows(view,tools);
     // Discard overshoot at either end. Reversing should scroll immediately
     // without first dragging back through rows that do not exist.
     if (top-before!=drag.change || (!top && scrollPixels>0) || (top==limit && scrollPixels<0)) {

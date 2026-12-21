@@ -43,6 +43,8 @@ final class StorageMenu {
             enterName(2,name);
         } else if (kind==7) {
             openRecent(true);
+        } else if (kind>=9 && kind<=12) {
+            enterName(kind,name);
         } else if (kind==4) {
             dialog(name.isEmpty()?"Sample":name).setItems(
                 new String[]{"Save full WAV locally","Rename instrument","Export full WAV","Export trimmed WAV"},
@@ -81,14 +83,25 @@ final class StorageMenu {
         EditText field = new EditText(host);
         field.setSingleLine(true);
         field.setTextColor(0xffffd28b);
+        boolean number=action==11 || action==12;
+        boolean label=action==9 || action==10;
+        if (number) field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         field.setText(current);
         field.selectAll();
         String title = action==2?"Project name":action==6?"Instrument name":action==8?"Trimmed WAV name":"Full WAV name";
+        if (label) title=action==9?"Chain name":"Phrase name";
+        int highest=action==11?254:1023;
+        if (number) title=(action==11?"Chain":"Phrase")+" number (0–"+highest+")";
         AlertDialog prompt = dialog(title).setView(field).setPositiveButton("OK",null).show();
         prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name=field.getText().toString().trim();
-            int max=action==6?15:24;
-            if (name.length()>max || !name.matches("[a-zA-Z0-9 _-]+")) {
+            int max=action==6 || label ?15:24;
+            if (number) {
+                if (!name.matches("[0-9]{1,4}") || Integer.parseInt(name)>highest) {
+                    field.setError("Enter 0–"+highest);
+                    return;
+                }
+            } else if (name.length()>max || !(label && name.isEmpty()) && !name.matches("[a-zA-Z0-9 _-]+")) {
                 field.setError("1–"+max+" characters · A–Z, a–z, 0–9, space, _ or -");
                 return;
             }

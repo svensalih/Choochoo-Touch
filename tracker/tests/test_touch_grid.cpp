@@ -6,6 +6,7 @@
 // Keep the host tests independent of the SDL window and audio thread.
 namespace touch {
 static Page view;
+static struct { int top=0; int maxTop() const { return 12; } } arrangement;
 static Dock tools;
 static Batch batch;
 static int phrase,songTop,chainTop,stepTop,swipe;
@@ -16,6 +17,7 @@ void dragSong(int distance,int) { songSlide=distance; }
 void swipeTracks(Page,int direction) { swipe=direction; }
 void scroll(int delta) {
   if (tools!=Dock::selection) tools=Dock::closed;
+  if (view==Page::arrange) arrangement.top=std::clamp(arrangement.top+delta,0,arrangement.maxTop());
   if (view==Page::phrase) stepTop=phraseOffset(stepTop+delta,tools);
   if (view==Page::chain) chainTop=std::clamp(chainTop+delta,0,16-closedRows(view));
   if (view==Page::song) songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-closedRows(view));
@@ -175,5 +177,22 @@ TEST_CASE_FIXTURE(GridFixture,"Grid horizontal gestures in Song and Chain remain
     CHECK((v==Page::song ? songTop:chainTop)==2);
     CHECK(batch.mask==0);
   }
+}
+
+TEST_CASE_FIXTURE(GridFixture,"Arrange list scroll never taps, swipes tracks or moves the Song cursor") {
+  view=Page::arrange;
+  arrangement.top=0;
+  int y=start(12,0);
+  CHECK(move(y-350,20,true));
+  CHECK(arrangement.top>0);
+  CHECK(songTop==0);
+  CHECK(chainTop==0);
+  y=start(5,0);
+  CHECK(move(y,30,true,175));
+  CHECK(swipe==0);
+  CHECK(batch.mask==0);
+  y=start(3,0);
+  CHECK_FALSE(move(y,40,true));
+  CHECK_FALSE(beginGrid(100+2*8,0,edge(2),w,h));
 }
 }

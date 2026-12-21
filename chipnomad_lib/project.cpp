@@ -318,6 +318,7 @@ void projectFree(Project* p) {
 
 // Is chain empty?
 int8_t chainIsEmpty(Project* project, int chain) {
+  if (project->chains[chain].name[0]) return 0;
   for (int c = 0; c < 16; c++) {
     if (project->chains[chain].rows[c].phrase != EMPTY_VALUE_16) return 0;
   }
@@ -326,6 +327,7 @@ int8_t chainIsEmpty(Project* project, int chain) {
 
 // Is phrase empty?
 int8_t phraseIsEmpty(Project* project, int phrase) {
+  if (project->phrases[phrase].name[0]) return 0;
   for (int c = 0; c < 16; c++) {
     if (project->phrases[phrase].rows[c].note != EMPTY_VALUE_8) return 0;
     if (project->phrases[phrase].rows[c].instrument != EMPTY_VALUE_8) return 0;
@@ -380,6 +382,7 @@ int8_t wavetableIsEmpty(Project* project, int wavetable) {
 int8_t patternIsEmpty(Project* project, int pattern) {
   if (pattern < 0 || pattern >= PROJECT_MAX_PATTERNS) return 1;
   Pattern* pat = &project->patterns[pattern];
+  if (pat->name[0]) return 0;
   int len = pat->length;
   if (len < 1) len = 1;
   if (len > PROJECT_MAX_PATTERN_LENGTH) len = PROJECT_MAX_PATTERN_LENGTH;
@@ -416,6 +419,7 @@ int projectGetTotalTracks(Project* p) {
 
 // Clear a single phrase with proper initialization
 void phraseClear(Phrase* phrase) {
+  memset(phrase->name, 0, sizeof(phrase->name));
   for (int d = 0; d < 16; d++) {
     phrase->rows[d].noteEQ = {};
     phrase->rows[d].swing = 0;
@@ -431,6 +435,7 @@ void phraseClear(Phrase* phrase) {
 
 // Clear a single chain with proper initialization
 void chainClear(Chain* chain) {
+  memset(chain->name, 0, sizeof(chain->name));
   for (int d = 0; d < 16; d++) {
     chain->rows[d].phrase = EMPTY_VALUE_16;
     chain->rows[d].transpose = 0;
@@ -445,6 +450,7 @@ void instrumentClear(Instrument* instrument) {
 
 // Clear a single pattern with proper initialization
 void patternClear(Pattern* pattern) {
+  memset(pattern->name, 0, sizeof(pattern->name));
   pattern->length = PROJECT_DEFAULT_PATTERN_LENGTH;
   for (int b = 0; b < PROJECT_MAX_PATTERN_LENGTH; b++) {
     pattern->bars[b].phrase = EMPTY_VALUE_16;

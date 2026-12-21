@@ -519,3 +519,259 @@ TEST_CASE_FIXTURE(HistoryFixture, "Make unique never partially detaches or loses
   CHECK_FALSE(editHistoryCanUndo());
   CHECK(editHistoryCanRedo());
 }
+
+#include "touch_arrangement.h"
+
+TEST_CASE_FIXTURE(HistoryFixture,"Arrange lists this track first and shares the selected reference") {
+  auto& p=project();
+  p.song[1][1]=p.song[5][1]=61;
+  p.song[0][0]=34;
+  p.chains[61].rows[0].phrase=610;
+  p.chains[61].rows[1].phrase=610;
+  p.chains[34].rows[0]={333,251};
+  p.phrases[610].rows[1].note=48;
+  p.chains[200].rows[0].phrase=900;
+  p.phrases[900].rows[0].note=60;
+  touch::Arrangement pick;
+  REQUIRE(pick.open(p,false,3,1,0));
+  CHECK(pick.count==3);
+  CHECK(pick.idAt(3)==61);
+  CHECK(pick.idAt(4)==34);
+  CHECK(pick.idAt(5)==200);
+  CHECK(pick.items[2].source.track==-1);
+  CHECK(pick.idAt(6)==-1);
+  CHECK(pick.bars(p,61)==2);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(pick.open(p,true,0,0,0));
+  CHECK(pick.count==3);
+  CHECK(pick.idAt(3)==333);
+  CHECK(pick.idAt(4)==610);
+  CHECK(pick.idAt(5)==900);
+  CHECK(pick.items[1].source.song==1);
+  CHECK_FALSE(pick.matches(p,1,0,0));
+  REQUIRE(pick.placePhrase(p,610));
+  CHECK(p.chains[34].rows[0].phrase==610);
+  CHECK(p.chains[34].rows[0].transpose==251);
+  CHECK_FALSE(pick.placePhrase(p,333));
+  REQUIRE(editHistoryUndo());
+  CHECK(p.chains[34].rows[0].phrase==333);
+  REQUIRE(editHistoryRedo());
+  CHECK(p.chains[34].rows[0].phrase==610);
+  CHECK(p.chains[61].rows[1].phrase==610);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Arrange places in a missing parent and undoes both changes together") {
+  auto& p=project();
+  SUBCASE("Legacy pattern") { p.viewMode=ViewMode::simplified; }
+  SUBCASE("Chain") { p.viewMode=ViewMode::classic; }
+  touch::Arrangement pick;
+  REQUIRE(pick.open(p,true,5,0,0));
+  REQUIRE(pick.placePhrase(p,1023));
+  int chain=p.song[5][0];
+  REQUIRE(chain<PROJECT_MAX_CHAINS);
+  CHECK(touch::barValue(p,chain,0)==1023);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[5][0]==EMPTY_VALUE_16);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  REQUIRE(pick.open(p,true,5,0,1));
+  REQUIRE(pick.placePhrase(p,0,true));
+  CHECK(touch::barValue(p,chain,1)<PROJECT_MAX_PHRASES);
+  CHECK(pick.bars(p,chain)==2);
+  REQUIRE(editHistoryUndo());
+  CHECK(pick.bars(p,chain)==1);
+  CHECK_FALSE(pick.open(p,true,255,1,1));
+  REQUIRE(pick.open(p,true,7,0,0));
+  for (auto& f:p.phrases) f.rows[0].note=55;
+  CHECK_FALSE(pick.placePhrase(p,0,true));
+  CHECK(p.song[7][0]==EMPTY_VALUE_16);
+  CHECK(editHistoryCanRedo());
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Arrange names survive undo redo copying and project reload") {
+  auto& p=project();
+  touch::Arrangement list;
+  p.song[0][0]=16;
+  p.chains[16].rows[0].phrase=402;
+  p.phrases[402].rows[0].note=49;
+  REQUIRE(list.open(p,false,0,0,0));
+  CHECK_FALSE(list.rename(p,16,"intro\nend"));
+  CHECK_FALSE(list.rename(p,16,"1234567890123456"));
+  REQUIRE(list.rename(p,16,"Intro A"));
+  REQUIRE(editHistoryUndo());
+  CHECK(!*p.chains[16].name);
+  REQUIRE(editHistoryRedo());
+  CHECK(!strcmp(p.chains[16].name,"Intro A"));
+  REQUIRE(list.open(p,true,0,0,0));
+  REQUIRE(list.rename(p,402,"Kick 01"));
+  touch::PhraseCopy clip;
+  REQUIRE(clip.capture(p,16,0));
+  REQUIRE(clip.paste(p,16,0,0,true)==1);
+  int copy=p.chains[16].rows[1].phrase;
+  CHECK(!strcmp(p.phrases[copy].name,"Kick 01"));
+  const char* file="build/tests/arrange-labels.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  editHistoryClear();
+  projectFree(&p);
+  projectInitTouchSong(&p);
+  REQUIRE(projectLoad(&p,file)==0);
+  CHECK(!strcmp(p.chains[16].name,"Intro A"));
+  CHECK(!strcmp(p.phrases[402].name,"Kick 01"));
+  CHECK(p.phrases[402].rows[0].note==49);
+  CHECK(!strcmp(p.phrases[copy].name,"Kick 01"));
+  REQUIRE(list.open(p,true,0,0,0));
+  REQUIRE(list.rename(p,402,""));
+  CHECK(!*p.phrases[402].name);
+  CHECK(!strcmp(p.phrases[copy].name,"Kick 01"));
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Arrange audition resolves unplaced music without changing project or undo") {
+  auto& p=project();
+  SUBCASE("Legacy pattern") { p.viewMode=ViewMode::simplified; }
+  SUBCASE("Classic chain") { p.viewMode=ViewMode::classic; }
+  p.song[0][1]=5;
+  p.chains[0].rows[0]={45,7};
+  p.patterns[0].length=3;
+  p.patterns[0].bars[0]={8,9};
+  p.chains[22].rows[0].phrase=192;
+  p.patterns[22].length=1;
+  p.patterns[22].bars[0].phrase=192;
+  p.phrases[192].rows[0].note=48;
+  p.phrases[1023].rows[0].note=50;
+  chipnomadInitChips(chipnomadState,44100,nullptr);
+  auto& a=chipnomadState->audioProject;
+  auto& t=chipnomadState->playbackState.tracks[1];
+  auto render=[&] {
+    float out[256]{};
+    for (int i=0;i<20;i++) chipnomadRender(chipnomadState,out,128);
+    CHECK(a.song[0][1]==5);
+    CHECK(a.chains[0].rows[0].phrase==45);
+    CHECK(a.chains[0].rows[0].transpose==7);
+    CHECK(a.patterns[0].length==3);
+    CHECK(a.patterns[0].bars[0].phrase==8);
+    CHECK(a.patterns[0].bars[0].transpose==9);
+    CHECK(p.song[0][1]==5);
+    CHECK_FALSE(editHistoryCanUndo());
+  };
+  CHECK_FALSE(chipnomadAuditionReference(chipnomadState,-1,false,0));
+  CHECK_FALSE(chipnomadAuditionReference(chipnomadState,0,false,PROJECT_MAX_CHAINS));
+  CHECK_FALSE(chipnomadAuditionReference(chipnomadState,0,true,PROJECT_MAX_PHRASES));
+  REQUIRE(chipnomadAuditionReference(chipnomadState,1,false,22));
+  render();
+  CHECK(t.mode==PlaybackMode::chain);
+  REQUIRE(chipnomadAuditionReference(chipnomadState,1,true,1023,-2));
+  render();
+  CHECK(t.mode==PlaybackMode::phrase);
+  REQUIRE(chipnomadAuditionReference(chipnomadState,1,false,22));
+  chipnomadQueuePlaybackStop(chipnomadState);
+  render();
+  CHECK(t.mode==PlaybackMode::stopped);
+}
+
+#include "touch_panel.h"
+
+// Use the Android picker handlers with a simulated screen and storage dialog.
+// History, project data, reference resolution and audition use the real engine.
+namespace touch::arrangeTest {
+static int song,track,bar;
+static auto *pSongRow=&song,*pSongTrack=&track,*pChainRow=&bar;
+static int chainField,chainTop,songTop,bank,tab,dialog,published;
+static Dock tools=Dock::closed;
+static Arrangement arrangement;
+static void touchInvalidate() {}
+static void restoreSound(int) {}
+static bool appendTarget(int) { return false; }
+static void silence() {}
+static void appPublishProjectEdit() { ++published; }
+static void touchSelectSong(int r,int t) { song=r; track=t; }
+static void androidStorage(int kind,const char*) { dialog=kind; }
+static void switchLevel(Page,int dest) { tab=dest; }
+static void stopArrangement() {
+  if (arrangement.listening) chipnomadQueuePlaybackStop(chipnomadState);
+  arrangement.listening=false;
+}
+static void closeArrangement() { stopArrangement(); arrangement.active=false; }
+static const char* number(const char* fmt,int n) {
+  static char text[64];
+  snprintf(text,sizeof(text),fmt,n);
+  return text;
+}
+static bool touchAssignSong(int r,int t,int id) {
+  EditHistoryScope edit("Song cell");
+  if (!editHistoryCapture(EditObject::song)) return false;
+  chipnomadState->project.song[r][t]=id;
+  return true;
+}
+#include "touch_arrangement.inc"
+
+TEST_CASE_FIXTURE(HistoryFixture,"Arrange Android gestures separate audition, assignment, name and editing") {
+  auto& p=project();
+  tab=dialog=published=songTop=chainTop=bank=song=track=bar=0;
+  p.song[0][0]=16;
+  p.chains[16].rows[0].phrase=16;
+  p.chains[16].rows[1].phrase=17;
+  p.phrases[200].rows[0].note=48;
+  REQUIRE(openArrangement(Page::song,4,1));
+  CHECK(std::strstr(arrangementText(3,0),"2 bars"));
+  arrangementGesture(3,1);
+  CHECK(arrangement.listening);
+  CHECK(p.song[1][0]==EMPTY_VALUE_16);
+  arrangementTap(14,2);
+  CHECK_FALSE(arrangement.active);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(openArrangement(Page::song,4,1));
+  arrangementGesture(3,3);
+  CHECK(tab==1);
+  CHECK(song==0);
+  CHECK(p.song[1][0]==EMPTY_VALUE_16);
+  REQUIRE(openArrangement(Page::song,4,1));
+  arrangementGesture(3,2);
+  CHECK(p.song[1][0]==16);
+  CHECK(published==1);
+  CHECK_FALSE(arrangement.active);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[1][0]==EMPTY_VALUE_16);
+  REQUIRE(editHistoryRedo());
+  REQUIRE(openArrangement(Page::chain,3,1));
+  CHECK(std::strstr(arrangementText(1,0),"shared"));
+  CHECK(std::strstr(arrangementText(3,0),"16 steps"));
+  arrangementTap(14,0);
+  CHECK(dialog==10);
+  arrangementDialog(dialog,"Fill");
+  CHECK(!strcmp(p.phrases[17].name,"Fill"));
+  CHECK(std::strstr(arrangementText(3,0),"Fill"));
+  CHECK(arrangement.idAt(5)==200);
+  arrangementGesture(5,3);
+  CHECK(arrangement.unplaced==200);
+  CHECK(p.chains[16].rows[1].phrase==17);
+  arrangementTap(14,2);
+  REQUIRE(openArrangement(Page::chain,3,1));
+  arrangementTap(2,1);
+  CHECK(dialog==12);
+  arrangementDialog(dialog,"1024");
+  CHECK(arrangement.active);
+  arrangementDialog(dialog,"200");
+  CHECK(p.chains[16].rows[1].phrase==200);
+  CHECK_FALSE(arrangement.active);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.chains[16].rows[1].phrase==17);
+  REQUIRE(openArrangement(Page::chain,3,1));
+  arrangementGesture(5,3);
+  arrangementTap(13,0);
+  CHECK(tab==2);
+  CHECK(p.chains[16].rows[1].phrase==200);
+  REQUIRE(openArrangement(Page::chain,3,1));
+  arrangementTap(2,2);
+  CHECK(p.chains[16].rows[1].phrase==EMPTY_VALUE_16);
+  REQUIRE(openArrangement(Page::chain,3,1));
+  arrangementTap(2,0);
+  CHECK(p.chains[16].rows[1].phrase<PROJECT_MAX_PHRASES);
+  CHECK(p.phrases[200].rows[0].note==48);
+  REQUIRE(openArrangement(Page::song,5,1));
+  arrangementTap(2,0);
+  CHECK(p.song[2][0]<PROJECT_MAX_CHAINS);
+  CHECK(p.song[2][0]!=16);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[2][0]==EMPTY_VALUE_16);
+}
+}

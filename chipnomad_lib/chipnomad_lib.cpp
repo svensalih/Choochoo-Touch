@@ -150,6 +150,60 @@ class AudioCommandQueue {
  public:
   MidiRecording midiRecording;
   LatestFrame<EQPreview> eqEdits;
+  struct Reference { int track=-1,id=0,transpose=0; bool phrase=false; };
+  LatestFrame<Reference> auditions;
+  Reference listening;
+  uint16_t oldCell;
+  ChainRow oldRow;
+  PatternBar oldBar;
+  uint8_t oldLength;
+  PlayheadMode oldHead;
+
+  // Audio-thread only. Overlay one path for the duration of a sequencer
+  // tick. Neither the published snapshot nor the editor's Project is edited.
+  void beginAuditionTick(ChipNomadState* state) {
+    auto& p=state->audioProject;
+    auto& playback=state->playbackState;
+    const auto* request=auditions.read();
+    if (request) {
+      cancelPendingStart();
+      chipnomadMidiPanic(state);
+      playbackStop(&playback);
+      listening=*request;
+    }
+    int t=listening.track;
+    if (t<0) return;
+    if (t>=p.tracksCount) { listening={}; return; }
+    oldCell=p.song[0][t];
+    oldHead=p.playheadMode;
+    p.playheadMode=PlayheadMode::followPattern;
+    p.song[0][t]=listening.phrase ? 0:listening.id;
+    if (listening.phrase) {
+      // A one-bar context gives a standalone phrase the destination transpose.
+      oldRow=p.chains[0].rows[0];
+      oldBar=p.patterns[0].bars[0];
+      oldLength=p.patterns[0].length;
+      p.chains[0].rows[0]={uint16_t(listening.id),uint8_t(listening.transpose)};
+      p.patterns[0].bars[0]={uint16_t(listening.id),uint8_t(listening.transpose)};
+      p.patterns[0].length=1;
+    }
+    if (!request) return;
+    if (listening.phrase) playbackStartPhrase(&playback,t,0,0,0);
+    else playbackStartChain(&playback,t,0,0,0);
+  }
+  void endAuditionTick(ChipNomadState* state) {
+    int t=listening.track;
+    if (t<0) return;
+    auto& p=state->audioProject;
+    p.song[0][t]=oldCell;
+    p.playheadMode=oldHead;
+    if (listening.phrase) {
+      p.chains[0].rows[0]=oldRow;
+      p.patterns[0].bars[0]=oldBar;
+      p.patterns[0].length=oldLength;
+    }
+    if (state->playbackState.tracks[t].mode==PlaybackMode::stopped) listening={};
+  }
   EQPreview edit;
   struct AudioWindow { float samples[kSpectrumFrames*2]; };
   LatestFrame<AudioWindow> spectrum;
@@ -2433,6 +2487,16 @@ void chipnomadDiscardQueuedProject(ChipNomadState* state) {
   if (state && state->audioCommands) state->audioCommands->discardProject();
 }
 
+bool chipnomadAuditionReference(ChipNomadState* state,int track,bool phrase,int id,int transpose) {
+  if (!state || !state->audioCommands || track<0 || track>=state->project.tracksCount ||
+      track>=PROJECT_MAX_TRACKS || id<0 || id>=(phrase ? PROJECT_MAX_PHRASES:PROJECT_MAX_CHAINS) ||
+      transpose< -128 || transpose>127) return false;
+  auto& channel=state->audioCommands->auditions;
+  channel.write()={track,id,transpose,phrase};
+  channel.send();
+  return true;
+}
+
 void chipnomadQueuePlaybackStop(ChipNomadState* state) {
   if (state && state->audioCommands) state->audioCommands->requestStop();
 }
@@ -2676,6 +2740,8 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   // of the requested time and stays consistent with MIDI event
   // scheduling. A stop request cancels a held start (stop wins).
   if (state->audioCommands->takeStopRequest()) {
+    state->audioCommands->auditions.read();
+    state->audioCommands->listening={};
     state->audioCommands->cancelPendingStart();
     chipnomadMidiPanic(state);
     playbackStop(&state->playbackState);
@@ -2699,6 +2765,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     state->masterInsertChain->sync(state->audioProject.masterInserts, &state->masterInsertAutomation);
   const bool trackMaskChanged = state->audioCommands->applySettings(&state->playbackState);
   state->audioCommands->applyCommands(state);
+  state->audioCommands->beginAuditionTick(state);
   state->audioCommands->applyMidiCommands(state);
   updateAudioInputRoutedTracks(state);
   if (!wasPlaying && playbackIsPlaying(&state->playbackState)) resetPlaybackAudio(state);
@@ -2722,6 +2789,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
       activeTracks |= 1u << t;
   }
   int allTracksStopped = playbackNextFrame(state);
+  state->audioCommands->endAuditionTick(state);
   midiRouterAdvanceNotes(state->midiRouter, dueMicros);
   // Stopping a track can reset it before voice events release MIDI notes.
   for (int t = 0; t < state->audioProject.tracksCount; ++t) {

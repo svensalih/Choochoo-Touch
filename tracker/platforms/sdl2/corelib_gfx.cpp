@@ -2145,7 +2145,8 @@ static void drawTouchPanel() {
       bool sheet=expanded && touch::tracker(full.mode);
       bool header=expanded && (sheet ? r>0 && r<first:r==2);
       bool list=full.mode==touch::Page::slots || full.mode==touch::Page::types || full.mode==touch::Page::instruments;
-      bool grid=(sheet && r>=first && r<rowEnd) || (list && r>=3 && r<=9);
+      bool grid=(full.mode==touch::Page::arrange && r>=3 && r<=12) ||
+                (sheet && r>=first && r<rowEnd) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       const int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r,full.tools):-1;
       setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-first)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);

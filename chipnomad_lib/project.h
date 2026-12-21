@@ -427,8 +427,11 @@ struct PhraseRow {
   int8_t timing; // Optional AMBR offset in engine ticks.
 };
 
+// Short, printable labels travel with the referenced music and its Undo snapshot.
+constexpr int ARRANGEMENT_NAME_SIZE = 16;
 struct Phrase {
   PhraseRow rows[16];
+  char name[ARRANGEMENT_NAME_SIZE];
 };
 
 // Chains
@@ -440,6 +443,7 @@ struct ChainRow {
 
 struct Chain {
   ChainRow rows[16];
+  char name[ARRANGEMENT_NAME_SIZE];
 };
 
 // ── Simplified view ("patterns") ────────────────────────────────────────────
@@ -462,6 +466,7 @@ struct PatternBar {
 struct Pattern {
   uint8_t     length;        // 1..PROJECT_MAX_PATTERN_LENGTH
   PatternBar  bars[PROJECT_MAX_PATTERN_LENGTH];
+  char name[ARRANGEMENT_NAME_SIZE];
 };
 
 enum class ViewMode : uint8_t {

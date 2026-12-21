@@ -137,7 +137,7 @@ static void collectSongPatterns(Project* p, bool* referenced) {
 static bool patternSlotAvailable(Project* p, int index, const bool* referenced) {
   if (p->patternToChainMap[index] != EMPTY_VALUE_16) return false;
   if (!referenced) return patternIsEmpty(p, index);
-  if (referenced[index]) return false;
+  if (referenced[index] || p->patterns[index].name[0]) return false;
   for (const auto& bar : p->patterns[index].bars)
     if (bar.phrase != EMPTY_VALUE_16 || bar.transpose != 0) return false;
   return true;
@@ -797,6 +797,7 @@ int convertChainsToPatterns(Project* p) {
     int result = conversionReconcilePatternFromChain(p, &st, chainIdx,
       patternIdx);
     if (result != 0) return result;
+    memcpy(p->patterns[patternIdx].name,p->chains[chainIdx].name,ARRANGEMENT_NAME_SIZE);
   }
 
   // Rewrite every song cell: chain index → its pattern.
@@ -966,6 +967,7 @@ int convertPatternsToChains(Project* p) {
     int result = conversionReconcileChainFromPattern(p, &st, patternIdx,
       chainIdx);
     if (result != 0) return result;
+    memcpy(p->chains[chainIdx].name,p->patterns[patternIdx].name,ARRANGEMENT_NAME_SIZE);
   }
 
   // Rewrite every song cell: pattern index → its chain.
