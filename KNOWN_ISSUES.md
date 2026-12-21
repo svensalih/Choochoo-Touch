@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6n
+
+- Stjärnan i Chain räknar även frasreferenser i kedjor som för tillfället saknas i Song och dolda Pattern-rader. Det skyddar material som kan återanvändas senare.
+- Make unique gäller stegen i en Phrase. Redigering i Instr påverkar fortfarande alla som använder samma instrument. Övriga Phrases i en kopierad Chain kan vara delade.
+- En ledig Phrase krävs. Om flera Song-celler använder samma Chain behövs även en ledig Chain. Saknas plats avbryts hela åtgärden.
+- Långtryck, läsbarhet, ljud under uppspelning och installation återstår att kontrollera på Androidtelefon.
+
 # AMBR 0.2.8 Preview 6m
 
 - Telefonprov återstår för markör, snabb import, mikrofon, Line In och uppspelning under redigering. Filväljare och Androids hantering av ljudfokus kan påverka pågående ljud.

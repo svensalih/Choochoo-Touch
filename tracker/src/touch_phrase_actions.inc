@@ -3,8 +3,26 @@ void openPhraseActions(int id) {
   if (page()!=Page::chain || !gridRow(Page::chain,tools,r) || (id-100)%8!=1 ||
       chainTop+r-gridFirst(Page::chain,tools)>=barCount()) return;
   trackerTap(Page::chain,r,1);
+  actionSong=*pSongRow;
+  actionPhrase=barValue(chipnomadState->project,editRef,editRow);
   tools=Dock::chains;
   touchInvalidate();
+}
+
+static void detachPhrase() {
+  auto& p=chipnomadState->project;
+  if (!canMakeUnique(p)) return;
+  tools=Dock::closed;
+  auto result=makeUnique(p,actionSong,editTrack,editRow);
+  if (result!=UniqueResult::changed) {
+    if (result!=UniqueResult::unchanged)
+      screenMessage(MESSAGE_TIME_ERROR,result==UniqueResult::noChain ? "No free chain":
+        result==UniqueResult::noPhrase ? "No free phrase":"Cannot save undo");
+    return;
+  }
+  projectModified=1;
+  currentScreen->fullRedraw();
+  appPublishProjectEdit();
 }
 
 static void pastePhrase(const PhraseCopy& clip,int target,bool duplicate) {

@@ -400,3 +400,122 @@ TEST_CASE_FIXTURE(HistoryFixture, "First Phrase edit on a blank track is one rev
   CHECK(p.chains[chain].rows[0].phrase==phrase);
   CHECK(p.phrases[phrase].rows[12].note==48);
 }
+
+TEST_CASE_FIXTURE(HistoryFixture, "Make unique isolates one Song cell and one bar in one Undo") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;
+  SUBCASE("Simplified pattern with hidden data") { p.viewMode=ViewMode::simplified; }
+  SUBCASE("Classic chain") {}
+  const bool simple=p.viewMode==ViewMode::simplified;
+  p.song[2][1]=p.song[9][0]=p.song[9][1]=7;
+  p.songHighlight[9][1]=1;
+  p.patterns[7].length=3;
+  auto set=[&](int bar,int id,int tr) {
+    if (simple) p.patterns[7].bars[bar]={uint16_t(id),uint8_t(tr)};
+    else p.chains[7].rows[bar]={uint16_t(id),uint8_t(tr)};
+  };
+  set(0,51,3);
+  set(1,52,-7);
+  set(2,51,0);
+  set(15,1000,11);
+  auto& phrase=p.phrases[52];
+  for (int i=0;i<16;++i) {
+    auto& r=phrase.rows[i];
+    r.note=42+i;
+    r.instrument=i;
+    r.volume=100-i;
+    r.timing=i%5-2;
+    r.swing=57;
+    r.noteEQ.hz[1]=920+i;
+    r.noteEQ.gain[1]=-5;
+    r.noteEQ.q[1]=48;
+    for (int j=0;j<3;++j) r.fx[j]={FXId(j),uint8_t(i+j)};
+  }
+  const Phrase before=phrase;
+  CHECK(touch::PhraseUsage(p).shared(7,52));
+  REQUIRE(touch::makeUnique(p,9,1,1)==touch::UniqueResult::changed);
+  const int dest=p.song[9][1];
+  REQUIRE(dest<PROJECT_MAX_CHAINS);
+  REQUIRE(dest!=7);
+  const int id=touch::barValue(p,dest,1);
+  REQUIRE(id<PROJECT_MAX_PHRASES);
+  REQUIRE(id!=52);
+  CHECK(p.song[2][1]==7);
+  CHECK(p.song[9][0]==7);
+  CHECK(p.songHighlight[9][1]==1);
+  CHECK(touch::barValue(p,7,1)==52);
+  CHECK(touch::barValue(p,dest,1,true)==-7);
+  if (simple) CHECK(p.patterns[dest].length==3);
+  for (int i=0;i<16;++i) {
+    if (i!=1) CHECK(touch::barValue(p,dest,i)==touch::barValue(p,7,i));
+    CHECK(touch::barValue(p,dest,i,true)==touch::barValue(p,7,i,true));
+  }
+  CHECK(std::memcmp(&before,&p.phrases[id],sizeof(Phrase))==0);
+  CHECK_FALSE(touch::PhraseUsage(p).shared(dest,id));
+  CHECK(touch::PhraseUsage(p).shared(dest,51));
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(p.song[9][1]==7);
+  CHECK(touch::barValue(p,dest,1)==EMPTY_VALUE_16);
+  CHECK(phraseIsEmpty(&p,id));
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[9][1]==dest);
+  CHECK(touch::barValue(p,dest,1)==id);
+  CHECK(std::memcmp(&before,&p.phrases[id],sizeof(Phrase))==0);
+  p.phrases[id].rows[15].note=67;
+  CHECK(std::memcmp(&before,&phrase,sizeof(Phrase))==0);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture, "Make unique reuses an exclusive parent even when all chains are full") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;
+  p.song[5][0]=8;
+  for (int i=0;i<PROJECT_MAX_CHAINS;++i) p.chains[i].rows[0].phrase=100;
+  p.chains[8].rows[15]={100,252};
+  REQUIRE(touch::makeUnique(p,5,0,15)==touch::UniqueResult::changed);
+  CHECK(p.song[5][0]==8);
+  int id=p.chains[8].rows[15].phrase;
+  REQUIRE(id!=100);
+  CHECK(p.chains[8].rows[15].transpose==252);
+  CHECK(p.chains[8].rows[0].phrase==100);
+  CHECK(p.chains[9].rows[0].phrase==100);
+  CHECK(touch::makeUnique(p,5,0,15)==touch::UniqueResult::unchanged);
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(p.chains[8].rows[15].phrase==100);
+  CHECK(editHistoryCanRedo());
+}
+
+TEST_CASE_FIXTURE(HistoryFixture, "Make unique never partially detaches or loses redo on failure") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;
+  p.song[3][0]=p.song[4][0]=5;
+  p.chains[5].rows[0]={45,2};
+  note(65);
+  REQUIRE(editHistoryUndo());
+  auto revision=editHistoryRevision();
+  SUBCASE("No chain space") {
+    for (auto& chain:p.chains) chain.rows[1].phrase=2;
+    CHECK(touch::makeUnique(p,4,0,0)==touch::UniqueResult::noChain);
+  }
+  SUBCASE("No phrase space") {
+    for (auto& ph:p.phrases) ph.rows[0].note=34;
+    CHECK(touch::makeUnique(p,4,0,0)==touch::UniqueResult::noPhrase);
+    CHECK(chainSlotIsPristine(&p,16));
+  }
+  SUBCASE("Empty, hidden or invalid target") {
+    CHECK(touch::makeUnique(p,4,0,1)==touch::UniqueResult::unchanged);
+    CHECK(touch::makeUnique(p,4,-1,0)==touch::UniqueResult::unchanged);
+    CHECK(touch::makeUnique(p,4,0,16)==touch::UniqueResult::unchanged);
+    CHECK(touch::makeUnique(p,PROJECT_MAX_LENGTH,0,0)==touch::UniqueResult::unchanged);
+    p.viewMode=ViewMode::simplified;
+    p.patterns[5].length=1;
+    p.patterns[5].bars[1].phrase=45;
+    CHECK(touch::makeUnique(p,4,0,1)==touch::UniqueResult::unchanged);
+  }
+  CHECK(p.song[4][0]==5);
+  CHECK(p.chains[5].rows[0].phrase==45);
+  CHECK(editHistoryRevision()==revision);
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(editHistoryCanRedo());
+}

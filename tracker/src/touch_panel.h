@@ -224,6 +224,7 @@ struct Surface {
       if (r==14) return 3;
       if (r==1 && mode==Page::song && tools==Dock::closed) return 3;
       if (r==1) return 1;
+      if (mode==Page::chain && tools==Dock::chains && r==13) return 2;
       if (mode==Page::phrase && tools==Dock::step && r==13) return 4;
       if (r>=11 && r<=12) {
         if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
@@ -250,6 +251,7 @@ struct Surface {
   }
   int x(int r,int c) const {
     if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
+    if (mode==Page::chain && tools==Dock::chains && r==13 && c==1) return width*2/3;
     if (mode==Page::phrase && tools==Dock::step && r==13) {
       constexpr int units[]={0,3,10,13,20};
       return width*units[c]/20;

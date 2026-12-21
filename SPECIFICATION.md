@@ -782,3 +782,7 @@ Kräv att varje intilliggande chop startar på rätt steg. Yttre trim- och chopg
 ## 0.2.8 Preview 6m – direkt arbete i Phrase
 
 Spårval i Phrase ska behålla vyn även för ett oanvänt spår. Visa ett tomt rutnät utan att skriva till projektet. Skapa saknade referenser vid första redigeringen. Minns steg, kolumn, rullning och instrument per spår under arbetet. Normal redigering ska kunna göras medan låten spelar. Hämta eller spela in ljud direkt till ursprungssteget. En import påbörjad från den tomma notcellen ska kunna ge ljud och not i samma flöde. Behåll möjligheten att tilldela bara instrumentet.
+
+## 0.2.8 Preview 6n – Make unique
+
+Visa en diskret symbol för delade Phrases i Chain. Långtryck på en delad Phrase ska erbjuda Make unique på samma rad. Kopiera samtliga steg med noter, instrumentnummer, volym, timing, swing, EQ och effekter. Om flera Song-celler använder samma Chain ska bara den valda Song-cellen få en egen Chain. Bevara transponering, övriga referenser och låtens längd. Undo och Redo ska omfatta hela åtgärden. Behåll Copy, Paste och Duplicate. Inga nya permanenta knappar.

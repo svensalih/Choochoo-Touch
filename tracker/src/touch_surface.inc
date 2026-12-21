@@ -70,11 +70,15 @@ static void rememberTrackCursor();
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
 static PhraseCopy phraseCopy;
+static const Project* usageOwner;
+static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 void resetSounds() {
   cancelBatch();
   sourceOwner=nullptr;
   chainCopy.ready=phraseCopy.ready=false;
+  usageOwner=nullptr;
+  actionSong=actionPhrase=-1;
   slotDestination={};
   slotRow=sampleReturn.row=instrumentReturn.row=-1;
   std::fill_n(cursors,PROJECT_MAX_TRACKS,TrackCursor{});

@@ -231,6 +231,11 @@ int main() {
           assert(grid.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+i);
         }
       }
+      if (page==Page::chain && dock==touch::Dock::chains) {
+        assert(grid.columnsAt(13)==2);
+        assert(grid.hit(l.width*2/3-1,grid.y(13))==204);
+        assert(grid.hit(l.width*2/3,grid.y(13))==205);
+      }
       if (page==Page::phrase && dock==touch::Dock::closed)
         assert(grid.columnsAt(3+touch::closedRows(page))==4 && grid.columnsAt(4+touch::closedRows(page))==4);
       for (int y=grid.y(0);y<grid.y(15);++y) {

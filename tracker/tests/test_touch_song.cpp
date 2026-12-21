@@ -285,3 +285,50 @@ TEST_CASE("Phrase track visits carry the step without allocating and restore a m
     p.song[0][1]=EMPTY_VALUE_16;
   }
 }
+
+TEST_CASE("Make unique retains identical but independent references across CCT save and reopen") {
+  auto song=std::make_unique<Project>();
+  auto& p=*song;
+  projectInitTouchSong(&p);
+  REQUIRE(touch::openCell(&p,0,0).created);
+  int ref=p.song[0][0];
+  p.song[1][0]=ref;
+  int original=touch::barValue(p,ref,0);
+  REQUIRE(original<PROJECT_MAX_PHRASES);
+  auto& first=p.phrases[original].rows[0];
+  first.note=48;
+  first.volume=97;
+  first.instrument=2;
+  first.timing=-2;
+  first.swing=60;
+  first.noteEQ.hz[1]=1300;
+  first.noteEQ.gain[1]=-7;
+  first.noteEQ.q[1]=48;
+  REQUIRE(touch::makeUnique(p,1,0,0)==touch::UniqueResult::changed);
+  const char* path="build/tests/touch-unique.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  projectFree(&p);
+  projectInitTouchSong(&p);
+  REQUIRE(projectLoad(&p,path)==0);
+  REQUIRE(p.song[0][0]!=p.song[1][0]);
+  CHECK(p.song[2][0]==EMPTY_VALUE_16);
+  const int a=touch::barValue(p,p.song[0][0],0);
+  const int b=touch::barValue(p,p.song[1][0],0);
+  REQUIRE(a<PROJECT_MAX_PHRASES);
+  REQUIRE(b<PROJECT_MAX_PHRASES);
+  REQUIRE(a!=b);
+  for (int id:{a,b}) {
+    const auto& r=p.phrases[id].rows[0];
+    CHECK(r.note==48);
+    CHECK(r.instrument==2);
+    CHECK(r.volume==97);
+    CHECK(r.timing==-2);
+    CHECK(r.swing==60);
+    CHECK(r.noteEQ.hz[1]==1300);
+    CHECK(r.noteEQ.gain[1]==-7);
+    CHECK(r.noteEQ.q[1]==48);
+  }
+  p.phrases[b].rows[0].note=55;
+  CHECK(p.phrases[a].rows[0].note==48);
+  projectFree(&p);
+}

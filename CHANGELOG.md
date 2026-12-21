@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6n
+
+- I Chain visar en stjärna efter numret att en Phrase är delad. Håll på numret och välj **Make unique** för att variera just den takten. Den får ett eget nummer på samma rad.
+- Vid en delad Chain får bara aktuell ruta i Song en ny Chain. Alla andra takter behåller sina Phrase-nummer och samma transponering. Undo och Redo omfattar hela ändringen.
+- Kopian behåller alla 16 steg, inklusive instrumentnummer, volym, FX, not-EQ, timing och swing. Instrumenten och ljudfilerna förblir gemensamma. Copy, Paste och Duplicate fungerar som tidigare.
+
 # AMBR 0.2.8 Preview 6m
 
 - I Phrase öppnar T1–T8 även oanvända spår direkt. Markören följer med vid första besöket. Återbesök återställer spårets egen position och kolumn i samma arrangemang. Val av spår startar inte om transporten.

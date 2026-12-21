@@ -220,6 +220,25 @@ static void openNotePicker() {
 }
 static int chopKey(int r,int c) { return chopIndex(chopPage,r,c,chopPickerCount); }
 
+// Render all sharing markers with one scan per edit, including Undo and Redo.
+// makeUnique independently checks the live project before reserving any slots.
+static bool sharedPhrase(const Project& p,int ref,int id) {
+  static uint64_t revision=editHistoryRevision();
+  static PhraseUsage usage(p);
+  if (usageOwner!=&p || revision!=editHistoryRevision()) {
+    usage=PhraseUsage(p);
+    usageOwner=&p;
+    revision=editHistoryRevision();
+  }
+  return usage.shared(ref,id);
+}
+
+static bool canMakeUnique(const Project& p) {
+  return actionSong==*pSongRow && editTrack==*pSongTrack && editRow==*pChainRow &&
+         editRef==chainId() && editRow>=0 && editRow<barCount() &&
+         actionPhrase==barValue(p,editRef,editRow) && sharedPhrase(p,editRef,actionPhrase);
+}
+
 static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::step && r==13) {
     if (touchPhraseIndex()<0) return "";
@@ -299,7 +318,10 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (r==13 && v==Page::chain && tools==Dock::tracks) return c==1 ? "Done":"";
   if (r==13 && tools!=Dock::closed) {
-    if (v==Page::chain && tools==Dock::chains && c==2) return editHistoryCanRedo() ? "Redo":"";
+    if (v==Page::chain && tools==Dock::chains) {
+      if (!c) return canMakeUnique(p) ? "* Make unique":"";
+      return editHistoryCanRedo() ? "Redo":"";
+    }
     if (tools==Dock::piano) return !c ? "Oct -":c==1 ? "Oct +":"Done";
     return "";
   }
@@ -358,7 +380,9 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (v==Page::chain) {
     int id=barValue(p,ref,row,c==2);
-    return id==EMPTY_VALUE_16 ? "--":number(c==2 ? "%+d":"%02d",id);
+    if (c==2) return number("%+d",id);
+    if (id==EMPTY_VALUE_16) return "--";
+    return number(sharedPhrase(p,ref,id) ? "%02d*":"%02d",id);
   }
   auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
   if (c>=4 && c<7) {
@@ -591,9 +615,9 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (r==13 && tools!=Dock::closed) {
-    if (v==Page::chain && tools==Dock::chains && c==2) {
-      tools=Dock::closed;
-      press(12);
+    if (v==Page::chain && tools==Dock::chains) {
+      if (!c) detachPhrase();
+      else if (editHistoryCanRedo()) { tools=Dock::closed; press(12); }
       return;
     }
     if (tools==Dock::piano) {

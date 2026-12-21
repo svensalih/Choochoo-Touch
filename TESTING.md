@@ -1,3 +1,16 @@
+# AMBR 0.2.8 Preview 6n
+
+Fyra riktade tester godkända med 184 kontroller, inklusive Classic, förenklade Patterns, dolda rader, transponering, FX, EQ, timing, delade och egna kedjor, platsbrist, Undo, Redo och återöppning av .cct med identiska kopior. Det första sparprovet använde ett ogiltigt råvärde för Q. Efter korrigering av testdata till 48 inom tillåtna 24–96 gick provet igenom. NDK-syntaxkontroll och scripts/test-touch-input.sh godkända, inklusive träffytor för Make unique och Redo. Inga prov på telefon eller emulator utförda.
+
+### På telefon
+
+- [ ] 6n.01 Öppna AMBR-6n-test.cct. T1 i Song har samma Chain på rad 01 och 02. Gå till Chain från 01. Kontrollera stjärnan efter båda Phrase-numren.
+- [ ] 6n.02 Håll på första Phrase-numret och välj Make unique. Kontrollera att rad 01 får ett eget nummer utan stjärna. Rad 02 ska vara kvar med stjärna.
+- [ ] 6n.03 Välj Menu → Undo och därefter Menu → Redo. Jämför både Chain och Song. Ett tryck i taget ska återställa hela ändringen.
+- [ ] 6n.04 Välj den nya frasen och lägg till en not på steg 03 under Play. Lyssna genom alla fyra takter. Bara första takten ska ha ett extra slag.
+- [ ] 6n.05 Kontrollera att den andra Song-raden har ursprunglig Chain och två oförändrade Phrases. Jämför efter Save As och återöppning.
+- [ ] 6n.06 Prova Make unique på den andra takten i första Chain. Denna gång ska Chain-numret ligga kvar. Kontrollera Copy, Paste och Duplicate i en testkopia.
+
 # AMBR 0.2.8 Preview 6m
 
 [Källkod c034a5a5](https://github.com/svensalih/Choochoo-Touch/commit/c034a5a5368ad0e19e2ac159bd75fac3d9dae8ad) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50684090373/artifacts/17389317423)

@@ -1,3 +1,11 @@
+## Preview 6n – frikoppla en enskild Phrase
+
+PhraseUsage räknar referenser i Song, Chains och Patterns i gränssnittstråden. En Phrase kan vara delad genom sin överordnade Chain även om bara en enda Chain-rad nämner numret. En sparad men inaktiv referens räknas också. Cachen för ritning följer projekt och editHistoryRevision, inklusive Undo och Redo. resetSounds nollställer projektkopplingen.
+
+openPhraseActions sparar Song-rad och Phrase-nummer tillsammans med befintligt val av spår, Chain och rad. canMakeUnique jämför målet när kommandot visas och trycks. makeUnique kontrollerar aktuella referenser igen och reserverar lediga platser med befintliga spårregler. Ändringar av Song, Chain eller Pattern och Phrase fångas i en EditHistoryScope. Ingen projektskrivning görs före sista reservationen. Vid delad förälder kopieras hela strukturen inklusive dolda rader och längd. Enbart Phrase-numret på vald rad byts. Song-referensen skrivs sist.
+
+Ett lyckat kommando anropar appPublishProjectEdit. Ljudmotorn, instrumentpoolen och projektformatet är oförändrade. Det behövs ingen extra lagring av ljudfiler eller delningssymboler.
+
 ## Preview 6m – tomt rutnät och första redigering
 
 TrackDestination läser endast projektet. TrackCursor sparar den senaste positionen per spår i minnet. Återanvändning kräver samma Song-rad, Chain och Phrase på den sparade Chain-raden. Vid första besöket används källspårets steg och om möjligt samma Chain-rad. I annat fall används första tillgängliga frasen eller ett tomt rutnät.

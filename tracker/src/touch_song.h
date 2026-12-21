@@ -117,6 +117,69 @@ inline bool createAtCursor(Project& p,int song,int track,int bar) {
   return true;
 }
 
+// A single bar may be heard in multiple Song cells through a shared parent.
+// Count stored references, including hidden bars, just like the slot allocator.
+struct PhraseUsage {
+  uint16_t parents[PROJECT_MAX_CHAINS]{};
+  uint16_t phrases[PROJECT_MAX_PHRASES]{};
+
+  explicit PhraseUsage(const Project& p) {
+    for (const auto& row:p.song)
+      for (auto ref:row)
+        if (ref<PROJECT_MAX_CHAINS) ++parents[ref];
+    for (const auto& chain:p.chains)
+      for (auto row:chain.rows)
+        if (row.phrase<PROJECT_MAX_PHRASES) ++phrases[row.phrase];
+    for (const auto& pattern:p.patterns)
+      for (auto bar:pattern.bars)
+        if (bar.phrase<PROJECT_MAX_PHRASES) ++phrases[bar.phrase];
+  }
+
+  bool shared(int ref,int phrase) const {
+    return ref>=0 && ref<PROJECT_MAX_CHAINS && phrase>=0 && phrase<PROJECT_MAX_PHRASES &&
+           (parents[ref]>1 || phrases[phrase]>1);
+  }
+};
+
+enum class UniqueResult { changed, unchanged, noChain, noPhrase, historyFailed };
+
+// Detach exactly one Song -> Chain -> Phrase path. Reserve and capture every
+// destination first so exhausting either pool leaves the whole song intact.
+inline UniqueResult makeUnique(Project& p,int song,int track,int bar) {
+  if (song<0 || song>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount ||
+      track>=PROJECT_MAX_TRACKS || bar<0 || bar>=16) return UniqueResult::unchanged;
+  const bool simple=p.viewMode==ViewMode::simplified;
+  int ref=p.song[song][track];
+  if (ref>=PROJECT_MAX_CHAINS || (simple && bar>=p.patterns[ref].length))
+    return UniqueResult::unchanged;
+  int source=barValue(p,ref,bar);
+  const PhraseUsage usage(p);
+  if (!usage.shared(ref,source)) return UniqueResult::unchanged;
+
+  EditHistoryScope edit("Make unique");
+  int dest=ref;
+  if (usage.parents[ref]>1) {
+    dest=simple ? findEmptyPatternForTrack(&p,track):findEmptyChainForTrack(&p,track);
+    if (dest==EMPTY_VALUE_16) return UniqueResult::noChain;
+    if (!editHistoryCapture(&p,EditObject::song)) return UniqueResult::historyFailed;
+  }
+  if (!editHistoryCapture(&p,simple ? EditObject::pattern:EditObject::chain,dest))
+    return UniqueResult::historyFailed;
+  int id=findEmptyPhraseForTrack(&p,track);
+  if (id==EMPTY_VALUE_16) return UniqueResult::noPhrase;
+
+  p.phrases[id]=p.phrases[source];
+  if (simple) {
+    if (dest!=ref) p.patterns[dest]=p.patterns[ref];
+    p.patterns[dest].bars[bar].phrase=id;
+  } else {
+    if (dest!=ref) p.chains[dest]=p.chains[ref];
+    p.chains[dest].rows[bar].phrase=id;
+  }
+  if (dest!=ref) p.song[song][track]=dest;
+  return UniqueResult::changed;
+}
+
 // Snapshot all 16 steps. Instruments remain ordinary project references.
 struct PhraseCopy {
   Phrase data{};
