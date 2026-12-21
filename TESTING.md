@@ -1,18 +1,26 @@
 # AMBR 0.2.8 Preview 6n.2
 
+[Källkod 10f84509](https://github.com/svensalih/Choochoo-Touch/commit/10f845098a81cd798ecaeac8e53993fe9dfbde3b) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50723447888/artifacts/17405517954)
+
+- [Android-bygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50723447888) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50723447824) godkända inklusive de avslutande testerna.
+- Alla 1 437 lokala testfall godkända. Totalt 140 550 858 kontroller utan överhoppade fall. Minnestesterna för Beads och Stretch gick igenom.
+- Lokal APK för ARM64 från Android 8, version 0.2.8-preview6n.2, kod 56. Kontrollerade signering v2/v3, zipalign 16 KiB, ZIP, APK, namn i DEX och att ljudbiblioteket var identiskt med det nya bygget. GitHub och lokalt bygge har olika testnycklar. Välj ett av dem och behåll 6n.1.
+- Separat prov på värddatorn med Androids numrering, verklig historik och ljudmotor. 61 godkända kontroller. Öppnade 6n.1-testlåten, skapade ny Chain 10 intill 16 och 17, ångrade och byggde testlåten med 10, 20 och 30. Sparade och öppnade igen. Verifierade frasnumren 21, 22 och 23 på T2 samt ljud från varje spår vid rendering i 44,1 kHz.
+- Kompatibilitetsprov med läsare och skrivare från 6n.1 i den nya testmiljön. 157 godkända kontroller. Spårnamn tappades vid omsparning med gammal kod. Noter och referenser var kvar och alla tre inbyggda WAV-filer förblev byte för byte identiska.
+- Separat AMBR-6n2-test.zip innehåller båda testlåtarna och en interaktiv lista. Kontrollerade innehåll och provade räknare, återställning och lokal lagring i en simulerad webbläsarmiljö.
 - scripts/test-touch-input.sh gick igenom. Androids allokering testades med riktiga projektfunktioner och simulerad historik i klassiskt och förenklat läge. Alla åtta spår, ny cell, Duplicate av Phrase, Make unique, upptagna och dolda nummer, full serie och slut på platser ingick.
 - Simulerade tryck på spårrubriker, avbrutet långtryck vid dragning och gränsen 450 ms testades. Tretton riktade testfall med 485 kontroller godkändes inklusive spårnamn, delning, Undo, Redo och återöppning.
 - Ingen emulator eller fysisk telefon har använts för denna version.
 
 ## Telefonprov
 
-- [ ] **6n.2.01** Skapa en ny låt. Tryck i första tomma cellen på T2 och välj New chain. Kontrollera Chain 20 och Phrase 20. Prova T1 och T8 i Song. De ska börja på 10 och 80.
-- [ ] **6n.2.02** Håll på T2 i rubrikraden i Song. Skriv Bass. Kontrollera namnet i Phrase tillsammans med Ch 20 och Ph 20. Svep mellan spårgrupperna i Song utan att öppna namndialogen.
+- [ ] **6n.2.01** Öppna AMBR-6n2-test.cct, kontrollera 10, 20 och 30 i Song. Svep åt vänster och välj New chain i T8 på rad 01. Kontrollera att både Chain och Phrase får 80. Svep tillbaka.
+- [ ] **6n.2.02** Håll på T2 Snare i rubrikraden i Song. Skriv Rim. Kontrollera namnet i Phrase tillsammans med Ch 20 och Ph 20. Svep mellan spårgrupperna i Song utan att öppna namndialogen.
 - [ ] **6n.2.03** I Chain 20, håll på Phrase 20 och välj Duplicate. Kopian på nästa rad ska få 21. Lägg till New phrase på rad 03 och kontrollera 22.
 - [ ] **6n.2.04** Håll på 20 i Song på T2 och välj Duplicate. Chain 21 ska använda samma Phrases som Chain 20. Gör den första frasen i kopian unik. Den ska få 23 och originalet ska behålla 20.
 - [ ] **6n.2.05** Välj en befintlig Chain från T2 genom dubbeltryck i listan på ett annat spår. Kontrollera att numret behålls och att Undo och Redo fungerar.
-- [ ] **6n.2.06** Spara under nytt namn och öppna igen. Kontrollera Bass. Töm spårnamnet, bekräfta och testa Undo.
-- [ ] **6n.2.07** Öppna en kopia av en äldre låt med exempelvis Chain 16 och 32. Kontrollera att numren, ljudet och arrangemanget är kvar.
+- [ ] **6n.2.06** Spara under nytt namn och öppna igen. Kontrollera Rim. Töm spårnamnet, bekräfta och testa Undo.
+- [ ] **6n.2.07** Öppna AMBR-6n1-test.cct. Kontrollera 16 och 17 på T1 och 32 på T2. Välj New chain på T1 rad 03. Kontrollera att den får 10 och att de gamla numren är kvar.
 
 # AMBR 0.2.8 Preview 6n.1
 
