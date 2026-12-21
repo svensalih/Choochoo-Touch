@@ -1,3 +1,11 @@
+## Preview 6o – hela Song-rader
+
+InstrumentHold känner igen radnummer i Song med stängd meny. markSong skiljer radnummer från spårrubrik och Chain-cell. Dock::songRows använder de tre nedre redigeringsraderna. editRow, editTrack och projektets historikrevision skyddar målet. Efter ändring följer markören den infogade eller återstående raden.
+
+SongRowCopy lagrar en ChainCopy per spår samt markeringar och projektläge. Urklippet nollställs vid projektbyte. Repeat kopierar referenser. Duplicate och Paste reserverar först hela radens nya nummer i en lokal lista över lediga platser. Samma sökordning används som för enstaka celler. Även spår med samma ursprungliga nummer får var sitt nytt nummer. Tomma spår använder inga platser.
+
+editSongRow kontrollerar platsen i Song och fångar Song och berörda Chains eller Patterns i en EditHistoryScope före första skrivningen. Alla 256 rader inklusive songHighlight kan flyttas. Efter avslutad ändring publiceras projektet till ljudmotorn. Inga ändringar av ljudfiler eller projektformat behövs.
+
 ## Preview 6n.2 – nummer och namn per spår
 
 allocateTrackSlot söker i Android-bygget först bland de tio numren från 10 × (spårindex + 1), sedan från 90 till sista giltiga numret, därefter 0–9 och sist i övriga tiotal. Alla ursprungliga platser kan användas. Övriga plattformar behåller sina hexadecimala serier. findEmptyPatternForTrack använder samma sökning och skyddar även motsatta mappningsriktningen. Projektets tre separata uppsättningar av Chains, Patterns och Phrases behåller sin egen kontroll av upptagna platser. Befintliga referenser ändras aldrig av sökningen.

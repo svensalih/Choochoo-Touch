@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6o
+
+- Radmenyn omfattar även spår som inte syns på skärmen. Delete tar bort placeringarna på hela raden. Undo återställer dem.
+- En förskjutning nedåt avbryts om rad 256 innehåller musik eller markeringar. Repeat och Duplicate kräver en plats under källraden. Paste kan fylla en tom rad utan förskjutning.
+- Duplicate och Paste behöver ett ledigt Chain- eller Pattern-nummer per fyllt spår. Båda delar underliggande Phrases. Ändringar av noter i en delad Phrase påverkar alla användningar tills du väljer Make unique.
+- Långtryck nära skärmkanten, rullning och redigering under fysisk ljuduppspelning återstår att kontrollera på telefon.
+
 # AMBR 0.2.8 Preview 6n.2
 
 - Serien är en hjälp när ett nytt nummer behövs. Delat material, egna nummerval, fulla serier och äldre låtar kan ha andra nummer. Chain och Phrase kan ha olika nummer även på samma spår.

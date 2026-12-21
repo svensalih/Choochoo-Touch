@@ -264,9 +264,7 @@ bool chainSlotIsPristine(Project* p, int chain) {
   return true;
 }
 
-int findEmptyChainForTrack(Project* p, int track) {
-  if (!p) return EMPTY_VALUE_16;
-  bool freeSlots[PROJECT_MAX_CHAINS];
+void collectFreeChainSlots(Project* p, bool* freeSlots) {
   for (int i = 0; i < PROJECT_MAX_CHAINS; ++i)
     freeSlots[i] = chainSlotIsPristine(p, i) && p->chainToPatternMap[i] == EMPTY_VALUE_16;
   for (const auto& row : p->song)
@@ -274,6 +272,12 @@ int findEmptyChainForTrack(Project* p, int track) {
       if (c < PROJECT_MAX_CHAINS) freeSlots[c] = false;
   for (auto c : p->patternToChainMap)
     if (c < PROJECT_MAX_CHAINS) freeSlots[c] = false;
+}
+
+int findEmptyChainForTrack(Project* p, int track) {
+  if (!p) return EMPTY_VALUE_16;
+  bool freeSlots[PROJECT_MAX_CHAINS];
+  collectFreeChainSlots(p, freeSlots);
   int slot = allocateTrackSlot(freeSlots, PROJECT_MAX_CHAINS, track);
   return slot >= 0 && editHistoryCapture(p, EditObject::chain, slot) ? slot : EMPTY_VALUE_16;
 }

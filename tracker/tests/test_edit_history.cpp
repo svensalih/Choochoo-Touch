@@ -815,3 +815,134 @@ TEST_CASE_FIXTURE(HistoryFixture,"Track names are independent of cells and survi
   CHECK(p.chains[16].rows[0].phrase==32);
   CHECK(!strcmp(p.chains[16].name,"Shared"));
 }
+
+#include "touch_song_rows.h"
+
+namespace touch {
+TEST_CASE_FIXTURE(HistoryFixture,"Song rows repeat and duplicate all tracks with one undo each") {
+  auto& p=project();
+  SUBCASE("Classic") { p.viewMode=ViewMode::classic; }
+  SUBCASE("Pattern") { p.viewMode=ViewMode::simplified; }
+  SongRowCopy clip;
+  for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
+    p.song[0][t]=7; // all eight originally share a single reference
+    p.song[1][t]=40+t;
+    p.songHighlight[0][t]=t%2;
+    p.songHighlight[1][t]=1-t%2;
+  }
+  p.chains[7].rows[0]={301,252};
+  p.chains[7].rows[15]={402,1};
+  p.patterns[7].length=3;
+  p.patterns[7].bars[0]={301,252};
+  p.patterns[7].bars[15]={402,1};
+  std::strcpy(p.chains[7].name,"Drums");
+  std::strcpy(p.patterns[7].name,"Break");
+  p.phrases[301].rows[0].note=48;
+  REQUIRE(editSongRow(p,0,RowAction::repeat,clip)==RowResult::changed);
+  for (int t=0;t<8;++t) {
+    CHECK(p.song[1][t]==7);
+    CHECK(p.song[2][t]==40+t);
+    CHECK(p.songHighlight[1][t]==t%2);
+    CHECK(p.songHighlight[2][t]==1-t%2);
+  }
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  REQUIRE(editSongRow(p,1,RowAction::duplicate,clip)==RowResult::changed);
+  uint16_t ids[8];
+  for (int t=0;t<8;++t) {
+    int id=ids[t]=p.song[2][t];
+    REQUIRE(id<PROJECT_MAX_CHAINS);
+    CHECK(id!=7);
+    for (int k=0;k<t;++k) CHECK(ids[k]!=id);
+    CHECK(p.song[3][t]==40+t);
+    CHECK(p.songHighlight[2][t]==t%2);
+    if (p.viewMode==ViewMode::classic)
+      CHECK(!std::memcmp(&p.chains[id],&p.chains[7],sizeof(Chain)));
+    else CHECK(!std::memcmp(&p.patterns[id],&p.patterns[7],sizeof(Pattern)));
+  }
+  REQUIRE(editHistoryUndo());
+  for (int t=0;t<8;++t) {
+    CHECK(p.song[2][t]==40+t);
+    CHECK(chainSlotIsPristine(&p,ids[t]));
+    CHECK(patternIsEmpty(&p,ids[t]));
+  }
+  REQUIRE(editHistoryRedo());
+  for (int t=0;t<8;++t) CHECK(p.song[2][t]==ids[t]);
+  REQUIRE(writeBar(p,ids[0],0,false,302));
+  CHECK(barValue(p,7,0)==301);
+  CHECK(barValue(p,ids[1],0)==301);
+  CHECK(p.phrases[301].rows[0].note==48);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Song rows copy snapshots and paste without replacing music") {
+  auto& p=project();
+  SongRowCopy clip;
+  p.song[1][0]=16;
+  p.chains[16].rows[0]={25,4};
+  p.songHighlight[1][7]=1;
+  p.song[5][7]=80;
+  CHECK(editSongRow(p,1,RowAction::paste,clip)==RowResult::noCopy);
+  REQUIRE(editSongRow(p,1,RowAction::copy,clip)==RowResult::copied);
+  CHECK_FALSE(editHistoryCanUndo());
+  p.chains[16].rows[0].phrase=26;
+  REQUIRE(editSongRow(p,4,RowAction::paste,clip)==RowResult::changed);
+  int dest=p.song[4][0];
+  REQUIRE(dest<PROJECT_MAX_CHAINS);
+  CHECK(dest!=16);
+  CHECK(p.chains[dest].rows[0].phrase==25);
+  CHECK(p.chains[dest].rows[0].transpose==4);
+  CHECK(p.song[4][7]==EMPTY_VALUE_16);
+  CHECK(p.songHighlight[4][7]==1);
+  CHECK(p.song[5][7]==80);
+  REQUIRE(editSongRow(p,5,RowAction::paste,clip)==RowResult::changed);
+  CHECK(p.song[5][0]!=dest);
+  CHECK(p.song[6][7]==80);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[5][7]==80);
+  REQUIRE(editHistoryUndo());
+  CHECK(!rowOccupied(p,4));
+  CHECK(p.song[5][7]==80);
+  CHECK_FALSE(editHistoryCanUndo());
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Song rows refuse partial duplicates and protect last row") {
+  auto& p=project();
+  SongRowCopy clip;
+  constexpr int last=PROJECT_MAX_LENGTH-1;
+  SUBCASE("Chain slots") { p.viewMode=ViewMode::classic; }
+  SUBCASE("Pattern slots") { p.viewMode=ViewMode::simplified; }
+  for (int t=0;t<8;++t) p.song[0][t]=t;
+  for (int i=0;i<PROJECT_MAX_CHAINS-7;++i) {
+    p.chains[i].rows[0].phrase=100;
+    p.patterns[i].bars[0].phrase=100;
+  }
+  REQUIRE(editSongRow(p,0,RowAction::copy,clip)==RowResult::copied);
+  REQUIRE(editSongRow(p,0,RowAction::insert,clip)==RowResult::changed);
+  REQUIRE(editHistoryUndo());
+  CHECK(editSongRow(p,0,RowAction::duplicate,clip)==RowResult::noSlots);
+  CHECK(editSongRow(p,1,RowAction::paste,clip)==RowResult::noSlots);
+  CHECK(editSongRow(p,last,RowAction::repeat,clip)==RowResult::full);
+  CHECK(editSongRow(p,-1,RowAction::erase,clip)==RowResult::failed);
+  for (int i=PROJECT_MAX_CHAINS-7;i<PROJECT_MAX_CHAINS;++i) {
+    CHECK(chainSlotIsPristine(&p,i));
+    CHECK(patternIsEmpty(&p,i));
+  }
+  CHECK(editHistoryCanRedo());
+  CHECK(!rowOccupied(p,1));
+  p.songHighlight[last][7]=1;
+  for (auto op:{RowAction::insert,RowAction::repeat,RowAction::duplicate,RowAction::paste})
+    CHECK(editSongRow(p,0,op,clip)==RowResult::full);
+  CHECK(p.songHighlight[last][7]==1);
+  CHECK_FALSE(editHistoryCanUndo());
+  p.song[last][7]=6;
+  REQUIRE(editSongRow(p,0,RowAction::erase,clip)==RowResult::changed);
+  CHECK(!rowOccupied(p,last));
+  CHECK(p.song[last-1][7]==6);
+  CHECK(p.songHighlight[last-1][7]==1);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[last][7]==6);
+  CHECK(p.songHighlight[last][7]==1);
+  for (int t=0;t<8;++t) CHECK(p.song[0][t]==t);
+}
+}

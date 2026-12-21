@@ -165,15 +165,19 @@ int findClosestEmptyPattern(Project* p, int startIdx) {
   return EMPTY_VALUE_16;
 }
 
-int findEmptyPatternForTrack(Project* p, int track) {
-  if (!p || track < 0 || track >= PROJECT_MAX_TRACKS) return EMPTY_VALUE_16;
+void collectFreePatternSlots(Project* p, bool* freeSlots) {
   bool referenced[PROJECT_MAX_PATTERNS] = {};
   collectSongPatterns(p, referenced);
-  bool freeSlots[PROJECT_MAX_PATTERNS];
   for (int i = 0; i < PROJECT_MAX_PATTERNS; ++i)
     freeSlots[i] = patternSlotAvailable(p, i, referenced);
   for (auto id : p->chainToPatternMap)
     if (id < PROJECT_MAX_PATTERNS) freeSlots[id] = false;
+}
+
+int findEmptyPatternForTrack(Project* p, int track) {
+  if (!p || track < 0 || track >= PROJECT_MAX_TRACKS) return EMPTY_VALUE_16;
+  bool freeSlots[PROJECT_MAX_PATTERNS];
+  collectFreePatternSlots(p, freeSlots);
   int pattern = allocateTrackSlot(freeSlots, PROJECT_MAX_PATTERNS, track);
   return pattern < 0 ? EMPTY_VALUE_16 : pattern;
 }

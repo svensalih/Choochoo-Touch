@@ -6,6 +6,7 @@
 #include "touch_eq.h"
 bool writeBatch(touch::Batch&,int);
 #include "touch_chain.h"
+#include "touch_song_rows.h"
 #include "screens/help.h"
 const char* touchFXName(uint8_t,FXId);
 void touchFXLimits(uint8_t,FXId,int&,int&);
@@ -81,6 +82,8 @@ static const char* instrumentRow(int,int);
 static void rememberTrackCursor();
 static int trackSound[PROJECT_MAX_TRACKS];
 static ChainCopy chainCopy;
+static SongRowCopy rowCopy;
+static uint64_t rowRevision;
 static PhraseCopy phraseCopy;
 static const Project* usageOwner;
 static int actionSong=-1,actionPhrase=-1;
@@ -91,6 +94,7 @@ void resetSounds() {
   if (arrangement.active) closeArrangement();
   cancelBatch();
   sourceOwner=nullptr;
+  rowCopy.ready=false;
   chainCopy.ready=phraseCopy.ready=false;
   usageOwner=nullptr;
   actionSong=actionPhrase=-1;
@@ -577,6 +581,7 @@ static void sampler(bool fresh) {
   touchCreateSampler();
 }
 
+#include "touch_song_rows.inc"
 #include "touch_capture.inc"
 #include "touch_quick_wav.inc"
 

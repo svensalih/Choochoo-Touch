@@ -55,7 +55,7 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows };
 constexpr bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
 inline int chopPickerCount=0;
 // Sample has one dedicated Record/Stop take control below the waveform.
@@ -229,7 +229,7 @@ struct Surface {
       if (mode==Page::chain && tools==Dock::chains && r==13) return 2;
       if (mode==Page::phrase && tools==Dock::step && r==13) return 4;
       if (r>=11 && r<=12) {
-        if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains) return 3;
+        if (tools==Dock::selection || tools==Dock::step || tools==Dock::chains || tools==Dock::songRows) return 3;
         if (tools==Dock::chops) return chopColumns(chopPickerCount);
         if (tools==Dock::chopNumber) return 5;
         if (tools==Dock::piano) return r==11 ? 5:7;
@@ -346,6 +346,7 @@ struct InstrumentHold {
   void begin(Page page,int id,unsigned now,Dock d=Dock::closed) {
     started=now;
     pending=songNameTarget(page,d,id) ||
+      (page==Page::song && d==Dock::closed && id>=100 && (id-100)%8==0 && gridRow(page,d,(id-100)/8)) ||
       (page==Page::phrase && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2);
   }
   void motion(int dx,int dy,int width) {

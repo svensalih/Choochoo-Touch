@@ -4,6 +4,27 @@ int main() {
   for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
   using touch::Dock;
   using touch::Page;
+  for (int r=3;r<=13;++r) {
+    touch::InstrumentHold hold;
+    hold.begin(Page::song,100+r*8,100);
+    assert(!hold.fire(549) && hold.fire(550) && !hold.fire(551));
+    hold.begin(Page::song,100+r*8,100);
+    hold.motion(0,40,360);
+    assert(!hold.fire(550));
+    hold.begin(Page::song,100+r*8,100,Dock::menu);
+    assert(!hold.fire(550));
+  }
+  for (int w:{320,360,600}) {
+    touch::Surface surface{w,800,Page::song,Dock::songRows};
+    assert(touch::visibleRows(Page::song,Dock::songRows)==8);
+    for (int r=11;r<=13;++r) {
+      assert(surface.columnsAt(r)==3);
+      for (int c=0;c<3;++c) {
+        auto box=surface.bounds(r,c);
+        assert(surface.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+      }
+    }
+  }
   for (int c=0;c<=4;++c) {
     touch::InstrumentHold name;
     int id=100+2*8+c;

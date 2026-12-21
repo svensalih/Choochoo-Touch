@@ -108,6 +108,10 @@ void importSlot(int target) {
 }
 
 void markSong(int id) {
+  if (id>=100 && (id-100)%8==0) {
+    openSongRows((id-100)/8);
+    return;
+  }
   if (songNameTarget(Page::song,tools,id)) {
     int t=songTrack(bank,(id-100)%8);
     auto& p=chipnomadState->project;

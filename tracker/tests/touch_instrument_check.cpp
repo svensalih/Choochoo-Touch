@@ -126,6 +126,8 @@ static void touchFinishExternal(){
 }
 static void fileImportDocument(const char*,const char*){}
 static void trackerTap(Page,int,int){}
+static int heldRow;
+static void openSongRows(int r) { heldRow=r; }
 static struct { int track,revision; } trackNameEdit;
 static int editHistoryRevision() { return 7; }
 static int nameRequest;
@@ -143,6 +145,8 @@ int main() {
     markSong(100+2*8+1+t%4);
     assert(trackNameEdit.track==t && trackNameEdit.revision==7 && nameRequest==t+1);
   }
+  markSong(100+13*8);
+  assert(heldRow==13 && nameRequest==8);
   bank=state.project.tracksCount=0;
   instrumentTop=121;
   assert(strstr(instrumentRow(9,0),"-----"));

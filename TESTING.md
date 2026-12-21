@@ -1,3 +1,19 @@
+# AMBR 0.2.8 Preview 6o
+
+- scripts/test-touch-input.sh gick igenom med Androids numrering i båda lägena. Testade åtta spår, långtrycksgräns, avbrutet långtryck vid rörelse och menyns tryckytor vid tre bredder.
+- 14 riktade testfall med 826 godkända kontroller omfattade radoperationer, historik, markeringar, delade referenser, spårnamn och Make unique. Sju lediga platser för åtta spår avbröt hela kopieringen. Även enbart en markering på sista raden blockerade förskjutning.
+- Ingen emulator eller fysisk telefon har använts för denna version.
+
+## Telefonprov
+
+- [ ] **6o.01** Håll på radnummer 01 i Song. Kontrollera att hela raden markeras. Välj Done. Prova att rulla från radnumret och håll därefter på en Chain-cell för att kontrollera den gamla menyn.
+- [ ] **6o.02** Välj Repeat på rad 01. Samma nummer ska ligga på 02. Gamla 02 ska flyttas till 03. Svep till T5–T8 och kontrollera även T8. Ångra.
+- [ ] **6o.03** Välj Duplicate på rad 01. Nya kedjor ska få nya nummer. Kontrollera att Phrase-numren är samma. Prova Undo och Redo.
+- [ ] **6o.04** Prova Make unique på en delad Phrase i kopian. Kontrollera originalet och ångra.
+- [ ] **6o.05** Kopiera rad 01. Klistra in på en upptagen rad. Kontrollera att den gamla raden flyttas ned. Ångra och prova på tom rad.
+- [ ] **6o.06** Välj Insert på rad 02 och sedan Delete på den tomma raden. Testa två Undo och två Redo.
+- [ ] **6o.07** Spara med Save As, öppna igen och kontrollera nummer och ljud på båda spårgrupperna. Prova Repeat under uppspelning.
+
 # AMBR 0.2.8 Preview 6n.2
 
 [Källkod 10f84509](https://github.com/svensalih/Choochoo-Touch/commit/10f845098a81cd798ecaeac8e53993fe9dfbde3b) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50723447888/artifacts/17405517954)

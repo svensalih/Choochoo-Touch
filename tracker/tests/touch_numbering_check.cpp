@@ -1,5 +1,6 @@
 // Android allocation with the real project functions, independent of the desktop banks.
 #include "touch_song.h"
+#include "touch_song_rows.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -30,6 +31,21 @@ static void check(ViewMode mode) {
     assert(touch::makeUnique(p,1,t,0)==touch::UniqueResult::changed);
     assert(p.song[1][t]==id+1 && touch::barValue(p,id+1,0)==id+2);
     assert(touch::barValue(p,id+1,1)==id+1 && touch::barValue(p,id,0)==id);
+  }
+  touch::SongRowCopy rows;
+  using touch::RowResult;
+  using touch::RowAction;
+  assert(touch::editSongRow(p,0,RowAction::duplicate,rows)==RowResult::changed);
+  for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
+    int id=(t+1)*10;
+    assert(p.song[0][t]==id && p.song[1][t]==id+2 && p.song[2][t]==id+1);
+    assert(touch::barValue(p,id+2,0)==id && touch::barValue(p,id+2,1)==id+1);
+  }
+  assert(touch::editSongRow(p,1,RowAction::erase,rows)==RowResult::changed);
+  for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
+    int id=(t+1)*10+2;
+    if (mode==ViewMode::classic) chainClear(&p.chains[id]);
+    else patternClear(&p.patterns[id]);
   }
   // Existing work in other tracks, inactive rows and named slots is retained.
   p.song[2][7]=22;

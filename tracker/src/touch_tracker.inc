@@ -185,6 +185,8 @@ static bool trackerFocus(Page v,int r,int c) {
   if (r==14) return (!c && selected(30)) || (c==2 && tools==Dock::menu);
   if (r>=11 && tools==Dock::menu) return r==12 && c==1 && loop;
   if (v==Page::song && r==2 && c) return songTrack(bank,c)==*pSongTrack;
+  if (v==Page::song && tools==Dock::songRows && gridRow(v,tools,r))
+    return songTop+r-gridFirst(v,tools)==editRow;
   if (!gridRow(v,tools,r) || !c) return false;
   if (v==Page::song) return songTop+r-3==*pSongRow && songTrack(bank,c)==*pSongTrack;
   if (v==Page::chain) return chainTop+r-gridFirst(v,tools)==*pChainRow && c==chainField+1;
@@ -286,6 +288,10 @@ static const char* trackerCell(Page v,int r,int c) {
     }
     if (gridRow(v,tools,r) && !c && (batch.mask&(1u<<phraseStep(stepTop,r,tools))))
       return number("*%02d",phraseStep(stepTop,r,tools)+1);
+  }
+  if (v==Page::song && tools==Dock::songRows) {
+    if (r==1) return number("Row %02d   All tracks",editRow+1);
+    if (r>=11 && r<=13) return songRowLabel(r,c);
   }
   if (trackRow(v,tools,r)) return trackLabel(trackAt(v,r,c));
   auto& p=chipnomadState->project;
@@ -516,6 +522,10 @@ static void setTiming(int ticks) {
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
+  if (v==Page::song && tools==Dock::songRows && r>=11 && r<=13) {
+    songRowAction(RowAction((r-11)*3+c));
+    return;
+  }
   if (v==Page::phrase && (tools==Dock::chops || tools==Dock::chopNumber) && r>=11 && r<=13) {
     if (!chopPickerCount || phraseChops()!=chopPickerCount) { tools=Dock::closed; return; }
     if (tools==Dock::chopNumber) {

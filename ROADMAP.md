@@ -1,12 +1,18 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6n.2
+Android · Arbetsversion 0.2.8 Preview 6o
 
-Nästa telefonprov gäller numrering, spårnamn och hur det känns att bygga ett arrangemang med listorna från 6n.1.
+Användaren bekräftade att 6n.2 fungerar. Nästa telefonprov gäller arrangering av hela rader i Song.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Preview 6n.2 – decimal numrering och spårnamn, telefonprov återstår
+### Preview 6o – hela Song-rader, telefonprov återstår
+
+- 052. Långtryck på radnumret öppnar en egen meny för samtliga åtta spår. Cellmenyn och spårnamnen behåller sina gester.
+- 053. Repeat återanvänder Chain-nummer. Duplicate och Paste ger egna Chains med delade Phrases. Copy behåller radens innehåll i ett eget urklipp.
+- 054. Insert och Delete flyttar rader och markeringar tillsammans. Skydda sista raden, stoppa om lediga nummer saknas och samla varje ändring i ett ångringssteg.
+
+### Preview 6n.2 – decimal numrering och spårnamn, positivt telefonprov
 
 - 049. Tilldela lediga nummer per spår i Song, Chain och Phrase. Bevara befintliga nummer och möjligheten att dela material mellan spår.
 - 050. Följ samma ordning för Duplicate, Paste och Make unique. Testa full serie och upptagna nummer i båda projektlägena.
@@ -69,10 +75,9 @@ Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå reko
 
 ### Föreslagen fortsättning efter utvärdering
 
-1. **6o** – duplicera hela Song-rader utan överskrivning.
-2. **6p** – utvärdera navigation. Spårnamn är införda i 6n.2.
-3. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
-4. Därefter föreslås 8 effekter, 9 Tables och instrument, 10 mixer och export, 11 användbarhet, 12 prestanda och 13 Stem separation. Granska Split stems med kända separata källor före eventuell flytt till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
+1. **6p** – utvärdera navigation. Spårnamn är införda i 6n.2.
+2. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
+3. Därefter föreslås 8 effekter, 9 Tables och instrument, 10 mixer och export, 11 användbarhet, 12 prestanda och 13 Stem separation. Granska Split stems med kända separata källor före eventuell flytt till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
 
 ### Preview 6f – implementerat, telefonprov återstår
 

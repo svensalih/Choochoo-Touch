@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 6o
+
+Håll på ett radnummer i Song för att arbeta med alla åtta spåren, även dem utanför skärmen. Den valda raden markeras.
+
+- **Repeat** upprepar raden direkt nedanför med samma Chain-nummer.
+- **Duplicate** lägger till en rad nedanför med nya Chains och samma Phrase-nummer. Du kan ändra ordningen i de nya kedjorna. Välj Make unique i Chain för att ändra en enskild delad Phrase.
+- **Copy** sparar en rad i ett eget urklipp. **Paste** skapar egna Chains på målraden. En upptagen rad och allt efter den flyttas ned. En tom målrad fylls direkt.
+- **Insert** infogar en tom rad på den valda platsen. **Delete** tar bort raden och flyttar upp resten. Musikens Chains, Phrases och instrument behålls.
+- **Undo** och **Redo** omfattar alla åtta spår i ett steg. **Done** stänger menyn.
+
 # AMBR 0.2.8 Preview 6n.2
 
 - Nya Chains och Phrases på T1 börjar på 10, T2 på 20 och så vidare till T8 på 80. När de tio numren är upptagna söker appen vidare från 90.

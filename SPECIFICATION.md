@@ -794,3 +794,7 @@ Ett tryck i en Song-cell ska visa tillgängliga Chains. Motsvarande tryck i kolu
 ## 0.2.8 Preview 6n.2 – nummer efter spår
 
 I AMBR ska nya Chains och Phrases få första lediga nummer i spårets tiotal, från 10–19 för T1 till 80–89 för T8. Använd lediga nummer utanför serien när den är full. Samma princip ska gälla vid kopiering och när delat material görs unikt. Behåll valfria nummer, befintliga projekt och delning mellan spår. Låt användaren döpa spåren och se spår, Chain och Phrase tillsammans utan nya permanenta reglage.
+
+## 0.2.8 Preview 6o – hela Song-rader
+
+Långtryck på ett radnummer i Song ska ge åtkomst till Repeat, Duplicate, Copy, Paste, Insert och Delete för samtliga åtta spår. Repeat ska återanvända alla Chain-nummer. Duplicate ska göra egna Chains för alla fyllda spår med bibehållna Phrase-nummer och inställningar. Efterföljande rader flyttas utan överskrivning. Behåll spårens nummerserier, befintliga cellgester, projektkompatibilitet samt Undo och Redo för hela åtgärden.

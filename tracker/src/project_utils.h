@@ -35,6 +35,7 @@ int findEmptyPhrase(Project* p, int start);
 int findEmptyInstrument(Project* p, int start);
 int allocateTrackSlot(bool* freeSlots, int size, int track);
 bool chainSlotIsPristine(Project* p, int chain);
+void collectFreeChainSlots(Project* p, bool* freeSlots);
 void collectFreePhraseSlots(Project* p, bool* freeSlots);
 int findEmptyChainForTrack(Project* p, int track);
 int findEmptyPhraseForTrack(Project* p, int track);

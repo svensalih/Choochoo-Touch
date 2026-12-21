@@ -104,6 +104,7 @@ int findClosestEmptyPattern(Project* p, int startIdx);
 
 // Allocate a new pattern in the selected track's 16-ID bank when possible,
 // then try the opposite bank and finally any remaining pattern slot.
+void collectFreePatternSlots(Project* p, bool* freeSlots);
 int findEmptyPatternForTrack(Project* p, int track);
 
 // Find the closest unallocated chain index to `startIdx`, scanning outward.
