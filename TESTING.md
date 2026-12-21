@@ -1,5 +1,12 @@
 # AMBR 0.2.8 Preview 6p
 
+[Källkod 74a8566e](https://github.com/svensalih/Choochoo-Touch/commit/74a8566e97fbac68e00770f427ad66a0ebb507f0)
+ · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50757448150/artifacts/17419690954)
+
+- [Android-bygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/50757448150) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50757448190) godkändes inklusive sluttesterna.
+- Hela lokala testsviten godkändes med 1 442 testfall och 140 551 284 kontroller. Inga fall hoppades över. Stretch och Beads klarade minnestesterna.
+- Den lokala APK-filen har versionskod 58, paket se.svensalih.choochootouch.touch028p6p och kräver Android 8 eller senare med ARM64. Verifierade v2/v3-signering, 16 KiB zipalign, ZIP-innehåll, startnamn och att biblioteket stämde byte för byte med bygget. Det lokala bygget och GitHub använder olika tillfälliga nycklar. Välj ett av dem och behåll 6o.
+- Ett separat C++-prov med UBSan kontrollerade hörnen på synliga tryckytor för 63 360 kombinationer av höjd, bredd, pixeltäthet, vy, verktyg och FX-kolumner. Alla 14 577 280 träfftester godkändes. Det här är geometritester, inte mätningar på telefon.
 - scripts/test-touch-input.sh gick igenom efter att Chain-testet bytt från egen Dock-definition till den riktiga layouten. Testerna omfattar fem skärmhöjder vid tre pixeltätheter, synliga cellers båda hörn, inmatning, instrument och ljudkällor med simulerade enheter.
 - Fem riktade testfall med 134 godkända kontroller täcker tipsens livslängd, delning, rullning och markering genom samtliga 16 steg på en 320 × 640-yta.
 - Ett separat värddatorprov med Androids nummerfördelning och riktig ljudmotor klarade 109 kontroller. Provade delning före och efter Make unique, historik, sparning och återöppning. Repeat och Duplicate under uppspelning matchade referensens ljud exakt i tre renderingar på 396 900 stereoramar vid 44,1 kHz.
