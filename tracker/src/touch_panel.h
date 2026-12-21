@@ -129,12 +129,34 @@ void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false;
 inline bool eqMenu=false;
-constexpr int closedRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 12:11; }
-inline int gridEnd(Page v,Dock d) {
+// SDL-thread snapshot. The low half of Android's metrics is 48 dp in pixels.
+// Allow half a dp of rounding so 800 dp keeps the familiar nine Phrase steps.
+inline int foldedRows=0;
+inline int rowsToFold(int height,int target) {
+  if (target<=0 || height<=0) return 0;
+  const int fit=(height-height/20)*96/(target*95);
+  return std::clamp(16-fit,0,3);
+}
+inline bool updateGridSize(int height) {
+  const int next=rowsToFold(height,int(waveMetrics.load()&65535));
+  if (next==foldedRows) return false;
+  foldedRows=next;
+  return true;
+}
+constexpr int defaultRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 12:11; }
+inline int closedRows(Page v) { return defaultRows(v)-foldedRows; }
+// Keep tool and transport IDs stable. Only the last grid rows collapse.
+inline int gridFooter(Page v,Dock d) {
   if (tempoPad(v,11)) return 11;
   if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
-    return gridFirst(v,d)+closedRows(v);
+    return gridFirst(v,d)+defaultRows(v);
   return 11;
+}
+inline int gridEnd(Page v,Dock d) {
+  return gridFooter(v,d)-(tracker(v) ? foldedRows:0);
+}
+inline bool folded(Page v,Dock d,int row) {
+  return tracker(v) && row>=gridEnd(v,d) && row<gridFooter(v,d);
 }
 inline int visibleRows(Page v,Dock d) { return gridEnd(v,d)-gridFirst(v,d); }
 inline bool gridRow(Page v,Dock d,int row) {
@@ -274,10 +296,10 @@ struct Surface {
     return width*c/columnsAt(r);
   }
   int y(int r) const {
-    int units=r*8;
-
-    int extra=hasTabs(mode) ? 8:0;
-    return height/40 + (height-height/20)*(units+(r ? extra:0))/(count*8+extra);
+    const int hidden=tracker(mode) ? foldedRows:0;
+    const int logical=r-std::clamp(r-gridEnd(mode,tools),0,hidden);
+    const int extra=hasTabs(mode) ? 1:0;
+    return height/40+(height-height/20)*(logical+(r ? extra:0))/(count+extra-hidden);
   }
   struct Rect { int left,top,right,bottom; };
   Rect bounds(int r,int c) const {

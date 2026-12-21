@@ -1,4 +1,5 @@
 #include "touch_note.h"
+#include "touch_context.h"
 #include <future>
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
@@ -86,6 +87,7 @@ static SongRowCopy rowCopy;
 static uint64_t rowRevision;
 static PhraseCopy phraseCopy;
 static const Project* usageOwner;
+static PhraseContext phraseContext;
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 static TrackNameEdit trackNameEdit;
@@ -97,6 +99,7 @@ void resetSounds() {
   rowCopy.ready=false;
   chainCopy.ready=phraseCopy.ready=false;
   usageOwner=nullptr;
+  phraseContext={};
   actionSong=actionPhrase=-1;
   slotDestination={};
   slotRow=sampleReturn.row=instrumentReturn.row=-1;
@@ -272,10 +275,8 @@ Page page() {
     slotRow=pickerSlot=-1;
   }
   if (currentScreen == &screenSong) {
-    if (tools==Dock::closed) {
-      songTop=std::min(songTop,PROJECT_MAX_LENGTH-closedRows(Page::song));
-      chainTop=std::min(chainTop,16-closedRows(Page::chain));
-    }
+    songTop=std::min(songTop,PROJECT_MAX_LENGTH-visibleRows(Page::song,tools));
+    chainTop=std::min(chainTop,16-visibleRows(Page::chain,tools));
     bank=*pSongTrack/4*4;
     if (chainView) {
       if (chipnomadState->project.song[*pSongRow][*pSongTrack]==EMPTY_VALUE_16) chainTop=0;
@@ -448,11 +449,11 @@ const char* cell(int r,int c) {
   if (v==Page::arrange) return arrangementText(r,c);
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return inputListRow(r);
-  if (v==Page::slots && r==13) return sourceLabel();
+  if (v==Page::slots && r==13) return inputLink();
   if (v==Page::instruments && r==1 && c==1) {
-    if (instrumentReturn.row<0) return sourceLabel();
-    static char line[48];
-    snprintf(line,sizeof(line),"%s  2x step %02d",sourceLabel(),instrumentReturn.row+1);
+    if (instrumentReturn.row<0) return inputLink();
+    static char line[64];
+    snprintf(line,sizeof(line),"%s\nTap hear  2x to step %02d",inputLink(),instrumentReturn.row+1);
     return line;
   }
   if (v==Page::slots) return slotText(r,c);
@@ -515,7 +516,7 @@ const char* cell(int r,int c) {
     if (recording()) return c?"":touchInputMeter();
     if (c) return "Resample";
     if (touchInputTrack()>=0) return number("Input   Resample T%d",touchInputTrack()+1);
-    return sourceLabel();
+    return inputLink();
   }
   if (recording()) return r==14 && !c ? (inputWaitingForSignal() || touchTrackArmed() ? "Cancel":"Stop rec"):"";
   if (r==sampleReturnRow() && returnToPhrase) {
@@ -587,6 +588,7 @@ static void sampler(bool fresh) {
 
 static int storageSlot=-1;
 void pollImport() {
+  if (phraseContext.expire(PhraseContext::Clock::now())) touchInvalidate();
   if (inputsChanged && !recording() && !audioInputManager.armedCount()) {
     inputsChanged=false;
     audioInputManager.enumerate();
@@ -1104,7 +1106,15 @@ void specialTap(int id,int target,int count) {
       touchSelectStep(row,0);
       tools=Dock::closed;
       if (count==3) {
+        const bool hadNote=step.note!=EMPTY_VALUE_8;
         touchEditStep(7,0);
+        const int id=touchPhraseIndex();
+        const auto& updated=readPhrase(p,id).rows[row];
+        if (hadNote && id>=0 && updated.note==EMPTY_VALUE_8 && !selected(30)) {
+          bool fx=false;
+          for (const auto& cell:updated.fx) fx|=cell.command<fxTotalCount;
+          phraseContext.cleared(id,fx,PhraseContext::Clock::now());
+        }
         appPublishProjectEdit();
       } else if (count==2) {
         if (step.instrument<PROJECT_MAX_INSTRUMENTS) cInstrument=step.instrument;

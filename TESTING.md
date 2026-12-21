@@ -1,3 +1,21 @@
+# AMBR 0.2.8 Preview 6p
+
+- scripts/test-touch-input.sh gick igenom efter att Chain-testet bytt från egen Dock-definition till den riktiga layouten. Testerna omfattar fem skärmhöjder vid tre pixeltätheter, synliga cellers båda hörn, inmatning, instrument och ljudkällor med simulerade enheter.
+- Fem riktade testfall med 134 godkända kontroller täcker tipsens livslängd, delning, rullning och markering genom samtliga 16 steg på en 320 × 640-yta.
+- Ett separat värddatorprov med Androids nummerfördelning och riktig ljudmotor klarade 109 kontroller. Provade delning före och efter Make unique, historik, sparning och återöppning. Repeat och Duplicate under uppspelning matchade referensens ljud exakt i tre renderingar på 396 900 stereoramar vid 44,1 kHz.
+- AMBR-6p-test.zip innehåller en låt med tre inbyggda WAV-filer och en checklista med sju steg. Kontroll av ZIP-innehåll, räknare, återställning och lokal lagring i simulerad webbläsarmiljö godkänd.
+- Telefon och emulator är inte provade för denna version.
+
+## Telefonprov
+
+- [ ] **6p.01** Öppna AMBR-6p-test.cct. Håll på radnummer 01 i Song och välj Duplicate. Kontrollera Chain 11 på T1 rad 02.
+- [ ] **6p.02** Tryck på 11 följt av Edit 11. Kontrollera T1 Ch11 och 10* i Chain. Öppna Phrase med stoppad uppspelning. Kontrollera Ph 10* och att tipset försvinner efter fem sekunder.
+- [ ] **6p.03** Håll på 10* i Chain och välj Make unique. Kontrollera Ph 11. Lägg ett slag på ett tomt steg och jämför de två första takterna från Song.
+- [ ] **6p.04** Prova långtryck på en not med FX. Kontrollera att FX behålls. Jämför Delete step, Remove och Delete row i respektive meny. Ångra eventuella ändringar.
+- [ ] **6p.05** Håll på en instrumentcell. Kontrollera Load sound, provlyssning, Input, Done och dubbeltryck för tilldelning.
+- [ ] **6p.06** Rulla till steg 16 och prova volymen. Rulla upp. Dra över radnumren till nederkanten och markera alla steg. Kontrollera Cancel och alla åtta spår.
+- [ ] **6p.07** Spara under nytt namn med Save As, öppna via Recent och lyssna på variationen. Kontrollera även äldre projekt på en kopia.
+
 # AMBR 0.2.8 Preview 6o
 
 [Källkod 65868d4b](https://github.com/svensalih/Choochoo-Touch/commit/65868d4bedd0edbcd7214952476c2f92a80a7903) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50727815591/artifacts/17406254221)

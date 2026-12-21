@@ -17,20 +17,21 @@ void openStepInstruments(int row,bool fromNote) {
 
 static const char* slotText(int r,int c) {
   static char text[64];
-  if (!r) return number("Phrase    Step %02d",slotRow+1);
+  if (!r) {
+    snprintf(text,sizeof(text),"Step %02d   Instruments %02d-%02d",slotRow+1,slotTop,slotTop+9);
+    return text;
+  }
   if (r==1) {
     if (!c) return slotTop ? "<":"";
     if (c==2) return slotTop+10<PROJECT_MAX_INSTRUMENTS ? ">":"";
-    snprintf(text,sizeof(text),"Instruments %02d - %02d",slotTop,slotTop+9);
-    return text;
+    return "Empty  Hold REC  2x Type";
   }
-  if (r==2) return "Tap to hear   2x to use";
+  if (r==2) return "Loaded   Tap to hear  2x to use";
   if (r==14) return "Cancel";
-  if (r==13) return "Tap import  Hold REC  2x Type";
   int id=slotTop+r-3;
   const auto& p=chipnomadState->project;
   auto& sound=p.instruments[id];
-  const char* name=sound.type==InstrumentType::none ? "-----":sound.name[0] ?
+  const char* name=sound.type==InstrumentType::none ? "Load sound":sound.name[0] ?
     sound.name:getInstrumentDefinition(sound.type)->uiName;
   snprintf(text,sizeof(text),"%c %02d    %.24s",
     slotPhrase>=0 && p.phrases[slotPhrase].rows[slotRow].instrument==id ? '>':' ',id,name);

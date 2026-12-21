@@ -149,7 +149,7 @@ int main() {
   assert(heldRow==13 && nameRequest==8);
   bank=state.project.tracksCount=0;
   instrumentTop=121;
-  assert(strstr(instrumentRow(9,0),"-----"));
+  assert(strstr(instrumentRow(9,0),"Load sound"));
   instrumentTap(9,0);
   assert(cInstrument==127 && pickerSlot==127 && !changes);
   typeTap(14);
@@ -191,6 +191,8 @@ int main() {
   // Instrument cell in the ninth visible row must target step 16.
   openStepInstruments(11);
   assert(slotRow==15 && slotTop==10 && strstr(slotText(5,0),"Synth"));
+  assert(strstr(slotText(2,0),"2x to use"));
+  assert(strstr(slotText(6,0),"Load sound"));
   slotTap(14,0);
   assert(slotRow==-1 && steps[15].instrument==10 && cInstrument==127);
   openStepInstruments(11);
@@ -242,6 +244,7 @@ int main() {
   assert(!strcmp(sourceLabel(),"Line In"));
   openSources(); sourceTap(2);
   assert(!strcmp(sourceLabel(),"Mic"));
+  assert(!strcmp(inputLink(),"Input  Mic >"));
   openSources(); sourceTap(13);
   assert(!*savedSource() && !strcmp(sourceLabel(),"Line In"));
   assert(strstr(sourceRow(11),"Manual"));

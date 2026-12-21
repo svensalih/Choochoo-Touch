@@ -1,5 +1,7 @@
 #include "doctest.h"
 #include "touch_panel.h"
+#include "touch_context.h"
+#include <cstring>
 #include "touch_batch.h"
 
 // Use the actual Android contact handler with a synthetic frame clock.
@@ -33,7 +35,7 @@ struct GridFixture {
     batch.mask=0;
     stepTop=chainTop=songTop=swipe=effectColumns=0;
   }
-  ~GridFixture() { cancelGrid(); effectColumns=0; }
+  ~GridFixture() { cancelGrid(); effectColumns=foldedRows=0; }
   int start(int r,int c) {
     auto cell=Surface{w,h,view,tools}.bounds(r,c);
     int y=(cell.bottom+cell.top)/2;
@@ -48,6 +50,51 @@ struct GridFixture {
   }
   int edge(int row) { return Surface{w,h,view,tools}.y(row); }
 };
+
+TEST_CASE("Phrase context labels share notes until detached and never interrupt playback") {
+  PhraseContext header;
+  auto t=PhraseContext::Clock::time_point{};
+  auto text=[&](int ph,bool shared,bool idle) {
+    return header.label("T1 Kick",11,ph,0,shared,idle,t);
+  };
+  CHECK(!strcmp(text(10,true,false),"T1 Kick  Ch 11  Ph 10*  Sample 00"));
+  CHECK(strstr(text(10,true,true),"Make unique in Chain"));
+  t+=std::chrono::seconds(5);
+  CHECK(header.expire(t));
+  CHECK(!strchr(text(10,true,true),'\n'));
+  CHECK(!strcmp(text(11,false,true),"T1 Kick  Ch 11  Ph 11  Sample 00"));
+  header.cleared(11,true,t);
+  CHECK(strstr(text(11,false,true),"FX kept"));
+  CHECK(!strchr(text(10,true,true),'\n'));
+  header.cleared(10,false,t);
+  CHECK(strstr(text(10,true,true),"Note cleared"));
+  CHECK(!strchr(text(10,true,false),'\n'));
+  CHECK(!strcmp(header.label("T8",80,80,-1,false,true,t),"T8  Ch 80  Ph 80"));
+}
+
+TEST_CASE_FIXTURE(GridFixture,"Short phone selection and scrolling reach the final step without hitting tracks") {
+  w=320; h=640;
+  foldedRows=rowsToFold(h,48);
+  REQUIRE(closedRows(view)==6);
+  int bottom=gridEnd(view,tools);
+  CHECK(edge(bottom)==edge(12));
+  start(3,0);
+  REQUIRE(move(edge(bottom),10));
+  hold(10,1400);
+  CHECK(stepTop==10);
+  CHECK(batch.mask==0xffff);
+  CHECK(move(edge(bottom),1450,true));
+  tools=Dock::closed;
+  CHECK(phraseStep(stepTop,bottom-1,tools)==15);
+  for (auto v:{Page::phrase,Page::chain,Page::song}) {
+    view=v;
+    int y=start(4,1);
+    CHECK(move(y-12000,1500,true));
+    int limit=v==Page::song ? PROJECT_MAX_LENGTH:16;
+    int top=v==Page::phrase ? stepTop:v==Page::chain ? chainTop:songTop;
+    CHECK(top+closedRows(v)==limit);
+  }
+}
 
 TEST_CASE_FIXTURE(GridFixture,"Grid edges extend a selection in either direction until release") {
   start(5,0);

@@ -114,19 +114,19 @@ static const char* instrumentRow(int r,int c) {
   if (r==2) {
     if (c) return inst.type==InstrumentType::none ? "":"Delete";
     snprintf(line,sizeof(line),"%02d  %.12s",cInstrument,
-      inst.type==InstrumentType::none ? "-----":getInstrumentDefinition(inst.type)->uiName);
+      inst.type==InstrumentType::none ? "Type":getInstrumentDefinition(inst.type)->uiName);
     return caption(line);
   }
   if (r<=9) {
     int index=instrumentTop+r-3;
     auto& slot=p.instruments[index];
-    const char* name=slot.type==InstrumentType::none ? "-----":
+    const char* name=slot.type==InstrumentType::none ? "Load sound":
       slot.name[0] ? slot.name:getInstrumentDefinition(slot.type)->uiName;
     snprintf(line,sizeof(line),"%c %02d    %.24s",index==cInstrument ? '>':' ',index,name);
     return caption(line);
   }
   if (r==14) return !c ? (inst.type==InstrumentType::none?"":"Sound"):selected(30) ? "Stop":"Play";
-  if (inst.type==InstrumentType::none) return r==10 ? "Tap import  Hold REC  2x Type":"";
+  if (inst.type==InstrumentType::none) return r==10 ? "Empty   Hold REC  2x Type":"";
   if (r==10) return number("Volume    %d",volumeShown(inst.volume));
   if (r==11 && inst.type==InstrumentType::Sample) return number("Pitch    %+d st",inst.chip.sample.pitch);
   if (r==12 && touchFilter()) return number("Cutoff    %d Hz",int(touchFilter()->filterCutoffHz));

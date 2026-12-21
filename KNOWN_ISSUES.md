@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6p
+
+- Radhöjden är en avvägning. På 640 dp blir den cirka 47 dp. På ännu kortare skärmar kan den bli mindre. Anpassningen påverkar Song, Chain och Phrase. Många öppna FX-kolumner kan fortfarande ge smala celler.
+- Stjärnan vid ett Phrase-nummer anger delning. Vid projektnamnet anger den osparade ändringar och i Song-celler manuell markering. Även sparade referenser utanför det synliga arrangemanget räknas vid delningskontrollen.
+- Telefonprov återstår för läsbarhet med långa namn, korta hjälprader, faktisk tryckprecision och byte av ljudkälla. Testpaketet har egen privat lagring.
+
 # AMBR 0.2.8 Preview 6o
 
 - Radmenyn omfattar även spår som inte syns på skärmen. Delete tar bort placeringarna på hela raden. Undo återställer dem.

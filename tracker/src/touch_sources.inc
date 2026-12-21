@@ -20,6 +20,14 @@ static const char* sourceLabel() {
   return cableName(name) ? "Line In":"Mic";
 }
 
+static const char* inputLink() {
+  const char* label=sourceLabel();
+  if (!strcmp(label,"Mic")) return "Input  Mic >";
+  if (!strcmp(label,"Line In")) return "Input  Line In >";
+  if (!strcmp(label,"Select input")) return "Select input >";
+  return *savedSource() ? "Input offline >":"No input >";
+}
+
 static bool resampleSources=false;
 static void openSources() {
   resampleSources=false;

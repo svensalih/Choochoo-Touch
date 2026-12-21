@@ -35,7 +35,7 @@ static void chainAction(int action) {
     projectModified=1;
   }
   touchSelectSong(row,editTrack);
-  songTop=std::clamp(songTop,std::max(0,row-7),row);
+  songTop=std::clamp(songTop,std::max(0,row-closedRows(Page::song)+1),row);
   *pChainRow=chainTop=chainField=0;
   currentScreen->fullRedraw();
   appPublishProjectEdit();

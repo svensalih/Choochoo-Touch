@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6p
+
+- I Chain visar T1 Ch11 spår och kedja i samma rubrik. I Phrase betyder Ph 10* att frasen delas. Ett kort tips förklarar Make unique vid den första delade frasen med stoppad uppspelning. Håll på 10* i Chain för att göra en egen kopia.
+- Lediga instrumentplatser visar Load sound. Tryck för import, håll för inspelning och dubbeltryck för typval. I listan för ett steg kan du provlyssna på laddade ljud med ett tryck och välja med två. Tryck på Input för att se inspelningskällorna.
+- Långtryck på en not behåller FX. Delete step tömmer hela steget. Remove i Chain tar bort en placering. Delete row i Song gäller alla åtta spår.
+- På kortare skärmar får raderna i Song, Chain och Phrase mer plats. Med stängd meny syns 6–9 steg i Phrase. Rulla för att nå resten. Alla 16 steg finns kvar.
+
 # AMBR 0.2.8 Preview 6o
 
 Håll på ett radnummer i Song för att arbeta med alla åtta spåren, även dem utanför skärmen. Den valda raden markeras.

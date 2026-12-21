@@ -1970,10 +1970,10 @@ int touchPanelHit(int x, int y) {
 
 void touchInvalidate() { isDirty=1; }
 
-static void panelText(SDL_Rect box,const char* text,int color,bool left=false) {
+static void panelText(SDL_Rect box,const char* text,int color,bool left=false,bool compact=false) {
   const int n=(int)strlen(text);
   if (!n || box.w<1 || box.h<1) return;
-  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/(left ? 12:55))/n,box.h/3}));
+  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/(left ? 12:55))/n,box.h/(compact ? 2:3)}));
   const int ch=cw*3/2;
   SDL_SetTextureColorMod(fontTexture,color>>16,(color>>8)&255,color&255);
   for (int j=0;j<n;++j) {
@@ -2113,6 +2113,7 @@ static void drawTouchPanel() {
   const int gap=std::max(1,physicalW/320);
   for (int r=0;r<(expanded ? full.count : touch::rows);++r) {
 
+    if (expanded && touch::folded(full.mode,full.tools,r)) continue;
     const int first=touch::gridFirst(full.mode,full.tools);
     const int rowEnd=touch::gridEnd(full.mode,full.tools);
     const bool sliding=touch::scrollPixels && r>=first && r<rowEnd && touch::tracker(full.mode);
@@ -2181,7 +2182,18 @@ static void drawTouchPanel() {
       }
       const char* split=full.mode==touch::Page::phrase && full.tools==touch::Dock::chops &&
         (r==11 || r==12) ? strchr(text,'/'):nullptr;
-      if (split && split-text<8) {
+      // Two short lines share the existing header hit area. Never cover the grid.
+      const char* hint=expanded && r==1 &&
+        (full.mode==touch::Page::phrase || full.mode==touch::Page::instruments) ? strchr(text,'\n'):nullptr;
+      if (hint && hint-text<64) {
+        char title[64]={};
+        memcpy(title,text,hint-text);
+        SDL_Rect half=box;
+        half.h/=2;
+        panelText(half,title,color,false,true);
+        half.y+=half.h;
+        panelText(half,hint+1,touch::amber,false,true);
+      } else if (split && split-text<8) {
         char note[8]={};
         memcpy(note,text,split-text);
         SDL_Rect half=box;

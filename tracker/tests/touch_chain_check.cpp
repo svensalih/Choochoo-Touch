@@ -1,3 +1,4 @@
+#include "touch_panel.h"
 #include "touch_chain.h"
 #include <algorithm>
 #include <cassert>
@@ -8,13 +9,12 @@ static Project project;
 struct State { Project& project; } state{project};
 auto chipnomadState=&state;
 static ChainCopy chainCopy;
-enum class Dock {closed};
 Dock tools;
 int editRow,editTrack,editRef,songTop,chainTop,chainField,projectModified;
-int songRow,songTrack,chainRow;
-int *pSongRow=&songRow,*pSongTrack=&songTrack,*pChainRow=&chainRow;
-int chainId() { return project.song[songRow][songTrack]; }
-void touchSelectSong(int r,int t) { songRow=r; songTrack=t; }
+int songRow,activeTrack,chainRow;
+int *pSongRow=&songRow,*pSongTrack=&activeTrack,*pChainRow=&chainRow;
+int chainId() { return project.song[songRow][activeTrack]; }
+void touchSelectSong(int r,int t) { songRow=r; activeTrack=t; }
 struct Screen { void fullRedraw() {} } screen;
 auto currentScreen=&screen;
 int slot=8, published=0;

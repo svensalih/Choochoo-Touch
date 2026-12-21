@@ -9,7 +9,7 @@ static void openSongRows(int r) {
 }
 
 static const char* songRowLabel(int r,int c) {
-  static const char* items[]={"Repeat","Duplicate","Insert","Copy","Paste","Delete","Undo","Redo","Done"};
+  static const char* items[]={"Repeat","Duplicate","Insert","Copy","Paste","Delete row","Undo","Redo","Done"};
   int i=(r-11)*3+c;
   if (RowAction(i)==RowAction::undo && !editHistoryCanUndo()) return "";
   if (RowAction(i)==RowAction::redo && !editHistoryCanRedo()) return "";

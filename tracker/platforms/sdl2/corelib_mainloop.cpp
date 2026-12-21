@@ -1146,6 +1146,12 @@ void mainLoopRun(void (*draw)(void), void (*onEvent)(MainLoopEventData eventData
 #endif
 
 #if defined(ANDROID_BUILD) && defined(TOUCH_INPUT)
+    // Never move a target under an active finger or a pending double tap.
+    if (!gesture.active && pair.target<0) {
+      int w,h;
+      gfxGetPhysicalSize(&w,&h);
+      if (touch::updateGridSize(h)) touchInvalidate();
+    }
     touch::directTick(SDL_GetTicks());
     if (fingerOnRows && gesture.active && gesture.moved==1) touch::tickGrid(SDL_GetTicks());
     checkInstrumentHold(SDL_GetTicks());

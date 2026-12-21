@@ -1,12 +1,16 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6o
-
-Användaren bekräftade att 6n.2 fungerar. Nästa telefonprov gäller arrangering av hela rader i Song.
+Android · Arbetsversion 0.2.8 Preview 6p
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
 
-### Preview 6o – hela Song-rader, telefonprov återstår
+### Preview 6p – orientering och läsbarhet, telefonprov återstår
+
+- 055. Visa Chain-nummer vid spåret och markera delade Phrases i notvyn. Visa tillfälliga råd i rubriken när uppspelningen står still.
+- 056. Skilj på lediga platser och laddade instrument, visa ingångsvalet och ange om radering gäller not, steg eller hel rad.
+- 057. Anpassa rader och träffytor till tillgänglig höjd. Prova navigering, markering, menyer och egna projekt på telefon innan nästa steg.
+
+### Preview 6o – hela Song-rader, positivt telefonprov
 
 - 052. Långtryck på radnumret öppnar en egen meny för samtliga åtta spår. Cellmenyn och spårnamnen behåller sina gester.
 - 053. Repeat återanvänder Chain-nummer. Duplicate och Paste ger egna Chains med delade Phrases. Copy behåller radens innehåll i ett eget urklipp.

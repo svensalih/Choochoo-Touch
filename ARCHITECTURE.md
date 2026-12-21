@@ -1,3 +1,9 @@
+## Preview 6p – samma koordinater vid ritning och tryck
+
+Android skickar redan pixelmåttet för 48 dp via waveMetrics. SDL läser det mellan gester och låser samma antal synliga rader för ritning, rullning, markering och träfftest. Surface ger de sista 0–3 rutnätsraderna noll höjd och hoppar över dem. Flikarnas och verktygens logiska radnummer är oförändrade. Med 640 dp tillgänglig höjd visas sex Phrase-steg, med 800 dp nio. Utan mätvärde behålls standardlayouten.
+
+PhraseContext använder befintlig PhraseUsage och historikrevisionen för delning. Kontexttexten ligger inom samma rubrik och löper ut med en monoton klocka. Ingen timer eller ny kontroll körs på ljudtråden. Inget skrivs i projektfilen. Spårbyte, instrumentval, kopiering och borttagning behåller sina tidigare kommandon.
+
 ## Preview 6o – hela Song-rader
 
 InstrumentHold känner igen radnummer i Song med stängd meny. markSong skiljer radnummer från spårrubrik och Chain-cell. Dock::songRows använder de tre nedre redigeringsraderna. editRow, editTrack och projektets historikrevision skyddar målet. Efter ändring följer markören den infogade eller återstående raden.

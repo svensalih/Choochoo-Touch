@@ -4,6 +4,39 @@ int main() {
   for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
   using touch::Dock;
   using touch::Page;
+  assert(touch::rowsToFold(640,0)==0);
+  // Same dp sizes at multiple pixel densities. Both ends of every visible
+  // row must hit their own logical IDs, including the first footer control.
+  for (int density:{1,2,3}) for (int height:{640,710,760,800,915}) {
+    int w=360*density,h=height*density;
+    touch::waveMetrics.store((28*density<<16)|(48*density));
+    touch::updateGridSize(h);
+    assert(!touch::updateGridSize(h));
+    assert(touch::closedRows(Page::phrase)==(height==640 ? 6:height==710 ? 7:height==760 ? 8:9));
+    for (auto page:{Page::song,Page::chain,Page::phrase,Page::sampler,Page::slots})
+      for (auto dock:{Dock::closed,Dock::selection,Dock::step,Dock::numeric,Dock::piano,
+                      Dock::chops,Dock::chains,Dock::tracks,Dock::songRows,Dock::menu}) {
+        touch::Surface surface{w,h,page,dock};
+        int visible=0;
+        for (int r=0;r<surface.count;++r) {
+          if (touch::folded(page,dock,r)) {
+            assert(surface.y(r)==surface.y(r+1));
+            continue;
+          }
+          ++visible;
+          for (int c=0;c<surface.columnsAt(r);++c) {
+            auto box=surface.bounds(r,c);
+            assert(box.bottom>box.top);
+            assert(surface.hit(box.left,box.top)==100+8*r+c);
+            assert(surface.hit(box.right-1,box.bottom-1)==100+8*r+c);
+          }
+        }
+        assert(visible==15-(touch::tracker(page) ? touch::foldedRows:0));
+        if (touch::tracker(page)) assert(surface.y(4)-surface.y(3)>=46*density);
+      }
+  }
+  touch::waveMetrics.store(0);
+  touch::updateGridSize(800);
   for (int r=3;r<=13;++r) {
     touch::InstrumentHold hold;
     hold.begin(Page::song,100+r*8,100);

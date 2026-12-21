@@ -798,3 +798,7 @@ I AMBR ska nya Chains och Phrases få första lediga nummer i spårets tiotal, f
 ## 0.2.8 Preview 6o – hela Song-rader
 
 Långtryck på ett radnummer i Song ska ge åtkomst till Repeat, Duplicate, Copy, Paste, Insert och Delete för samtliga åtta spår. Repeat ska återanvända alla Chain-nummer. Duplicate ska göra egna Chains för alla fyllda spår med bibehållna Phrase-nummer och inställningar. Efterföljande rader flyttas utan överskrivning. Behåll spårens nummerserier, befintliga cellgester, projektkompatibilitet samt Undo och Redo för hela åtgärden.
+
+## 0.2.8 Preview 6p – orientering och läsbarhet
+
+Visa aktiv Chain och en diskret markering vid delade Phrases. Förklara delningen kort på engelska utan att täcka rutnätet. Skilj på ljud som kan provspelas och lediga instrumentplatser. Förtydliga var ljudingången väljs och vad som påverkas av radering. Anpassa antalet synliga sequencerrader till skärmhöjden. Behåll de sex flikarna, befintliga gester, musikfunktioner och projektformat. Inga nya permanenta knappar.
