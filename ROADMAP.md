@@ -1,4 +1,156 @@
-# AMBR – reviderad utvecklingsplan
+# AMBR Pocket Tracker – utvecklingsplan
+
+Android · 0.2.8 Preview 7a · Planeringsunderlag
+
+## 1. Avsluta Preview 7a
+
+**Nästa beslut gäller hur Delay och Reverb fungerar på telefonen.** Utvärdera 7a, slutför ljudarbetet och kontrollera en hel låt innan AMBR får nya experimentella funktioner.
+
+### Nuläge
+
+- **6p** fick positiv återkoppling om navigering och läsbarhet. Använd en kopia av ett 6p-projekt som jämförelse.
+- **7a** är byggd. Androidbygget, CI och samtliga 1 445 lokala testfall godkändes. Ändringar av sändningsnivån under första varvet har mätts vid 44,1 och 48 kHz. Telefon och emulator är fortfarande oprövade för 7a.
+- **A tracker with memory** har en fristående förstudie och ett lyssningslabb. Funktionerna ingår ännu inte i appen.
+
+### Telefonprovet i rätt ordning
+
+Använd AMBR-7a-test.cct. Börja med låg lyssningsvolym. Projektet har ett ackord på T1 och en virvel på T2. Behåll 6p och säkerhetskopiera egna låtar med deras ljudfiler.
+
+- [ ] **7a.01** Spela från Song, rad 01. Kontrollera att båda spåren hörs.
+- [ ] **7a.02** T1, Phrase 10, steg 01. Visa FX 1 via FX +. Dubbeltryck på DSN och dra från 0 till 100 %. Ekot ska ändras medan ackordet klingar, före nästa varv.
+- [ ] **7a.03** Sätt DSN till 0. Visa FX 2 och dra i RSN på samma steg. Efterklangen ska ändras utan klick, extra anslag eller påverkan på virveln.
+- [ ] **7a.04** Stoppa. På T2, Phrase 20, steg 05, dubbeltryck på DSN. Dra tills virveln klingat ut och släpp. Ett nytt slag ska höras vid separat provlyssning. Prova Preview igen.
+- [ ] **7a.05** Skriv 224. Testlåten ska visa Value 224 och Send 58 %. Jämför med 0. Prova Clear FX och Undo.
+- [ ] **7a.06** Öppna Track FX i en tom FX-cell på notraden. Tryck på förkortningen för hjälp. En ny sändning ska börja nära mitten. DEL i Sequencer FX senarelägger noten.
+- [ ] **7a.07** Spara med Save As, öppna igen och jämför. Spela också en kopia av en äldre låt med oförändrade effekter och jämför med 6p.
+
+**Gå vidare när** telefonprovet är bedömt. Vid klick, fel spår, tappade ändringar eller ändrat ljud i äldre låtar får en avgränsad rättning av 7a företräde. En avkryssad ruta betyder att provet är utfört. Anteckna fel med provnummer.
+
+## 2. Slutför effektarbetet
+
+**Föreslagen ordning efter 7a.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
+
+### Preview 7b · Resonans och nivåer · High
+
+- **061.** Undersök samspelet mellan Filter cutoff (SCF), Resonance (SRS) och samplets nivå (SVL). Kontrollera filtret både på och av. Gör det tydligt när ett avstängt filter förklarar utebliven effekt.
+- **062.** Mät vid låg, mellanliggande och hög inställning med virvel, bas och ett uthållet ackord. Jämför klang vid liknande upplevd ljudstyrka. Kontrollera oavsiktliga nivåsprång, överstyrning och fördröjning medan reglaget dras.
+- **063.** Anpassa reglagets känslighet där mätning och lyssning visar behov. Behåll sparade värden, exakt inmatning och äldre låtars klang. Ändringar i ljudmotorns beteende kräver eget beslut och jämförelseprov.
+
+**Godkänn när** resonansen går att finjustera under pågående ljud, från subtil till tydlig verkan, utan oönskade extratoner. Clear FX, Undo, Preview och återöppning ska ge rätt resultat.
+
+### Preview 7c · Saturation och Bitcrusher · High
+
+- **064.** Granska befintlig Saturation. Jämför Drive, Tone, Level och Mix med trummor, bas och harmoniskt material. Separera önskad färgning från oavsiktlig höjning av utgångsnivån.
+- **065.** Granska Bitcrusher. Kontrollera att bitdjup, hastighetsreduktion och ton ger begripliga, hörbart skilda resultat. Behåll finjustering även nära det rena ljudet.
+- **066.** Prova båda effekterna individuellt och i kedja. Kontrollera Mix vid 0, 50 och 100 %, bypass, snabba drag och sparade projekt. Dokumentera avsiktlig distorsion och oönskad klippning separat.
+
+**Godkänn när** ren signal och full effekt går att jämföra utan omstart, oanvända spår är oförändrade och båda effekterna har ett användbart reglerområde.
+
+### Efter 7c · Samlad ljudkontroll · High
+
+Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på eller behöver rättas. Spela en låt med åtta spår, korta chops och långa ljud. Ändra FX, EQ, tempo och instrument, spela in ett spår och öppna projektet igen. Prioritera tappade noter, avbrott och projektfel. Om allt håller räcker ett dokumenterat resultat.
+
+## 3. Säkra vägen från ljud till låt
+
+**Prioritera ett arbetsmoment i taget.** Kontrollera först vad som redan fungerar. Välj den första påvisade bristen som påverkar många låtar eller riskerar att förstöra användarens arbete.
+
+### A · Skydda låtar vid uppdateringar
+
+- Verifiera New, Save, Save As, autosparande, återställning efter avbrott och flytt av projekt med tillhörande samplingar. En saknad ljudfil får inte leda till tyst överskrivning.
+- Planera permanent paketnamn, säker nyckelbackup och signerade uppdateringar redan under 0.2. Dagens separata testpaket kan ha egna lagringsplatser. Testa två byggen med samma paket och nyckel samt en säker väg från äldre testpaket.
+
+### B · Spela in eller hämta ett ljud direkt i Phrase
+
+- Kontrollera Line In med den faktiska USB-C-anslutningen, telefonmikrofon, signalstart och manuellt stopp. Vid kabelbrott ska tagningen bevaras och inspelningen stoppas utan tyst byte till mikrofon.
+- Prova WAV, skärminspelning, andra ljud- och videoformat samt återgång till vald cell. Behåll snabb provlyssning och filhanteraren där den fungerar. Mät sökning och import av stora filer medan låten spelas.
+- Målet efter beviljade behörigheter är högst två handlingar från instrumentcellen till att Line In är redo eller biblioteket är öppet. Mät även hela vägen till första spelbara noten. Redovisa Androids systemdialoger separat.
+
+### C · Bygg en låt och få ut den
+
+- Trimma, zooma och flytta markörer. Prova Equal, Threshold, Lazy och Manual. Kontrollera att två angränsande chops samt nummer 64, 65 och 128 fungerar efter återöppning. Chops väljs med noter på samma instrument.
+- Bygg fyra takter i Chain, arrangera i Song och gör en variation med Make unique. Kontrollera Repeat, Duplicate, Undo, spårnamn, mute och solo.
+- Prova resampling av valt spår samt export av sampling, låt och separata spår där det stöds. Jämför längd, tonhöjd, svansar och nivå. Spårinspelning i 7a tar med spårets egna effekter. Gemensamt delay och reverb tillkommer senare i mixen.
+
+**Beslut efter helhetsprovet.** Rätta blockerande fel först. Om kärnflödet håller väljs ett avgränsat nästa arbete utifrån telefonprov och lyssning. Tables och instrument har högst prioritet bland kvarvarande traditionella musikverktyg.
+
+## 4. Ge AMBR en egen musikalisk riktning
+
+**AMBR · Adaptive Music Beyond Repetition.** Låt lyssningen avgöra om en idé hör hemma i appen. Allt i den här delen är valbart och föreslaget. Traditionell uppspelning ska fungera oförändrat när experimenten är avstängda.
+
+### Första beslutet · Lyssna före integration
+
+Öppna AMBR-Lab.html och välj X, Y eller Lika bra innan ordningen avslöjas. Jämför sedan fast klang, delat minne och eget minne per chop. Prova en egen trumma och en musikfras. Spela A tätt, låt B ta över och lyssna på A efter två takters vila.
+
+**Välj Age om** pauserna och upprepningarna hjälper dig att forma låten och du vill spara resultatet. Om fast klang räcker prioriteras instrument, Tables och mixer. Förstudien kan utvärderas separat medan 7a provas.
+
+### Förslag till små försök
+
+1. **Age per chop · High.** Börja med ett instrument på ett spår. Upprepade anslag mjukar upp just den spelade regionen. Oanvända delar återhämtar sig. Provlyssning ska inte förbruka minne. Skydda originalsamplet.
+2. **Freeze, Reset och Print · High.** Lås ett användbart tillstånd, återställ med möjlighet att ångra och spara vald chop på en ledig plats. Prova att samma startbild ger samma förlopp efter sparning och öppning. Visa åtgärderna i den öppna effekten.
+3. **Drift eller Loop · välj efter lyssning.** Prova först långsam nivåvariation på hi-hat mot en fast kick. Jämför med Humanize. Alternativt får en femstegsfigur fortsätta över sexton steg. Efter fem takter möts starterna. Prova omstart, fortsatt fas, Chain-byte och export före friare hastighet och riktning.
+4. **Phrase Aging och musikaliskt minne.** Pröva skyddade noter, begränsad förändring av timing, nivå och sample start samt gradvis återgång. Spara användarvalda variationer i nya Phrases. Utvärdera History, Mutation och Healing före Interaction, Inheritance och Generations.
+
+**Teknisk gräns.** Håll original, föränderligt minne och uppspelning åtskilda. Spara reproducerbara startvillkor. Testa 0 %, frysta lägen, kopiering, hopp och export. Mät CPU, minne och ljudavbrott. Välj Extra High om försöket kräver ett gemensamt ingrepp i schemaläggning och projektformat. En generell Evolution Engine övervägs först när flera prov har visat nytta.
+
+## 5. Behåll hela grundplanen
+
+**Versionerna nedan samlar kvarvarande krav.** Flera funktioner finns redan i 0.2.8. Verifiera dem i sitt sammanhang och komplettera där det behövs. Inga grundkrav stryks och inga datum utlovas.
+
+### 0.3 · Sequencer, instrument och Tables
+
+- Behåll Song, Chain och Phrase, sex textflikar, engelska reglagenamn, decimalvärden och Amber. Förbättra läsbarhet, radhöjd och valbara kolumner. Använd kort tryck, dubbeltryck, långtryck och direkt dragning. Undvik fler permanenta knappar.
+- Kontrollera flermarkering, Autofill, Swing, Microtiming, Humanize och grafisk EQ på not, instrument och master. Testa ettan i en loop, gemensamma justeringar samt Apply och Cancel under uppspelning.
+- Bevara Tables och befintliga FX-kommandon. Gör tabelleditorn och instrumentparametrarna direkt åtkomliga vid behov. Verifiera kopiering, duplicering, radering, provlyssning och äldre projekt utan att förlora avancerade funktioner.
+
+**Separat beslut om Phrase-längd.** Behåll 16 steg som standard. Använd fyra fraser i en Chain för fyra takter. Kravet på 1–128 steg ligger kvar för utvärdering med snabbval, duplicering, förkortningsvarning och synk mellan spår. Införandet kräver tester av filformat, markering, FX, timing och export.
+
+### 0.4–0.6 · Sampling och produktion
+
+- **0.4** Slutför format- och enhetsproven, mono och stereo, nivåer, tröskel, medhörning, filväljare och delning. Kontrollera särskilt vald fysisk ingång.
+- **0.5** Verifiera vågformsredigering, historik, alla chopmetoder, notval, slice-tilldelning och automatisk Phrase. Behåll originalet och undvik onödiga ljudkopior.
+- **0.6** Slutför instrument, mixer, EQ, sends, resampling, projektflytt och export. Utvärdera intern Android-inspelning där systemet och källappen tillåter det.
+- **Split stems** är experimentell frekvens- och transientuppdelning. Jämför mot kända separata trummor, bas, sång och övrigt. Mät läckage och lyssna innan kvaliteten bedöms. En eventuell ny modell kräver licens-, minnes- och offlineprov.
+
+### 0.7 och föreslaget 1.0-mål
+
+Prova långa låtar, åtta samtidiga spår, tillgänglighet, skärmstorlekar, latens, batteri och minne på flera telefoner. Före bred distribution krävs fungerande uppdatering med bibehållna projekt, licensgranskning, installationsguide och separat godkännande.
+
+## 6. Så väljer vi nästa uppdatering
+
+**Utgå från vad som händer i en riktig låt.** Ta en sak i taget. Ett godkänt telefonprov avslutar ett provsteg. Inför varje ny uppdatering ska omfattningen sammanfattas, lägsta lämpliga resonemangsnivå motiveras och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked.
+
+### Prioritet när flera saker konkurrerar
+
+1. **Risk för förlorat arbete eller hörbara fel.** Felaktig sparning, fel ingång, tappade noter och ljudavbrott går först.
+2. **Återkommande hinder.** Åtgärda en uppgift som ofta kräver omvägar. Jämför antalet handlingar och risken för fel före och efter.
+3. **Förbättra ett befintligt musikverktyg.** Utgå från ett ljud eller en musikalisk situation där verktyget är svårt att styra. Behåll fungerande genvägar.
+4. **Pröva en ny idé.** Beskriv först vilken musikalisk handling den möjliggör. Jämför mot den enklaste befintliga lösningen och behåll försöket separat tills nyttan har visats.
+
+### Välj nivå efter risk och omfattning
+
+- **Low** för en liten textändring eller en uppdaterad testlista.
+- **Medium** för en avgränsad ändring av en pekvy utan ändrad ljudbehandling.
+- **High** för ljudbehandling, mätning, signalvägar eller flera samverkande gester. Rekommenderas för 7b eftersom filter och nivåer måste bedömas tillsammans.
+- **Extra High** för förändringar som samtidigt berör tidsstyrning, delade referenser och kompatibilitet med sparade projekt.
+
+### Varje kodleverans
+
+- Läs projektreglerna och berörd kod. Bygg efter större ändringar. Kör riktade tester och regressionstester. Kontrollera Androidbygge, signatur, paket och installation där testmiljö finns.
+- Leverera APK, en kort testlista och vid behov en testlåt. Redovisa automatiska resultat, emulator, fysisk telefon och extern ljudingång separat. Markera oprövade delar.
+- Uppdatera dokumentation och kända begränsningar. Be om utvärdering innan nästa etapp. Behåll offlinefunktion, originalprojektens kompatibilitet och musikfunktionerna. Ett borttaget krav kräver godkännande.
+
+### Underlag för 7a
+
+[Specifikation](SPECIFICATION.md) · [Testprotokoll](TESTING.md) · [Kända begränsningar](KNOWN_ISSUES.md) · [Effektkatalog](FX_CATALOG.md) · [Arkitektur](ARCHITECTURE.md) · [Installation](BUILD.md) · [Licenser](LICENSE_NOTES.md) · [Ändringslogg](CHANGELOG.md)
+
+## Historik och tidigare detaljkrav
+
+Avsnitt 1–6 ovan anger dagens ordning. Här nedanför finns tidigare provsteg, krav och vägval. Äldre versionsförslag och teststatus beskriver läget när de skrevs. Vid motstridiga uppgifter gäller den aktuella planen och senaste dokumenterade test för respektive funktion.
+
+<details>
+<summary>Visa tidigare utvecklingsplan, inklusive punkterna 001–060</summary>
+
+## Tidigare utvecklingsplan
 
 Android · Arbetsversion 0.2.8 Preview 7a
 
@@ -426,3 +578,5 @@ Mät tiden från tryck till hörbart ljud, antalet vybyten, väntetid och feltry
 - Kort tryck på radnummer väljer steg. Håll för sammanhangsmeny. Dra över radnummer för block, svep mellan spår och scrolla vertikalt utan oavsiktlig värdeändring. Visa bara relevanta kommandon efter markering. Blockmenyn omfattar Copy, Paste, Delete, Duplicate, Transpose, Randomize, Reverse, Interpolate och Shift up/down där de är musikaliskt relevanta.
 - Instrumentredigeraren ska vara en parameterlista med direkttryck på namn, typ, sample, volym, pan, pitch, finstämning, start, slut, loop, ADSR, filter och effekter. Anpassa rader och enheter efter instrumenttyp. Visa avancerade parametrar vid behov. Provlyssna utan att lämna redigeringen.
 - Samplern ska prioritera vågform, tidsvärden, källa och provlyssning. Mixern ska kunna användas medan musiken går. Den gemensamma menyn grupperar Project, Sound, Edit och Settings med direktval för projekt, ljud, Undo, Redo, Audio, MIDI och Appearance. Vanliga uppgifter får inte kräva gamla kontrollpanelen.
+
+</details>

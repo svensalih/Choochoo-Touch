@@ -1,3 +1,8 @@
+# Planering efter Preview 7a
+
+- Utvecklingsplanen samlar telefonprovet för 7a och föreslår därefter resonans och nivåhantering, Saturation och Bitcrusher samt kontroll av en hel låt. Äldre prioriteringar finns kvar som historik.
+- Förstudien om musikaliskt minne har en separat beslutspunkt. Den här dokumentationsändringen påverkar varken APK, ljud eller projektformat.
+
 # AMBR 0.2.8 Preview 7a
 
 - I Phrase → FX + → Track FX väljer du Delay send (echo) eller Reverb send (room). Dra för att ändra hur mycket av den ljudande noten som skickas till effekten. Redan skapade ekon och efterklang får klinga ut.
