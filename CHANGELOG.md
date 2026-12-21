@@ -1,5 +1,6 @@
 # Planering efter Preview 7a
 
+- Variabel Phrase-längd, 1–128 steg per Phrase, ingår i planen för 0.3. Preview 7a har fortfarande 16 steg per Phrase.
 - Utvecklingsplanen samlar telefonprovet för 7a och föreslår därefter resonans och nivåhantering, Saturation och Bitcrusher samt kontroll av en hel låt. Äldre prioriteringar finns kvar som historik.
 - Förstudien om musikaliskt minne har en separat beslutspunkt. Den här dokumentationsändringen påverkar varken APK, ljud eller projektformat.
 

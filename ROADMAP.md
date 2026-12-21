@@ -1,6 +1,6 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7a · Planeringsunderlag
+Android · 0.2.8 Preview 7a · Plan med variabel Phrase-längd
 
 ## 1. Avsluta Preview 7a
 
@@ -71,7 +71,7 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 - Bygg fyra takter i Chain, arrangera i Song och gör en variation med Make unique. Kontrollera Repeat, Duplicate, Undo, spårnamn, mute och solo.
 - Prova resampling av valt spår samt export av sampling, låt och separata spår där det stöds. Jämför längd, tonhöjd, svansar och nivå. Spårinspelning i 7a tar med spårets egna effekter. Gemensamt delay och reverb tillkommer senare i mixen.
 
-**Beslut efter helhetsprovet.** Rätta blockerande fel först. Om kärnflödet håller väljs ett avgränsat nästa arbete utifrån telefonprov och lyssning. Tables och instrument har högst prioritet bland kvarvarande traditionella musikverktyg.
+**Beslut efter helhetsprovet.** Rätta blockerande fel först. Om kärnflödet håller väljs ett avgränsat nästa arbete utifrån telefonprov och lyssning. Variabel Phrase-längd ingår i sequencerarbetet för 0.3 tillsammans med Tables och instrument. Utvärdera 0.2 innan nästa huvudversion startas.
 
 ## 4. Ge AMBR en egen musikalisk riktning
 
@@ -96,13 +96,18 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 
 **Versionerna nedan samlar kvarvarande krav.** Flera funktioner finns redan i 0.2.8. Verifiera dem i sitt sammanhang och komplettera där det behövs. Inga grundkrav stryks och inga datum utlovas.
 
-### 0.3 · Sequencer, instrument och Tables
+### 0.3 · Variabel Phrase-längd · Planerad
+
+- **Phrase → Menu → Length.** Välj 1–128 steg per Phrase. Standard är 16. Snabbval för 4, 8, 16, 32, 64 och 128. Vid fyra steg per slag i 4/4 ger 64 steg fyra takter i en enda Phrase.
+- Förläng med tomma steg eller upprepa befintligt mönster. Behåll noter och parametrar. Varna innan en förkortning tar bort data. Stöd avbryt, Undo, Redo och Make unique för delade fraser.
+- Markera grupper om fyra och sexton steg. Anpassa rullning, flerval, kopiering, Autofill, Swing, Humanize och Microtiming till den valda längden.
+- **Godkänn när** Chain och uppspelning följer frasens faktiska längd, spår med olika längder håller gemensam puls och sparning, återöppning och export bevarar resultatet. Äldre projekt ska fortsätta spela med 16 steg.
+
+### 0.3 · Övrig sequencer, instrument och Tables
 
 - Behåll Song, Chain och Phrase, sex textflikar, engelska reglagenamn, decimalvärden och Amber. Förbättra läsbarhet, radhöjd och valbara kolumner. Använd kort tryck, dubbeltryck, långtryck och direkt dragning. Undvik fler permanenta knappar.
 - Kontrollera flermarkering, Autofill, Swing, Microtiming, Humanize och grafisk EQ på not, instrument och master. Testa ettan i en loop, gemensamma justeringar samt Apply och Cancel under uppspelning.
 - Bevara Tables och befintliga FX-kommandon. Gör tabelleditorn och instrumentparametrarna direkt åtkomliga vid behov. Verifiera kopiering, duplicering, radering, provlyssning och äldre projekt utan att förlora avancerade funktioner.
-
-**Separat beslut om Phrase-längd.** Behåll 16 steg som standard. Använd fyra fraser i en Chain för fyra takter. Kravet på 1–128 steg ligger kvar för utvärdering med snabbval, duplicering, förkortningsvarning och synk mellan spår. Införandet kräver tester av filformat, markering, FX, timing och export.
 
 ### 0.4–0.6 · Sampling och produktion
 
