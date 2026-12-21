@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b
+
+Effekteditorn behåller råvärdet. SCF använder samma logaritmiska omvandling och heltalsavkortning som instrumentFXCutoff. SRS visar stegets sista SCF eller instrumentets brytfrekvens. Själva reglaget påverkar bara resonansen. Clean och Classic använder en fjärdepotens i filtret. Den mittersta halvan av dragytan motsvarar därför 96–176 med styckvis linjär avbildning i båda riktningar. Övriga modeller har kvar linjär styrning. SVL visar volumeShown men sparar alltid originalets åttabitarsvärde.
+
+AudioCommandQueue jämför ändrade kommandon på ljudande steg vid projektbyte och kontrollerar uppspelningsläge, spår och position vid direktstyrning. Sista kolumnen för samma kommando gäller. En rensning lämnar aktiva Table-värden i fred. Vid verklig manuell ändring på en aktiv samplerröst använder bridgeLiveEdit den befintliga stereorampen från senaste utgående värdet över cirka 2 ms. Detta varken startar om enveloppen eller flyttar läshuvudet. Ordinarie sekvenserade FX, filterkoefficienter, förstärkning, filformat och övriga ljudkällor är oförändrade.
+
 ## Preview 7a – styr sändningen för den ljudande noten
 
 DSN och RSN använder samma kommandokö och kontroll av spår, Song-rad, Chain-rad och steg som övriga direktstyrda FX. En separat provlyssning accepterar bara kommandon avsedda för den. Vid projektuppdatering jämförs sändningarna på samma ljudande not i båda versionerna. Det gör att även rensning, byte och ångring återställer rätt sändning. Sista kolumnen för samma kommando gäller. Delade Phrases är fortfarande delade.

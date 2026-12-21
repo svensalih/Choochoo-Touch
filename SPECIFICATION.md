@@ -806,3 +806,7 @@ Visa aktiv Chain och en diskret markering vid delade Phrases. Förklara delninge
 ## 0.2.8 Preview 7a – sändningar i Phrase
 
 Redigera Delay och Reverb under uppspelning och vid provlyssning. Gör reglagens arbetsområde mer användbart och visa tydliga nivåer utan nya permanenta knappar. Bevara projektens ljud och direkta sifferinmatning. Verifiera korta och långa samplingar, utklingning, ångring och äldre projekt. Utvärdera på telefon före nästa uppdatering.
+
+## 0.2.8 Preview 7b – resonans och nivå i Phrase
+
+Redigera SCF, SRS och SVL på en klingande sampling med direkt återkoppling i låt och Preview. Behåll 0–255, visa filtrets frekvensinställning och en jämförbar volymskala, gör märkbar resonans lättare att finjustera. Prova snabba drag, filter av och på, rensning, Undo och äldre projekt utan att ändra befintliga låtars uppspelning. Utvärdera 7b på telefon före nästa uppdatering.

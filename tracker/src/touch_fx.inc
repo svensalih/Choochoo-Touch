@@ -1,3 +1,4 @@
+#include "touch_volume_scale.h"
 // One temporary chooser for all three native effect slots.
 struct EffectEditor {
   int phrase=-1,row=0,column=0,group=-1,top=0,count=0;
@@ -16,14 +17,35 @@ struct EffectEditor {
     return bipolar(cell.command) ? int(int8_t(cell.value)):int(cell.value);
   }
   bool send() const { return value.command==fxDSN || value.command==fxRSN; }
+  const InstrumentSample* sample() const {
+    if (instrument>=PROJECT_MAX_INSTRUMENTS) return nullptr;
+    auto& inst=chipnomadState->project.instruments[instrument];
+    return inst.type==InstrumentType::Sample ? &inst.chip.sample : nullptr;
+  }
+  bool sampleControl() const {
+    return (value.command==fxSCF || value.command==fxSRS || value.command==fxSVL) && sample();
+  }
+  // Clean and Classic use a fourth-power resonance law. Give the
+  // transition from gentle to strong emphasis the middle half of the drag.
+  bool tapered() const {
+    auto* s=sample();
+    return value.command==fxSRS && s && (s->filterCharacter==1 || s->filterCharacter==2);
+  }
+  static int resonanceMap(int x,int a,int b,int c,int d) {
+    if (x<=a) return (x*c+a/2)/a;
+    if (x<=b) return c+((x-a)*(d-c)+(b-a)/2)/(b-a);
+    return d+((x-b)*(255-d)+(255-b)/2)/(255-b);
+  }
   bool perceptual() const { return chipnomadState->project.perceptualEffects; }
   float sendLevel() const { return sendGain::fromCell(value.value,perceptual()); }
   int sliderPosition() const {
     if (send()) return cleared ? 0 : int(std::lround(255*sendLevel()));
+    if (tapered()) return resonanceMap(value.value,96,176,64,192);
     return scale(display(value)-low,high-low+1,255);
   }
   void moveSlider(int x,int width) {
     value.value=send() ? sendGain::fromSlider(scale(x,width,255),perceptual()) :
+      tapered() ? resonanceMap(scale(x,width,255),64,192,96,176) :
       low+scale(x,width,high-low);
     replaceDigit=true;
   }
@@ -58,9 +80,9 @@ struct EffectEditor {
       case fxDEL: return "Start this note later by a number of ticks. For echoes use DSN in Track FX.";
       case fxRET: return "Repeat the note. Try a short interval for a drum roll.";
       case fxSLP: return "Choose sample playback. Try 0 for forward, 1 for reverse or 2 for a loop.";
-      case fxSCF: return "Set filter cutoff. Enable the filter and lower the value to soften a low-pass sound.";
-      case fxSRS: return "Emphasize the cutoff frequency. Raise slowly with the filter enabled.";
-      case fxSVL: return "Set sample level. Try 128 for roughly half of full gain.";
+      case fxSCF: return "Set cutoff with 0 to 255. Try 128 for a low-pass sweep. This step activates the selected filter model.";
+      case fxSRS: return "Focus sound near the cutoff. Try SCF 128 on this step. High resonance can soften the rest of the sound.";
+      case fxSVL: return "Replace instrument level for this hit. 128 gives about half gain. The note volume still applies.";
       case fxSSP: return "Change sample speed. Use 51 for normal speed or 102 for double speed.";
       case fxTBL: case fxTBX: return "Start a table on this step. Choose the table number or 255 to turn it off.";
       default: break;
@@ -215,10 +237,24 @@ struct EffectEditor {
       return line;
     }
     if (r==2 && cleared) return "Cleared - adjust to set";
-    if (r==2 && send()) return number("Value   %d / 255",value.value);
+    if (r==2 && (send() || sampleControl())) return number("Value   %d / 255",value.value);
     if (r==2) return number(bipolar(value.command) ? "Value    %+d":"Value    %d",display(value));
     if (r==3) {
       if (send()) return cleared ? "" : number("Send   %d%%",int(std::lround(100*sendLevel())));
+      if (sampleControl()) {
+        if (cleared) return "";
+        if (phrase>=0) for (int i=2;i>column;i--)
+          if (chipnomadState->project.phrases[phrase].rows[row].fx[i].command==value.command)
+            return number("Overridden by FX %d",i+1);
+        if (value.command==fxSVL) return number("Level   %d / 127",volumeShown(value.value));
+        const auto& s=*sample();
+        if (!s.filterCharacter) return "Filter off - see Instr";
+        int hz=s.filterCutoffHz;
+        if (phrase>=0) for (auto f:chipnomadState->project.phrases[phrase].rows[row].fx)
+          if (f.command==fxSCF) hz=int(filterCutoffFromControl(f.value));
+        if (value.command==fxSCF) hz=int(filterCutoffFromControl(value.value));
+        return number(value.command==fxSRS && hz>=15000 ? "%d Hz - try SCF 128" : "Cutoff   %d Hz",hz);
+      }
       if (bipolar(value.command)) return value.command==fxSPT || value.command==fxPIT ?
         "Semitones   +/-":"Change sign   +/-";
       int n=value.value;
@@ -281,6 +317,11 @@ struct EffectEditor {
           value={FX_ID_EMPTY,0};
           if (item==fxPAN || item==fxTPN) value.value=128;
           if (item==fxSVL || item==fxSCF) value.value=255;
+          if (auto* s=sample()) {
+            if (item==fxSVL) value.value=chipnomadState->project.instruments[instrument].volume;
+            if (item==fxSCF) value.value=s->filterEnabled ? filterControlFromCutoff(s->filterCutoffHz) : 128;
+            if (item==fxSRS) value.value=s->filterResonance;
+          }
           if (item==fxSSP) value.value=51;
           if (item==fxDSN || item==fxRSN) value.value=sendGain::fromSlider(128,perceptual());
         }
@@ -313,11 +354,11 @@ struct EffectEditor {
     } else if (r==9) { value.value=display(value)/10; replaceDigit=false; }
     else if (r==10) { list(-1); return; }
     else if (r==12 && !c) { clear(true); return; }
-    else if (cleared && (r==2 || (send() && r==3) || r==12)) {
+    else if (cleared && (r==2 || ((send() || sampleControl()) && r==3) || r==12)) {
       hearFX(phrase,row,instrument,{FX_ID_EMPTY,0},true,true);
       return;
     }
-    else if (r!=2 && !(send() && r==3) && r!=12) { close(); return; }
+    else if (r!=2 && !((send() || sampleControl()) && r==3) && r!=12) { close(); return; }
     apply();
   }
 };

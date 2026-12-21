@@ -974,6 +974,9 @@ void touchFXLimits(uint8_t instrument,FXId command,int& low,int& high) {
 
 #if defined(ANDROID_BUILD) || defined(TEST)
 const char* touchFXName(uint8_t instrument,FXId command) {
+  if (command==fxSCF) return "Filter cutoff";
+  if (command==fxSRS) return "Resonance";
+  if (command==fxSVL) return "Sample level";
   if (command==fxDEL) return "Note delay (ticks)";
   if (command==fxDSN) return "Delay send (echo)";
   if (command==fxRSN) return "Reverb send (room)";

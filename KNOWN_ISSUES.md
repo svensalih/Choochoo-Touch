@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7b
+
+- SRS betonar ett område nära brytfrekvensen. Vid maximal resonans kan kroppen i ljudet bli mycket svagare. Prova SCF 128 på samma steg innan du höjer lyssningsvolymen. Befintlig nivåkompensation i filtret är kvar.
+- SCF och SRS aktiverar vald filtermodell på steget även om instrumentets filter är av. Om själva modellen är Off måste den väljas i Instr. Visat Hz är inställningen före modulation och modellens eller samplingsfrekvensens begränsningar.
+- SVL ersätter instrumentnivån. Note volume, tabeller, modulation och mixning kan påverka resultatet. Level är en avrundad visning, inte en uppmätt ljudnivå.
+- Mjuk övergång gäller direkta ändringar på en klingande sampling. Ett avslutat ljud i låten ändras vid nästa anslag. Snabba drag, klick, upplevd ljudstyrka och installation återstår att kontrollera på telefon. Separat testpaket och tillfällig signering.
+
 # AMBR 0.2.8 Preview 7a
 
 - Send anger signalen in till effekten före eventuell modulation. Hur mycket som hörs beror också på låtens retur och effektinställningar. Heltalsprocent i mixern ger små steg. Knappsatsen behåller alla värden 0–255.

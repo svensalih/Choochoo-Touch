@@ -20,6 +20,14 @@ class SampleVoice {
                  uint8_t sliceIndex = 0, uint8_t stretchMode = 0, float tickRateHz = 50.0f,
                  uint8_t speedAlgorithm = 0, uint8_t forceReverse = 0, uint8_t loopStart = 0,
                  uint8_t xfade = 0, bool filterFX = false);
+  // Only for a manual change on a sounding voice. Reuse the short stereo
+  // attack bridge without retriggering the envelope or moving the cursor.
+  void bridgeLiveEdit() {
+    if (!active_) return;
+    rampFrom_[0] = lastOutput_[0];
+    rampFrom_[1] = lastOutput_[1];
+    rampRemaining_ = rampFrames_;
+  }
   void noteOn();
   void noteOff();
   void kill();

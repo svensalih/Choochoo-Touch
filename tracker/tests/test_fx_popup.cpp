@@ -3,6 +3,7 @@
 #include "doctest.h"
 #include "chipnomad_lib.h"
 #include "send_gain.h"
+#include "synth/multimode_filter.h"
 #include "touch_panel.h"
 #include "corelib_gfx.h"
 #include "screens.h"
@@ -486,4 +487,70 @@ TEST_CASE("Touch FX send slider spans real amplitude and preserves typed bytes o
     CHECK(step.fx[1].value==82);
     editor.close();
   }
+}
+
+TEST_CASE("Sample FX expose frequency, model state and level without changing stored values") {
+  PopupSession session;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  inst.volume=201;
+  auto& s=inst.chip.sample;
+  s.filterCharacter=2;
+  s.filterEnabled=0;
+  s.filterCutoffHz=20000;
+  s.filterResonance=72;
+  auto& step=p.phrases[0].rows[2];
+  step.note=48;
+  auto& editor=touchFxTest::fxEditor;
+  auto choose=[&](FXId cmd,int col) {
+    step.fx[col]={FX_ID_EMPTY,0};
+    editor.open(2,col,1);
+    editor.group=1;
+    editor.count=1;
+    editor.entries[0]=cmd;
+    editor.tap(2,1);
+    REQUIRE(editor.numeric);
+    REQUIRE(step.fx[col].command==cmd);
+  };
+  auto info=[&]{return std::string(editor.text(3,0));};
+  choose(fxSVL,0);
+  CHECK(step.fx[0].value==201);
+  CHECK(info()=="Level   100 / 127");
+  choose(fxSRS,1);
+  CHECK(step.fx[1].value==72);
+  CHECK(info().find("SCF 128")!=std::string::npos);
+  choose(fxSCF,2);
+  CHECK(step.fx[2].value==128);
+  CHECK(info()=="Cutoff   "+std::to_string(int(filterCutoffFromControl(128)))+" Hz");
+  const auto frequency=info();
+  editor.open(2,1,2);
+  CHECK(info()==frequency);
+  s.filterCharacter=0;
+  CHECK(info().find("Filter off")!=std::string::npos);
+  for (int model=0;model<=6;++model) {
+    s.filterCharacter=model;
+    int last=-1;
+    for (int x=0;x<=255;++x) {
+      editor.moveSlider(x,256);
+      CHECK(editor.value.value>=last);
+      CHECK(std::abs(editor.sliderPosition()-x)<=1);
+      if (model==0 || model>=3 || x==0 || x==255) CHECK(editor.value.value==x);
+      last=editor.value.value;
+    }
+  }
+  s.filterCharacter=2;
+  editor.moveSlider(128,256);
+  CHECK(editor.value.value==136);
+  editor.tap(5,0); editor.tap(6,0); editor.tap(7,1); // 148
+  CHECK(step.fx[1].value==148);
+  editor.open(2,1,2);
+  CHECK(editor.value.value==148);
+  step.fx[2]={fxSRS,17};
+  CHECK(info()=="Overridden by FX 3");
+  editor.tap(12,0);
+  CHECK(info().empty());
+  CHECK(step.fx[1].command==FX_ID_EMPTY);
+  CHECK(step.fx[2].value==17);
+  editor.close();
 }

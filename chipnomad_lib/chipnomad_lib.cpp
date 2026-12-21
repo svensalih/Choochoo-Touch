@@ -179,6 +179,24 @@ class AudioCommandQueue {
     fx.isOn = value >= 0;
     if (fx.isOn) fx.fxValue = uint8_t(value);
   }
+  // Same path for queued gestures, preview, Clear, replacement and Undo.
+  // Leave sequenced changes and the filter's original gain curve untouched.
+  bool changeSampleFX(ChipNomadState* state, int t, FXId id, int value) {
+    auto& note = state->playbackState.tracks[t].note;
+    if (note.instrument >= PROJECT_MAX_INSTRUMENTS ||
+        state->audioProject.instruments[note.instrument].type != InstrumentType::Sample)
+      return false;
+    auto& fx = note.fx[id];
+    if (value < 0 ? !fx.isOn || fx.tableSource : fx.isOn && fx.fxValue == value) return true;
+    for (auto* voice : state->sampleVoices[t])
+      if (voice) voice->bridgeLiveEdit();
+    if (value < 0) fx.isOn = 0;
+    else {
+      FXCell cell{id, uint8_t(value)};
+      initFX(&state->playbackState, t, &cell, nullptr, -1);
+    }
+    return true;
+  }
   LatestFrame<EQPreview> eqEdits;
   struct Reference { int track=-1,id=0,transpose=0; bool phrase=false; };
   LatestFrame<Reference> auditions;
@@ -455,14 +473,16 @@ class AudioCommandQueue {
         continue;
       const auto& old=state->audioProject.phrases[ph].rows[track.liveStep];
       if (row.note!=old.note || row.instrument!=old.instrument) continue;
-      for (FXId id : {fxRSN, fxDSN}) {
-        auto send = [id](const PhraseRow& r) {
+      for (FXId id : {fxRSN, fxDSN, fxSCF, fxSRS, fxSVL}) {
+        auto lastValue = [id](const PhraseRow& r) {
           int value = -1;
           for (auto cell : r.fx) if (cell.command==id) value=cell.value;
           return value;
         };
-        const int value=send(row);
-        if (value!=send(old)) changeSend(state,t,id,value);
+        const int value=lastValue(row);
+        if (value==lastValue(old)) continue;
+        if (id==fxRSN || id==fxDSN) changeSend(state,t,id,value);
+        else changeSampleFX(state,t,id,value);
       }
     }
 #endif
@@ -734,6 +754,8 @@ class AudioCommandQueue {
             changeSend(state, command.a, cell.command, cell.value);
             break;
           }
+          if ((cell.command == fxSCF || cell.command == fxSRS || cell.command == fxSVL) &&
+              changeSampleFX(state, command.a, cell.command, cell.value)) break;
           if (cell.command == fxVOL) {
             // Replace the previous offset instead of accumulating each slider event.
             auto& vol = track.note.fx[fxVOL];

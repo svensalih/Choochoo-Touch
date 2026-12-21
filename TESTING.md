@@ -1,3 +1,25 @@
+# AMBR 0.2.8 Preview 7b
+
+Preview 7a godkändes på telefon av användaren. Resultatet gäller det samlade telefonprovet. Enskilda mätvärden och telefonmodell rapporterades inte.
+
+### Mätning av 7b
+
+Ett fristående värdprov jämförde 7a och 7b vid 44,1 och 48 kHz med samma ackord, syntetisk bas och virvel. SCF, SVL och SRS med två brytfrekvenser provades vid 0, 64, 128, 160, 192, 224 och 255. Samtliga 168 fasta renderingar gav samma kontrollsummor för ljudet. Inga ogiltiga värden eller toppar vid full skala uppmättes i de 192 proven för 7b.
+
+Vid växling från 0 till 255 efter 0,5 s på det klingande ackordet vid 48 kHz sjönk största skillnad mellan två intilliggande sampel i samma kanal under 70 ms från 0,03799 till 0,00458 för SCF, från 0,05255 till 0,00082 för SRS med SCF 144 och från 0,07480 till 0,00603 för SVL. Korta ljud var redan slut vid växlingen. Mätningen säger inget säkert om hörbara klick på telefon.
+
+Testlåten AMBR-7b-test.cct innehåller ackord och virvel i projektfilen. Skapande, återöppning, två varv, isolering av båda spåren och liveändring av de tre kommandona kontrollerades vid 48 kHz. Högsta topp i grundmixen var −8,65 dBFS.
+
+### Telefonprov 7b
+
+- [ ] **7b.01 · Öppna låten** Spara det du arbetar med. Lägg AMBR-7b-test.cct i projects i 7b:s arbetsmapp. Öppna med Open och spela från Song rad 01 på låg volym. Lyssna efter T1 Keys och T2 Snare.
+- [ ] **7b.02 · SCF · Filter cutoff** Gå till Phrase, T1, Ph 10, steg 01. Visa FX 1 via FX +. Dubbeltryck på SCF och dra från mörkt till ljust medan ackordet klingar. Skriv 128. Kontrollera 641 Hz och att virveln förblir oförändrad.
+- [ ] **7b.03 · SRS · Resonance** Visa FX 2 via FX + och dubbeltryck på SRS på samma steg. Jämför 0, 96, 136 och 176. Dra långsamt och snabbt. Hörs klangändringen direkt utan klick eller omstart? Höga värden kan sänka ljudnivån.
+- [ ] **7b.04 · SVL · Sample level** Visa FX 3 och dubbeltryck på SVL. Skriv 128. Kontrollera Level 64 / 127. Dra från tyst till hörbart och tillbaka medan tonen klingar. Ingen extra not ska starta.
+- [ ] **7b.05 · Clear FX och Undo** Med hörbart ackord, prova SVL 32 och Clear FX. Instrumentnivån ska återkomma. Gå tillbaka till Phrase och ångra via Menu. Kontrollera att SVL 32 återkommer och att SCF och SRS finns kvar.
+- [ ] **7b.06 · Kort ljud i Preview** Stoppa. Öppna T2, Ph 20, steg 05. Dubbeltryck på SCF i FX 1. Dra tills virveln har klingat ut och släpp. Ett nytt slag ska då höras. Jämför med Preview.
+- [ ] **7b.07 · Spara och jämför** Spara via Save As och öppna igen. Kontrollera alla tre effekterna. Spela också en kopia av en äldre låt utan att ändra den och jämför med 7a.
+
 # AMBR 0.2.8 Preview 7a
 
 Riktade motortester och pekvyns tester omfattar DSN och RSN, rätt ljudande steg, provlyssning, båda nivåkurvorna, grannkolumner, byte, rensning och återställning. En separat mätning på 6p-projektet AMBR-4-bars.cct visar förändrad signal redan under första varvet vid 44,1 och 48 kHz efter ändring 0 → 255 vid 0,5 s. 156 mätningar med fasta inställningar och 13 mätningar av provlyssning och algoritmer gav samma mätvärden som i 6p.

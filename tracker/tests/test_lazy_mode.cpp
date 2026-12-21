@@ -315,12 +315,12 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   CHECK(track.note.fx[fxPAN].fxValue==200);
 }
 
-TEST_CASE("Live sends change a sustained sample before the next loop without restarting") {
+TEST_CASE("Live sends, filter and level change a sustained sample before the next loop without restarting") {
   EngineSample sample;
   sample.init(88200);
   for (size_t i=0;i<sample.data.size();++i)
     sample.data[i]=int16_t(12000*std::sin(i*.047));
-  for (auto id : {fxDSN,fxRSN}) for (bool preview : {false,true}) {
+  for (auto id : {fxDSN,fxRSN,fxSVL,fxSCF,fxSRS}) for (bool preview : {false,true}) {
     CAPTURE(id);
     CAPTURE(preview);
     auto play=[&](bool change) {
@@ -356,6 +356,72 @@ TEST_CASE("Live sends change a sustained sample before the next loop without res
     double diff=0;
     for (size_t i=0;i<wet.size();++i) diff+=std::abs(wet[i]-dry[i]);
     CHECK(diff>1.);
+  }
+}
+
+TEST_CASE("Sample FX follow Clear, replacement, duplicate columns and Undo on the held step") {
+  EngineSample sample;
+  sample.init(88200);
+  sample.s.filterEnabled=0;
+  LazyEngine engine(sample.s,0);
+  auto* state=engine.state;
+  auto& p=state->project;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  auto& row=p.phrases[0].rows[0];
+  row.note=48; row.instrument=0; row.volume=100;
+  row.fx[0]={fxSCF,130};
+  auto publish=[&] {
+    REQUIRE(chipnomadQueueProjectRefresh(state));
+    engine.render(1764);
+  };
+  REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+  publish();
+  auto& fx=state->playbackState.tracks[0].note.fx;
+  REQUIRE(fx[fxSCF].isOn);
+  row.fx[2]={fxSCF,47}; publish();
+  CHECK(fx[fxSCF].fxValue==47);
+  row.fx[2]={fxSRS,122}; publish();
+  CHECK(fx[fxSCF].fxValue==130);
+  CHECK(fx[fxSRS].fxValue==122);
+  row.fx[2]={fxSVL,23}; publish();
+  CHECK_FALSE(fx[fxSRS].isOn);
+  CHECK(fx[fxSVL].fxValue==23);
+  row.fx[2]={FX_ID_EMPTY,0}; publish();
+  CHECK_FALSE(fx[fxSVL].isOn);
+  CHECK(fx[fxSCF].isOn);
+  row.fx[0]={FX_ID_EMPTY,0}; publish();
+  CHECK_FALSE(fx[fxSCF].isOn);
+  row.fx[0]={fxSCF,130}; publish();
+  CHECK(fx[fxSCF].isOn);
+  CHECK(fx[fxSCF].fxValue==130);
+  CHECK(state->sampleVoices[0][0]->playbackFrame()>11000);
+}
+
+TEST_CASE("Live sample level bridges a sudden jump without resetting the cursor") {
+  EngineSample sample;
+  sample.init(44100);
+  std::fill(sample.data.begin(),sample.data.end(),12000);
+  sample.s.filterEnabled=0;
+  LazyEngine engine(sample.s,0);
+  auto* s=engine.state;
+  auto& row=s->project.phrases[0].rows[0];
+  row.note=48; row.instrument=0; row.volume=100;
+  row.fx[0]={fxSVL,0};
+  REQUIRE(chipnomadQueuePlaybackStartPhraseRow(s,0,&row));
+  engine.render(3528);
+  for (int n : {255,0}) {
+    REQUIRE(chipnomadQueueLiveFX(s,0,-1,0,0,{fxSVL,uint8_t(n)}));
+    std::vector<float> out(2*3528);
+    for (int i=0;i<3528;i+=37) chipnomadRender(s,out.data()+i*2,std::min(37,3528-i));
+    float jump=0,peak=0;
+    for (size_t i=2;i<out.size();++i) {
+      jump=std::max(jump,std::abs(out[i]-out[i-2]));
+      peak=std::max(peak,std::abs(out[i]));
+    }
+    REQUIRE(peak>.01f);
+    CHECK(jump<peak*.04f);
+    CHECK((std::abs(out.back())>.01f)==(n==255));
   }
 }
 

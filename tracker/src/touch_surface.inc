@@ -206,8 +206,9 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
   auto& project=chipnomadState->project;
   auto& step=project.phrases[phrase].rows[row];
   const bool send=value.command==fxRSN || value.command==fxDSN;
-  // Match sequencer column order if the same send appears twice.
-  if (send) for (auto cell : step.fx) if (cell.command==value.command) value=cell;
+  const bool sampleFX=value.command==fxSCF || value.command==fxSRS || value.command==fxSVL;
+  // Match sequencer column order for duplicate commands.
+  if (send || sampleFX) for (auto cell : step.fx) if (cell.command==value.command) value=cell;
   if (selected(30)) {
     if (audition) silence();
     chipnomadQueueLiveFX(chipnomadState,*pSongTrack,*pSongRow,*pChainRow,row,value);
@@ -220,9 +221,9 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
     audition=timedPreview=true;
     start=true;
   }
-  // An expired one-shot has no input left to feed the send. Replay once
+  // An expired one-shot has no input left to process. Replay once
   // on release in stopped preview, never retrigger a held sample or Song.
-  const bool ended=finish && !start && send &&
+  const bool ended=finish && !start && (send || sampleFX) &&
     project.instruments[instrument].type==InstrumentType::Sample && previewSampleFrame()<0;
   previewEffectRow(&step,value,start || ended || (finish && !chipnomadLiveFX(value.command)));
   previewEnd=std::chrono::steady_clock::now()+std::chrono::seconds(3);

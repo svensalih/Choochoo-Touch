@@ -1,36 +1,21 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7a · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7b · Plan med variabel Phrase-längd
 
-## 1. Avsluta Preview 7a
+## 1. Utvärdera Preview 7b
 
-**Nästa beslut gäller hur Delay och Reverb fungerar på telefonen.** Utvärdera 7a, slutför ljudarbetet och kontrollera en hel låt innan AMBR får nya experimentella funktioner.
+**7a är godkänd på telefon enligt användarens återkoppling.** För 7b är nästa beslut hur filter och nivå känns i en verklig låt. Behåll 7a för jämförelse. Testa med AMBR-7b-test.cct och en kopia av en äldre låt enligt [telefonprotokollet](TESTING.md).
 
-### Nuläge
-
-- **6p** fick positiv återkoppling om navigering och läsbarhet. Använd en kopia av ett 6p-projekt som jämförelse.
-- **7a** är byggd. Androidbygget, CI och samtliga 1 445 lokala testfall godkändes. Ändringar av sändningsnivån under första varvet har mätts vid 44,1 och 48 kHz. Telefon och emulator är fortfarande oprövade för 7a.
-- **A tracker with memory** har en fristående förstudie och ett lyssningslabb. Funktionerna ingår ännu inte i appen.
-
-### Telefonprovet i rätt ordning
-
-Använd AMBR-7a-test.cct. Börja med låg lyssningsvolym. Projektet har ett ackord på T1 och en virvel på T2. Behåll 6p och säkerhetskopiera egna låtar med deras ljudfiler.
-
-- [ ] **7a.01** Spela från Song, rad 01. Kontrollera att båda spåren hörs.
-- [ ] **7a.02** T1, Phrase 10, steg 01. Visa FX 1 via FX +. Dubbeltryck på DSN och dra från 0 till 100 %. Ekot ska ändras medan ackordet klingar, före nästa varv.
-- [ ] **7a.03** Sätt DSN till 0. Visa FX 2 och dra i RSN på samma steg. Efterklangen ska ändras utan klick, extra anslag eller påverkan på virveln.
-- [ ] **7a.04** Stoppa. På T2, Phrase 20, steg 05, dubbeltryck på DSN. Dra tills virveln klingat ut och släpp. Ett nytt slag ska höras vid separat provlyssning. Prova Preview igen.
-- [ ] **7a.05** Skriv 224. Testlåten ska visa Value 224 och Send 58 %. Jämför med 0. Prova Clear FX och Undo.
-- [ ] **7a.06** Öppna Track FX i en tom FX-cell på notraden. Tryck på förkortningen för hjälp. En ny sändning ska börja nära mitten. DEL i Sequencer FX senarelägger noten.
-- [ ] **7a.07** Spara med Save As, öppna igen och jämför. Spela också en kopia av en äldre låt med oförändrade effekter och jämför med 6p.
-
-**Gå vidare när** telefonprovet är bedömt. Vid klick, fel spår, tappade ändringar eller ändrat ljud i äldre låtar får en avgränsad rättning av 7a företräde. En avkryssad ruta betyder att provet är utfört. Anteckna fel med provnummer.
+- 6p fick positiv återkoppling om navigering och läsbarhet.
+- 7a omfattar Delay och Reverb samt återgång vid rensning och ångring.
+- 7b omfattar SCF, SRS och SVL. Bedöm både en lång ton under uppspelning och en kort virvel i Preview. Prioritera rättning av klick, nivåhopp, fel spår och projektfel.
+- Variabel Phrase-längd är planerad för 0.3. Förstudien om musikaliskt minne är fristående. Båda ligger utanför 7b.
 
 ## 2. Slutför effektarbetet
 
-**Föreslagen ordning efter 7a.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
+**Utvärdera varje steg innan nästa startar.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
 
-### Preview 7b · Resonans och nivåer · High
+### Preview 7b · Resonans och nivåer · High · telefonprov återstår
 
 - **061.** Undersök samspelet mellan Filter cutoff (SCF), Resonance (SRS) och samplets nivå (SVL). Kontrollera filtret både på och av. Gör det tydligt när ett avstängt filter förklarar utebliven effekt.
 - **062.** Mät vid låg, mellanliggande och hög inställning med virvel, bas och ett uthållet ackord. Jämför klang vid liknande upplevd ljudstyrka. Kontrollera oavsiktliga nivåsprång, överstyrning och fördröjning medan reglaget dras.
@@ -144,7 +129,7 @@ Prova långa låtar, åtta samtidiga spår, tillgänglighet, skärmstorlekar, la
 - Leverera APK, en kort testlista och vid behov en testlåt. Redovisa automatiska resultat, emulator, fysisk telefon och extern ljudingång separat. Markera oprövade delar.
 - Uppdatera dokumentation och kända begränsningar. Be om utvärdering innan nästa etapp. Behåll offlinefunktion, originalprojektens kompatibilitet och musikfunktionerna. Ett borttaget krav kräver godkännande.
 
-### Underlag för 7a
+### Underlag för 7b
 
 [Specifikation](SPECIFICATION.md) · [Testprotokoll](TESTING.md) · [Kända begränsningar](KNOWN_ISSUES.md) · [Effektkatalog](FX_CATALOG.md) · [Arkitektur](ARCHITECTURE.md) · [Installation](BUILD.md) · [Licenser](LICENSE_NOTES.md) · [Ändringslogg](CHANGELOG.md)
 

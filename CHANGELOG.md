@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7b
+
+- Preview 7a är godkänd på telefon enligt användaren.
+- Dubbeltryck på SCF eller SRS i Phrase. Frekvensen visas i Hz. Vid mycket hög brytfrekvens föreslår SRS att du provar SCF 128. Clean och Classic ger större dragrörelse för de känsliga mellanvärdena.
+- SVL visar också Level 0–127. Ett nytt SVL utgår från instrumentets nivå. Exakt inmatning är kvar på 0–255 för alla tre kommandon.
+- Snabba manuella ändringar på en klingande sampling får en kort mjuk övergång. Clear FX, byte och Undo följer den klingande raden. Ett avslutat kortljud kan höras igen när du släpper i separat Preview.
+
 # Planering efter Preview 7a
 
 - Variabel Phrase-längd, 1–128 steg per Phrase, ingår i planen för 0.3. Preview 7a har fortfarande 16 steg per Phrase.
