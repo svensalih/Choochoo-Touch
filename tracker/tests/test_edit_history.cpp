@@ -775,3 +775,43 @@ TEST_CASE_FIXTURE(HistoryFixture,"Arrange Android gestures separate audition, as
   CHECK(p.song[2][0]==EMPTY_VALUE_16);
 }
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Track names are independent of cells and survive history and save") {
+  auto& p=project();
+  p.song[0][0]=p.song[0][1]=16;
+  p.chains[16].rows[0].phrase=32;
+  std::strcpy(p.chains[16].name,"Shared");
+  touch::TrackNameEdit first{0,editHistoryRevision()},second{1,editHistoryRevision()};
+  REQUIRE(second.apply(p,"Bass"));
+  CHECK_FALSE(first.apply(p,"Stale"));
+  CHECK_FALSE(second.apply(p,"Repeated"));
+  CHECK(!*p.trackNames[0]);
+  REQUIRE(editHistoryUndo());
+  CHECK(!*p.trackNames[1]);
+  REQUIRE(editHistoryRedo());
+  CHECK(!strcmp(p.trackNames[1],"Bass"));
+  auto rename=[&](int t,const char* text) {
+    return touch::TrackNameEdit{t,editHistoryRevision()}.apply(p,text);
+  };
+  CHECK_FALSE(rename(-1,"Invalid"));
+  CHECK_FALSE(rename(PROJECT_MAX_TRACKS,"Invalid"));
+  CHECK_FALSE(rename(1,"Bass\nBreak"));
+  CHECK_FALSE(rename(1,"0123456789abcdef"));
+  CHECK(rename(7,"Perc-2"));
+  CHECK(rename(0,"Drums"));
+  const char* file="build/tests/track-names.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  editHistoryClear();
+  projectFree(&p);
+  projectInitTouchSong(&p);
+  REQUIRE(projectLoad(&p,file)==0);
+  CHECK(!strcmp(p.trackNames[0],"Drums"));
+  CHECK(!strcmp(p.trackNames[1],"Bass"));
+  CHECK(!strcmp(p.trackNames[7],"Perc-2"));
+  CHECK(rename(1,""));
+  CHECK(!*p.trackNames[1]);
+  CHECK(p.song[0][0]==16);
+  CHECK(p.song[0][1]==16);
+  CHECK(p.chains[16].rows[0].phrase==32);
+  CHECK(!strcmp(p.chains[16].name,"Shared"));
+}

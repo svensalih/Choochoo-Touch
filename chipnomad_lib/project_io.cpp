@@ -1506,7 +1506,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
     char kind, name[ARRANGEMENT_NAME_SIZE]{};
     unsigned id;
     if (sscanf(line+13,"%c %4u %15[A-Za-z0-9 _-]",&kind,&id,name)==3) {
-      char* dest=kind=='C' && id<PROJECT_MAX_CHAINS ? p.chains[id].name:
+      char* dest=kind=='T' && id<PROJECT_MAX_TRACKS ? p.trackNames[id]:
+                 kind=='C' && id<PROJECT_MAX_CHAINS ? p.chains[id].name:
                  kind=='P' && id<PROJECT_MAX_PHRASES ? p.phrases[id].name:
                  kind=='B' && id<PROJECT_MAX_PATTERNS ? p.patterns[id].name:nullptr;
       if (dest) memcpy(dest,name,sizeof(name));
@@ -2202,6 +2203,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
       ++id;
     }
   };
+  for (int t=0;t<PROJECT_MAX_TRACKS;++t)
+    if (project->trackNames[t][0])
+      fprintf(file,"## AMBR name T %d %.15s\n",t,project->trackNames[t]);
   writeNames('C',project->chains);
   writeNames('B',project->patterns);
   writeNames('P',project->phrases);

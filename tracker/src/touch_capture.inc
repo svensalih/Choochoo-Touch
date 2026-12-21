@@ -108,6 +108,15 @@ void importSlot(int target) {
 }
 
 void markSong(int id) {
+  if (songNameTarget(Page::song,tools,id)) {
+    int t=songTrack(bank,(id-100)%8);
+    auto& p=chipnomadState->project;
+    if (t>=0 && t<p.tracksCount) {
+      trackNameEdit={t,editHistoryRevision()};
+      androidStorage(13,p.trackNames[t]);
+    }
+    return;
+  }
   int row=songTop+(id-100)/8-3,track=bank+(id-100)%8-1;
   auto& p=chipnomadState->project;
   if (row<0 || row>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount) return;

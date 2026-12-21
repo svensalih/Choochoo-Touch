@@ -85,7 +85,9 @@ static PhraseCopy phraseCopy;
 static const Project* usageOwner;
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
+static TrackNameEdit trackNameEdit;
 void resetSounds() {
+  trackNameEdit={};
   if (arrangement.active) closeArrangement();
   cancelBatch();
   sourceOwner=nullptr;
@@ -594,7 +596,12 @@ void pollImport() {
   int action;
   std::string value;
   if (takeStorageChoice(action,value) && !recording()) {
-    if (action>=9 && action<=12) {
+    if (action==13) {
+      if (page()==Page::song && trackNameEdit.apply(chipnomadState->project,value.c_str()))
+        projectModified=1;
+      trackNameEdit={};
+      touchInvalidate();
+    } else if (action>=9 && action<=12) {
       if (page()==Page::arrange) arrangementDialog(action,value);
     } else if (action<5 || (page()==Page::sampler && storageSlot==cInstrument)) {
       if (!storageAction(action,value)) screenMessage(MESSAGE_TIME_ERROR,"File operation failed");

@@ -1,3 +1,9 @@
+## Preview 6n.2 – nummer och namn per spår
+
+allocateTrackSlot söker i Android-bygget först bland de tio numren från 10 × (spårindex + 1), sedan från 90 till sista giltiga numret, därefter 0–9 och sist i övriga tiotal. Alla ursprungliga platser kan användas. Övriga plattformar behåller sina hexadecimala serier. findEmptyPatternForTrack använder samma sökning och skyddar även motsatta mappningsriktningen. Projektets tre separata uppsättningar av Chains, Patterns och Phrases behåller sin egen kontroll av upptagna platser. Befintliga referenser ändras aldrig av sökningen.
+
+Project.trackNames har 16 byte per spår. Frivilliga rader med prefixet ## AMBR name T följer övriga namn och har nollbaserat spårindex. ProjectInit nollställer fälten. Ett eget historikobjekt lagrar bara det ändrade spårnamnet. Dialogen öppnas på spårrubriken i Song och sparar spår och historikrevision. Projektbyte eller en ny revision gör ett gammalt svar ogiltigt. Ingen ändring av ljudmotorns signalbehandling.
+
 ## Preview 6n.1 – val och provlyssning av referenser
 
 touch_arrangement.h bygger vid öppning en lista över unika nummer och deras första kända position. Den aktuella cellen prioriteras, därefter aktuell Chain, aktuellt spår, andra spår och använt material utan Song-position. touch_arrangement.inc hanterar pekgester och Androids dialoger. Målspår, rad, referens och editHistoryRevision kontrolleras före ändring. En förälder som saknas och den valda frasen placeras inom samma EditHistoryScope. Ett namnbyte har egen historik.

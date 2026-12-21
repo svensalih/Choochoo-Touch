@@ -790,3 +790,7 @@ Visa en diskret symbol för delade Phrases i Chain. Långtryck på en delad Phra
 ## 0.2.8 Preview 6n.1 – arrangera i Song och Chain
 
 Ett tryck i en Song-cell ska visa tillgängliga Chains. Motsvarande tryck i kolumnen Phrase i Chain ska visa tillgängliga Phrases. Visa nummer, namn, ursprungsspår och längd. Prioritera det egna spåret och visa varje nummer en gång. I listan ska kort tryck provspela, dubbeltryck placera och långt tryck öppna för redigering. Kräv bekräftelse före placering om materialet saknar en plats att öppna. Behåll möjligheten att skapa nytt, skriva in nummer, tömma en cell, ångra och göra om. Placering ska återanvända befintliga referenser. Namn ska kunna sparas utan att bryta läsning av äldre projekt.
+
+## 0.2.8 Preview 6n.2 – nummer efter spår
+
+I AMBR ska nya Chains och Phrases få första lediga nummer i spårets tiotal, från 10–19 för T1 till 80–89 för T8. Använd lediga nummer utanför serien när den är full. Samma princip ska gälla vid kopiering och när delat material görs unikt. Behåll valfria nummer, befintliga projekt och delning mellan spår. Låt användaren döpa spåren och se spår, Chain och Phrase tillsammans utan nya permanenta reglage.

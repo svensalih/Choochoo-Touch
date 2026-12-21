@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 6n.2
+
+- Nya Chains och Phrases på T1 börjar på 10, T2 på 20 och så vidare till T8 på 80. När de tio numren är upptagna söker appen vidare från 90.
+- Duplicate, Paste och Make unique följer målspåret när ett nytt nummer behövs. Dubbeltryck i listan återanvänder fortfarande det valda numret. En kopierad Chain behåller sina Phrase-referenser.
+- Håll på en spårrubrik i Song och skriv exempelvis Bass. Namnet visas även i Phrase och Mixer. Töm namnfältet för att återgå till automatisk visning. Undo och Redo gäller också spårnamn.
+- Äldre projekt behåller sina nummer, namn och ljud.
+
 # AMBR 0.2.8 Preview 6n.1
 
 - Tryck i en spårkolumn i Song för att välja Chain, eller i Phrase-kolumnen i Chain för att välja en takt. Listan visar nummer, namn, spår och längd. Tecknet > visar vad som redan ligger i cellen.

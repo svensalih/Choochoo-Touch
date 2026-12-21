@@ -1,3 +1,19 @@
+# AMBR 0.2.8 Preview 6n.2
+
+- scripts/test-touch-input.sh gick igenom. Androids allokering testades med riktiga projektfunktioner och simulerad historik i klassiskt och förenklat läge. Alla åtta spår, ny cell, Duplicate av Phrase, Make unique, upptagna och dolda nummer, full serie och slut på platser ingick.
+- Simulerade tryck på spårrubriker, avbrutet långtryck vid dragning och gränsen 450 ms testades. Tretton riktade testfall med 485 kontroller godkändes inklusive spårnamn, delning, Undo, Redo och återöppning.
+- Ingen emulator eller fysisk telefon har använts för denna version.
+
+## Telefonprov
+
+- [ ] **6n.2.01** Skapa en ny låt. Tryck i första tomma cellen på T2 och välj New chain. Kontrollera Chain 20 och Phrase 20. Prova T1 och T8 i Song. De ska börja på 10 och 80.
+- [ ] **6n.2.02** Håll på T2 i rubrikraden i Song. Skriv Bass. Kontrollera namnet i Phrase tillsammans med Ch 20 och Ph 20. Svep mellan spårgrupperna i Song utan att öppna namndialogen.
+- [ ] **6n.2.03** I Chain 20, håll på Phrase 20 och välj Duplicate. Kopian på nästa rad ska få 21. Lägg till New phrase på rad 03 och kontrollera 22.
+- [ ] **6n.2.04** Håll på 20 i Song på T2 och välj Duplicate. Chain 21 ska använda samma Phrases som Chain 20. Gör den första frasen i kopian unik. Den ska få 23 och originalet ska behålla 20.
+- [ ] **6n.2.05** Välj en befintlig Chain från T2 genom dubbeltryck i listan på ett annat spår. Kontrollera att numret behålls och att Undo och Redo fungerar.
+- [ ] **6n.2.06** Spara under nytt namn och öppna igen. Kontrollera Bass. Töm spårnamnet, bekräfta och testa Undo.
+- [ ] **6n.2.07** Öppna en kopia av en äldre låt med exempelvis Chain 16 och 32. Kontrollera att numren, ljudet och arrangemanget är kvar.
+
 # AMBR 0.2.8 Preview 6n.1
 
 [Källkod f444befe](https://github.com/svensalih/Choochoo-Touch/commit/f444befe87348728200dd7b2e9c07bff936ca7d8) · [APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50719193364/artifacts/17403956935)

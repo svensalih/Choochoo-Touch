@@ -1,10 +1,16 @@
 # AMBR – reviderad utvecklingsplan
 
-Android · Arbetsversion 0.2.8 Preview 6n.1
+Android · Arbetsversion 0.2.8 Preview 6n.2
 
-6n fungerade enligt användarens telefonprov. Det var svårt att hitta och placera färdiga Chains i Song. Nästa prov gäller hur det känns att bygga ett arrangemang från en lista med ljud och namn.
+Nästa telefonprov gäller numrering, spårnamn och hur det känns att bygga ett arrangemang med listorna från 6n.1.
 
 Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå rekommenderas och användaren tillfrågas om start. Vänta på ett uttryckligt startbesked. Godkännande av ett förslag räcker inte.
+
+### Preview 6n.2 – decimal numrering och spårnamn, telefonprov återstår
+
+- 049. Tilldela lediga nummer per spår i Song, Chain och Phrase. Bevara befintliga nummer och möjligheten att dela material mellan spår.
+- 050. Följ samma ordning för Duplicate, Paste och Make unique. Testa full serie och upptagna nummer i båda projektlägena.
+- 051. Döp spår med långtryck på rubriken i Song. Visa namnet i bland annat Song och Phrase. Testa Undo, Redo och sparning.
 
 ### Preview 6n.1 – arrangera med provlyssning, telefonprov återstår
 
@@ -64,7 +70,7 @@ Inför varje uppdatering ska ändringarna sammanfattas, en resonemangsnivå reko
 ### Föreslagen fortsättning efter utvärdering
 
 1. **6o** – duplicera hela Song-rader utan överskrivning.
-2. **6p** – spårnamn och navigation.
+2. **6p** – utvärdera navigation. Spårnamn är införda i 6n.2.
 3. **7** – individuell Phrase-längd 1–128 med 16 som standard, snabbval, duplicering, förkortningsvarning och gruppering. Verifiera äldre projekt, markering, kopiering, timing och synk mellan kedjor innan leverans.
 4. Därefter föreslås 8 effekter, 9 Tables och instrument, 10 mixer och export, 11 användbarhet, 12 prestanda och 13 Stem separation. Granska Split stems med kända separata källor före eventuell flytt till Edit audio. Dokumentera faktisk separation av drums, bass, vocals och other.
 

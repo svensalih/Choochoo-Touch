@@ -38,7 +38,8 @@ static const char* trackLabel(int t) {
   static char text[24];
   const char* prefix=audioManager.trackStates[t]==TRACK_MUTED ? "M ":
     audioManager.trackStates[t]==TRACK_SOLO ? "S ":"";
-  if (id<0) snprintf(text,sizeof(text),"%sT%d",prefix,t+1);
+  if (*p.trackNames[t]) snprintf(text,sizeof(text),"%sT%d %.5s",prefix,t+1,p.trackNames[t]);
+  else if (id<0) snprintf(text,sizeof(text),"%sT%d",prefix,t+1);
   else {
     auto& inst=p.instruments[id];
     const char* name=inst.name[0] ? inst.name:getInstrumentDefinition(inst.type)->uiName;
@@ -300,14 +301,20 @@ static const char* trackerCell(Page v,int r,int c) {
       snprintf(line,sizeof(line),"%.19s%s",appSettings.projectFilename[0]?appSettings.projectFilename:"Untitled",
                projectModified?"*":"");
     }
-    else if (touchPhraseIndex()<0) {
-      if (p.instruments[cInstrument].type==InstrumentType::none)
-        snprintf(line,sizeof(line),"T%d   Tap Note to load",*pSongTrack+1);
-      else snprintf(line,sizeof(line),"T%d   Empty   Instr %02d",*pSongTrack+1,cInstrument);
+    else {
+      int t=*pSongTrack, phrase=touchPhraseIndex();
+      char track[24];
+      if (*p.trackNames[t]) snprintf(track,sizeof(track),"T%d %.8s",t+1,p.trackNames[t]);
+      else snprintf(track,sizeof(track),"T%d",t+1);
+      if (phrase<0) {
+        if (p.instruments[cInstrument].type==InstrumentType::none)
+          snprintf(line,sizeof(line),"%s   Tap Note to load",track);
+        else snprintf(line,sizeof(line),"%s   Empty   Instr %02d",track,cInstrument);
+      } else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
+        snprintf(line,sizeof(line),"%s  Ch %d  Ph %d  Sample %02d",track,ref,phrase,cInstrument);
+      else if (*p.trackNames[t]) snprintf(line,sizeof(line),"%s   Ch %d   Ph %d",track,ref,phrase);
+      else snprintf(line,sizeof(line),"%s   Chain %d   Phrase %d",track,ref,phrase);
     }
-    else if (tools==Dock::closed && p.instruments[cInstrument].type==InstrumentType::Sample)
-      snprintf(line,sizeof(line),"T%d  Ch %d  Ph %d   Sample %02d",*pSongTrack+1,ref,touchPhraseIndex(),cInstrument);
-    else snprintf(line,sizeof(line),"Tr %d   Chain %d   Phrase %d",*pSongTrack+1,ref,touchPhraseIndex());
     return line;
   }
   if (r==14) return c==0 ? "Play":c==1 ? "Stop":tools==Dock::menu ? "Close":"Menu";

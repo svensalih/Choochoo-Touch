@@ -4,6 +4,18 @@ int main() {
   for (int tick=-5;tick<=5;++tick) assert(touch::scale((tick+5)*36,361,10)-5==tick);
   using touch::Dock;
   using touch::Page;
+  for (int c=0;c<=4;++c) {
+    touch::InstrumentHold name;
+    int id=100+2*8+c;
+    name.begin(Page::song,id,0);
+    assert(!name.fire(449));
+    assert(name.fire(450)==(c!=0));
+    name.begin(Page::song,id,0);
+    name.motion(-50,0,500);
+    assert(!name.fire(500));
+    name.begin(Page::song,id,0,Dock::menu);
+    assert(!name.fire(500));
+  }
   for (auto dock:{Dock::closed,Dock::selection,Dock::numeric,Dock::piano,Dock::chops,Dock::menu}) {
     int rows=touch::visibleRows(Page::phrase,dock);
     const bool picker=dock==Dock::piano || dock==Dock::chops;

@@ -316,6 +316,10 @@ int gestureTarget(int id);
 bool finishBeforeNextTap(int target);
 bool deliverOnRelease(int id,int target);
 void specialTap(int id,int target,int count);
+inline bool songNameTarget(Page view,Dock dock,int id) {
+  return view==Page::song && dock==Dock::closed && id>=100 && (id-100)/8==2 &&
+         (id-100)%8>=1 && (id-100)%8<=4;
+}
 void markSong(int id);
 void openPhraseActions(int id);
 void startCable(int target);
@@ -341,7 +345,8 @@ struct InstrumentHold {
   bool pending=false;
   void begin(Page page,int id,unsigned now,Dock d=Dock::closed) {
     started=now;
-    pending=page==Page::phrase && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2;
+    pending=songNameTarget(page,d,id) ||
+      (page==Page::phrase && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2);
   }
   void motion(int dx,int dy,int width) {
     int radius=std::max(8,width/32);

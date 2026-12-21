@@ -375,6 +375,9 @@ bool editHistoryCapture(EditObject object, int index) {
   if (!chipnomadState || !depth) return true;
   auto& p = chipnomadState->project;
   switch (object) {
+    case EditObject::trackName:
+      return index >= 0 && index < PROJECT_MAX_TRACKS &&
+             capture(p.trackNames[index], sizeof(p.trackNames[index]));
     case EditObject::song:
       return capture(p.song, sizeof(p.song)) && capture(p.songHighlight, sizeof(p.songHighlight));
     case EditObject::phrase:

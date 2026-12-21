@@ -4,6 +4,28 @@
 #include <cstring>
 
 namespace touch {
+inline bool validArrangementName(const char* text) {
+  return text && std::strlen(text)<ARRANGEMENT_NAME_SIZE &&
+         !text[std::strspn(text," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")];
+}
+
+struct TrackNameEdit {
+  int track=-1;
+  uint64_t revision=0;
+
+  bool apply(Project& p,const char* text) {
+    int t=track;
+    track=-1;
+    if (t<0 || t>=PROJECT_MAX_TRACKS || t>=p.tracksCount || revision!=editHistoryRevision() ||
+        !validArrangementName(text) || !std::strcmp(p.trackNames[t],text)) return false;
+    EditHistoryScope edit("Name track");
+    if (!editHistoryCapture(&p,EditObject::trackName,t)) return false;
+    std::memset(p.trackNames[t],0,sizeof(p.trackNames[t]));
+    std::memcpy(p.trackNames[t],text,std::strlen(text));
+    return true;
+  }
+};
+
 // This list is a set of references, not a clipboard. Keep the first playable
 // location for editing, preferring the destination track over other tracks.
 struct Arrangement {
@@ -46,9 +68,7 @@ struct Arrangement {
     return p.viewMode==ViewMode::simplified ? p.patterns[id].name:p.chains[id].name;
   }
   bool rename(Project& p,int id,const char* text) {
-    if (!active || id<0 || id>=limit() || !text || std::strlen(text)>=ARRANGEMENT_NAME_SIZE ||
-        text[std::strspn(text," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")])
-      return false;
+    if (!active || id<0 || id>=limit() || !validArrangementName(text)) return false;
     bool simple=p.viewMode==ViewMode::simplified;
     auto* label=phrase ? p.phrases[id].name:simple ? p.patterns[id].name:p.chains[id].name;
     if (!std::strcmp(text,label)) return true;

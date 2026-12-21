@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 6n.2
+
+- Serien är en hjälp när ett nytt nummer behövs. Delat material, egna nummerval, fulla serier och äldre låtar kan ha andra nummer. Chain och Phrase kan ha olika nummer även på samma spår.
+- Ett spårnamn får ha 15 tecken med A–Z, a–z, siffror, mellanslag, bindestreck och understreck. Spårrubriker visar högst fem tecken av namnet, Phrase-raden upp till åtta. Äldre versioner kan förlora spårnamn vid omsparning.
+- Långtryck intill en svepgest, tangentbord och läsbarhet behöver kontrolleras på telefon.
+
 # AMBR 0.2.8 Preview 6n.1
 
 - Provlyssning i listan tar över transporten. Starta låten igen med Play efteråt. Mute, Solo och målets transponering kan påverka vad som hörs.

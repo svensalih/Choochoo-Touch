@@ -169,18 +169,12 @@ int findEmptyPatternForTrack(Project* p, int track) {
   if (!p || track < 0 || track >= PROJECT_MAX_TRACKS) return EMPTY_VALUE_16;
   bool referenced[PROJECT_MAX_PATTERNS] = {};
   collectSongPatterns(p, referenced);
-  const int start = (track + 1) * 16;
-  auto findInRange = [&](int first, int end) {
-    for (int pattern = first; pattern < end; ++pattern)
-      if (patternSlotAvailable(p, pattern, referenced)) return pattern;
-    return -1;
-  };
-  int pattern = findInRange(start, std::min(start + 16, PROJECT_MAX_PATTERNS));
-  if (pattern < 0) {
-    const int fallback = (start + 128) % 256;
-    pattern = findInRange(fallback, std::min(fallback + 16, PROJECT_MAX_PATTERNS));
-  }
-  if (pattern < 0) pattern = findInRange(0, PROJECT_MAX_PATTERNS);
+  bool freeSlots[PROJECT_MAX_PATTERNS];
+  for (int i = 0; i < PROJECT_MAX_PATTERNS; ++i)
+    freeSlots[i] = patternSlotAvailable(p, i, referenced);
+  for (auto id : p->chainToPatternMap)
+    if (id < PROJECT_MAX_PATTERNS) freeSlots[id] = false;
+  int pattern = allocateTrackSlot(freeSlots, PROJECT_MAX_PATTERNS, track);
   return pattern < 0 ? EMPTY_VALUE_16 : pattern;
 }
 

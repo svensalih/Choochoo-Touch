@@ -229,20 +229,32 @@ static int instrumentIsUsedInPhrases(Project* project, int instrumentIdx) {
 
 int allocateTrackSlot(bool* freeSlots, int size, int track) {
   if (!freeSlots || track < 0 || track >= PROJECT_MAX_TRACKS) return -1;
-  const int start = (track + 1) * 16;
-  const int fallback = (start + 128) % 256;
-  for (int pass = 0; pass < 3; ++pass) {
-    int first = pass == 0 ? start : pass == 1 ? fallback : 0;
-    int end = pass == 2 ? size : first + 16;
-    if (end > size) end = size;
-    for (int i = first; i < end; ++i) {
-      if (freeSlots[i]) {
-        freeSlots[i] = false;
-        return i;
-      }
+  auto claim = [&](int first, int end) {
+    for (int i = first; i < end && i < size; ++i) {
+      if (!freeSlots[i]) continue;
+      freeSlots[i] = false;
+      return i;
     }
-  }
-  return -1;
+    return -1;
+  };
+#ifdef ANDROID_BUILD
+  // AMBR shows decimal IDs. Keep the other seven tracks' decades free
+  // until the common pool and the low slots are both exhausted.
+  constexpr int pool = 10 * (PROJECT_MAX_TRACKS + 1);
+  int start = (track + 1) * 10;
+  int slot = claim(start, start + 10);
+  if (slot < 0) slot = claim(pool, size);
+  if (slot < 0) slot = claim(0, 10);
+  if (slot < 0) slot = claim(10, pool);
+#else
+  // Upstream editors display hexadecimal IDs and retain 16-slot banks.
+  int start = (track + 1) * 16;
+  int fallback = (start + 128) % 256;
+  int slot = claim(start, start + 16);
+  if (slot < 0) slot = claim(fallback, fallback + 16);
+  if (slot < 0) slot = claim(0, size);
+#endif
+  return slot;
 }
 
 bool chainSlotIsPristine(Project* p, int chain) {

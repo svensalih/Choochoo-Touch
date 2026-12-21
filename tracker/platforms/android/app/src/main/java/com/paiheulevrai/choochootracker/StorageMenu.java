@@ -43,7 +43,7 @@ final class StorageMenu {
             enterName(2,name);
         } else if (kind==7) {
             openRecent(true);
-        } else if (kind>=9 && kind<=12) {
+        } else if (kind>=9 && kind<=13) {
             enterName(kind,name);
         } else if (kind==4) {
             dialog(name.isEmpty()?"Sample":name).setItems(
@@ -84,12 +84,13 @@ final class StorageMenu {
         field.setSingleLine(true);
         field.setTextColor(0xffffd28b);
         boolean number=action==11 || action==12;
-        boolean label=action==9 || action==10;
+        boolean label=action==9 || action==10 || action==13;
         if (number) field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         field.setText(current);
         field.selectAll();
         String title = action==2?"Project name":action==6?"Instrument name":action==8?"Trimmed WAV name":"Full WAV name";
-        if (label) title=action==9?"Chain name":"Phrase name";
+        if (label) title=action==13?"Track name":action==9?"Chain name":"Phrase name";
+        if (action==13) field.setHint("Empty = auto");
         int highest=action==11?254:1023;
         if (number) title=(action==11?"Chain":"Phrase")+" number (0–"+highest+")";
         AlertDialog prompt = dialog(title).setView(field).setPositiveButton("OK",null).show();

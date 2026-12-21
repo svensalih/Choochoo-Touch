@@ -12,7 +12,7 @@ struct SelectionItem { const char* label; int value,childCount; };
 struct Instrument { InstrumentType type; char name[16]; int volume;
   struct { struct { int pitch,frameCount; } sample; } chip;
 };
-static struct { struct { int tracksCount; Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
+static struct { struct { int tracksCount; char trackNames[8][16]; Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
 static struct { const char* uiName; } definition{"Synth"};
 static auto getInstrumentDefinition(InstrumentType) { return &definition; }
 static struct { bool filterEnabled; int filterCharacter,filterCutoffHz; } filter;
@@ -126,10 +126,24 @@ static void touchFinishExternal(){
 }
 static void fileImportDocument(const char*,const char*){}
 static void trackerTap(Page,int,int){}
+static struct { int track,revision; } trackNameEdit;
+static int editHistoryRevision() { return 7; }
+static int nameRequest;
+static void androidStorage(int action,const char* value) {
+  assert(action==13 && value==state.project.trackNames[trackNameEdit.track]);
+  ++nameRequest;
+}
 #include "touch_capture.inc"
 }
 int main() {
   using namespace touch;
+  state.project.tracksCount=8;
+  for (int t=0;t<8;++t) {
+    bank=t/4*4;
+    markSong(100+2*8+1+t%4);
+    assert(trackNameEdit.track==t && trackNameEdit.revision==7 && nameRequest==t+1);
+  }
+  bank=state.project.tracksCount=0;
   instrumentTop=121;
   assert(strstr(instrumentRow(9,0),"-----"));
   instrumentTap(9,0);
