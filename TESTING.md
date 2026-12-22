@@ -1,6 +1,15 @@
 # AMBR 0.2.8 Preview 7b.2
 
-### Genomfört lokalt
+### Verifiering av 7b.2
+
+- [Källkod 4a98b27d](https://github.com/svensalih/Choochoo-Touch/commit/4a98b27d0db6534606d18daead0746568d4d7c7d) · [Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/50951893266) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50951893255) · [APK i ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/50951893266/artifacts/17502842795)
+- Både Android och CI godkändes på GitHub. Lokalt godkändes samtliga 1 453 testfall och 142 835 789 kontroller. Inga testfall hoppades över. Stretch och Beads klarade minnesproven. Projektprovet kontrollerar att både AMBR och Legacy sparas och att äldre filer utan den valfria raden öppnas i Legacy.
+- I 240 uppspelningar i motorn med bas, virvel och ackord var den högsta toppen −4,46 dBFS. Alla värden var ändliga. På ackordet med SCF 68 vid 48 kHz var medelnivån (RMS) −22,81 dBFS vid SRS 128 och −22,86 dBFS vid SRS 255. Det gäller detta testljud. Enskilda toner nära brytfrekvensen kan bli starkare.
+- Vid 24 växlingstester på ett ackord jämfördes två intilliggande SRS-värden mot orört ljud. Clean och Classic provades vid SCF 68 och 128 med startvärdena 0, 96, 128, 180, 240 och 254. Största ändringen mellan två intilliggande sampel i differenssignalen var 0,000069 av full skala. Detta ersätter inte lyssning på telefon.
+- Lokalt testpaket för Android 8 eller senare, ARM64, se.svensalih.choochootouch.touch028p7b2, version 0.2.8-preview7b.2, versionskod 62. Verifierade APK-signatur v2 och v3, 16 KiB-justering, versionssträng, startaktivitet och ZIP. Lokal SHA-256 är `110afab6f27ee7b8b367b821ab37c7bb61a3c315cc1d7defe27e7ea9c12e9560`. GitHub bygger med en annan testnyckel. Använd ett av byggena.
+- Checklistans fem kryss, räknare, återställning och hantering av lokal lagring provades i Node med simulerade webbläsarobjekt. Ingen emulator eller fysisk enhet har testats av Codex.
+
+### Ljudmätningar
 
 - Användarens telefonprov med 7b.1 bekräftade att spraket hade försvunnit. Resonansen gav fortfarande för stor nivåförlust. För 7b.2 återstår lyssning på telefon. Ingen testlåt behövs.
 - Mätt med separata sinustoner på amplitud 0,1 vid 48 kHz, Classic lågpass, 126 Hz och SRS 241. Nivåerna avser förstärkning mot den ofiltrerade tonen. Samma inställningar som i provet kan fås med SCF 68, som ger cirka 126,2 Hz.
@@ -28,7 +37,7 @@
 
 ### Underlag för 7b.1
 
-Användaren bekräftade att reglagen fungerade i 7b men rapporterade sprak vid drag och oklar skillnad mellan resonans och brytfrekvens. 7b.1 är ännu inte lyssningstestad av användaren.
+Användaren bekräftade att reglagen fungerade i 7b men rapporterade sprak vid drag och oklar skillnad mellan resonans och brytfrekvens. Uppföljande telefonprov av 7b.1 redovisas under 7b.2.
 
 I ett separat värdprov på ett ackord vid 48 kHz växlade ett kommando ett enda steg upp och tillbaka vid varje tick under 1,5 s. Jämförelsen gäller RMS för skillnaden mot en oförändrad ton relativt tonens RMS. Skillnaden inkluderar avsiktlig ljudförändring och är inget mått på enbart brus.
 
