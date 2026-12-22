@@ -10,6 +10,24 @@ Vid växling från 0 till 255 efter 0,5 s på det klingande ackordet vid 48 kHz 
 
 Testlåten AMBR-7b-test.cct innehåller ackord och virvel i projektfilen. Skapande, återöppning, två varv, isolering av båda spåren och liveändring av de tre kommandona kontrollerades vid 48 kHz. Högsta topp i grundmixen var −8,65 dBFS.
 
+### Verifierat för 7b
+
+- [Källkod bf434183](https://github.com/svensalih/Choochoo-Touch/commit/bf4341832148a98391d895650cfce9cb0f7267fc), [Android-bygge](https://github.com/svensalih/Choochoo-Touch/actions/runs/50908746892) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50908746867). Båda körningarna godkändes. [Test-APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50908746892/artifacts/17484319472).
+- Hela den lokala sviten klarade 1 448 testfall med 140 558 502 kontroller. Inga fall hoppades över. Stretch och Beads klarade minnestesterna. Även scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkändes. Ingångarna simulerades.
+- Den lokala APK-filen för Android 8 eller senare, ARM64, har paketnamnet se.svensalih.choochootouch.touch028p7b och versionskod 60. Signatur v2 och v3, justering för 16 KiB, version och ZIP-innehåll kontrollerades. Lokal SHA-256 är `aecbb9f917c9eafe704841a8c555cf21d9616880212c2fd3874ee926ca5a5c4f`. GitHub-bygget har en annan testnyckel. Välj ett av byggena.
+- Testlåten klarade 91 kontroller. AMBR-7b-test.zip innehåller projektet och en checklista med sju prov. ZIP-innehåll, räknare, återställning och lokal lagring samt drift utan lagring kontrollerades. Checklistans JavaScript kördes med simulerade webbläsarobjekt.
+- Varken installation, pekrespons eller lyssning har verifierats på Androidtelefon eller emulator.
+
+### Reglagens svarstid
+
+Ett fristående prov skickade 60 eller 120 ändringar per sekund till ljudmotorn. Inget av 24 svep på ackordet med SCF, SRS eller SVL gav ogiltiga värden eller nådde full skala. Högsta topp var −7,92 dBFS. Det första antagandet att ljudet skulle ändras inom nästa block om 128 ramar stämde inte i något av svepen.
+
+Motorn läser kön i advancePlaybackFrame vid nästa tick. Detta kontrollerades separat vid fem tidpunkter per reglage med Clean och Classic vid 44,1 och 48 kHz. Alla 60 ändringar gav första mätbara skillnaden på nästa tick, 0,02–31,23 ms efter att kommandot köats. Testprojektet AMBR-4-bars.cct kördes i 80 BPM med 32 tick per sekund. Den korta övergången börjar då. Resultatet omfattar varken pekskärm eller Androids ljudbuffertar. Bedöm därför även snabba drag på telefon.
+
+### Lyssningsprov med jämn nivå
+
+AMBR-7b-SRS.wav innehåller ackord från 0 s, bas från 10 s och virvel från 17 s. Varje ljud hörs i ordningen SRS 0, 136 och 224 med Classic lågpass och SCF 128. Varje variant har i efterhand justerats till −22 LUFS enligt FFmpeg ebur128 för att jämföra klang. Högsta sanna topp är −5,1 dBTP. I appen är den ursprungliga nivåskillnaden kvar. Med aktiv SCF och SRS blev ljudet identiskt med instrumentets filterknapp på och av. Med filtermodell Off blev signalen identisk med den ofiltrerade referensen.
+
 ### Telefonprov 7b
 
 - [ ] **7b.01 · Öppna låten** Spara det du arbetar med. Lägg AMBR-7b-test.cct i projects i 7b:s arbetsmapp. Öppna med Open och spela från Song rad 01 på låg volym. Lyssna efter T1 Keys och T2 Snare.
