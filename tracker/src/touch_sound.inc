@@ -115,6 +115,8 @@ static const char* soundText(int r,int c) {
   if (soundGroup==SoundGroup::filter && post) {
     static const char* styles[]={"Off","Clean","Classic","Aggro","Acid","Roar","Snarl","Snarl"};
     static const char* modes[]={"Low pass","Band pass","High pass"};
+    if (r==9 && soundRow==7 && sample && (post->filterCharacter==1 || post->filterCharacter==2))
+      return inst.chip.sample.ambrResonance ? "Response   AMBR" : "Response   Legacy";
     if (r==9 && soundRow==8 && sample) {
       if (!post->filterEnabled || !post->filterCharacter) return "Filter off";
       if (post->filterCutoffHz>=15000) return "Try a lower cutoff";
@@ -204,6 +206,7 @@ static void changeSound(int r,int value) {
         break;
       case 7: post->filterCutoffHz=value; break;
       case 8: post->filterResonance=value; break;
+      case 9: inst.chip.sample.ambrResonance=!inst.chip.sample.ambrResonance; break;
     }
   }
   previewDirty=audition;
@@ -213,7 +216,13 @@ static void changeSound(int r,int value) {
 }
 
 static void soundTap(int r,int c) {
-  if (soundGroup==SoundGroup::filter && r==9) return;
+  if (soundGroup==SoundGroup::filter && r==9) {
+    auto& inst=chipnomadState->project.instruments[cInstrument];
+    if (soundRow==7 && inst.type==InstrumentType::Sample &&
+        (inst.chip.sample.filterCharacter==1 || inst.chip.sample.filterCharacter==2))
+      changeSound(9,0);
+    return;
+  }
   if (r==1) { silence(); soundSlot=-1; return; }
   if (soundGroup==SoundGroup::replace) {
     soundGroup=SoundGroup::basic;

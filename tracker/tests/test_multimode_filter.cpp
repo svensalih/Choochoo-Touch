@@ -292,3 +292,78 @@ TEST_CASE("filter bypass is exact and all characters stay finite on hot sweeps")
         }
   }
 }
+
+TEST_CASE("AMBR sample resonance raises the cutoff peak without losing the passband") {
+  for (int model : {1, 2}) for (bool steep : {false, true}) {
+    auto gain = [&](int hz, int resonance, bool ambr) {
+      MultimodeFilter filter;
+      filter.init(48000);
+      filter.configure(true, model, 0, steep, 126, resonance / 255.f, 128, ambr);
+      double power = 0, inputPower = 0;
+      for (int i = 0; i < 48000; ++i) {
+        const float input = 0.1f * std::sin(6.28318530718 * hz * i / 48000);
+        const float output = filter.process(input);
+        if (i >= 24000) {
+          inputPower += input * input;
+          power += output * output;
+        }
+      }
+      return 10 * std::log10(power / inputPower);
+    };
+    INFO("model=", model, " steep=", steep);
+    CHECK(gain(50, 241, false) < -15);
+    CHECK(std::abs(gain(50, 241, true)) < 1);
+    CHECK(std::abs(gain(126, 241, false)) < 0.1);
+    CHECK(gain(126, 241, true) > 8);
+    double previous = gain(126, 0, false);
+    CHECK(gain(126, 0, true) == previous);
+    for (int r : {32, 64, 96, 128, 160, 192, 224, 255}) {
+      const double level = gain(126, r, true);
+      CHECK(level > previous + 1.5);
+      CHECK(level < 14);
+      previous = level;
+    }
+  }
+}
+
+TEST_CASE("AMBR resonance limits hot tones, rings down and keeps the channels separate") {
+  for (int rate : {44100, 48000}) for (int model : {1, 2})
+    for (bool steep : {false, true}) for (int mode : {0, 1, 2}) {
+      MultimodeFilter f;
+      f.init(rate);
+      float peak = 0, silent = 0, tail = 0;
+      for (int n = 0; n < rate; ++n) {
+        if (n % 128 == 0) f.configure(true, model, mode, steep, 641, 1, 128, true);
+        const float x = n < rate/2 ? std::sin(6.28318530718 * 641 * n / rate) : 0;
+        const float y = f.process(x, 0), other = f.process(0, 1);
+        REQUIRE(std::isfinite(y));
+        REQUIRE(std::isfinite(other));
+        peak = fmaxf(peak, fabsf(y));
+        silent = fmaxf(silent, fabsf(other));
+        if (n > rate * 0.9) tail = fmaxf(tail, fabsf(y));
+      }
+      INFO("rate=", rate, " model=", model, " steep=", steep, " mode=", mode);
+      CHECK(peak > 0.9f);
+      CHECK(peak < 1.0f);
+      CHECK(silent == 0.0f);
+      CHECK(tail < 1.e-5f);
+    }
+}
+
+TEST_CASE("Changing sample resonance response refreshes cached coefficients and preserves bypass") {
+  MultimodeFilter f;
+  f.init(44100);
+  for (int model : {1, 2, 3, 4, 5, 6}) for (bool ambr : {true, false, true}) {
+    f.configure(true, model, 0, false, 641, .8f, 128, ambr);
+    f.reset();
+    MultimodeFilter reference;
+    reference.init(44100);
+    reference.configure(true, model, 0, false, 641, .8f, 128, ambr && model <= 2);
+    for (int n = 0; n < 512; ++n) {
+      float input = .2f * sinf(n * .1f);
+      CHECK(f.process(input) == reference.process(input));
+    }
+  }
+  f.configure(false, 2, 0, false, 126, 1, 128, true);
+  CHECK(f.process(.95f) == .95f);
+}

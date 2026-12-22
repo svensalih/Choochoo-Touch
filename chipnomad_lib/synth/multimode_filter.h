@@ -12,7 +12,8 @@ class MultimodeFilter {
  public:
   void init(float sampleRate);
   void configure(bool enabled, uint8_t character, uint8_t mode, bool slope24dB,
-                 float cutoffHz, float resonance, uint8_t color = 128);
+                 float cutoffHz, float resonance, uint8_t color = 128,
+                 bool ambrResonance = false);
   void reset();
   bool active() const { return enabled_ && character_ != 0; }
   float process(float input, int channel = 0);
@@ -31,8 +32,10 @@ class MultimodeFilter {
   float cutoffHz_ = 1000.0f, resonance_ = 0.0f;
   float damping_ = 1.0f, innerDamping_ = 1.0f;
   float coeff_[2][3] = {};
-  float ic1eq_[2][2] = {};
-  float ic2eq_[2][2] = {};
+  bool ambrResonance_ = false;
+  float peakMix_ = 0.0f;
+  float ic1eq_[2][3] = {};
+  float ic2eq_[2][3] = {};
   float feedback_[2] = {};
   float feedbackEnvelope_[2] = {};
   float feedbackDecay_ = 0.0f;

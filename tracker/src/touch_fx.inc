@@ -25,11 +25,11 @@ struct EffectEditor {
   bool sampleControl() const {
     return (value.command==fxSCF || value.command==fxSRS || value.command==fxSVL) && sample();
   }
-  // Clean and Classic use a fourth-power resonance law. Give the
+  // Legacy Clean and Classic use a fourth-power resonance law. Give the
   // transition from gentle to strong emphasis the middle half of the drag.
   bool tapered() const {
     auto* s=sample();
-    return value.command==fxSRS && s && (s->filterCharacter==1 || s->filterCharacter==2);
+    return value.command==fxSRS && s && !s->ambrResonance && (s->filterCharacter==1 || s->filterCharacter==2);
   }
   static int resonanceMap(int x,int a,int b,int c,int d) {
     if (x<=a) return (x*c+a/2)/a;
@@ -81,7 +81,7 @@ struct EffectEditor {
       case fxRET: return "Repeat the note. Try a short interval for a drum roll.";
       case fxSLP: return "Choose sample playback. Try 0 for forward, 1 for reverse or 2 for a loop.";
       case fxSCF: return "Move the filter edge. With Low pass, lower SCF for a darker sound. Try 128, then add SRS on this step to hear the edge more clearly.";
-      case fxSRS: return "Emphasize sound near the cutoff without moving it. Set SCF to 128 on this step. Sweep SRS from 0 to 180 on a chord. High values can soften other frequencies.";
+      case fxSRS: return "Emphasize sound near the cutoff without moving it. Set SCF to 128 on this step. Sweep SRS from 0 to 180. Compare AMBR and Legacy under Instr > Filter > Cutoff on Clean or Classic samples.";
       case fxSVL: return "Replace instrument level for this hit. 128 gives about half gain. The note volume still applies.";
       case fxSSP: return "Change sample speed. Use 51 for normal speed or 102 for double speed.";
       case fxTBL: case fxTBX: return "Start a table on this step. Choose the table number or 255 to turn it off.";

@@ -324,6 +324,7 @@ static int initSampleInstrument(Instrument* instrument) {
   instrument->chip.sample.fineTune = 0;
   instrument->chip.sample.speedAlgorithm = 0;
   instrument->chip.sample.autoSensitivity = 50;
+  instrument->chip.sample.ambrResonance = 1;
   initVoicePostSettings(&instrument->chip.sample);
   return 0;
 }

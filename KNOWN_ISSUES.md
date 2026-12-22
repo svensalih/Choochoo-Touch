@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.2
+
+- Äldre projekt använder Legacy. Välj AMBR via Instr → Filter → Cutoff → Response för att pröva samma ljud med ny resonans. Spara en kopia. Äldre appversioner återger endast sin gamla filterkurva och kan tappa det nya valet vid omsparning.
+- Starka toner kring Cutoff kan bli betydligt högre. Börja med låg lyssningsnivå. Begränsningen gäller den enskilda filterutgången. Flera spår, EQ eller efterföljande effekter kan fortfarande överstyra mixen.
+- Ingen självsvängning utan insignal. Vid 20 kHz kan resonansen fortfarande vara svår att höra. Lyssning och CPU-belastning på telefon återstår.
+
 # AMBR 0.2.8 Preview 7b.1
 
 - 7b gav enligt telefonprovet ett svagt sprak när reglagen drogs. 7b.1 minskar en mätbar störning vid små rörelser. Kontrollera snabba och små rörelser i både Phrase och Instr på telefon. Vid ett extremt resonanshopp ökade största skillnaden mellan intilliggande sampel i jämförelseprovet. Se TESTING.md.

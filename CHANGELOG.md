@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.2
+
+- Clean och Classic får en ny resonans för nya samplade instrument. Ett separat filter förstärker området vid Cutoff. Höga toppar mättas mjukt.
+- Tryck på Cutoff under Instr → Filter och växla Response mellan AMBR och Legacy för att jämföra. Äldre samplingar öppnas i Legacy. Valet sparas per instrument och kan ångras.
+- SRS kan fortfarande skrivas som 0–255. AMBR ger ett jämnare svep över skärmen. Separat testpaket med versionskod 62.
+
 # AMBR 0.2.8 Preview 7b.1
 
 - Efter återkopplingen på 7b fortsätter vågformen under manuella ändringar av SCF, SRS och SVL. Den gamla och den nya bearbetningen tonas över under högst 6 ms. Även redigering av samma samplade instrument i Preview omfattas.

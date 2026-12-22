@@ -320,7 +320,9 @@ TEST_CASE("Live sample edits keep the incoming waveform moving through the trans
   sample.init(16384);
   for (size_t i=0;i<sample.data.size();++i)
     sample.data[i]=int16_t(12000*std::sin(i*.18));
-  for (int model : {0,1,2,3,4,5,6}) {
+  for (bool ambr : {false,true}) for (int model : {0,1,2,3,4,5,6}) {
+    sample.s.ambrResonance=ambr;
+    CAPTURE(ambr);
     CAPTURE(model);
     sample.s.filterCharacter=model;
     auto play=[&](float gain,bool change) {

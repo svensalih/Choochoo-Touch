@@ -41,13 +41,15 @@ void MultimodeFilter::init(float sampleRate) {
 
 void MultimodeFilter::configure(bool enabled, uint8_t character, uint8_t mode,
                                 bool slope24dB, float cutoffHz, float resonance,
-                                uint8_t color) {
+                                uint8_t color, bool ambrResonance) {
   // Projects saved while Prism existed keep their Color setting and play as Snarl.
   const uint8_t nextCharacter = character == 7 ? 6 : character > 7 ? 1 : character;
   const uint8_t nextMode = mode > 2 ? 0 : mode;
   const float nextCutoff = clampCutoff(cutoffHz, sampleRate_);
   const float nextResonance = fmaxf(0.0f, fminf(1.0f, resonance));
-  if (kCacheConfigurations && enabled == enabled_ && nextCharacter == character_ && nextMode == mode_ &&
+  const bool useAmbr = ambrResonance && (nextCharacter == 1 || nextCharacter == 2);
+  const bool responseChanged = useAmbr != ambrResonance_;
+  if (!responseChanged && kCacheConfigurations && enabled == enabled_ && nextCharacter == character_ && nextMode == mode_ &&
       slope24dB == slope24dB_ && color == color_ && nextCutoff == cutoffHz_ &&
       nextResonance == resonance_) return;
 
@@ -56,9 +58,18 @@ void MultimodeFilter::configure(bool enabled, uint8_t character, uint8_t mode,
   const bool resonanceChanged = nextResonance != resonance_;
   const bool colorChanged = color != color_;
   const bool slopeChanged = slope24dB != slope24dB_;
-  const bool coefficientsChanged = characterChanged || cutoffChanged || resonanceChanged;
+  const bool coefficientsChanged = responseChanged || characterChanged || cutoffChanged || resonanceChanged;
   const bool refreshCoefficients = !kCacheConfigurations || coefficientsChanged;
   if (characterChanged) reset();
+  if (useAmbr && (responseChanged || (resonanceChanged && resonance_ == 0.0f))) {
+    // At zero resonance we only run the broad stage. Seed the parallel path
+    // from it on first use rather than reviving a previous ringing note.
+    for (int c = 0; c < 2; ++c) {
+      ic1eq_[c][2] = ic1eq_[c][0];
+      ic2eq_[c][2] = ic2eq_[c][0];
+    }
+  }
+  ambrResonance_ = useAmbr;
   enabled_ = enabled;
   character_ = nextCharacter;
   mode_ = nextMode;
@@ -99,6 +110,19 @@ void MultimodeFilter::configure(bool enabled, uint8_t character, uint8_t mode,
       acidBassAlpha_ = 1.0f - expf(-2.0f * kPi * bassCutoff / sampleRate_);
       const float bassLevel = slope24dB_ ? fminf(1.0f, 0.4f + cutoffHz_ / 1600.0f) : 0.8f;
       acidBassGain_ = 0.8f * bassLevel * (1.0f - expf(-5.0f * resonance_));
+    }
+  } else if (useAmbr) {
+    if (refreshCoefficients) {
+      // Both paths have unity passband gain and the same phase at cutoff.
+      // Set width independently of peak height. At cutoff the SVF gain is Q.
+      const float bodyQ = 0.5f + 0.26f * resonance_;
+      const float peakQ = 0.5f * exp2f((character_ == 1 ? 5.5f : 5.0f) * resonance_);
+      const float targetQ = 0.5f * exp2f(3.2f * resonance_);
+      peakMix_ = peakQ > bodyQ ? (targetQ - bodyQ) / (peakQ - bodyQ) : 0.0f;
+      damping_ = 1.0f / bodyQ;
+      innerDamping_ = 1.0f / peakQ;
+      coefficients(cutoffHz_, sampleRate_, damping_, coeff_[0]);
+      coefficients(cutoffHz_, sampleRate_, innerDamping_, coeff_[1]);
     }
   } else {
     if (refreshCoefficients) {
@@ -245,6 +269,20 @@ float MultimodeFilter::process(float input, int channel) {
     return audioTanh(0.7f * output);
   }
   if (character_ >= 5) return processCreative(input, channel);
+  if (ambrResonance_ && resonance_ > 0.0f) {
+    const float body = processStage(input, channel, 0, coeff_[0], damping_, mode_);
+    const float peak = processStage(input, channel, 2, coeff_[1], innerDamping_, mode_);
+    float output = body + peakMix_ * (peak - body);
+    // Only the broad stage is repeated at 24 dB, avoiding a squared peak.
+    if (slope24dB_)
+      output = processStage(output, channel, 1, coeff_[0], damping_, mode_);
+    if (!isfinite(output)) { reset(); return 0.0f; }
+    // Linear below the knee, unity derivative at the join and a bounded tail.
+    const float excess = fabsf(output) - 0.7f;
+    if (excess > 0.0f)
+      return copysignf(1.0f - 0.09f / (0.3f + excess), output);
+    return output;
+  }
   // A resonant SVF stage peaks at roughly 1 / damping. Two stages can
   // multiply that gain again, otherwise a sustained note clips the output.
   const float resonanceGain = fminf(1.0f, damping_);

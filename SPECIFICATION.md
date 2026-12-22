@@ -814,3 +814,7 @@ Redigera SCF, SRS och SVL på en klingande sampling med direkt återkoppling i l
 ## 0.2.8 Preview 7b.1 – manuell filterredigering
 
 Minska sprak vid reglageändringar och gör skillnaden mellan SCF och SRS tydlig i befintliga vyer. Behåll filterkurvor och klang i sparade låtar. Telefonprov använder egna ljud. Färdiga testlåtar används enbart internt.
+
+## 0.2.8 Preview 7b.2 – resonans för samplingar
+
+Behåll mer av grundljudet vid hög resonans, ge en tydligare resonanstopp, jämnare reglering och mjuk mättnad. Bevara ljudet i äldre projekt och gör det möjligt att jämföra klangerna på samma instrument. Testa med användarens egna ljud på telefon före nästa uppdatering.

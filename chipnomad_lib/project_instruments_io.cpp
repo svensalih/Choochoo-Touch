@@ -391,10 +391,12 @@ static int loadInstrumentSoundFont(FILE* file, Instrument* instrument) {
 
 static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
+  sample->ambrResonance = 0;
   while (1) {
     char* line = peekLine(file);
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
+    else if (strncmp(line, "- AMBR resonance: ", 18) == 0) sample->ambrResonance = line[18] == '1';
     else if (strncmp(line, "- Sample pitch: ", 16) == 0) sscanf(line, "- Sample pitch: %hhd", &sample->pitch);
     else if (strncmp(line, "- Sample fine: ", 15) == 0) {
       int cents;
@@ -1149,6 +1151,7 @@ static int saveInstrumentBraids(FILE* file, Instrument* instrument) {
 static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   fprintf(file, "- Sample path: %s\n", sample->path);
+  if (sample->ambrResonance) fprintf(file, "- AMBR resonance: 1\n");
   fprintf(file, "- Sample pitch: %hhd\n", sample->pitch);
   if (sample->fineTune) fprintf(file, "- Sample fine: %d\n", sample->fineTune);
   fprintf(file, "- Sample speed: %hu\n", sample->speedPercent);

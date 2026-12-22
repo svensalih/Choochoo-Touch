@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.2
+
+SampleVoice väljer AMBR enbart för Clean och Classic med InstrumentSample.ambrResonance. Vid SRS över noll blandas två parallella tillståndsvariabelfilter med samma brytfrekvens och filterläge. Den breda grenen behåller grundklangen. Den smala grenen ger en kort resonans som klingar ut. Vid själva brytfrekvensen har grenarna samma fas och förstärkningen motsvarar Q. Blandningen väljs så att första stegets förstärkning blir 0,5 × 2^(3,2r) för r = SRS/255. Classic når Q 16 och Clean cirka 22,6 i den smala grenen. Vid 24 dB per oktav följer ett extra brett steg. En mjuk begränsning ovanför amplitud 0,7 skyddar utgången vid aktiv resonans.
+
+Vid noll används samma enkla signalväg som tidigare. När resonansen åter höjs kopieras det breda filtrets tillstånd till den smala grenen. Inga nya allokeringar i ljudtråden. Manuell växling omfattas av övertoningen från 7b.1. Sparformatet har en valfri rad `- AMBR resonance: 1` i samplade instrument. Saknas raden används Legacy. Övriga modeller och syntar använder ursprunglig bearbetning.
+
 # AMBR 0.2.8 Preview 7b.1
 
 Vid manuell ändring på en aktiv samplerröst sparar SampleVoice en kopia av VoicePostProcessor i förallokerat utrymme. Kopian innehåller det gamla filtrets tillstånd, enveloppen och förstärkningen. Både gammal och ny bearbetning får samma rörliga stereosignal. Läsposition, PCM, granulär motor och tidssträckning finns kvar i en enda instans. Övergången har komplementära vikter med kurvan 3t² − 2t³ under högst 6 ms, begränsat till en tick. Flera ändringar samma tick använder samma utgångsläge. Den ordinarie signalvägen fortsätter när övergången är slut. Ingen dynamisk allokering görs för övergången.

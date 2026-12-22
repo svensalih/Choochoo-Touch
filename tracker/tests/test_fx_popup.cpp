@@ -542,7 +542,11 @@ TEST_CASE("Sample FX expose frequency, model state and level without changing st
   }
   s.filterCharacter=2;
   editor.moveSlider(128,256);
+  CHECK(editor.value.value==128);
+  s.ambrResonance=0;
+  editor.moveSlider(128,256);
   CHECK(editor.value.value==136);
+  s.ambrResonance=1;
   editor.tap(5,0); editor.tap(6,0); editor.tap(7,1); // 148
   CHECK(step.fx[1].value==148);
   CHECK(info()=="Near 641 Hz");

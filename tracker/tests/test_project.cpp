@@ -447,9 +447,11 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   std::strcpy(saved.pitchTable.noteNames[0], "C-4");
   saved.pitchTable.values[0] = 1000;
   getInstrumentFunctions(InstrumentType::Sample).init(&saved.instruments[0]);
+  REQUIRE(saved.instruments[0].chip.sample.ambrResonance == 1);
   saved.instruments[0].chip.sample.slice = 16;
   saved.instruments[0].chip.sample.fineTune = -37;
   getInstrumentFunctions(InstrumentType::Sample).init(&saved.instruments[1]);
+  saved.instruments[1].chip.sample.ambrResonance = 0;
   saved.instruments[1].chip.sample.stretchMode = 7;
   saved.instruments[1].chip.sample.speedAlgorithm = 1;
   saved.instruments[1].chip.sample.speedPercent = 145;
@@ -458,6 +460,8 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   INFO(projectFileError);
   REQUIRE(projectLoad(&loaded, path) == 0);
   CHECK(loaded.instruments[0].type == InstrumentType::Sample);
+  CHECK(loaded.instruments[0].chip.sample.ambrResonance == 1);
+  CHECK(loaded.instruments[1].chip.sample.ambrResonance == 0);
   CHECK(loaded.instruments[0].chip.sample.slice == 16);
   CHECK(loaded.instruments[0].chip.sample.fineTune == -37);
   CHECK(loaded.instruments[1].chip.sample.stretchMode == 7);
@@ -471,6 +475,7 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   REQUIRE(out != nullptr);
   char line[512];
   while (std::fgets(line, sizeof(line), in)) {
+    if (std::strncmp(line, "- AMBR resonance: ", 18) == 0) continue;
     if (std::strncmp(line, "- Sample slice:", 15) == 0) continue;
     if (std::strncmp(line, "- Sample fine:", 14) == 0) continue;
     std::fputs(line, out);
@@ -482,6 +487,7 @@ TEST_CASE("sample slice survives save and load; missing field is Off") {
   projectInit(&missing);
   REQUIRE(projectLoad(&missing, stripped) == 0);
   CHECK(missing.instruments[0].type == InstrumentType::Sample);
+  CHECK(missing.instruments[0].chip.sample.ambrResonance == 0);
   CHECK(missing.instruments[0].chip.sample.slice == 0);
   CHECK(missing.instruments[0].chip.sample.fineTune == 0);
 }

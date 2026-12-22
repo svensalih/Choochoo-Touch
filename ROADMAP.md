@@ -1,20 +1,19 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7b.1 · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7b.2 · Plan med variabel Phrase-längd
 
-## 1. Utvärdera Preview 7b.1
+## 1. Utvärdera Preview 7b.2
 
-7a godkändes på telefon. I 7b fungerade reglagen men användaren hörde svagt sprak och upplevde att resonans liknade cutoff.
+Användaren bekräftade att spraket försvann i 7b.1. Volymförlusten vid hög resonans kvarstod även vid 126 Hz.
 
-- Prova 7b.1 med en egen sampling enligt [telefonprotokollet](TESTING.md). Jämför små och snabba rörelser i Phrase och Instr med 7b. Bedöm om SCF och SRS nu är lättare att skilja åt.
-- Om sprak återstår, anteckna reglage, filtermodell, tempo och om problemet hörs i låten eller Preview. Utvärdera resultatet före 7c.
-- Variabel Phrase-längd ligger kvar i 0.3. Förstudien om musikaliskt minne är fristående.
+- Jämför AMBR och Legacy med samma egna sampling enligt [telefonprotokollet](TESTING.md). Kontrollera låg och hög brytfrekvens, snabba svep och sparat läge.
+- Bedöm klang, ljudnivå och stabilitet före 7c. Variabel Phrase-längd ligger kvar i 0.3.
 
 ## 2. Slutför effektarbetet
 
 **Utvärdera varje steg innan nästa startar.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
 
-### Preview 7b och 7b.1 · Resonans och nivåer · High · nytt telefonprov återstår
+### Preview 7b–7b.2 · Resonans och nivåer · High · nytt telefonprov återstår
 
 - **061.** Undersök samspelet mellan Filter cutoff (SCF), Resonance (SRS) och samplets nivå (SVL). Kontrollera filtret både på och av. Gör det tydligt när ett avstängt filter förklarar utebliven effekt.
 - **062.** Mät vid låg, mellanliggande och hög inställning med virvel, bas och ett uthållet ackord. Jämför klang vid liknande upplevd ljudstyrka. Kontrollera oavsiktliga nivåsprång, överstyrning och fördröjning medan reglaget dras.

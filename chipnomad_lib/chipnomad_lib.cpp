@@ -474,7 +474,7 @@ class AudioCommandQueue {
               a.filterEnabled != b.filterEnabled || a.filterCharacter != b.filterCharacter ||
               a.filterMode != b.filterMode || a.filterSlope24dB != b.filterSlope24dB ||
               a.filterCutoffHz != b.filterCutoffHz || a.filterResonance != b.filterResonance ||
-              a.filterColor != b.filterColor)) {
+              a.filterColor != b.filterColor || a.ambrResonance != b.ambrResonance)) {
             for (auto* voice : state->sampleVoices[t])
               if (voice) voice->bridgeLiveEdit(snapshot.project.tickRate);
           }

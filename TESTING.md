@@ -1,3 +1,29 @@
+# AMBR 0.2.8 Preview 7b.2
+
+### Genomfört lokalt
+
+- Användarens telefonprov med 7b.1 bekräftade att spraket hade försvunnit. Resonansen gav fortfarande för stor nivåförlust. För 7b.2 återstår lyssning på telefon. Ingen testlåt behövs.
+- Mätt med separata sinustoner på amplitud 0,1 vid 48 kHz, Classic lågpass, 126 Hz och SRS 241. Nivåerna avser förstärkning mot den ofiltrerade tonen. Samma inställningar som i provet kan fås med SCF 68, som ger cirka 126,2 Hz.
+
+| Lutning | Ton | Legacy | AMBR |
+|---|---|---:|---:|
+| 12 dB/oktav | 50 Hz | −19,65 dB | +0,19 dB |
+| 12 dB/oktav | 126 Hz | 0,00 dB | +12,19 dB |
+| 24 dB/oktav | 50 Hz | −39,30 dB | +0,22 dB |
+| 24 dB/oktav | 126 Hz | 0,00 dB | +9,64 dB |
+
+- Samtliga 192 interna jämförelser av nivåer och kontrollsummor för äldre samplingar gav identiska resultat med 7b.1 vid 44,1 och 48 kHz. Provet omfattar SCF, SRS och SVL på bas, virvel och ackord.
+- Automatiska filterprov omfattar ökande resonans, stark insignal, utklingning, tyst sidokanal, modellbyte, bypass och oförändrad respons vid noll. Vid 44,1 och 48 kHz låg högsta topp i 24 svep på ett ackord vid −7,24 dBFS. 60 enskilda styrändringar gav första mätbara skillnad efter 0,02–31,23 ms i motorn vid 80 BPM. Ingen mätning av telefonens totala fördröjning.
+- Pektester, WavTapCheck och AudioExtractCheck godkändes med simulerade ingångar. Se även test_multimode_filter.cpp, test_lazy_mode.cpp, test_fx_popup.cpp, test_project.cpp och touch_sound_check.cpp.
+
+### Telefonprov
+
+- [ ] **01 · Välj samma ljud som i videon** Börja på låg lyssningsvolym. Ladda en egen sampling eller öppna en kopia av låten. I Instr → Filter väljer du Classic, Low pass och 12 dB. Tryck på Cutoff. Raden Response ska visa AMBR för nya instrument och Legacy för äldre. Tryck på raden för att byta till AMBR.
+- [ ] **02 · Upprepa provet vid 126 Hz** I Phrase lägger du SCF 68 i FX 1 och SRS i FX 2 på samma not. Starta Play. Dra SRS från 0 via 128 till 241 och tillbaka. Är basen kvar och hör du en tydligare ton nära 126 Hz? Prova med hörlurar på låg nivå.
+- [ ] **03 · Jämför med förra klangen** Låt SRS stå på 180. Gå till Instr → Filter → Cutoff och växla Response mellan Legacy och AMBR på samma instrument. Jämför både klangen och hur mycket av basen som finns kvar. Avsluta med AMBR.
+- [ ] **04 · Lyssna efter klick och för starka toppar** På samma not väljer du SCF 128 (641 Hz). Behåll SRS 180. Svep SCF långsamt och snabbt. Prova SRS även med små rörelser. Kontrollera att ljudet följer utan knaster eller nya anslag. Testa också en virvel eller ett ackord.
+- [ ] **05 · Kontrollera Preview och sparande** Stoppa låten. Prova Resonance i Instr med Preview. Växla Response, ångra och kontrollera att rätt läge återkommer. Spara med Save As, öppna kopian och kontrollera Response, SCF och SRS.
+
 # AMBR 0.2.8 Preview 7b.1
 
 ### Underlag för 7b.1
