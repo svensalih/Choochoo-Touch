@@ -15,6 +15,16 @@ I ett separat värdprov på ett ackord vid 48 kHz växlade ett kommando ett enda
 
 Alla 168 fasta renderingar av ackord, bas och virvel vid 44,1 och 48 kHz gav samma ljudkontrollsummor som 7b. Inget av 192 prov nådde full skala. Vid en direkt växling av SRS från 0 till 255 vid 48 kHz ökade största skillnaden mellan intilliggande sampel under 70 ms från 0,00067 till 0,00366 vid öppen brytfrekvens och från 0,00082 till 0,00246 vid SCF 144. En fortlöpande vågform kan ha större lutning än ett kvarhållet värde. Hörbarheten måste bedömas separat.
 
+### Verifierat för 7b.1
+
+- [Källkod 44e2f645](https://github.com/svensalih/Choochoo-Touch/commit/44e2f64566fe05abd568f05fb9a98a571d398849), [Android-bygge](https://github.com/svensalih/Choochoo-Touch/actions/runs/50947074563) och [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/50947074572). Båda körningarna godkändes. [Test-APK i ZIP för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/50947074563/artifacts/17500037877).
+- Hela den lokala testsviten godkändes med 1 450 testfall och 140 587 266 kontroller. Inga fall hoppades över. Stretch och Beads klarade minnesproven. scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkändes med simulerade Androidingångar.
+- De nya testerna kontrollerar att övergången följer den rörliga vågformen, att oförändrad nivå ger identisk signal och att rätt mål nås även när ett ljudblock delas i två. Filtermodell Off och modellerna 1–6 ingår. Ett separat regressionstest skickar små manuella ändringar av SCF, SRS och SVL under uppspelning.
+- I 24 fristående svep på ett ackord vid 44,1 och 48 kHz med Clean eller Classic, 60 eller 120 kommandon per sekund, var högsta topp −7,92 dBFS. Alla värden var ändliga. I 60 enskilda mätningar började den mätbara ändringen vid nästa tick, 0,02–31,23 ms efter köläggning. Androids ljudbuffertar och touchlatens ingår inte.
+- Med Classic lågpass, 12 dB per oktav, oförändrad brytfrekvens 641 Hz och 48 kHz samplingsfrekvens gav separata sinustoner på 100 och 641 Hz följande nivåförändringar mot ingångssignalen. Vid SRS 0 uppmättes −0,21 och −6,02 dB. Vid SRS 180 uppmättes −11,59 och 0,00 dB. Det förklarar hur högre resonans kan göra basen svagare fastän filtergränsen är kvar.
+- Den lokala APK-filen har paketnamn se.svensalih.choochootouch.touch028p7b1, version 0.2.8-preview7b.1 och versionskod 61. Android 8 eller senare, ARM64. Signatur v2 och v3, justering för 16 KiB, versionssträngar och ZIP-innehåll kontrollerades. Lokal SHA-256 är `06cd2855019dd097cae0fa2dc398a3debf514658b6ebcbdf261d0ca8f790b538`. GitHub-bygget har separat testnyckel. Välj ett av byggena.
+- Checklistans sju kryss, räknare, återställning och funktion med och utan lokal lagring kontrollerades i Node med simulerade webbläsarobjekt. Ingen testlåt ingår. Installation, lyssning och faktisk pekrespons har inte verifierats på telefon eller emulator.
+
 ### Telefonprov 7b.1
 
 - [ ] **01 · Förbered ett eget ljud** Öppna en kopia av ett eget projekt eller ladda ett långt ackord med tydlig diskant. Börja med låg lyssningsvolym. Välj Classic och Low pass under Instr → Filter. Lägg en lång ton i Phrase och låt den spela i loop.
