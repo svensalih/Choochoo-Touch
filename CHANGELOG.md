@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.1
+
+- Efter återkopplingen på 7b fortsätter vågformen under manuella ändringar av SCF, SRS och SVL. Den gamla och den nya bearbetningen tonas över under högst 6 ms. Även redigering av samma samplade instrument i Preview omfattas.
+- SCF visar var filtergränsen ligger. SRS visar betoning och vilket frekvensområde reglaget påverkar. Den korta hjälpen i Phrase beskriver hur de två kan provas på samma steg.
+- Projektformat, sparade värden, filterkurvor, uppspelning av befintliga noter och val av filtermodell är oförändrade. Separat Androidpaket med versionskod 61.
+
 # AMBR 0.2.8 Preview 7b
 
 - Preview 7a är godkänd på telefon enligt användaren.

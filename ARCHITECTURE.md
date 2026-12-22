@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.1
+
+Vid manuell ändring på en aktiv samplerröst sparar SampleVoice en kopia av VoicePostProcessor i förallokerat utrymme. Kopian innehåller det gamla filtrets tillstånd, enveloppen och förstärkningen. Både gammal och ny bearbetning får samma rörliga stereosignal. Läsposition, PCM, granulär motor och tidssträckning finns kvar i en enda instans. Övergången har komplementära vikter med kurvan 3t² − 2t³ under högst 6 ms, begränsat till en tick. Flera ändringar samma tick använder samma utgångsläge. Den ordinarie signalvägen fortsätter när övergången är slut. Ingen dynamisk allokering görs för övergången.
+
+Vid anslag och avbrott släcks övergången. Den befintliga 2 ms-rampen används fortfarande vid anslag. Manuella ändringar av instrumentnivå och filter fångas även vid uppdatering av samma samples instrumentdata i den separata förhandslyssningen. Ingen ny övergång initieras av vanliga sekvenserade FX. Tidpunkten för tillämpning är fortfarande sequencerns nästa tick.
+
 # AMBR 0.2.8 Preview 7b
 
 Effekteditorn behåller råvärdet. SCF använder samma logaritmiska omvandling och heltalsavkortning som instrumentFXCutoff. SRS visar stegets sista SCF eller instrumentets brytfrekvens. Själva reglaget påverkar bara resonansen. Clean och Classic använder en fjärdepotens i filtret. Den mittersta halvan av dragytan motsvarar därför 96–176 med styckvis linjär avbildning i båda riktningar. Övriga modeller har kvar linjär styrning. SVL visar volumeShown men sparar alltid originalets åttabitarsvärde.

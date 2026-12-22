@@ -80,8 +80,8 @@ struct EffectEditor {
       case fxDEL: return "Start this note later by a number of ticks. For echoes use DSN in Track FX.";
       case fxRET: return "Repeat the note. Try a short interval for a drum roll.";
       case fxSLP: return "Choose sample playback. Try 0 for forward, 1 for reverse or 2 for a loop.";
-      case fxSCF: return "Set cutoff with 0 to 255. Try 128 for a low-pass sweep. This step activates the selected filter model.";
-      case fxSRS: return "Focus sound near the cutoff. Try SCF 128 on this step. High resonance can soften the rest of the sound.";
+      case fxSCF: return "Move the filter edge. With Low pass, lower SCF for a darker sound. Try 128, then add SRS on this step to hear the edge more clearly.";
+      case fxSRS: return "Emphasize sound near the cutoff without moving it. Set SCF to 128 on this step. Sweep SRS from 0 to 180 on a chord. High values can soften other frequencies.";
       case fxSVL: return "Replace instrument level for this hit. 128 gives about half gain. The note volume still applies.";
       case fxSSP: return "Change sample speed. Use 51 for normal speed or 102 for double speed.";
       case fxTBL: case fxTBX: return "Start a table on this step. Choose the table number or 255 to turn it off.";
@@ -237,6 +237,7 @@ struct EffectEditor {
       return line;
     }
     if (r==2 && cleared) return "Cleared - adjust to set";
+    if (r==2 && value.command==fxSRS && sampleControl()) return number("Emphasis   %d / 255",value.value);
     if (r==2 && (send() || sampleControl())) return number("Value   %d / 255",value.value);
     if (r==2) return number(bipolar(value.command) ? "Value    %+d":"Value    %d",display(value));
     if (r==3) {
@@ -253,7 +254,9 @@ struct EffectEditor {
         if (phrase>=0) for (auto f:chipnomadState->project.phrases[phrase].rows[row].fx)
           if (f.command==fxSCF) hz=int(filterCutoffFromControl(f.value));
         if (value.command==fxSCF) hz=int(filterCutoffFromControl(value.value));
-        return number(value.command==fxSRS && hz>=15000 ? "%d Hz - try SCF 128" : "Cutoff   %d Hz",hz);
+        if (value.command==fxSRS)
+          return number(hz>=15000 ? "%d Hz - try SCF 128" : "Near %d Hz",hz);
+        return number("Cutoff   %d Hz",hz);
       }
       if (bipolar(value.command)) return value.command==fxSPT || value.command==fxPIT ?
         "Semitones   +/-":"Change sign   +/-";

@@ -189,7 +189,7 @@ class AudioCommandQueue {
     auto& fx = note.fx[id];
     if (value < 0 ? !fx.isOn || fx.tableSource : fx.isOn && fx.fxValue == value) return true;
     for (auto* voice : state->sampleVoices[t])
-      if (voice) voice->bridgeLiveEdit();
+      if (voice) voice->bridgeLiveEdit(state->audioProject.tickRate);
     if (value < 0) fx.isOn = 0;
     else {
       FXCell cell{id, uint8_t(value)};
@@ -461,6 +461,25 @@ class AudioCommandQueue {
     // dropping the live overlay doesn't bring back its previous filter.
     for (int t=0;t<snapshot.project.tracksCount;t++) {
       auto& track=state->playbackState.tracks[t];
+      // Instrument preview also publishes snapshots, without a Phrase.
+      // Only bridge edits to the same sounding sample, never a PCM swap.
+      const auto slot = track.note.instrument;
+      if (slot < PROJECT_MAX_INSTRUMENTS) {
+        const auto& from = state->audioProject.instruments[slot];
+        const auto& to = snapshot.project.instruments[slot];
+        if (from.type == InstrumentType::Sample && to.type == InstrumentType::Sample) {
+          const auto& a = from.chip.sample;
+          const auto& b = to.chip.sample;
+          if (a.data == b.data && (from.volume != to.volume ||
+              a.filterEnabled != b.filterEnabled || a.filterCharacter != b.filterCharacter ||
+              a.filterMode != b.filterMode || a.filterSlope24dB != b.filterSlope24dB ||
+              a.filterCutoffHz != b.filterCutoffHz || a.filterResonance != b.filterResonance ||
+              a.filterColor != b.filterColor)) {
+            for (auto* voice : state->sampleVoices[t])
+              if (voice) voice->bridgeLiveEdit(snapshot.project.tickRate);
+          }
+        }
+      }
       int ph=soundingPhrase(snapshot.project,track,t);
       if (ph<0 || ph>=PROJECT_MAX_PHRASES) continue;
       const auto& row=snapshot.project.phrases[ph].rows[track.liveStep];

@@ -810,3 +810,7 @@ Redigera Delay och Reverb under uppspelning och vid provlyssning. Gör reglagens
 ## 0.2.8 Preview 7b – resonans och nivå i Phrase
 
 Redigera SCF, SRS och SVL på en klingande sampling med direkt återkoppling i låt och Preview. Behåll 0–255, visa filtrets frekvensinställning och en jämförbar volymskala, gör märkbar resonans lättare att finjustera. Prova snabba drag, filter av och på, rensning, Undo och äldre projekt utan att ändra befintliga låtars uppspelning. Utvärdera 7b på telefon före nästa uppdatering.
+
+## 0.2.8 Preview 7b.1 – manuell filterredigering
+
+Minska sprak vid reglageändringar och gör skillnaden mellan SCF och SRS tydlig i befintliga vyer. Behåll filterkurvor och klang i sparade låtar. Telefonprov använder egna ljud. Färdiga testlåtar används enbart internt.

@@ -315,6 +315,89 @@ TEST_CASE("Live preview FX target only the sounding song step") {
   CHECK(track.note.fx[fxPAN].fxValue==200);
 }
 
+TEST_CASE("Live sample edits keep the incoming waveform moving through the transition") {
+  EngineSample sample;
+  sample.init(16384);
+  for (size_t i=0;i<sample.data.size();++i)
+    sample.data[i]=int16_t(12000*std::sin(i*.18));
+  for (int model : {0,1,2,3,4,5,6}) {
+    CAPTURE(model);
+    sample.s.filterCharacter=model;
+    auto play=[&](float gain,bool change) {
+      SampleVoice voice;
+      voice.init(44100);
+      auto set=[&](float level) {
+        voice.configure(&sample.s,0,level,100,0,255,0,1600,112);
+      };
+      set(change ? .5f : gain);
+      voice.noteOn();
+      std::vector<float> out(4096);
+      voice.render(out.data(),2048);
+      if (change) {
+        voice.bridgeLiveEdit(32);
+        voice.bridgeLiveEdit(32); // two commands in the same tick
+        set(gain);
+      }
+      voice.render(out.data(),77);
+      voice.render(out.data()+154,2048-77);
+      CHECK(voice.playbackFrame()==4096);
+      return out;
+    };
+    const auto old=play(.5f,false), target=play(.75f,false), edit=play(.75f,true);
+    double maxError=0;
+    for (size_t i=0;i<edit.size();++i) {
+      const auto lo=std::min(old[i],target[i]), hi=std::max(old[i],target[i]);
+      REQUIRE(std::isfinite(edit[i]));
+      maxError=std::max(maxError,double(std::max(lo-edit[i],edit[i]-hi)));
+    }
+    CHECK(maxError<1e-6);
+    CHECK(std::equal(edit.begin()+530,edit.end(),target.begin()+530));
+    CHECK(old==play(.5f,true));
+  }
+}
+
+TEST_CASE("One step live FX adjustments avoid large deviations on sustained audio") {
+  EngineSample sample;
+  sample.init(44100);
+  for (size_t i=0;i<sample.data.size();++i)
+    sample.data[i]=int16_t(10000*std::sin(i*.057));
+  for (auto id : {fxSVL,fxSCF,fxSRS}) {
+    CAPTURE(id);
+    auto play=[&](bool change) {
+      LazyEngine engine(sample.s,0);
+      auto* state=engine.state;
+      auto& p=state->project;
+      p.tickRate=32;
+      p.song[0][0]=0;
+      p.chains[0].rows[0].phrase=0;
+      auto& row=p.phrases[0].rows[0];
+      row.note=48; row.instrument=0; row.volume=100;
+      const uint8_t level=id==fxSRS?96:180;
+      row.fx[0]={id,level};
+      if (id==fxSRS) row.fx[1]={fxSCF,128};
+      REQUIRE(chipnomadQueueProjectRefresh(state));
+      REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+      engine.render(8820);
+      std::vector<float> out(2*8820);
+      for (int i=0;i<6;i++) {
+        if (change) REQUIRE(chipnomadQueueLiveFX(state,0,0,0,0,{id,uint8_t(level+1-i%2)}));
+        chipnomadRender(state,out.data()+i*2940,1470);
+      }
+      return out;
+    };
+    auto ref=play(false), adjusted=play(true);
+    double diff=0,power=0;
+    for (size_t i=0;i<ref.size();i++) {
+      const double d=ref[i]-adjusted[i];
+      diff+=d*d;
+      power+=ref[i]*ref[i];
+    }
+    REQUIRE(power>0.);
+    CHECK(diff>0.);
+    CHECK(diff<power*.001);
+  }
+}
+
 TEST_CASE("Live sends, filter and level change a sustained sample before the next loop without restarting") {
   EngineSample sample;
   sample.init(88200);

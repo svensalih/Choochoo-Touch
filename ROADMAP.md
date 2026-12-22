@@ -1,21 +1,20 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7b · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7b.1 · Plan med variabel Phrase-längd
 
-## 1. Utvärdera Preview 7b
+## 1. Utvärdera Preview 7b.1
 
-**7a är godkänd på telefon enligt användarens återkoppling.** För 7b är nästa beslut hur filter och nivå känns i en verklig låt. Behåll 7a för jämförelse. Testa med AMBR-7b-test.cct och en kopia av en äldre låt enligt [telefonprotokollet](TESTING.md).
+7a godkändes på telefon. I 7b fungerade reglagen men användaren hörde svagt sprak och upplevde att resonans liknade cutoff.
 
-- 6p fick positiv återkoppling om navigering och läsbarhet.
-- 7a omfattar Delay och Reverb samt återgång vid rensning och ångring.
-- 7b omfattar SCF, SRS och SVL. Bedöm både en lång ton under uppspelning och en kort virvel i Preview. Prioritera rättning av klick, nivåhopp, fel spår och projektfel.
-- Variabel Phrase-längd är planerad för 0.3. Förstudien om musikaliskt minne är fristående. Båda ligger utanför 7b.
+- Prova 7b.1 med en egen sampling enligt [telefonprotokollet](TESTING.md). Jämför små och snabba rörelser i Phrase och Instr med 7b. Bedöm om SCF och SRS nu är lättare att skilja åt.
+- Om sprak återstår, anteckna reglage, filtermodell, tempo och om problemet hörs i låten eller Preview. Utvärdera resultatet före 7c.
+- Variabel Phrase-längd ligger kvar i 0.3. Förstudien om musikaliskt minne är fristående.
 
 ## 2. Slutför effektarbetet
 
 **Utvärdera varje steg innan nästa startar.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
 
-### Preview 7b · Resonans och nivåer · High · telefonprov återstår
+### Preview 7b och 7b.1 · Resonans och nivåer · High · nytt telefonprov återstår
 
 - **061.** Undersök samspelet mellan Filter cutoff (SCF), Resonance (SRS) och samplets nivå (SVL). Kontrollera filtret både på och av. Gör det tydligt när ett avstängt filter förklarar utebliven effekt.
 - **062.** Mät vid låg, mellanliggande och hög inställning med virvel, bas och ett uthållet ackord. Jämför klang vid liknande upplevd ljudstyrka. Kontrollera oavsiktliga nivåsprång, överstyrning och fördröjning medan reglaget dras.
@@ -126,10 +125,10 @@ Prova långa låtar, åtta samtidiga spår, tillgänglighet, skärmstorlekar, la
 ### Varje kodleverans
 
 - Läs projektreglerna och berörd kod. Bygg efter större ändringar. Kör riktade tester och regressionstester. Kontrollera Androidbygge, signatur, paket och installation där testmiljö finns.
-- Leverera APK, en kort testlista och vid behov en testlåt. Redovisa automatiska resultat, emulator, fysisk telefon och extern ljudingång separat. Markera oprövade delar.
+- Leverera APK och en kort avprickningsbar testlista för användarens egna ljud. Behåll färdiga testlåtar internt. Redovisa automatiska resultat, emulator, fysisk telefon och extern ljudingång separat. Markera oprövade delar.
 - Uppdatera dokumentation och kända begränsningar. Be om utvärdering innan nästa etapp. Behåll offlinefunktion, originalprojektens kompatibilitet och musikfunktionerna. Ett borttaget krav kräver godkännande.
 
-### Underlag för 7b
+### Underlag för 7b.1
 
 [Specifikation](SPECIFICATION.md) · [Testprotokoll](TESTING.md) · [Kända begränsningar](KNOWN_ISSUES.md) · [Effektkatalog](FX_CATALOG.md) · [Arkitektur](ARCHITECTURE.md) · [Installation](BUILD.md) · [Licenser](LICENSE_NOTES.md) · [Ändringslogg](CHANGELOG.md)
 

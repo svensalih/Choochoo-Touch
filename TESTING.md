@@ -1,3 +1,30 @@
+# AMBR 0.2.8 Preview 7b.1
+
+### Underlag för 7b.1
+
+Användaren bekräftade att reglagen fungerade i 7b men rapporterade sprak vid drag och oklar skillnad mellan resonans och brytfrekvens. 7b.1 är ännu inte lyssningstestad av användaren.
+
+I ett separat värdprov på ett ackord vid 48 kHz växlade ett kommando ett enda steg upp och tillbaka vid varje tick under 1,5 s. Jämförelsen gäller RMS för skillnaden mot en oförändrad ton relativt tonens RMS. Skillnaden inkluderar avsiktlig ljudförändring och är inget mått på enbart brus.
+
+| Reglage | 7b | 7b.1 |
+| --- | ---: | ---: |
+| SVL 180–181 | −19,33 dB | −48,35 dB |
+| SCF 192–193 | −19,29 dB | −50,36 dB |
+| SRS 96–97, SCF 128, Clean | −18,75 dB | −44,64 dB |
+| SRS 96–97, SCF 128, Classic | −19,00 dB | −46,27 dB |
+
+Alla 168 fasta renderingar av ackord, bas och virvel vid 44,1 och 48 kHz gav samma ljudkontrollsummor som 7b. Inget av 192 prov nådde full skala. Vid en direkt växling av SRS från 0 till 255 vid 48 kHz ökade största skillnaden mellan intilliggande sampel under 70 ms från 0,00067 till 0,00366 vid öppen brytfrekvens och från 0,00082 till 0,00246 vid SCF 144. En fortlöpande vågform kan ha större lutning än ett kvarhållet värde. Hörbarheten måste bedömas separat.
+
+### Telefonprov 7b.1
+
+- [ ] **01 · Förbered ett eget ljud** Öppna en kopia av ett eget projekt eller ladda ett långt ackord med tydlig diskant. Börja med låg lyssningsvolym. Välj Classic och Low pass under Instr → Filter. Lägg en lång ton i Phrase och låt den spela i loop.
+- [ ] **02 · Flytta gränsen med SCF** Visa FX 1 via FX + och välj SCF på tonens steg. Skriv 128 och kontrollera att Cutoff visar 641 Hz. Dra långsamt och snabbt. Ljudet ska bli mörkare eller ljusare utan hack. Avsluta på 128.
+- [ ] **03 · Betona frekvensen med SRS** Välj SRS i FX 2 på samma steg. Jämför 0, 100 och 180. Emphasis ska ändras och Near 641 Hz stå kvar. Lyssna efter en mer framträdande ton. Hög resonans kan samtidigt sänka ljudnivån.
+- [ ] **04 · Lyssna efter sprak** Behåll SRS på 150. Dubbeltryck på SCF och svep fram och tillbaka medan tonen klingar. Gör sedan små rörelser med SRS. Lyssna efter knaster, klick eller nya anslag. Jämför gärna med 7b.
+- [ ] **05 · Ändra nivån med SVL** Välj SVL i FX 3. Dra ett par steg åt gången och gör sedan större svep. Ljudnivån ska ändras jämnt. Övriga spår ska vara oförändrade.
+- [ ] **06 · Prova Instr och Preview** Stoppa låten. Öppna samma instrument i Instr, slå på filtret och tryck Preview. Välj Resonance och dra medan ljudet klingar. Kontrollera att frekvensen är kvar. Jämför sedan med Cutoff.
+- [ ] **07 · Ångra och öppna igen** Prova Clear FX på SVL och ångra via Menu i Phrase. Kontrollera att SCF och SRS finns kvar. Spara med Save As, öppna kopian igen och kontrollera värden och ljud.
+
 # AMBR 0.2.8 Preview 7b
 
 Preview 7a godkändes på telefon av användaren. Resultatet gäller det samlade telefonprovet. Enskilda mätvärden och telefonmodell rapporterades inte.

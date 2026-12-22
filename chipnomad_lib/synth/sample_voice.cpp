@@ -74,6 +74,7 @@ void SampleVoice::init(float outputSampleRate) {
   startFrame_ = 0;
   endFrame_ = 0;
   active_ = false;
+  editRemaining_ = 0;
   lastOutput_[0] = lastOutput_[1] = 0.0f;
   rampFrom_[0] = rampFrom_[1] = 0.0f;
   rampRemaining_ = 0;
@@ -488,6 +489,7 @@ void SampleVoice::noteOn() {
   for (int channel = 0; channel < 2; ++channel)
     rampFrom_[channel] =
         (active_ || transitionFrames_ || transitionPending_) ? lastOutput_[channel] : 0.0f;
+  editRemaining_ = 0;
   rampRemaining_ = rampFrames_;
   // A new note must not resume a fade armed for the previous one: the
   // output ramp above already bridges from the last rendered output.
@@ -619,6 +621,7 @@ bool SampleVoice::advancePosition() {
 
 void SampleVoice::noteOff() {
   if (active_) post_.noteOff();
+  if (editRemaining_) previousPost_.noteOff();
 }
 
 void SampleVoice::kill() {
@@ -628,6 +631,7 @@ void SampleVoice::kill() {
   // does that when the transport needs an immediate stop.
   if (active_ && (lastOutput_[0] != 0.0f || lastOutput_[1] != 0.0f)) transitionPending_ = true;
   active_ = false;
+  editRemaining_ = 0;
   rampRemaining_ = 0;
   stretch_.reset();
   post_.kill();
@@ -638,6 +642,33 @@ void SampleVoice::stopImmediately() {
   lastOutput_[0] = lastOutput_[1] = 0.0f;
   transitionPending_ = false;
   transitionFrames_ = 0;
+}
+
+void SampleVoice::bridgeLiveEdit(float tickRateHz) {
+  if (!active_ || editRemaining_) return;
+  previousPost_ = post_;
+  // Finish within one tick, even at high tempos. Commands received on
+  // the same tick share the snapshot taken before the first change.
+  const float seconds = 1.0f / fmaxf(tickRateHz, 1.0f / 0.006f);
+  editLength_ = editRemaining_ = (uint32_t)fmaxf(1.0f, outputSampleRate_ * seconds);
+}
+
+template <bool Filter, bool UnityEnvelope>
+inline void SampleVoice::processFrame(float* stereo) {
+  if (!editRemaining_) {
+    post_.processStereo<Filter, UnityEnvelope>(stereo);
+    return;
+  }
+  // Fade two renderings of the SAME moving waveform, not a held sample.
+  // Complementary weights keep identical signals at unity. The new
+  // filter runs throughout, so its history is ready at the handoff.
+  float old[2] = {stereo[0], stereo[1]};
+  previousPost_.processStereo(old);
+  post_.processStereo<Filter, UnityEnvelope>(stereo);
+  --editRemaining_;
+  const float t = float(editLength_ - editRemaining_) / editLength_;
+  const float w = t * t * (3.0f - 2.0f * t);
+  for (int c = 0; c < 2; ++c) stereo[c] += (old[c] - stereo[c]) * (1.0f - w);
 }
 
 void SampleVoice::finishFrame(float* stereo) {
@@ -674,7 +705,7 @@ size_t SampleVoice::renderPlain(float* output, size_t frames) {
     }
     output[i * 2] = sampleAt(position_, 0);
     output[i * 2 + 1] = mono ? output[i * 2] : sampleAt(position_, 1);
-    post_.processStereo<Filter, UnityEnvelope>(output + i * 2);
+    processFrame<Filter, UnityEnvelope>(output + i * 2);
     finishFrame(output + i * 2);
     if (!advancePosition()) { kill(); break; }
     if constexpr (!UnityEnvelope) {
@@ -719,7 +750,7 @@ void SampleVoice::render(float* output, size_t frames) {
     size_t rendered = frames;
     for (size_t i = 0; i < frames; i++) {
       if (!post_.envelopeActive()) { kill(); rendered = i; break; }
-      post_.processStereo(output + i * 2);
+      processFrame(output + i * 2);
       finishFrame(output + i * 2);
     }
     // The stretcher filled the whole buffer with raw audio before the
@@ -788,7 +819,7 @@ void SampleVoice::render(float* output, size_t frames) {
         output[i * 2 + channel] = value;
       }
       if (monoSource) output[i * 2 + 1] = output[i * 2];
-      post_.processStereo(output + i * 2);
+      processFrame(output + i * 2);
       finishFrame(output + i * 2);
       grainAge_[0]++;
       grainAge_[1]++;
@@ -814,7 +845,7 @@ void SampleVoice::render(float* output, size_t frames) {
             xfade_.sample([this](double pos, int ch) { return sampleAt(pos, ch); }, channel);
         }
       }
-      post_.processStereo(output + i * 2);
+      processFrame(output + i * 2);
       finishFrame(output + i * 2);
       if (!xfade_.advance(step_)) {
         xfade_.takeIncoming(&position_, &direction_);
@@ -872,7 +903,7 @@ void SampleVoice::render(float* output, size_t frames) {
             xfade_.sample([this](double pos, int ch) { return sampleAt(pos, ch); }, channel);
         }
       }
-      post_.processStereo(output + i * 2);
+      processFrame(output + i * 2);
       finishFrame(output + i * 2);
       if (!xfade_.advance(step_)) {
         xfade_.takeIncoming(&position_, &direction_);
@@ -880,7 +911,7 @@ void SampleVoice::render(float* output, size_t frames) {
     } else {
       output[i * 2] = sampleAt(position_, 0);
       output[i * 2 + 1] = monoSource ? output[i * 2] : sampleAt(position_, 1);
-      post_.processStereo(output + i * 2);
+      processFrame(output + i * 2);
       finishFrame(output + i * 2);
       if (!advancePosition()) { kill(); break; }
     }

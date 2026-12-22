@@ -78,6 +78,13 @@ int main() {
   soundTap(3,0);
   changeSound(7,3200);
   assert(s.filterEnabled && s.filterCutoffHz==3200 && s.start==70);
+  s.filterCharacter=2;
+  soundTap(8,0);
+  assert(strstr(soundText(9,0),"Emphasis near 3200 Hz"));
+  changeSound(8,167);
+  assert(s.filterCutoffHz==3200 && s.filterResonance==167);
+  soundTap(7,0);
+  assert(!*soundText(9,0));
   soundTap(11,0);
   soundTap(2,0);
   soundTap(6,0);

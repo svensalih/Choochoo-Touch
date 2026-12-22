@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7b.1
+
+- 7b gav enligt telefonprovet ett svagt sprak när reglagen drogs. 7b.1 minskar en mätbar störning vid små rörelser. Kontrollera snabba och små rörelser i både Phrase och Instr på telefon. Vid ett extremt resonanshopp ökade största skillnaden mellan intilliggande sampel i jämförelseprovet. Se TESTING.md.
+- En manuell ändring väntar på nästa tick, cirka 0–31 ms i testprojektet vid 80 BPM. Androids egen latens tillkommer. Den korta överlappningen innebär extra filterarbete på redigerade röster. Belastning på en fysisk telefon återstår att mäta.
+- SRS kan vara svår att höra om ljudet saknar energi runt brytfrekvensen. Prova ett ackord med SCF 128 och höj SRS gradvis. Höga värden kan sänka övriga frekvenser. Visad frekvens är inställningen före eventuell modulation.
+
 # AMBR 0.2.8 Preview 7b
 
 - SRS betonar ett område nära brytfrekvensen. Vid maximal resonans kan kroppen i ljudet bli mycket svagare. Prova SCF 128 på samma steg innan du höjer lyssningsvolymen. Befintlig nivåkompensation i filtret är kvar.

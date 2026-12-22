@@ -523,9 +523,10 @@ TEST_CASE("Sample FX expose frequency, model state and level without changing st
   choose(fxSCF,2);
   CHECK(step.fx[2].value==128);
   CHECK(info()=="Cutoff   "+std::to_string(int(filterCutoffFromControl(128)))+" Hz");
-  const auto frequency=info();
   editor.open(2,1,2);
-  CHECK(info()==frequency);
+  CHECK(info()=="Near 641 Hz");
+  CHECK(std::string(editor.text(2,0))=="Emphasis   72 / 255");
+  CHECK(std::string(editor.tip()).find("SCF to 128")!=std::string::npos);
   s.filterCharacter=0;
   CHECK(info().find("Filter off")!=std::string::npos);
   for (int model=0;model<=6;++model) {
@@ -544,6 +545,8 @@ TEST_CASE("Sample FX expose frequency, model state and level without changing st
   CHECK(editor.value.value==136);
   editor.tap(5,0); editor.tap(6,0); editor.tap(7,1); // 148
   CHECK(step.fx[1].value==148);
+  CHECK(info()=="Near 641 Hz");
+  CHECK(step.fx[2].value==128);
   editor.open(2,1,2);
   CHECK(editor.value.value==148);
   step.fx[2]={fxSRS,17};

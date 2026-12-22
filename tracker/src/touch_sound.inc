@@ -115,6 +115,11 @@ static const char* soundText(int r,int c) {
   if (soundGroup==SoundGroup::filter && post) {
     static const char* styles[]={"Off","Clean","Classic","Aggro","Acid","Roar","Snarl","Snarl"};
     static const char* modes[]={"Low pass","Band pass","High pass"};
+    if (r==9 && soundRow==8 && sample) {
+      if (!post->filterEnabled || !post->filterCharacter) return "Filter off";
+      if (post->filterCutoffHz>=15000) return "Try a lower cutoff";
+      return number("Emphasis near %d Hz",int(post->filterCutoffHz));
+    }
     if (r==3) return post->filterEnabled?"Filter   On":"Filter   Off";
     if (r==4) return styles[std::min(7,int(post->filterCharacter))];
     if (r==5) return modes[post->filterMode%3];
@@ -208,6 +213,7 @@ static void changeSound(int r,int value) {
 }
 
 static void soundTap(int r,int c) {
+  if (soundGroup==SoundGroup::filter && r==9) return;
   if (r==1) { silence(); soundSlot=-1; return; }
   if (soundGroup==SoundGroup::replace) {
     soundGroup=SoundGroup::basic;

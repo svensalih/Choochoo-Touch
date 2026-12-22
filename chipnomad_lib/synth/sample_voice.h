@@ -20,14 +20,8 @@ class SampleVoice {
                  uint8_t sliceIndex = 0, uint8_t stretchMode = 0, float tickRateHz = 50.0f,
                  uint8_t speedAlgorithm = 0, uint8_t forceReverse = 0, uint8_t loopStart = 0,
                  uint8_t xfade = 0, bool filterFX = false);
-  // Only for a manual change on a sounding voice. Reuse the short stereo
-  // attack bridge without retriggering the envelope or moving the cursor.
-  void bridgeLiveEdit() {
-    if (!active_) return;
-    rampFrom_[0] = lastOutput_[0];
-    rampFrom_[1] = lastOutput_[1];
-    rampRemaining_ = rampFrames_;
-  }
+  // Snapshot DSP state only. The sample cursor and stretch engine stay shared.
+  void bridgeLiveEdit(float tickRateHz);
   void noteOn();
   void noteOff();
   void kill();
@@ -95,7 +89,11 @@ class SampleVoice {
   size_t renderPlain(float* output, size_t frames);
   float sampleAt(double position, int channel) const;
   float grainSampleAt(double position, int channel) const;
+  template <bool Filter = true, bool UnityEnvelope = false>
+  void processFrame(float* stereo);
   VoicePostProcessor<> post_;
+  VoicePostProcessor<> previousPost_;
+  uint32_t editRemaining_ = 0, editLength_ = 1;
   float lastOutput_[2] = {0.0f, 0.0f};
   float rampFrom_[2] = {0.0f, 0.0f};
   uint32_t rampRemaining_ = 0;
