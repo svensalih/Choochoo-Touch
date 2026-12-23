@@ -1,3 +1,7 @@
+# Förstudie inför Preview 4
+
+- [Drift](docs/AMBR_DRIFT.md) undersöker tidsvariation per spår med separata prov för sequencer, samplerröst och lyssning. App, ljudmotor, projektformat och versionsnummer är oförändrade.
+
 # AMBR 0.3.0 Preview 3
 
 - Phrase → Menu → Length har två rader med snabbval för 1 och 2 Beats samt 1, 2, 4 och 8 Bars. Sifferfältet anger fortfarande 1–128 steg.

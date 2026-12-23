@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AMBR · Lyssna på Drift</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:18px 14px 40px;max-width:620px;background:#15110b;color:#ffd28b;font:17px/1.45 system-ui,sans-serif}
+header,footer,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,footer,output,button,select{font:600 16px/1.3 monospace}
+header,footer{letter-spacing:.04em;color:#ffb54d}
+h1{font-size:clamp(23px,6.6vw,32px);line-height:1.2;margin:16px 0 8px}
+p{margin:6px 0 12px}
+small,.hint,details{font-size:15px;color:#edc894}
+button,select{min-height:48px;cursor:pointer;background:#30251a;color:#ffd28b;border:1px solid #91632d;border-radius:3px;padding:4px 6px}
+button{flex:1}
+button[aria-pressed=true],#play{background:#ffd28b;color:#15110b}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+nav{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:4px}
+figure{margin:12px 0;background:#211a12;padding:9px 10px 6px}
+canvas{display:block;width:100%;height:130px}
+figcaption{font-size:14px;display:flex;justify-content:space-between}
+input[type=range]{accent-color:#ffb54d;display:block;width:100%;margin:0;height:44px}
+.line{margin:6px 0 0}
+#listen{margin:12px 0}
+#listen button:first-child{flex:2}
+#info{min-height:2.9em}
+details{margin-top:12px;border-top:1px solid #91632d}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+input[type=file]{font:inherit;width:100%;margin:0 0 10px}
+input::file-selector-button{min-height:48px}
+footer{margin-top:20px;font-size:13px}
+@media(max-width:350px){button,select,header{font-size:14px}body{padding:10px}}
+</style>
+<header><span>AMBR / DRIFT</span><span>80 BPM · 4/4</span></header>
+<h1>Hur nära ligger slagen?</h1>
+<p>Det mörka klicket håller pulsen. Lyssna efter hur det ljusa ljudet rör sig före och efter klicket.</p>
+<nav aria-label="Jämförelse">
+<button data-mode="fixed" aria-pressed="false">Fast</button>
+<button data-mode="fine" aria-pressed="true">Drift</button>
+<button data-mode="ticks" aria-pressed="false">Hela ticks</button>
+</nav>
+<figure>
+<figcaption><span>8 takter · ett ljud per slag</span><output id="offset">0 ms</output></figcaption>
+<canvas id="graph" role="img" aria-label="Avvikelse från pulsen. Över linjen är senare och under linjen är tidigare."></canvas>
+<figcaption><span id="position">Takt 1 / 8</span><span id="peak"></span></figcaption>
+</figure>
+<div id="listen" class="line"><button id="play">Spela</button><button id="reset">Återställ</button></div>
+<p class="hint" id="info"></p>
+<div class="line"><label for="amount">Amount · maxavvikelse</label><output id="ms" for="amount"></output></div>
+<input id="amount" type="range" min="0" max="24" value="12" aria-label="Maximal avvikelse i millisekunder">
+<div class="line"><label for="speed">Speed · nytt mål var</label>
+<select id="speed"><option value="1">1 Beat</option><option value="2" selected>2 Beats</option><option value="4">4 Beats</option><option value="8">8 Beats</option></select></div>
+<div class="line"><label for="pull">Return · mot pulsen</label><output id="percent" for="pull"></output></div>
+<input id="pull" type="range" min="0" max="100" step="5" value="35">
+<details><summary>Prova ett eget kort ljud</summary>
+<p>Välj ett ljud med tydlig attack, helst utan tystnad i början. De första 250 ms spelas. Filen stannar på enheten.</p>
+<input type="file" id="file" accept="audio/*" aria-label="Välj eget ljud">
+<button id="default">Använd ljust klick</button>
+</details>
+<details><summary>Vad ska jag lyssna efter?</summary>
+<p>Växla mellan Fast och Drift under uppspelning. Prova först 12 ms och sedan 24 ms. Välj Hela ticks för att höra hur samma kurva blir om varje anslag avrundas till närmaste tick.</p>
+<p>Amount anger en gräns. Speed anger tiden mellan nya mål. Return styr hur mycket av förra avvikelsen som följer med till nästa mål. Högre Return låter rytmen hitta tillbaka snabbare.</p>
+<p>Grafen visar planerade tider. Linjen i mitten är fast puls. Varje omstart ger samma rörelse. En ändring räknar om kurvan för kommande ljud. Återställ stoppar och väljer fast puls.</p>
+</details>
+<p id="status" role="status"></p>
+<footer><span>FÖRSTUDIE</span><span>WEB AUDIO · OFFLINE</span></footer>
+<script id="model">
+'use strict';
+// Time in beats, independent of note count or phrase length.
+function driftCurve(seed, beats, period, amount, pull) {
+  let x=0, y=0, state=seed>>>0;
+  const values=[];
+  for(let i=0;i<beats;i++){
+    if(i%period===0){
+      x=y;
+      state^=state<<13; state^=state>>>17; state^=state<<5;
+      const u=(state>>>0)/2147483648-1;
+      y=x*(1-pull/100)+0.65*u;
+      if(y>1) y=2-y;
+      if(y< -1) y=-2-y;
+    }
+    const t=(i%period)/period;
+    values.push(amount*(x+(y-x)*t*t*(3-2*t)));
+  }
+  return values;
+}
+function shift(ms,mode,bpm){
+  const tick=2500/bpm;
+  return mode==='fixed'?0:mode==='ticks'?Math.round(ms/tick)*tick:ms;
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const modes=document.querySelectorAll('button[data-mode]');
+const bpm=80, beat=60/bpm, beats=32, seed=0x414d4252;
+let mode='fine', plan=[], context, anchor, hat, loaded, playing=false;
+let next=0, origin=0, timer, cursor=0, loading=0;
+const active=new Set();
+function update(){
+  const amount=+$('amount').value, pull=+$('pull').value;
+  $('ms').textContent='±'+amount+' ms';
+  $('percent').textContent=pull+' %';
+  const raw=driftCurve(seed,beats,+$('speed').value,amount,pull);
+  for(let i=playing?next:0;i<beats;i++) plan[i]=shift(raw[i],mode,bpm);
+  modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  const rounded=raw.some(v=>shift(v,'ticks',bpm)!==0);
+  $('info').textContent=mode==='fixed'?'Båda ljuden ligger på samma slag. Reglagen påverkar Drift och Hela ticks.':
+    mode==='ticks'?(rounded?'Här blir ändringarna hela hopp på 31,25 ms.':'Alla avvikelser avrundas till noll. En tick är 31,25 ms.') :
+    'Lyssna på avståndet mellan ljuden. Växla till Fast för att jämföra samma puls.';
+  draw();
+}
+function draw(){
+  const canvas=$('graph'), w=canvas.clientWidth,h=canvas.clientHeight, d=window.devicePixelRatio||1;
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+  const c=canvas.getContext('2d');c.scale(d,d);
+  const x=i=>62+(w-68)*(i+.5)/beats,y=v=>h/2-v*(h-18)/64;
+  c.fillStyle='#edc894';c.font='12px monospace';
+  c.fillText('senare',2,14);c.fillText('tidigare',2,h-4);
+  c.fillStyle='#694b2d';
+  for(let i=4;i<beats;i+=4)c.fillRect(x(i-.5),0,1,h);
+  c.fillStyle='#91632d';c.fillRect(0,y(0),w,1);
+  c.strokeStyle='#ffb54d';c.lineWidth=2;c.beginPath();
+  plan.forEach((v,i)=>c.lineTo(x(i),y(v)));c.stroke();
+  c.fillStyle='#ffd28b';plan.forEach((v,i)=>c.fillRect(x(i)-2,y(v)-2,4,4));
+  c.strokeStyle='white';c.beginPath();c.arc(x(cursor),y(plan[cursor]),5,0,Math.PI*2);c.stroke();
+  $('offset').textContent=(plan[cursor]>0?'+':'')+plan[cursor].toFixed(1)+' ms';
+  $('peak').textContent='Störst '+Math.max(...plan.map(Math.abs)).toFixed(1)+' ms';
+  $('position').textContent='Takt '+(1+Math.floor(cursor/4))+' / 8';
+}
+function audio(){
+  if(context)return context;
+  context=new AudioContext();
+  function tone(hz,decay){
+    const b=context.createBuffer(1,Math.floor(context.sampleRate*.12),context.sampleRate);
+    const data=b.getChannelData(0);
+    for(let i=0;i<data.length;i++){
+      const t=i/context.sampleRate;
+      data[i]=.34*Math.sin(2*Math.PI*hz*t)*Math.exp(-t/decay);
+    }
+    return b;
+  }
+  anchor=tone(240,.015);hat=tone(2400,.007);
+  return context;
+}
+function playSound(buffer,time,level){
+  const s=context.createBufferSource(), gain=context.createGain();
+  const end=time+Math.min(.25,buffer.duration);
+  s.buffer=buffer;s.connect(gain);gain.connect(context.destination);
+  gain.gain.setValueAtTime(level,time);
+  gain.gain.setValueAtTime(level,Math.max(time,end-.012));
+  gain.gain.linearRampToValueAtTime(0,end);
+  active.add(s);s.onended=()=>{active.delete(s);gain.disconnect()};
+  s.start(time);s.stop(end);
+}
+function advance(){
+  const now=context.currentTime;
+  while(next<beats && origin+next*beat<now+.14){
+    const time=origin+next*beat;
+    if(time<now+.033){stop();$('status').textContent='Ljudklockan avbröts. Starta igen.';return}
+    playSound(anchor,time,1);
+    playSound(loaded||hat,time+plan[next]/1000,loaded ? .35 : .64);
+    ++next;
+  }
+  const i=Math.max(0,Math.min(beats-1,Math.floor((now-origin)/beat)));
+  if(i!==cursor){cursor=i;draw()}
+  if(now>=origin+beats*beat)stop();
+}
+function stop(){
+  playing=false;clearInterval(timer);
+  for(const s of active)s.stop();
+  active.clear();$('play').textContent='Spela';
+}
+$('play').onclick=async()=>{
+  if(playing){stop();return}
+  $('play').disabled=true;
+  try{
+    await audio().resume();
+    $('status').textContent='';
+    next=cursor=0;update();origin=context.currentTime+.12;
+    playing=true;$('play').textContent='Stoppa';
+    timer=setInterval(advance,25);advance();
+  } catch(e){stop();$('status').textContent='Kunde inte starta ljudet. Öppna sidan i Chrome.'}
+  finally{$('play').disabled=false}
+};
+$('reset').onclick=()=>{
+  stop();cursor=0;mode='fixed';$('amount').value=12;$('speed').value=2;$('pull').value=35;
+  $('status').textContent='';update();
+};
+modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;update()});
+for(const id of ['amount','speed','pull'])$(id).oninput=update;
+$('file').onchange=async()=>{
+  const f=$('file').files[0];if(!f)return;
+  const request=++loading;
+  try{
+    if(f.size>4000000)throw Error();
+    const b=await audio().decodeAudioData(await f.arrayBuffer());
+    if(request!==loading)return;
+    loaded=b;$('status').textContent='Valt ljud · '+f.name;
+  }catch(e){if(request===loading)$('status').textContent='Välj en kort ljudfil under 4 MB i ett format som webbläsaren kan läsa.'}
+};
+$('default').onclick=()=>{++loading;loaded=null;$('file').value='';$('status').textContent='Ljust klick valt.'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('resize',draw);
+update();
+</script>
+</html>

@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 3 · Separat testgren
 
+## Inför Preview 4 • Drift
+
+[Förstudie och mätningar](docs/AMBR_DRIFT.md) samt [fristående lyssningsprov](tools/ambr_drift/listen.html) finns på separat gren. Rekommendationen är att först jämföra fast puls med mjuk timing på en egen kort sampling. Om provet har musikaliskt värde föreslås en begränsad prototyp för ett spår före Audio Aging. Det justerar ordningen i avsnitt 4. Långsam nivåvariation och fri spårhastighet kvarstår som egna idéer.
+
+Appen är kvar på Preview 3. Godkännande krävs inför nästa utvecklingssteg. Pröva först korta samples, exakt förtur och fördröjning, ensamma och täta anslag samt identiskt ljud vid avstängd funktion. Ingen ändring av Cycle eller gemensam projektklocka.
+
 ## Preview 3 • Bars och Beats
 
 Utvärdera om tidsangivelserna och skillnaden mellan Continue och Restart är begripliga på telefon. I 4/4 motsvarar ett slag fyra steg, en takt sexton. Cycle hör fortfarande till en Phrase. Beslut om en separat funktion för hela spåret väntar på utvärderingen.
@@ -10,7 +16,7 @@ Utvärdera om tidsangivelserna och skillnaden mellan Continue och Restart är be
 
 Första försöket heter Cycle. Låt fem steg gå runt över en fras på sexton steg. Välj mellan att börja om och att fortsätta när nästa fras tar vid. Lyssna mot ett vanligt trumspår. Bedöm om pulsen är lätt att följa, om det är tydligt vilka rader som spelas och om resultatet håller vid sparning och export.
 
-Preview 1 med variabla längder och 7h finns kvar som referenser. Telefonproven är uppskjutna. Se [testlistan](TESTING.md). Utvärdera egna låtar innan nästa större steg. Fri hastighet, riktning, Drift och Aging väntar.
+Preview 1 med variabla längder och 7h finns kvar som referenser. Telefonproven är uppskjutna. Se [testlistan](TESTING.md). Utvärdera egna låtar innan nästa större steg. Fri hastighet, riktning, integration av Drift och Aging väntar.
 
 ## 1. Efter den samlade ljudkontrollen
 

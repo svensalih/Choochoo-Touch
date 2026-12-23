@@ -1,0 +1,102 @@
+# AMBR · Förstudie inför Preview 4
+
+## 1. Vad ska Drift tillföra?
+
+**Rekommendation.** Lyssna först. Om idén fungerar musikaliskt, prova sedan Drift på ett enda spår med korta samplingar. Behåll kicken som fast referens. Flytta hi-hatens anslag ett par millisekunder åt gången. Allt ska gå att stänga av och originalnoterna ska ligga kvar.
+
+Tänk dig att du spelar samma rytm med två händer. Den ena håller pulsen. Den andra hinner lite före under några slag, glider tillbaka och hamnar lite efter. Taktens längd är densamma hela tiden. En lång sampling spelas i sin vanliga hastighet efter anslaget.
+
+### Vilket verktyg passar?
+
+- **Cycle** upprepar en figur, exempelvis fem steg mot sexton. Använd det när du vill ändra var accenterna hamnar i takten.
+- **Microtiming** placerar en viss not tidigare eller senare. **Humanize** ger en vald uppsättning variationer som kan behållas i frasen.
+- **Drift** låter nästa avvikelse bero på den förra. Två varv av samma fras kan därför kännas olika även med Cycle av. Stop och ny Play från samma start ska ge samma förlopp.
+- **Fri hastighet** skulle låta spår glida isär obegränsat. Det är en egen framtida funktion.
+
+### Lyssna på 24 sekunder
+
+Öppna [lyssningsprovet](../tools/ambr_drift/listen.html) lokalt i en webbläsare. Tryck Spela. Det mörka klicket håller pulsen, det ljusa rör sig. Växla mellan Fast och Drift under åtta takter. Lyssna särskilt i takt 4 och 6. Prova sedan ditt eget korta ljud. Grafen visar beräknade tider, och tystnad i början av en fil påverkar det du hör.
+
+Prova Hela ticks vid 12 ms och sedan vid 24 ms. Då hörs hur grov avrundning kan göra effekten först ohörbar och sedan plötsligt kraftig. Hela ticks är en jämförelse endast i provet.
+
+**Beslutspunkt.** Om rörelsen tillför något vid 6–12 ms och du vill behålla den i en egen loop är nästa steg motiverat. Om det främst låter som dubbelslag, sänk Amount. Om den fasta versionen fungerar lika bra, prioritera Audio Aging eller befintliga musikverktyg.
+
+## 2. Hur fin timing behövs?
+
+AMBR har 24 ticks per fjärdedel. Nya projekt har normalt sex ticks per steg. En tick tar 2 500 delat med BPM millisekunder. Vid 80 BPM motsvarar ett steg 187,5 ms och en tick 31,25 ms. En ljudram vid 48 kHz är cirka 0,021 ms.
+
+### Mätning i Preview 3
+
+Vi renderade korta toner genom chipnomadRender på dator, på det andra steget i Cycle 5 med Continue över två 16-stegsfraser. Anslagen på låtsteg 2, 7, 12 och 17 jämfördes vid −1, 0 och +1 tick. Ljudblocken var 257 ramar. Tabellen visar största absolutfel i uppmätt skillnad mot en teoretisk tick.
+
+| BPM | En tick | Fel vid 44,1 kHz | Fel vid 48 kHz |
+| --- | --- | --- | --- |
+| 80 | 31,250 ms | 0,875 ramar | 0 ramar |
+| 120 | 20,833 ms | 0,750 ramar | 0 ramar |
+| 160 | 15,625 ms | 0,938 ramar | 0 ramar |
+
+**Separat prov av SampleVoice.** Vi delade renderingen precis vid det planerade anslaget och startade rösten där. Tolv korta toner från −12 till +12 ms fick samma relativa placering ned till en ljudram. Detekteringströskeln passerades fyra ramar efter respektive start. Ljuddata var identiska vid blockstorlek 64, 128, 257, 512 och 1 024 inom respektive samplingsfrekvens.
+
+Provet använde kända starttider och en fristående samplerröst. Det visar att rösten klarar fin placering. För att spela en för tidig not i appen måste sequencern dessutom kunna bestämma vilken not som ska spelas innan den når raden.
+
+### Varför hela ticks faller bort
+
+Med lyssningsprovets frö vid 80 BPM och Amount 12 ms blev alla 32 avvikelser noll efter avrundning. Vid 24 ms blev sju av dem ett helt tick åt något håll. Det kan överskrida användarens gräns. Rekommendationen är att behålla tickklockan och placera anslagen med upplösning i ljudramar.
+
+## 3. Hur ska det kännas och styras?
+
+**Föreslagen väg i appen.** Öppna Drift från menyn för aktuellt spår i Phrase. Visa spårnumret och låt användaren växla mellan fast och rörlig rytm under uppspelning. Inga nya permanenta knappar. I första försöket styrs bara tidpunkten för samplingens start.
+
+- **Amount** är största önskade avvikelse i ms. Börja med 0 ms i gamla och nya projekt. Prova 6–12 ms för en försiktig effekt. 24 ms är ett ytterläge i lyssningsprovet.
+- **Speed** anger hur ofta rörelsen får ett nytt mål. Prova ett nytt mål vartannat slag. Fler Beats ger en långsammare rörelse.
+- **Return** anger hur mycket föregående avvikelse dras mot noll före nästa slumpsteg. Vid 100 % försvinner den gamla avvikelsen ur nästa beräkning. Ny variation tillkommer fortfarande. Använd Amount 0 för helt fast puls.
+
+### Algoritm i lyssningsprovet
+
+Börja på noll. Vid varje nytt mål multipliceras förra målet med 1 − Return/100. Lägg till ett reproducerbart slumptal mellan −0,65 och +0,65. Spegla överskott vid gränserna −1 och +1. Mellan två mål används kurvan 3t² − 2t³, där t går från 0 till 1. Multiplicera med Amount för att få millisekunder. Återgång är en tendens och ger ingen garanti att varje enskilt slag kommer närmare noll.
+
+I ett prov över 4 096 slag med 12 ms, 2 Beats och 35 % Return var ändringen mellan intilliggande slag 2,458 ms RMS. Samma avvikelser i blandad ordning gav 7,967 ms RMS. Detta mäter jämnhet. Den blandade serien är en kontroll och simulerar inte AMBR:s Humanize.
+
+### Förebilder och avgränsning
+
+[SuperCollider Pbrown](https://doc.sccode.org/Classes/Pbrown.html) beskriver begränsad slumpvandring. [Squarp Hapax](https://squarp.net/hapax/manual/) beskriver långsam fasförskjutning genom spårhastighet. [Mutable Instruments Marbles](https://pichenettes.github.io/mutable-instruments-documentation/modules/marbles/manual/) kombinerar klockvariation och minne. Dess [källkod](https://github.com/pichenettes/eurorack/blob/master/marbles/random/random_sequence.h#L166-L193) visar återanvändning av tidigare värden. AMBR:s förslag kombinerar kända principer. Det musikaliska värdet behöver bedömas med egna samplingar.
+
+## 4. Säker väg till en Androidprototyp
+
+### Kod som granskats i 1f167814
+
+- [Projektklocka](../tracker/src/project_utils.h) och [groove](../chipnomad_lib/project.cpp) anger tempo och tickantal. [Batch](../tracker/src/touch_batch.h) styr befintlig Humanize. [Phrase](../chipnomad_lib/project.h) väljer källrad med sourceStep.
+- [Playback](../chipnomad_lib/playback.cpp) kombinerar timing och swing i grooveOffset med gränser på ±5 ticks. timedNote begränsar när rader får flyttas. Tidiga och sena anslag hanteras separat. En sen not har företräde vid kollision.
+- [Ljudmotorn](../chipnomad_lib/chipnomad_lib.cpp) uppdaterar röster, effekter och monitorer vid flera olika tillfällen. chipnomadRender delar redan ljudblock vid tickgränser. renderStereoVoiceTracks hoppar över inaktiva röster. En framtida kö måste väcka även en tyst röst vid rätt ljudram.
+
+### Föreslagen första integration
+
+1. **Behåll originalet.** Spara aktivering, Amount, Speed, Return och ett stabilt frö per spår separat från frasen. En delad Phrase kan då vara rak på T1 och röra sig på T2. Avstängt läge ska ge exakt samma ljud och filformat som tidigare.
+2. **Låt spårets klocka gå.** Håll två mål och en position per spår. Gå framåt med musikens puls även under pauser och mute. Ändra aldrig förloppet vid provlyssning, omritning eller byte av Chain. Starta reproducerbart vid ny transportstart. Låt Cycle välja noter oberoende av Drift.
+3. **Flytta ett anslag en gång.** Beräkna grundtiden efter Swing och Microtiming. Förbered enkla anslag högst en tick i förväg med ljudtrådens aktuella projektkopia. Reservera ett unikt händelsenummer. Läs aldrig raden med bieffekter två gånger. Dela bara berörd röst vid målet. Ingen extra väntan på övriga spår.
+4. **Skydda rytmen.** Begränsa rörelsen till en tick minus en ljudram och 45 % av minsta kända avstånd till angränsande anslag. Ingen tidigare start före Play. Vid osäkerhet behåll ordinarie tid. Börja med korta, enkla samplingar och normal hastighet. Undanta hopp, villkor, retrigger, Tables, komplicerade FX, externa MIDI-noter och oklara notslut tills de testats.
+5. **Verifiera innan utgåva.** Testa täta toner, tysta steg, stopp, tempobyte, liveändringar och samplebyte utan dubbelanslag. Jämför [WAV](../chipnomad_lib/export/export_wav.cpp), stems och realtid från samma start. [MIDI-export](../chipnomad_lib/export/export_midi.cpp) använder egna radtider. Mät avbrott, minne och CPU med åtta spår på telefon. Ingen ny allokering eller låsning får införas på ljudtråden.
+
+## 5. Vad är verifierat?
+
+### Genomfört på dator
+
+- Två riktade C++-prov med 15 030 kontroller godkändes mot Preview 3. De 1 499 ordinarie testerna ingick inte i denna körning. Ingen appkod ändrades.
+- Tidsmodellens kontroll omfattade 393 216 beräknade värden med åtta frön, fyra hastigheter och tre nivåer av Return. För samma start var värdena reproducerbara och inom gränserna.
+- I ett separat räkneprov med 576 par motriktade förskjutningar bevarades ordningen. Taket begränsade 178 par. Urvalet var avsiktligt svårt och säger inget om hur ofta detta sker i musik.
+- Webbsidan provades med automatiserad Chromium vid 320, 360 och 412 pixlars bredd. Vi provade reglage, lägesbyte, återställning och val av egen WAV. Vid offline-rendering av det ljusa klicket i 48 kHz hittades 32 av 32 anslag i varje läge. Största relativa avvikelse från planerad start var under en ljudram.
+
+### Kvar att pröva
+
+Lyssningsprovet använder Web Audio och en kort, förberäknad kurva. Vid ändring räknas kommande slag om. I appen bör ändringen utgå mjukt från aktuell position. Ett kort och stabilt intervall mellan anslag i en ljudfil bevisar varken låg Androidlatens eller naturlig musikalisk känsla. En webbläsare som läggs i bakgrunden kan avbryta provet.
+
+C++-provet har inget transportintegrerat Drift-läge. Kö, förhandsberäkning, livespelning, projektsparning och export med Drift återstår. Ljudet har inte bedömts på fysisk telefon eller i ett musikaliskt lyssningstest. Ingen ny APK ingår.
+
+### Upprepa mätningarna
+
+Kör från projektroten på Linux med Node.js och en fungerande värdtestmiljö enligt [BUILD.md](../BUILD.md). Kommandona använder [tidsmodellen](../tools/ambr_drift/model.test.cjs) och [samplerprovet](../tools/ambr_drift/probe.cpp). Endast värdtesternas objekt behövs för att länka provet.
+
+```sh
+node tools/ambr_drift/model.test.cjs
+make -C tracker -f ../tools/ambr_drift/probe.mk -j4 drift-probe
+```

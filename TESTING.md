@@ -1,3 +1,7 @@
+# Drift • separat förstudie
+
+Se [mätningar, begränsningar och kommandon](docs/AMBR_DRIFT.md#5-vad-är-verifierat). Två riktade C++-prov samt tidsmodell och webbläsarprov godkända. Lyssningsbedömning och Androidintegration återstår.
+
 # AMBR 0.3.0 Preview 3
 
 ## Verifiering
