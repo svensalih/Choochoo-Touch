@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 4 · Separat testgren
+Android · 0.3.0 Preview 5 · Separat testgren
+
+## Preview 5 • Riktad Drift
+
+Preview 4 gav mätbara men subtila skillnader på virveln. I [Preview 5](docs/AMBR_DRIFT.md) kan ett spår gå före, släpa efter eller pendla. Prova först en halv beat över två takter och välj Hold. Jämför sedan Bounce och Continue med stadig kick, gärna över en Chain-gräns.
+
+**Nästa beslut** gäller musikalisk kontroll, hörbarhet och hållbar ljudprestanda på telefon. Utvärdera även övergången tillbaka till grundpulsen efter lång Continue. Invänta återkoppling innan fler ljudfunktioner införs.
 
 ## Preview 4 • Drift
 

@@ -12,7 +12,30 @@ struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
   int driftAmount=0,driftSpeed=1,driftReturn=35;
+  int driftDirection=0,driftBeats=0,driftLimit=0,driftAlternate=-1;
   bool driftBypass=false;
+  bool directed() const { return driftDirection==DriftSettings::Ahead || driftDirection==DriftSettings::Behind; }
+  DriftSettings driftValues() const {
+    return {uint16_t(std::clamp(driftAmount,0,driftBeats ? 8:500)),
+            uint8_t(std::clamp(driftSpeed,0,6)),uint8_t(std::clamp(driftReturn,0,100)),
+            uint8_t(driftDirection),uint8_t(driftBeats),uint8_t(directed() ? driftLimit:0)};
+  }
+  void driftUnit(int unit,double rate) {
+    if (unit==driftBeats || rate<=0.) return;
+    int next=driftAlternate;
+    if (next<0) {
+      const double ticks=driftValues().ticks(rate);
+      if (!driftAmount) next=0;
+      else if (!unit) next=std::clamp(int(std::lround(1000.*ticks/rate)),1,500);
+      else {
+        next=1;
+        while (next<8 && ticks>1.125*(1<<(next-1))) ++next;
+      }
+    }
+    driftAlternate=driftAmount;
+    driftAmount=next;
+    driftBeats=unit;
+  }
   int delta=0, jitter=1, velocity=8, amount=58, division=0,scope=0;
   int interval=4, pulses=1, fill=0,note=48,instrument=0,volume=100;
   FXCell fx{FX_ID_EMPTY,0};
@@ -63,9 +86,7 @@ struct Batch {
   void setGroove(GrooveSettings& g,int track) const {
     if (op==BatchOp::drift) {
       if (track<0 || track>=PROJECT_MAX_TRACKS) return;
-      g.drift[track]=!driftAmount || driftBypass ? DriftSettings{} :
-        DriftSettings{uint8_t(std::clamp(driftAmount,0,24)),uint8_t(std::clamp(driftSpeed,0,3)),
-                      uint8_t(std::clamp(driftReturn,0,100))};
+      g.drift[track]=!driftAmount || driftBypass ? DriftSettings{}:driftValues();
     } else if (scope==1) g.track[track]=groove();
     else if (scope==2) g.global=groove();
   }

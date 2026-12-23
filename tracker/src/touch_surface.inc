@@ -5,6 +5,7 @@
 #include "touch_context.h"
 #include "track_saturation.h"
 #include <future>
+#include <climits>
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
 #include "touch_batch.h"
@@ -549,6 +550,10 @@ bool focus(int r,int c) {
   auto v=page();
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
+  if (v==Page::batch && driftMenu)
+    return (r==2 && c==batch.driftDirection) || (r==3 && c==batch.driftBeats) ||
+      (r==9 && batch.directed() && c==batch.driftLimit) ||
+      (r==10 && batch.driftBypass) || (r==14 && !c && selected(30));
   if (v==Page::batch && eqMenu)
     return (r==0 && c==batch.scope) || (r==10 && c==batch.band) ||
       (r==13 && !c && batch.bypass) || (r==14 && !c && selected(30));
@@ -606,6 +611,12 @@ static void returnToStep(const InstrumentReturn&,int);
 
 static int storageSlot=-1;
 void pollImport() {
+  if (driftMenu && batchTrack>=0 && chipnomadState) {
+    static int previousMs=0;
+    const auto& d=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batchTrack].drift;
+    int shown=d.blocked ? INT_MIN:!d.random ? INT_MAX:d.currentMs;
+    if (previousMs!=shown) { previousMs=shown; touchInvalidate(); }
+  }
   if (phraseContext.expire(PhraseContext::Clock::now())) touchInvalidate();
   if (inputsChanged && !recording() && !audioInputManager.armedCount()) {
     inputsChanged=false;
@@ -960,7 +971,7 @@ int slider(int r,int c) {
   }
   if (v==Page::batch && c==(driftMenu ? 0:1)) {
     auto field=rhythmControl(r);
-    if (field.field) return scale(field.value()-field.low,field.high-field.low+1,255);
+    if (field.field) return field.thumb();
   }
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
   if (v==Page::fxValue && r==4) return fxEditor.sliderPosition();
@@ -1008,7 +1019,7 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     rhythmDragging=!finish;
     const auto b=Surface{w,h,v,tools}.bounds(row,driftMenu ? 0:1);
     if (inlineTiming) setTiming(scale(x-b.left,b.right-b.left,10)-5);
-    else field.set(field.low+scale(x-b.left,b.right-b.left,field.high-field.low));
+    else field.set(field.at(x-b.left,b.right-b.left));
     return true;
   }
   if (v==Page::detail || tracker(v) || recording()) return false;

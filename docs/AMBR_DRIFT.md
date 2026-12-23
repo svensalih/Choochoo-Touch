@@ -1,3 +1,31 @@
+# AMBR · Riktad Drift i Preview 5
+
+Lägg en stadig kick på T1 och virvel på beat 2 och 4 på T2. Välj **T2 → Phrase → Menu → Drift**. Använd korta one-shots eller chops med instrumentnummer på varje not. Undvik rad-FX och Tables på det spåret.
+
+Prova **Behind → Beats → 1/2 Beat → 2 Bars → Hold**. Tryck Play. Virveln kommer allt senare. Vid 80 BPM når den +375 ms och ligger kvar där. Byt till Ahead för att höra den gå före. **Now** visar spårets aktuella förskjutning i millisekunder. Ett minustecken betyder tidigare.
+
+| Riktning | Rörelse |
+|---|---|
+| Free | Mjuk, reproducerbar slumpvandring. Return to grid drar nästa mål mot noll. |
+| Ahead | Spåret går gradvis före. |
+| Behind | Spåret släpar gradvis efter. |
+| Pendulum | Från noll till sent, genom noll till tidigt och tillbaka igen. |
+
+I Ahead och Behind väljer du vad som händer vid gränsen.
+
+| Val | Efter första rörelsen |
+|---|---|
+| Hold | Stannar på valt avstånd och spelar i låtens tempo. |
+| Return | Går tillbaka till noll en gång och stannar där. |
+| Bounce | Rör sig mellan noll och valt avstånd om och om igen. |
+| Continue | Lägger till samma avstånd för varje period. Fasförskjutningen fortsätter över fraser och kedjor. |
+
+**Amount** anger avståndet. Dra i värdet under ms eller Beats. Noll stänger av. Ms ger 0–500 med finare kontroll nära noll. Beats ger 1/32, 1/16, 1/8, 1/4, 1/2, 1, 2 eller 4 beats och följer BPM. Vid byte avrundas till närmaste tillgängliga värde. Växla tillbaka före redigering för att återfå det gamla värdet i panelen.
+
+**Travel time** mäts i spårets egna beats eller bars för en enkel resa från noll till valt avstånd. Ett spår som går före når målet tidigare i låtens tid. Vid stort avstånd höjs den kortaste möjliga tiden automatiskt. Ett beat är fyra steg vid normal hastighet. En bar är fyra beats.
+
+Lyssna direkt medan du drar. **Apply** behåller inställningarna och **Cancel** tar tillbaka dem. **Bypass** går tillbaka mot pulsen. Efter en lång Continue kan du använda Stop och Play för att börja om direkt. Spara låten separat för att behålla ändringarna. Projekt med de nya valen behöver Preview 5.
+
 # AMBR · Drift i Preview 4
 
 ## Ett spår, en rörelse

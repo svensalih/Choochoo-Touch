@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 5
+
+- Välj Free, Ahead, Behind eller Pendulum per spår i Phrase → Menu → Drift. Dra Amount från 0 till 500 ms eller välj ett musikaliskt avstånd från 1/32 Beat till 4 Beats. Värdet Now visar klockans förskjutning i ms.
+- Ahead och Behind har Hold, Return, Bounce och Continue. Förskjutningen får passera steg, fraser och kedjor utan att flytta noter i projektet. Stora rörelser får längre minsta restid.
+- Nya inställningar använder CCT 17. Tidigare Drift-inställningar sparas som CCT 16 när de kan representeras där. Android-testpaketet kan installeras bredvid Preview 4.
+
 # AMBR 0.3.0 Preview 4
 
 - Phrase → Menu → Drift ger en mjuk, reproducerbar variation i anslagstid på valt spår. Amount styr maximal förskjutning i ms, Speed avståndet mellan mål i slag och Return återgång mot pulsen. Bypass ger en snabb jämförelse. Apply sparar i projektet, Cancel återgår till föregående inställningar.

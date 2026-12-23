@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 5
+
+- Riktad Drift och större rörelser gäller spår med enkla samplingar eller chops. Använd normalt tempo på spåret, sex ticks per steg och instrumentnummer på alla noter. Ett undantag som rad-FX, en aktiv Table, modulering, Note Off, stretch, loop eller ett annat slags instrument kan göra att hela den spelade delen av frasen visar Phrase bypassed. Byten till sådana fraser kan ge en övergång medan klockan går tillbaka. Undvik att blanda dessa med riktad Drift i samma spår.
+- Continue har ingen fast gräns. Bypass och Cancel går gradvis tillbaka till ordinarie tid. Efter lång Continue kan det ta lång tid. Stop och Play börjar direkt på noll. Med olika spårklockor kan ett spår sluta tidigare eller senare vid uppspelning av ett ändligt arrangemang. MIDI-export följer ordinarie tider.
+- Extrem Microtiming med nästan samtidiga anslag kan skjuta det andra anslaget till nästa tick. Now visar spårklockan, inte en mätning av det ljud som kommer ur telefonen.
+- Verifiering på fysisk Androidtelefon återstår. Spara alltid en kopia för äldre versioner innan du använder CCT 17.
+
 # AMBR 0.3.0 Preview 4
 
 - Första Drift-provet gäller samplade engångsljud och chops med instrumentnummer på raden, sex ticks per steg och vanlig spårhastighet. Undvik rad-FX, aktiva Tables, modulering, loopade eller tidssträckta instrument. Syntar och MIDI omfattas inte. MIDI-export följer ordinarie tider.

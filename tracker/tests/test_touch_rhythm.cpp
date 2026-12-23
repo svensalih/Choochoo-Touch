@@ -298,3 +298,43 @@ TEST_CASE_FIXTURE(Editor,"Drift editor targets the track, auditions, cancels and
   CHECK(commits==2); CHECK_FALSE(driftMenu);
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Drift panel maps units, slider endpoints, limit, audition and cancel") {
+  chipnomadState->project.tickRate=32;
+  openBatch(int(BatchOp::drift));
+  Surface panel{360,800,Page::batch,Dock::menu};
+  for (int r:{2,3,9}) {
+    REQUIRE(panel.columnsAt(r)==(r==3 ? 2:4));
+    for (int c=0;c<panel.columnsAt(r);++c) {
+      auto b=panel.bounds(r,c);
+      CHECK(panel.hit(b.left+1,b.top+1)==100+8*r+c);
+    }
+  }
+  batchTap(2,DriftSettings::Behind);
+  auto field=rhythmControl(4);
+  CHECK(field.at(0,360)==0);
+  CHECK(field.at(359,360)==500);
+  CHECK(field.at(45,360)==8);
+  field.set(375);
+  batchTap(3,1);
+  auto d=hear().groove.drift[0];
+  CHECK(d.amount==5); CHECK(d.beats==1); CHECK(d.direction==DriftSettings::Behind);
+  CHECK(std::string(batchText(4,0))=="1/2 Beat");
+  batchTap(3,0);
+  CHECK(batch.driftAmount==375);
+  batchTap(3,1);
+  rhythmControl(4).set(8);
+  batchTap(9,DriftSettings::Continue);
+  CHECK(hear().groove.drift[0].limit==DriftSettings::Continue);
+  batchTap(13,0);
+  CHECK(commits==1);
+  openBatch(int(BatchOp::drift));
+  CHECK(batch.driftAmount==8); CHECK(batch.driftLimit==DriftSettings::Continue);
+  batchTap(2,DriftSettings::Pendulum);
+  CHECK(hear().groove.drift[0].limit==0);
+  batchTap(14,2);
+  CHECK(chipnomadState->project.grooveSettings.drift[0].direction==DriftSettings::Behind);
+  CHECK(commits==1);
+}
+}

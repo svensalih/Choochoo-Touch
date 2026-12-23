@@ -240,7 +240,8 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
-    if (mode==Page::batch && driftMenu) return r==14 ? 3:1;
+    if (mode==Page::batch && driftMenu)
+      return r==14 ? 3 : r==2 || r==9 ? 4 : r==3 ? 2:1;
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;

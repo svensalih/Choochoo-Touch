@@ -1,3 +1,21 @@
+# AMBR 0.3.0 Preview 5 • Riktad Drift
+
+13 Drift-prov med 59 193 kontroller godkändes på värddatorn. Kör efter värdbygget från tracker med `ulimit -s 65536` och `build/tests/run_tests -tc='Drift*'`.
+
+- Anslag mättes från stereoljud i 48 kHz med block om 257 ramar vid 80 och 120 BPM. I båda riktningarna höll 500 ms och en halv beat sig inom en ljudram från de beräknade tiderna över Cycle och Song-gränser. Vid 80 BPM gav block om 128 ramar samma anslag.
+- Vid en hel takts rörelse och snabbaste tillåtna Continue registrerades 86 respektive 29 anslag på åtta sekunder med en not på varje steg vid 80 BPM. Pendulum testades i ljud. Hold, Return, Bounce och Continue provades även i klockmodellen.
+- Tre spår delade en fras. Vid livebyte från 80 till 120 BPM låg T1 kvar på pulsen, T2 gick från +375 till +250 ms med en halv beat och T3 stannade vid −375 ms efter övergången. Stop och Play nollställde klockorna. I 44,1 kHz jämfördes WAV, spårfil och direkt uppspelning med Swing 60 %.
+- Bypass, skydd för FX-fraser, simulerad panel, Apply, Cancel, CCT 16 och 17 inklusive ogiltiga värden ingår.
+
+## På telefon med egen låt
+
+- [ ] Installera bredvid Preview 4. Öppna en kopia av en äldre låt med en stadig kick på T1 och en kort virvel på T2 på beat 2 och 4.
+- [ ] Öppna T2 → Phrase → Menu → Drift. Välj Behind, Beats, 1/2 Beat, 2 Bars, Hold. Tryck Play. Vid 80 BPM ska Now gå till +375 ms. Kicken ska ligga kvar.
+- [ ] Prova Ahead från ny start. Virveln ska hamna upp till 375 ms tidigare. Byt till ms och kontrollera att värdet står kvar när du ändrar BPM.
+- [ ] Jämför Return, Bounce, Pendulum och Continue över flera takter. Lyssna även över Chain-gränser och med täta hi-hats. Stop följt av Play ska alltid börja på noll.
+- [ ] Prova Bypass, Cancel, Apply, Undo och Redo. Spara under nytt namn och öppna igen. Kontrollera riktning, läge, enhet och spår.
+- [ ] Kontrollera läsbarheten och lyssna efter knäppar, bortfall och dubbelslag vid liveändringar och med åtta spår.
+
 # AMBR 0.3.0 Preview 4 • Drift
 
 Samtliga 1 506 värdtester godkändes med 143 288 738 kontroller på kodversion `345b9e20`. Separata livscykelprov för Stretch och Beads godkändes. Den fristående tidsmodellen klarade 393 216 slagvärden och 576 fall med täta par. [Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51448289603) godkändes på GitHub.
