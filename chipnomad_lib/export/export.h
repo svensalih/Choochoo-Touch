@@ -40,19 +40,22 @@ class Exporter {
 // WAV Exporter
 class ExporterWAV : public Exporter {
   private:
-    FILE** files;        // Array of file handles (1 for normal, trackCount for stems)
+    FILE* files[PROJECT_MAX_TRACKS]{};
+    int opened = 0;
+    int firstSongRow;
     int fileCount;       // Number of output files
     int currentTrack;    // Current track being rendered (stems mode)
     int sampleRate;
     int channels;
     int bitDepth;
-    int totalSamples;
+    uint32_t dataBytes[PROJECT_MAX_TRACKS]{};
     bool stems;           // false = single mixed file, true = one file per track
     bool renderBuffersReady;
     char basePath[1024]; // Base path for file naming
-    float* renderBuffer;
+    float* renderBuffer = nullptr;
 
-    void writeSamples(FILE* f, float* buffer, int samples);
+    bool outputPath(int track, char* out, size_t size) const;
+    bool writeSamples(FILE* f, float* buffer, int samples);
 
   public:
     ExporterWAV(const char* path, Project* project, int startRow, int sampleRate, int bitDepth, float mixVolume, bool stems = false);

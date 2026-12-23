@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7g
+
+- Vanlig Song-export följer uppspelningen från vald rad. Ett spår utan spelbar första Phrase där kan utebli även om det har material längre fram. Export av ett markerat Song-avsnitt har andra väntregler. Ändring av detta musikaliska beteende kräver ett eget beslut.
+- Stems är separat rendering av trackerns spår. Att separera sång och trummor ur en färdig ljudfil är en annan funktion. Exporten ger ingen garanti att summan av separata renderingar med gemensamma effekter motsvarar mixen.
+- Stems sparas i exportmappen. Androids dokumentdialog för en separat kopia gäller enskilda filer. Kontroll på fysisk telefon av lagringsbehörigheter, full mapp, filkopiering, svansar och långa låtar återstår. Klassisk WAV har en storleksgräns strax under 4 GiB per ljuddatadel.
+- Om en dokumentleverantör ignorerar exklusiv öppning kan den inte garantera skydd mot samtidiga skribenter. Avbrott vid strömförlust eller nekad radering kan lämna ofullständiga filer.
+
 # AMBR 0.2.8 Preview 7f
 
 - Line In, mikrofon, kabelbrott, skärminspelningar med Androids avkodare och hörbar kontinuitet vid själva ljudbytet återstår att verifiera på telefon.

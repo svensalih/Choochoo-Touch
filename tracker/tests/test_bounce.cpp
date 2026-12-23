@@ -717,4 +717,11 @@ TEST_CASE_FIXTURE(BounceFixture, "exportSelectionLengthRows song level empty row
   CHECK(exportSelectionLengthRows(&state->project, selection) == 16);
 }
 
+TEST_CASE_FIXTURE(BounceFixture, "7g WAV export fails if the destination cannot be opened") {
+  buildNoteRows(*this, 16);
+  ExporterWAV exporter("build/tests/no-such-folder/mix.wav", &state->project, 0, 44100, 16, 1.0f);
+  CHECK(exporter.next() == -1);
+  CHECK(exporter.finish() != 0);
+}
+
 }

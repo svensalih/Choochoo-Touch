@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7g
+
+ExporterWAV har en privat spelare. Vid export av separata spår återanvänds spelarens startindex firstSongRow för varje passage. Spelaren växlar hörbart spår via trackEnabled. Den tillämpar projektets vanliga Song-regler. ExporterSelectionWAV har fortfarande sin egen stopRange för markerade avsnitt. Android visar internt index plus ett i decimalform.
+
+Antalet skrivna PCM-byte hålls per fil. RIFF-storleken är detta antal plus 36. En fil som skulle överskrida 32-bitarsfältet avbryter omgången. next avslutar renderingen vid fel och finish returnerar felstatus även om problemet upptäcks vid tömning, sökning eller stängning. screen_export öppnar Androids dokumentdialog för mixen enbart vid lyckad lokal rendering. Kopieringen i dokumentdialogen är ett separat steg. Vid avbrott försöker cancel ta bort endast de utdatafiler som öppnats för skrivning i den pågående omgången.
+
 # AMBR 0.2.8 Preview 7f
 
 Instrumentlistan ovanpå Phrase använder rad 2 för Load sound och Record. Vid tryck letar freeStepSlot från första synliga platsen och går runt en gång. Platser som redan nämns i en Phrase eller ett lager hoppas över även om instrumentet har tagits bort. Numrerade platser går att välja uttryckligen. Record följer befintlig signalstart och inställningen för stopp. Vid valt Release visas Hold REC och långtrycket äger fingerlyftet.

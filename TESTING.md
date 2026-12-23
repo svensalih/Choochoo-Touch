@@ -1,3 +1,14 @@
+# AMBR 0.2.8 Preview 7g
+
+Telefonprov uppskjutna. Ingen färdig testlåt ingår.
+
+- Före rättningen misslyckades två nya testfall. Vid 44,1 kHz från andra Song-raden fick T1 529 728 byte ljuddata men angav 1 058 928. T2–T8 startade från första raden. Export till en obefintlig mapp rapporterade framgång.
+- Efter rättning godkändes 21 riktade datorfall med 12 075 kontroller. Bland dem finns T1–T8 från andra raden med kontroll av längd, ton och tyst mellanrum. Även upptaget namn på T2, städning av T1, nekad öppning, avbrott och utdataformat för 24-bitars PCM och 32-bitars flyttal ingår.
+- Vid 48 kHz och 80 BPM användes en fyrtakters Chain, Repeat och Make unique i sista takten. Efter CCT-sparning och återöppning kontrollerades 128 steg i exporterad stereomix på cirka 24 sekunder. Tonmätningen använder nollgenomgångar i 20 ms per steg för chops 1, 64, 65 och 128. Den omfattar också variationen på steg 113. Befintligt prov av åtta spår och återinspelning av T1 kördes vid 44,1 och 48 kHz.
+- scripts/test-touch-input.sh med simulerade ingångar samt WavTapCheck, AudioExtractCheck och AudioImportCheck godkändes. Dessa körningar använder inga riktiga Android-enheter.
+
+Vid senare telefonprov, använd en kopia av en egen låt. Välj Song → Menu → Project → Export. Jämför Start row 01 och 02 i WAV → Export och WAV → Stems. Kontrollera att insatserna hamnar rätt på alla aktiva spår. Lyssna även efter tappade sluttoner och jämför mot Resample T på ett valt spår utan gemensamma effekter. Prova privat lagring och vald arbetsmapp.
+
 # AMBR 0.2.8 Preview 7f
 
 Telefonproven är uppskjutna. Ingen färdig testlåt ingår.

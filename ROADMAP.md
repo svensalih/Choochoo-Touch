@@ -1,6 +1,6 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7f · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7g · Plan med variabel Phrase-längd
 
 ## 1. Efter den samlade ljudkontrollen
 
@@ -60,6 +60,9 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 - Målet efter beviljade behörigheter är högst två handlingar från instrumentcellen till att Line In är redo eller biblioteket är öppet. Mät även hela vägen till första spelbara noten. Redovisa Androids systemdialoger separat.
 
 ### C · Bygg en låt och få ut den
+
+- **7g genomfört i kod.** Datorprovet från chops via en upprepad fyrtakters Chain till återöppnad låt och WAV hittade fel vid export av separata spår. Gemensam startrad, individuell fillängd och felhantering är rättade. Se TESTING.md.
+- **Kvar i C.** Lyssna på egna låtar, kontrollera lagring på telefon och bedöm hur spår med tomma startrader ska hanteras. Behåll nuvarande Song-regler under utvärderingen. Telefonproven är uppskjutna.
 
 - Trimma, zooma och flytta markörer. Prova Equal, Threshold, Lazy och Manual. Kontrollera att två angränsande chops samt nummer 64, 65 och 128 fungerar efter återöppning. Chops väljs med noter på samma instrument.
 - Bygg fyra takter i Chain, arrangera i Song och gör en variation med Make unique. Kontrollera Repeat, Duplicate, Undo, spårnamn, mute och solo.

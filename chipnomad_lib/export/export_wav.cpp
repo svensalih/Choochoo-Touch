@@ -22,7 +22,7 @@ struct WAVHeader {
   uint32_t dataSize;
 };
 
-static void writeWAVHeader(FILE* file, int sampleRate, int channels, int bitDepth, int dataSize) {
+static bool writeWAVHeader(FILE* file, int sampleRate, int channels, int bitDepth, uint32_t dataSize) {
   WAVHeader header;
 
   memcpy(header.riff, "RIFF", 4);
@@ -39,7 +39,7 @@ static void writeWAVHeader(FILE* file, int sampleRate, int channels, int bitDept
   memcpy(header.data, "data", 4);
   header.dataSize = dataSize;
 
-  fwrite(&header, sizeof(WAVHeader), 1, file);
+  return fwrite(&header, sizeof(header), 1, file) == 1;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -52,34 +52,33 @@ ExporterWAV::ExporterWAV(const char* path, Project* project, int startRow, int s
   this->bitDepth = bitDepth;
   this->stems = stems;
   channels = 2;
-  totalSamples = 0;
+  firstSongRow = startRow;
   currentTrack = 0;
   renderBuffersReady = false;
-  strncpy(this->basePath, path, sizeof(this->basePath) - 1);
-  this->basePath[sizeof(this->basePath) - 1] = 0;
-
-  if (stems) {
-    fileCount = project->tracksCount;
-  } else {
-    fileCount = 1;
-  }
-
-  files = (FILE**)malloc(sizeof(FILE*) * fileCount);
-  for (int i = 0; i < fileCount; i++) {
-    char fname[1024];
-    if (stems) {
-      snprintf(fname, sizeof(fname), "%s-%02d.wav", path, i + 1);
-    } else {
-      strncpy(fname, path, sizeof(fname) - 1);
-      fname[sizeof(fname) - 1] = 0;
-    }
-    files[i] = fopen(fname, "wb");
-    if (files[i]) {
-      writeWAVHeader(files[i], sampleRate, channels, bitDepth, 0);
-    }
-  }
+  fileCount = stems ? project->tracksCount : 1;
+  if (fileCount < 1 || fileCount > PROJECT_MAX_TRACKS || strlen(path) >= sizeof(basePath)) return;
+  strcpy(basePath, path);
 
   renderBuffer = (float*)malloc(sizeof(float) * sampleRate * channels);
+  if (!renderBuffer) return;
+  for (int i = 0; i < fileCount; i++) {
+    char fname[sizeof(basePath)];
+    if (!outputPath(i, fname, sizeof(fname))) return;
+    // Export names are allocated as unused. Never truncate an earlier take
+    // on a name collision. Android document providers can ignore exclusive mode.
+    if (FILE* existing = fopen(fname, "rb")) {
+      fclose(existing);
+      return;
+    }
+#if defined(__linux__)
+    files[i] = fopen(fname, "wbx");
+#else
+    files[i] = fopen(fname, "wb");
+#endif
+    if (!files[i]) return;
+    ++opened;
+    if (!writeWAVHeader(files[i], sampleRate, channels, bitDepth, 0)) return;
+  }
 
   chipnomadInitChips(chipnomadState, sampleRate, NULL);
   chipnomadSetQuality(chipnomadState, ChipNomadQuality::best);
@@ -98,11 +97,21 @@ ExporterWAV::ExporterWAV(const char* path, Project* project, int startRow, int s
 }
 
 int ExporterWAV::next() {
-  if (!renderBuffersReady) return -1;
+  if (!renderBuffersReady || currentTrack >= fileCount) return -1;
   int samplesRendered = chipnomadRender(chipnomadState, renderBuffer, sampleRate);
 
-  if (samplesRendered > 0 && files[currentTrack]) {
-    writeSamples(files[currentTrack], renderBuffer, samplesRendered);
+  if (samplesRendered > 0) {
+    const uint64_t bytes = uint64_t(samplesRendered) * channels * (bitDepth / 8);
+    // Classic RIFF size includes 36 bytes in addition to the PCM data.
+    if (bytes + dataBytes[currentTrack] + 36 > UINT32_MAX) {
+      renderBuffersReady = false;
+      return -1;
+    }
+    if (!writeSamples(files[currentTrack], renderBuffer, samplesRendered) || ferror(files[currentTrack])) {
+      renderBuffersReady = false;
+      return -1;
+    }
+    dataBytes[currentTrack] += uint32_t(bytes);
   }
 
   if (samplesRendered < sampleRate) {
@@ -111,11 +120,10 @@ int ExporterWAV::next() {
       if (currentTrack >= fileCount) {
         return -1;
       }
-      playbackStartSong(&chipnomadState->playbackState, 0, 0, 0);
+      playbackStartSong(&chipnomadState->playbackState, firstSongRow, 0, 0);
       for (int t = 0; t < PROJECT_MAX_TRACKS; t++) {
         chipnomadState->playbackState.trackEnabled[t] = (t == currentTrack) ? 1 : 0;
       }
-      totalSamples = 0;
     } else {
       return -1;
     }
@@ -124,61 +132,48 @@ int ExporterWAV::next() {
   return ++renderedSeconds;
 }
 
+bool ExporterWAV::outputPath(int track, char* out, size_t size) const {
+  int n = stems ? snprintf(out, size, "%s-%02d.wav", basePath, track + 1)
+                : snprintf(out, size, "%s", basePath);
+  return n >= 0 && size_t(n) < size;
+}
+
 int ExporterWAV::finish() {
-  if (!renderBuffersReady) {
-    cancel();
-    return -1;
+  bool ok = renderBuffersReady;
+  for (int i = 0; i < opened; ++i) {
+    FILE* f = files[i];
+    if (ok && (fflush(f) != 0 || fseek(f, 0, SEEK_SET) != 0 ||
+               !writeWAVHeader(f, sampleRate, channels, bitDepth, dataBytes[i]) || ferror(f)))
+      ok = false;
+    if (fclose(f) != 0) ok = false;
+    files[i] = nullptr;
   }
-  for (int i = 0; i < fileCount; i++) {
-    if (files[i]) {
-      int dataSize = totalSamples * channels * (bitDepth / 8);
-      fseek(files[i], 0, 0);
-      writeWAVHeader(files[i], sampleRate, channels, bitDepth, dataSize);
-      fclose(files[i]);
-      files[i] = NULL;
-    }
-  }
-  free(files);
-  files = NULL;
-  free(renderBuffer);
-  renderBuffer = NULL;
-  return 0;
+  // Release ownership only once the entire set was finalized successfully.
+  if (ok) opened = 0;
+  cancel();
+  return ok ? 0 : -1;
 }
 
 void ExporterWAV::cancel() {
-  if (files) {
-    for (int i = 0; i < fileCount; i++) {
-      if (files[i]) {
-        fclose(files[i]);
-        files[i] = NULL;
-      }
-      // Remove the file
-      char fname[1024];
-      if (stems) {
-        snprintf(fname, sizeof(fname), "%s-%02d.wav", basePath, i + 1);
-      } else {
-        strncpy(fname, basePath, sizeof(fname) - 1);
-        fname[sizeof(fname) - 1] = 0;
-      }
-      remove(fname);
-    }
-    free(files);
-    files = NULL;
+  for (int i = 0; i < opened; ++i) {
+    if (files[i]) fclose(files[i]);
+    char fname[sizeof(basePath)];
+    if (outputPath(i, fname, sizeof(fname))) remove(fname);
   }
-  if (renderBuffer) {
-    free(renderBuffer);
-    renderBuffer = NULL;
-  }
+  opened = 0;
+  renderBuffersReady = false;
+  free(renderBuffer);
+  renderBuffer = nullptr;
 }
 
-void ExporterWAV::writeSamples(FILE* f, float* buffer, int samples) {
+bool ExporterWAV::writeSamples(FILE* f, float* buffer, int samples) {
   if (bitDepth == 16) {
     for (int i = 0; i < samples * channels; i++) {
       int sample = (int)(buffer[i] * 32767.0f);
       if (sample > 32767) sample = 32767;
       if (sample < -32768) sample = -32768;
       int16_t finalSample = (int16_t)sample;
-      fwrite(&finalSample, sizeof(int16_t), 1, f);
+      if (fwrite(&finalSample, sizeof(int16_t), 1, f) != 1) return false;
     }
   } else if (bitDepth == 24) {
     for (int i = 0; i < samples * channels; i++) {
@@ -186,13 +181,13 @@ void ExporterWAV::writeSamples(FILE* f, float* buffer, int samples) {
       if (sample > 8388607) sample = 8388607;
       if (sample < -8388608) sample = -8388608;
       uint8_t bytes[3] = {(uint8_t)(sample & 0xFF), (uint8_t)((sample >> 8) & 0xFF), (uint8_t)((sample >> 16) & 0xFF)};
-      fwrite(bytes, 3, 1, f);
+      if (fwrite(bytes, 3, 1, f) != 1) return false;
     }
   } else if (bitDepth == 32) {
-    for (int i = 0; i < samples * channels; i++) {
-      float sample = buffer[i];
-      fwrite(&sample, sizeof(float), 1, f);
-    }
+    size_t count = size_t(samples) * channels;
+    return fwrite(buffer, sizeof(float), count, f) == count;
+  } else {
+    return false;
   }
-  totalSamples += samples;
+  return true;
 }

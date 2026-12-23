@@ -838,3 +838,7 @@ Skydda tidigare sparningar och autosparning vid saknat ljud eller avbrutet filby
 ## 0.2.8 Preview 7f – direkt sampling i Phrase
 
 Nå ljudbibliotek eller inspelning från instrumentcellen med högst två gester efter beviljad behörighet. Bevara numrerade instrumentval, provlyssning och skillnaden mellan notinmatning och instrumentbyte. Skydda befintliga ljud och avvisa inaktuella destinationer. Minimera tiden då uppspelning behöver pausas under import.
+
+## 0.2.8 Preview 7g – WAV-export
+
+Vid export av separata spår ska samtliga utgå från vald Song-rad. Start row i Android följer Songs decimalnumrering. Varje WAV ska ange sin verkliga datalängd. Misslyckad lokal rendering eller skrivning ska ge fel och ingen efterföljande delning av den ofullständiga mixen. Inga ändringar av projektformat eller musikalisk tajmning.

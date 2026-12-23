@@ -7,6 +7,9 @@
 #include "track_bounce.h"
 #include "track_saturation.h"
 #include "touch_note.h"
+#include "touch_song.h"
+#include "touch_song_rows.h"
+#include "export/export.h"
 
 #include <algorithm>
 #include <cmath>
@@ -234,4 +237,145 @@ TEST_CASE("Touch sample pitch, speed, region and random slice affect the playing
   CHECK(cursor(3) - speedStart == doctest::Approx(2 * (cursor(7) - plainStart)));
   CHECK(std::abs(cursor(6) - sampleMarkerToEndFrame(4 * rate, 4)) <= 1);
   CHECK(state->sampleVoices[7][0]->active());
+}
+
+TEST_CASE("7g WAV stems use the chosen Song row on every track and declare their actual length") {
+  constexpr int rate = 44100;
+  State state(chipnomadCreate(), chipnomadDestroy);
+  auto& p = state->project;
+  makeSong(p, rate);
+  // Intro on row 0. Start export on the single bar that follows it.
+  for (int t = 0; t < p.tracksCount; ++t) p.song[1][t] = t;
+  ExporterWAV stems("build/tests/touch-seven", &p, 1, rate, 16, 1.0f, true);
+  int seconds = 0;
+  while (stems.next() != -1) REQUIRE(++seconds <= 64);
+  REQUIRE(stems.finish() == 0);
+  for (int t = 0; t < p.tracksCount; ++t) {
+    CAPTURE(t);
+    char path[128];
+    std::snprintf(path, sizeof(path), "build/tests/touch-seven-%02d.wav", t + 1);
+    FILE* f = std::fopen(path, "rb");
+    REQUIRE(f);
+    unsigned char header[44];
+    REQUIRE(std::fread(header, 1, sizeof(header), f) == sizeof(header));
+    // The first track has a 40 ms chop and then silence, the others
+    // sustain different tones. Check the actual isolation, not just sizes.
+    std::vector<int16_t> audio(rate / 5 * 2);
+    REQUIRE(std::fread(audio.data(), sizeof(int16_t), audio.size(), f) == audio.size());
+    int rises = 0, gapPeak = 0;
+    for (int j = rate / 100; j < 3 * rate / 100; ++j)
+      if (audio[2*j-2] <= 0 && audio[2*j] > 0) ++rises;
+    CHECK(std::abs(rises - (t ? 2 + t : 4)) <= 1);
+    for (int j = rate / 10; j < rate / 8; ++j)
+      gapPeak = std::max(gapPeak, std::abs(int(audio[2*j])));
+    if (!t) CHECK(gapPeak < 5);
+    else CHECK(gapPeak > 50);
+    std::fseek(f, 0, SEEK_END);
+    long bytes = std::ftell(f);
+    std::fclose(f);
+    std::remove(path);
+    auto size = [&](int pos) {
+      return header[pos] + 256L * header[pos+1] + 65536L * header[pos+2] + 16777216L * header[pos+3];
+    };
+    CHECK(size(4) == bytes - 8);
+    CHECK(size(40) == bytes - 44);
+    CHECK(std::abs((bytes - 44) / 4 - 3 * rate) < rate / 100);
+  }
+}
+
+TEST_CASE("7g a stem collision preserves the previous take and removes only new output") {
+  State state(chipnomadCreate(), chipnomadDestroy);
+  projectInitTouchSong(&state->project);
+  const char* existing = "build/tests/keep-take-02.wav";
+  FILE* f = std::fopen(existing, "wb");
+  REQUIRE(f);
+  std::fputs("earlier", f);
+  std::fclose(f);
+  ExporterWAV stems("build/tests/keep-take", &state->project, 0, 48000, 24, 1.0f, true);
+  CHECK(stems.next() == -1);
+  CHECK(stems.finish() != 0);
+  f = std::fopen("build/tests/keep-take-01.wav", "rb");
+  CHECK_FALSE(f);
+  if (f) std::fclose(f);
+  f = std::fopen(existing, "rb");
+  REQUIRE(f);
+  char bytes[8]{};
+  CHECK(std::fread(bytes, 1, sizeof(bytes), f) == 7);
+  CHECK(std::strcmp(bytes, "earlier") == 0);
+  std::fclose(f);
+  std::remove(existing);
+}
+
+TEST_CASE("7g four bars repeated with a unique last bar export the right chops after reopening") {
+  constexpr int rate = 48000;
+  State state(chipnomadCreate(), chipnomadDestroy);
+  auto& p = state->project;
+  makeSong(p, rate);
+  // Isolate the chopped instrument to measure pitch in the exported mix.
+  for (int t = 1; t < p.tracksCount; ++t) p.song[0][t] = EMPTY_VALUE_16;
+  for (int i = 1; i < 4; ++i) p.chains[0].rows[i].phrase = 0;
+  touch::SongRowCopy copy;
+  REQUIRE(touch::editSongRow(p, 0, touch::RowAction::repeat, copy) == touch::RowResult::changed);
+  REQUIRE(touch::makeUnique(p, 1, 0, 3) == touch::UniqueResult::changed);
+  int variation = touch::barValue(p, p.song[1][0], 3);
+  REQUIRE(variation != 0);
+  REQUIRE(touch::writeChop(p.phrases[variation].rows[0], 127, 0, p.pitchTable.length));
+  REQUIRE(projectSave(&p, songFile) == 0);
+  state.reset(chipnomadCreate());
+  projectInitTouchSong(&state->project);
+  REQUIRE(projectLoad(&state->project, songFile) == 0);
+  std::remove(songFile);
+  const char* path = "build/tests/touch-arrangement.wav";
+  ExporterWAV mix(path, &state->project, 0, rate, 16, 1.0f);
+  int seconds = 0;
+  while (mix.next() != -1) REQUIRE(++seconds <= 25);
+  REQUIRE(mix.finish() == 0);
+  InstrumentSample wav{};
+  char error[128]{};
+  REQUIRE(sampleLoadWav16(path, &wav, error, sizeof(error)) == 0);
+  std::unique_ptr<int16_t, decltype(&std::free)> pcm(wav.data, std::free);
+  std::remove(path);
+  REQUIRE(wav.channels == 2);
+  REQUIRE(wav.sampleRate == rate);
+  REQUIRE(std::abs(int(wav.frameCount) - 24 * rate) < rate / 100);
+  for (int step = 0; step < 128; ++step) {
+    CAPTURE(step);
+    int rises = 0, peak = 0;
+    for (int j = rate / 100; j < 3 * rate / 100; ++j) {
+      int pos = 2 * (step * (3 * rate / 16) + j);
+      peak = std::max(peak, std::abs(int(pcm.get()[pos])));
+      if (pcm.get()[pos-2] <= 0 && pcm.get()[pos] > 0) ++rises;
+    }
+    CHECK(peak > 0);
+    CHECK(peak < 32767);
+    CHECK(std::abs(rises - (step == 112 ? 16 : 4 * (step % 4 + 1))) <= 1);
+  }
+}
+
+TEST_CASE("7g WAV export preserves 24 and 32 bit sizes and cancels partial files") {
+  State state(chipnomadCreate(), chipnomadDestroy);
+  constexpr int rate = 44100;
+  makeSong(state->project, rate);
+  const char* path = "build/tests/touch-depth.wav";
+  for (int bits : {24, 32}) {
+    CAPTURE(bits);
+    {
+      ExporterWAV partial(path, &state->project, 0, rate, bits, 1.0f);
+      REQUIRE(partial.next() == 1);
+      partial.cancel();
+    }
+    ExporterWAV mix(path, &state->project, 0, rate, bits, 1.0f);
+    REQUIRE(mix.next() == 1);
+    REQUIRE(mix.finish() == 0);
+    FILE* f = std::fopen(path, "rb");
+    REQUIRE(f);
+    unsigned char header[44];
+    REQUIRE(std::fread(header, 1, sizeof(header), f) == sizeof(header));
+    CHECK(header[20] == (bits == 32 ? 3 : 1));
+    CHECK(header[34] == bits);
+    std::fseek(f, 0, SEEK_END);
+    CHECK(std::ftell(f) == 44 + rate * 2 * (bits / 8));
+    std::fclose(f);
+    std::remove(path);
+  }
 }

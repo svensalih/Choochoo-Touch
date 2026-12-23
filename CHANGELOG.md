@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7g
+
+- WAV → Stems börjar på vald Song-rad för samtliga spår. Varje fil får sin egen längd i WAV-huvudet. I Android visas Start row som i Song, från 01 till 256.
+- Exporten rapporterar fel om en utfil inte kan skapas eller färdigställas. En kollision med en läsbar tidigare tagning stoppar exporten. Vid fel försöker appen ta bort de filer den öppnat för skrivning i den nya omgången.
+- Separat Androidpaket för ARM64, versionskod 68. Oförändrat projektformat, ljudbehandling och uppspelning i trackern.
+
 # AMBR 0.2.8 Preview 7f
 
 - Håll på en tom not eller en instrumentcell i Phrase. Load sound och Record använder en ledig instrumentplats även när hela den synliga listan är full. Numrerade platser, provlyssning, dubbeltryck och långtryck finns kvar.

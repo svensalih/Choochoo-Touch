@@ -233,7 +233,11 @@ void exportCommonDrawStatic(void) {
 
 void exportCommonDrawCursor(int col, int row) {
   if (row == 0) {
+#ifdef ANDROID_BUILD
+    gfxCursor(13, 2, 3);
+#else
     gfxCursor(13, 2, 2);
+#endif
   } else if (row == 1) {
     if (col == 0) {
       gfxCursor(13, 4, 6);
@@ -267,8 +271,14 @@ void exportCommonDrawField(int col, int row, CellState state) {
   gfxSetFgColor(state == CellState::focus ? appSettings.colorScheme.cursor : appSettings.colorScheme.textDefault);
 
   if (row == 0) {
+#ifdef ANDROID_BUILD
+    // Match the one-based decimal labels in the touch Song grid.
+    gfxClearRect(13, 2, 3, 1);
+    gfxPrintf(13, 2, "%02d", startRow + 1);
+#else
     gfxClearRect(13, 2, 2, 1);
     gfxPrintf(13, 2, "%02X", startRow);
+#endif
   } else if (row == 1) {
     if (col == 0) {
       gfxPrint(13, 4, "Export");
