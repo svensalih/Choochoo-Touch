@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 5 • Spårets egen klocka
+
+DriftSettings sparar riktning, enhet, gränsbeteende och 16-bitars Amount. För ms lagras heltal och för Beats index 1–8 där 1 ger 0,75 tick och 8 ger 96 ticks. Vid noll försvinner inställningen. Läsaren validerar alla sju fälten i CCT 17 inklusive spårindex. Nya projekt med enbart äldre inställningar använder fortfarande version 13–16.
+
+**Två tidsområden.** Preview 4:s Free i ms upp till 24 och högst 8 beats mellan mål behåller den ursprungliga vägen. För större rörelser schemalägger DriftClock källtick n vid n + offset i låtens tid. Den sparar ett heltalsavstånd till transportklockan och en förskjutning i ticks. Avstånd i ms räknas om med aktuell tickRate. En period utgår från källspårets slag. Maximal ändring är 0,5 tick per källtick. Klockan kan därför behöva flera slag för att hinna tillbaka efter en stor ändring.
+
+**Spelordning.** advanceTrackTick är samma radläsare för båda vägarna. Den följer den faktiska ordningen i Song, Chain, Phrase och Cycle, inklusive Swing och Microtiming. Normalt ryms noll till två källticks i ett block om en transporttick. Efter ett anslag skjuts eventuella återstående ticks till nästa block med ett begränsat extra upphämtningssteg. Bara samplerrösten delas vid en exakt ljudram. Övriga spår får ingen extra buffert. Inga nya lås eller dynamiska allokeringar krävs i ljudtråden.
+
+**Panel och historik.** Den befintliga RhythmPreview-kön skickar ändringar. UI läser aktuell förskjutning från PlaybackStatus. Ljudmotorn kan gå tillbaka till noll även efter att panelen stängts. En ny transportstart börjar på noll. Apply, Cancel och Undo arbetar med inställningarna. Klockans ögonblickstillstånd sparas aldrig i filen.
+
 # AMBR 0.3.0 Preview 4 • Drift
 
 **Tre separata tillstånd** gör ändringen reversibel. GrooveSettings innehåller Amount, Speed och Return per spår. RhythmPreview skickar en tillfällig kopia genom den befintliga ljudkön. Apply använder historiken för Groove och Cancel publicerar projektet igen. Ingen not eller fras skrivs om. Klocka och väntande anslag finns enbart under uppspelning.

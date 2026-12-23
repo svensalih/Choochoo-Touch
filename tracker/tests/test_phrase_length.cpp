@@ -688,17 +688,20 @@ TEST_CASE("Drift WAV and stems agree with real-time Swing at 44.1 kHz") {
   p.tracksCount=1;
   p.grooveSettings.global=60;
   sample(p,44100);
-  p.grooveSettings.drift[0]={12,0,35};
+  SUBCASE("Legacy") { p.grooveSettings.drift[0]={12,0,35}; }
+  SUBCASE("Behind") { p.grooveSettings.drift[0]={500,2,35,DriftSettings::Behind,0,0}; }
+  SUBCASE("Ahead") { p.grooveSettings.drift[0]={5,2,35,DriftSettings::Ahead,1,0}; }
   for (int i=0;i<32;++i) hit(p,i);
   chipnomadInitChips(s.get(),44100,nullptr);
   REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,0));
   std::vector<int> reference;
   float buffer[514];
-  for (int pos=0;pos<32*6*44100/48;pos+=257) {
+  for (int pos=0;pos<5*44100;pos+=257) {
     int frames=chipnomadRender(s.get(),buffer,257);
     for (int i=0;i<frames;++i)
       if (std::abs(buffer[2*i])>.00125 && (reference.empty() || pos+i-reference.back()>1400))
         reference.push_back(pos+i);
+    if (frames<257) break;
   }
   REQUIRE(reference.size()==32);
   for (bool stems:{false,true}) {
@@ -743,5 +746,182 @@ TEST_CASE("Drift bypass and ineligible rows leave the rendered audio identical")
     const auto fixed=render({});
     CHECK((fixed==render({0,2,70})));
     CHECK((fixed==render({24,0,0}))==fx);
+  }
+}
+
+namespace {
+using D = DriftSettings;
+
+// Detect attacks in the actual stereo mix. No scheduler state is used to
+// derive the reference times. A 16-step cycle spans two song/chain cells.
+std::vector<int> driftAttacks(D d,int rate,int block,int seconds,int timing=0,
+                              bool fx=false,int bypassAt=-1) {
+  auto s=setup();
+  auto& p=s->project;
+  p.tickRate=rate;
+  arrange(p,0,16);
+  p.song[1][0]=0;
+  p.phrases[0].cycle=5;
+  p.phrases[0].continueCycle=true;
+  sample(p,48000);
+  for (int i=0;i<5;++i) {
+    hit(p,i,timing);
+    if (fx) p.phrases[0].rows[i].fx[0]={fxPAN,128};
+  }
+  p.grooveSettings.drift[0]=d;
+  chipnomadInitChips(s.get(),48000,nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float pcm[3000];
+  std::vector<int> ticks;
+  for (int pos=0;pos<seconds*48000;pos+=block) {
+    if (pos==bypassAt) {
+      auto g=p.grooveSettings;
+      g.drift[0]={};
+      REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,p.phrases[0],g));
+    }
+    const int n=std::min(block,seconds*48000-pos);
+    REQUIRE(chipnomadRender(s.get(),pcm,n)==n);
+    for (int i=0;i<n;++i)
+      if (std::abs(pcm[i*2])>.00125 && (ticks.empty() || pos+i-ticks.back()>600))
+        ticks.push_back(pos+i);
+  }
+  return ticks;
+}
+
+TEST_CASE("Drift directed renders cross rows and chain boundaries in both units") {
+  for (int rate:{32,48}) for (int sign:{-1,1}) for (bool beats:{false,true}) {
+    const D d{uint16_t(beats ? 5:500),2,0,uint8_t(sign<0 ? D::Ahead:D::Behind),uint8_t(beats),D::Hold};
+    const auto ticks=driftAttacks(d,rate,257,8);
+    const int gap=6*48000/rate, depth=beats ? 2*gap:24000;
+    CAPTURE(sign); CAPTURE(rate); CAPTURE(beats);
+    REQUIRE(!ticks.empty());
+    size_t i=0;
+    for (;;++i) {
+      const int want=int(i)*gap+sign*depth*std::min(16,int(i))/16;
+      if (want>=8*48000) break;
+      CAPTURE(i); CAPTURE(want);
+      REQUIRE(i<ticks.size());
+      REQUIRE(std::abs(ticks[i]-ticks[0]-want)<=1);
+    }
+    CHECK(ticks.size()==i);
+    if (rate==32) CHECK(ticks==driftAttacks(d,rate,128,8));
+  }
+}
+
+TEST_CASE("Drift travel limits, reversals and continuous movement through a full bar") {
+  D d{8,0,0,D::Behind,1,D::Hold};
+  CHECK(d.period(32)==192);
+  for (auto limit:{D::Hold,D::Return,D::Bounce,D::Continue}) {
+    d.limit=limit;
+    DriftClock clock{};
+    clock.beginWide(1);
+    for (int n=1;n<=576;++n) {
+      double prev=clock.offset;
+      clock.advance(d,32);
+      REQUIRE(std::abs(clock.offset-prev)<=.500001);
+      if (n==192) CHECK(clock.offset==doctest::Approx(96));
+      if (n==384) CHECK(clock.offset==doctest::Approx(limit==D::Hold ? 96:limit==D::Continue ? 192:0));
+    }
+    CHECK(clock.offset==doctest::Approx(limit==D::Return ? 0:limit==D::Continue ? 288:96));
+  }
+  d={8,0,0,D::Ahead,1,D::Continue};
+  const auto fast=driftAttacks(d,32,257,8);
+  REQUIRE(fast.size()==86);
+  for (int i=0;i<86;++i) REQUIRE(std::abs(fast[i]-fast[0]-i*4500)<=1);
+  d.direction=D::Behind;
+  const auto slow=driftAttacks(d,32,257,8);
+  REQUIRE(slow.size()==29);
+  for (int i=0;i<29;++i) REQUIRE(std::abs(slow[i]-slow[0]-i*13500)<=1);
+  d={125,0,0,D::Pendulum,0,0};
+  const auto pend=driftAttacks(d,32,257,6);
+  REQUIRE(pend.size()==32);
+  for (int i=0;i<32;++i) {
+    int pos=i%16;
+    int triangle=pos<=4 ? pos:pos<=12 ? 8-pos:pos-16;
+    REQUIRE(std::abs(pend[i]-pend[0]-i*9000-triangle*1500)<=1);
+  }
+}
+
+TEST_CASE("Drift live bypass catches up, Free stays bounded and FX phrases stay straight") {
+  for (int dir:{D::Ahead,D::Behind}) {
+    D d{400,1,0,uint8_t(dir),0,D::Hold};
+    auto hits=driftAttacks(d,32,1500,6,0,false,144000);
+    REQUIRE(hits.size()==32);
+    CHECK(std::abs(hits[10]-hits[0]-90000)==19200);
+    CHECK(hits[31]-hits[0]==31*9000);
+    CHECK(driftAttacks(d,32,257,3,0,true)==driftAttacks({},32,257,3,0,true));
+  }
+  auto random=driftAttacks({500,1,10,D::Free,0,0},32,257,6,2);
+  REQUIRE(random.size()>28);
+  for (size_t i=0;i<random.size();++i)
+    CHECK(std::abs(random[i]-int(i)*9000-3000)<=24010);
+}
+
+TEST_CASE("Drift CCT 17 mixed settings round-trip and validate ranges") {
+  auto s=setup();
+  auto& g=s->project.grooveSettings;
+  g.drift[0]={500,6,35,D::Ahead,0,D::Return};
+  g.drift[1]={8,4,0,D::Behind,1,D::Continue};
+  g.drift[7]={24,2,70};
+  const char* path="build/tests/drift17.cct";
+  REQUIRE(projectSave(&s->project,path)==0);
+  auto other=setup();
+  REQUIRE(projectLoad(&other->project,path)==0);
+  auto& t=other->project.grooveSettings.drift;
+  CHECK(t[0].direction==D::Ahead); CHECK(t[0].amount==500); CHECK(t[0].speed==6);
+  CHECK(t[1].beats==1); CHECK(t[1].limit==D::Continue); CHECK(t[1].amount==8);
+  CHECK(t[7].pull==70); CHECK(t[7].direction==D::Free);
+  std::ifstream in(path);
+  const std::string data(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(data.find("Module 17.0")!=std::string::npos);
+  const std::string line="## AMBR drift 1 8 4 0 2 1 3";
+  auto pos=data.find(line);
+  REQUIRE(pos!=std::string::npos);
+  for (auto invalid:{"9 4 0 2 1 3","501 4 0 2 0 1","1 4 0 4 1 3","1 4 0 0 1 3","1 4 0 2 1 9","1 4 0"}) {
+    std::ofstream(path)<<std::string(data).replace(pos,line.size(),std::string("## AMBR drift 1 ")+invalid);
+    CHECK(projectLoad(&other->project,path)!=0);
+  }
+  std::remove(path);
+}
+}
+
+TEST_CASE("Drift on T2 leaves T1 straight across live tempo changes, stop and restart") {
+  auto s=setup();
+  auto& p=s->project;
+  sample(p,48000);
+  for (int t=0;t<3;++t) {
+    arrange(p,t,16);
+    p.chains[t].rows[0].phrase=0; // one shared phrase, independent clocks
+  }
+  for (int i=0;i<16;++i) hit(p,i);
+  p.grooveSettings.drift[1]={5,1,0,D::Behind,1,D::Hold};
+  p.grooveSettings.drift[2]={375,1,0,D::Ahead,0,D::Hold};
+  chipnomadInitChips(s.get(),48000,nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float pcm[3000];
+  const auto& tracks=s->playbackState.tracks;
+  for (int tick=0;tick<192;++tick) {
+    if (tick==96) {
+      p.tickRate=48;
+      REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    }
+    const int frames=tick<96 ? 1500:1000;
+    REQUIRE(chipnomadRender(s.get(),pcm,frames)==frames);
+    REQUIRE(tracks[0].phraseRow==tick/6%16);
+    if (tick==90 || tick==180) {
+      CHECK(tracks[1].drift.currentMs==(tick==90 ? 375:250));
+      CHECK(tracks[2].drift.currentMs==-375);
+      CHECK(tracks[1].phraseRow==(tick/6+14)%16);
+      CHECK(tracks[2].phraseRow==(tick/6+(tick==90 ? 2:3))%16);
+    }
+  }
+  chipnomadQueuePlaybackStop(s.get());
+  chipnomadRender(s.get(),pcm,1000);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  chipnomadRender(s.get(),pcm,1000);
+  for (int t=0;t<3;++t) {
+    CHECK(tracks[t].drift.currentMs==0);
+    CHECK(tracks[t].phraseRow==0);
   }
 }

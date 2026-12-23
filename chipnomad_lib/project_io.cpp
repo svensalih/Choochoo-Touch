@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 16.0") == 0) {
+    if (strcmp(version, " 17.0") == 0) {
+      projectFileVersion = 17;
+    } else if (strcmp(version, " 16.0") == 0) {
       projectFileVersion = 16;
     } else if (strcmp(version, " 15.0") == 0) {
       projectFileVersion = 15;
@@ -1534,16 +1536,23 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=16) {
     bool found=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR drift ",14)) {
-      unsigned index,amount,speed,pull;
+      unsigned index=0,amount=0,speed=0,pull=0,direction=0,beats=0,limit=0;
       char extra;
-      if (sscanf(line+14,"%3u %3u %3u %3u %c",&index,&amount,&speed,&pull,&extra)!=4 ||
-          index>=PROJECT_MAX_TRACKS || !amount || amount>24 || speed>3 || pull>100 ||
-          p.grooveSettings.drift[index].amount) {
+      const bool wide=projectFileVersion>=17;
+      const bool parsed=wide ?
+        sscanf(line+14,"%3u %3u %3u %3u %3u %3u %3u %c",
+               &index,&amount,&speed,&pull,&direction,&beats,&limit,&extra)==7 :
+        sscanf(line+14,"%3u %3u %3u %3u %c",&index,&amount,&speed,&pull,&extra)==4;
+      DriftSettings d{uint16_t(amount),uint8_t(speed),uint8_t(pull),
+                      uint8_t(direction),uint8_t(beats),uint8_t(limit)};
+      if (!parsed || index>=PROJECT_MAX_TRACKS || !amount || amount>500 || speed>6 ||
+          pull>100 || direction>3 || beats>1 || limit>3 || !d.valid() ||
+          (!wide && d.extended()) || p.grooveSettings.drift[index].amount) {
         snprintf(projectFileError,40,"Invalid Drift settings");
         projectFree(&p);
         return 1;
       }
-      p.grooveSettings.drift[index]={uint8_t(amount),uint8_t(speed),uint8_t(pull)};
+      p.grooveSettings.drift[index]=d;
       consumeLine(file);
       found=true;
     }
@@ -2150,7 +2159,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (phrase.cycle) { format=15; break; }
     if (phrase.steps()!=DEFAULT_STEPS) format=14;
   }
-  for (auto d:project->grooveSettings.drift) if (d.amount) format=16;
+  for (auto d:project->grooveSettings.drift) {
+    if (d.extended()) { format=17; break; }
+    if (d.amount) format=16;
+  }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2276,7 +2288,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
   }
   for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
     const auto& d=gs.drift[i];
-    if (d.amount) fprintf(file,"## AMBR drift %d %d %d %d\n",i,d.amount,d.speed,d.pull);
+    if (!d.amount) continue;
+    fprintf(file,"## AMBR drift %d %d %d %d",i,d.amount,d.speed,d.pull);
+    if (format>=17) fprintf(file," %d %d %d",d.direction,d.beats,d.limit);
+    fprintf(file,"\n");
   }
   auto writeNames=[&](char kind,const auto& items) {
     int id=0;

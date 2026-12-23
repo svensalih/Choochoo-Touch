@@ -1421,7 +1421,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) 
         }
       }
 
-      if (track->drift.random && currentRow->note<p->pitchTable.length) {
+      if (track->drift.random && !track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
             driftHit(p,*track,phrase->rows[phraseRow])))
           limitDrift(p,trackIdx,*track,offset);
@@ -2598,6 +2598,147 @@ void playbackStopPreview(PlaybackState* state, int trackIdx) {
   }
 }
 
+// One source tick. Keep the existing transport as the only reader of
+// arrangement, Cycle, Swing, Microtiming and loop/stop boundaries.
+static void advanceTrackTick(PlaybackState* state,Project* p,int trackIdx) {
+  auto* track=&state->tracks[trackIdx];
+  auto& drift=track->drift;
+  // Don't do any playhead movement for phrase row
+  if (track->mode != PlaybackMode::phraseRow && track->songRow != EMPTY_VALUE_16) {
+    uint8_t grooveValue = p->grooves[track->grooveIdx].speed[track->grooveRow];
+
+    if (grooveValue == EMPTY_VALUE_8) {
+      // The current groove row doesn't have a value, stop playback
+      resetTrack(state, trackIdx);
+    } else {
+      uint8_t ratio = track->speedRatio;
+      uint32_t threshold = phraseStepThreshold(p, track);
+      if (p->signedTrackSpeed) {
+        int speed = (int8_t)ratio;
+        if (speed >= 0) {
+          track->speedPhase += speed + 1; // 00=x1, 01=x2, ...
+        } else {
+          track->speedPhase += 1;
+        }
+      } else {
+        ratio = ratio <= 0x10 ? ratio : 9;
+        track->speedPhase += speedNumerator[ratio];
+      }
+
+      if (track->speedPhase >= threshold) {
+        // Go to the next groove row
+        track->grooveRow++;
+        if (track->grooveRow == 16 || p->grooves[track->grooveIdx].speed[track->grooveRow] == EMPTY_VALUE_8) {
+          track->grooveRow = 0;
+        }
+
+        // Go to the next phrase row
+        track->speedPhase -= threshold;
+        track->frameCounter = 0;
+        int early = track->earlyRow;
+        track->earlyRow = -1;
+        track->latePending = 0;
+        moveToNextPhraseRow(state, trackIdx);
+        skipZeroGrooveRows(state, trackIdx);
+        if (early != track->phraseRow || track->liveSong != track->songRow ||
+            track->liveChain != track->chainRow) readPhraseRow(state, trackIdx, 0);
+      } else if (track->latePending) {
+        // A delayed hit takes priority over an overlapping early hit.
+        if (drift.nextShift<0 && track->speedPhase+1==uint32_t(track->latePending)) {
+          auto* row=phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,
+                                track->phraseRow,track->cyclePhase);
+          if (row && driftHit(state->p,*track,*row))
+            drift.delay=drift.tickFrames+drift.nextShift;
+        }
+        if (drift.delay || track->speedPhase >= uint32_t(track->latePending)) {
+          readPhraseRow(state, trackIdx, 0);
+          track->latePending = 0;
+        }
+      } else if (track->earlyRow < 0 && grooveValue >= 3 &&
+                 track->speedRatio == (p->signedTrackSpeed ? 0 : 9) &&
+                 threshold - track->speedPhase <= (drift.nextShift<0 ? 6u:5u) &&
+                 track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
+                 !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
+        // Predict from the same audio snapshot as readPhraseRow. Live
+        // timing previews can differ from the editor project.
+        Project* audio=state->p;
+        int song,chain,next,source;
+        const bool valid=nextTimingPosition(audio,trackIdx,*track,song,chain,next);
+        const auto phase=valid && !next ? followingPhase(audio,trackIdx,*track) : track->cyclePhase;
+        auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
+        const int offset=row ? grooveOffset(audio,trackIdx,source,*row,grooveValue,
+                                            track->swingPhase+track->phraseRow+1) : 0;
+        const int remaining=int(threshold-track->speedPhase);
+        const bool reserve=row && drift.nextShift<0 && offset<=0 &&
+          remaining==1-offset && driftHit(audio,*track,*row);
+        if (reserve || (row && offset<0 && remaining<=-offset && timedNote(state->p,*row))) {
+          if (reserve) drift.delay=drift.tickFrames+drift.nextShift;
+          int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;
+          const auto oldPhase=track->cyclePhase;
+          track->cyclePhase=phase;
+          track->earlyRow = next;
+          track->songRow=song;
+          track->chainRow=chain;
+          track->phraseRow=next;
+          readPhraseRow(state,trackIdx,0);
+          track->songRow=oldSong;
+          track->chainRow=oldChain;
+          track->phraseRow=oldStep;
+          track->cyclePhase=oldPhase;
+        }
+      }
+    }
+  }
+}
+
+// A wide shift moves the whole phrase cursor, so a structural command
+// must not be pulled forward just because another row contains a sample.
+static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t) {
+  if (t.songRow>=PROJECT_MAX_LENGTH || t.mode==PlaybackMode::phraseRow ||
+      t.mode==PlaybackMode::stopped || t.mode==PlaybackMode::live ||
+      t.queue.liveAction!=LiveQueueAction::none || t.midiHeld || t.midiPending ||
+      t.speedRatio!=(p->signedTrackSpeed ? 0:9)) return false;
+  const auto id=playbackResolvePhraseAt(p,t.songRow,index,t.chainRow);
+  if (id>=PROJECT_MAX_PHRASES) return false;
+  const auto& phrase=p->phrases[id];
+  bool seen[PROJECT_MAX_INSTRUMENTS]{};
+  const int count=phrase.cycle && phrase.cycle<=phrase.steps() ? phrase.cycle:phrase.steps();
+  for (int i=0;i<count;++i) {
+    const auto& row=phrase.rows[i];
+    for (const auto& cell:row.fx) if (cell.command!=FX_ID_EMPTY) return false;
+    if (row.note==EMPTY_VALUE_8 && row.instrument==EMPTY_VALUE_8) continue;
+    if (row.note>=p->pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
+    if (!seen[row.instrument] && !driftHit(p,t,row)) return false;
+    seen[row.instrument]=true;
+  }
+  return true;
+}
+
+static void runDriftClock(PlaybackState* state,int index,const DriftSettings& settings) {
+  auto& t=state->tracks[index];
+  auto& d=t.drift;
+  // At most two source ticks normally fit. A third lets us catch up
+  // after a trigger reserved the rest of the preceding render tick.
+  for (int i=0;i<3 && d.due()<1.-1e-9;++i) {
+    const double due=d.due();
+    const double shift=d.offset;
+    advanceTrackTick(state,state->p,index);
+    if (!d.wide) return; // stopped at a region or song boundary
+    if (!t.speedPhase) d.blocked=!simpleDriftPhrase(state->p,index,t);
+    d.currentMs=int(std::clamp(std::round(shift*1000./state->p->tickRate),-2147483647.,2147483647.));
+    d.advance(settings,state->p->tickRate);
+    if (t.note.noteTriggered) {
+      // Only a sample attack can be split inside a render callback. Keep
+      // any immediately following tick pending until the next callback.
+      if (!d.blocked && t.note.instrument<PROJECT_MAX_INSTRUMENTS &&
+          state->p->instruments[t.note.instrument].type==InstrumentType::Sample)
+        d.delay=std::clamp(int(std::lround(due*d.tickFrames)),0,d.tickFrames-1);
+      break;
+    }
+  }
+  --d.lead;
+}
+
 int playbackNextFrame(ChipNomadState* chipNomadState) {
   PlaybackState *state = &chipNomadState->playbackState;
   Project* p = &chipNomadState->project;
@@ -2627,8 +2768,19 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
     if (track->frameCounter < INT_MAX) ++track->frameCounter;
     auto& drift=track->drift;
     const auto& settings=state->p->grooveSettings.drift[trackIdx];
-    if (settings.amount && (track->mode!=PlaybackMode::stopped || track->queue.mode!=PlaybackMode::none))
-      drift.tick(settings,trackIdx,chipNomadState->sampleRate,int(chipNomadState->frameSampleCounter));
+    const int frames=int(chipNomadState->frameSampleCounter);
+    const bool running=track->mode!=PlaybackMode::stopped || track->queue.mode!=PlaybackMode::none;
+    const bool extended=running && settings.extended() && settings.valid() && frames>=2;
+    if (drift.wide && (!running || frames<2 || (!extended && !drift.lead && !drift.offset))) drift={};
+    if (extended || drift.wide) {
+      if (!drift.wide) {
+        drift.beginWide(trackIdx);
+        drift.blocked=!simpleDriftPhrase(state->p,trackIdx,*track);
+      }
+      drift.tickFrames=frames;
+      drift.delay=0;
+    } else if (settings.amount && running && !settings.extended())
+      drift.tick(settings,trackIdx,chipNomadState->sampleRate,frames);
     else if (drift.random) drift={};
 
     // Check queued play event for stopped track or when a track is in phrase row playback mode
@@ -2636,98 +2788,21 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
          !(waitingTracks & (1u << trackIdx))) ||
     (track->mode == PlaybackMode::phraseRow && track->queue.mode == PlaybackMode::phraseRow)) {
       applyQueuedTrack(state, trackIdx);
+      if (drift.wide) {
+        // The launch itself consumed source tick zero.
+        drift.blocked=!simpleDriftPhrase(state->p,trackIdx,*track);
+        drift.advance(settings,state->p->tickRate);
+        --drift.lead;
+      }
     }
     // Advance further in the track
     else if (!(waitingTracks & (1u << trackIdx))) {
       tableProgress(state, trackIdx, &track->note.instrumentTable);
       tableProgress(state, trackIdx, &track->note.auxTable);
 
-      // Don't do any playhead movement for phrase row
-      if (track->mode != PlaybackMode::phraseRow && track->songRow != EMPTY_VALUE_16) {
-        uint8_t grooveValue = p->grooves[track->grooveIdx].speed[track->grooveRow];
-
-        if (grooveValue == EMPTY_VALUE_8) {
-          // The current groove row doesn't have a value, stop playback
-          resetTrack(state, trackIdx);
-        } else {
-          uint8_t ratio = track->speedRatio;
-          uint32_t threshold = phraseStepThreshold(p, track);
-          if (p->signedTrackSpeed) {
-            int speed = (int8_t)ratio;
-            if (speed >= 0) {
-              track->speedPhase += speed + 1; // 00=x1, 01=x2, ...
-            } else {
-              track->speedPhase += 1;
-            }
-          } else {
-            ratio = ratio <= 0x10 ? ratio : 9;
-            track->speedPhase += speedNumerator[ratio];
-          }
-
-          if (track->speedPhase >= threshold) {
-            // Go to the next groove row
-            track->grooveRow++;
-            if (track->grooveRow == 16 || p->grooves[track->grooveIdx].speed[track->grooveRow] == EMPTY_VALUE_8) {
-              track->grooveRow = 0;
-            }
-
-            // Go to the next phrase row
-            track->speedPhase -= threshold;
-            track->frameCounter = 0;
-            int early = track->earlyRow;
-            track->earlyRow = -1;
-            track->latePending = 0;
-            moveToNextPhraseRow(state, trackIdx);
-            skipZeroGrooveRows(state, trackIdx);
-            if (early != track->phraseRow || track->liveSong != track->songRow ||
-                track->liveChain != track->chainRow) readPhraseRow(state, trackIdx, 0);
-          } else if (track->latePending) {
-            // A delayed hit takes priority over an overlapping early hit.
-            if (drift.nextShift<0 && track->speedPhase+1==uint32_t(track->latePending)) {
-              auto* row=phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,
-                                    track->phraseRow,track->cyclePhase);
-              if (row && driftHit(state->p,*track,*row))
-                drift.delay=drift.tickFrames+drift.nextShift;
-            }
-            if (drift.delay || track->speedPhase >= uint32_t(track->latePending)) {
-              readPhraseRow(state, trackIdx, 0);
-              track->latePending = 0;
-            }
-          } else if (track->earlyRow < 0 && grooveValue >= 3 &&
-                     track->speedRatio == (p->signedTrackSpeed ? 0 : 9) &&
-                     threshold - track->speedPhase <= (drift.nextShift<0 ? 6u:5u) &&
-                     track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
-                     !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
-            // Predict from the same audio snapshot as readPhraseRow. Live
-            // timing previews can differ from the editor project.
-            Project* audio=state->p;
-            int song,chain,next,source;
-            const bool valid=nextTimingPosition(audio,trackIdx,*track,song,chain,next);
-            const auto phase=valid && !next ? followingPhase(audio,trackIdx,*track) : track->cyclePhase;
-            auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
-            const int offset=row ? grooveOffset(audio,trackIdx,source,*row,grooveValue,
-                                                track->swingPhase+track->phraseRow+1) : 0;
-            const int remaining=int(threshold-track->speedPhase);
-            const bool reserve=row && drift.nextShift<0 && offset<=0 &&
-              remaining==1-offset && driftHit(audio,*track,*row);
-            if (reserve || (row && offset<0 && remaining<=-offset && timedNote(state->p,*row))) {
-              if (reserve) drift.delay=drift.tickFrames+drift.nextShift;
-              int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;
-              const auto oldPhase=track->cyclePhase;
-              track->cyclePhase=phase;
-              track->earlyRow = next;
-              track->songRow=song;
-              track->chainRow=chain;
-              track->phraseRow=next;
-              readPhraseRow(state,trackIdx,0);
-              track->songRow=oldSong;
-              track->chainRow=oldChain;
-              track->phraseRow=oldStep;
-              track->cyclePhase=oldPhase;
-            }
-          }
-        }
-      }
+      if (drift.wide) {
+        runDriftClock(state,trackIdx,settings);
+      } else advanceTrackTick(state,p,trackIdx);
     }
 
     applyMidiInput(state, trackIdx);
