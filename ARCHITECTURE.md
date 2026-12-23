@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 2 • Loop Engine
+
+**Två positioner.** Transportens phraseRow går från noll till Length minus ett, även när Cycle är kortare. Phrase::sourceStep läser (phraseRow + inkommande förskjutning) modulo Cycle. Off läser ordinarie rad. Källraden används för not, FX, villkor, timing, lokal Swing, Note EQ, pekskärmens markör samt inspelning av MIDI och parameterrörelser. Spårets och projektets Swing följer transporten. Tidiga anslag beräknar nästa fas utan att flytta transporten permanent.
+
+**Fas.** Varje spår har två byte CyclePhase för föregående period och förskjutning. När en fras tar slut räknar nextPhase fram nästa start från hela fraslängden. Fas överförs bara om båda fraserna har Continue och samma period. Det gäller även när transporten upprepar samma fras. Till exempel startar fem över sexton på rad 1, 2, 3, 4, 5 och sedan 1. Restart, en fras utan Cycle, annan period och ny uppspelningsstart bryter följden. Explicita hopp väljer en ny position. Ingen uppspelad fas skrivs till fil.
+
+**Data.** Två fält före raderna i Phrase följer redan befintlig kopiering, historik och publicering till ljudtråden. Inga nya buffertar per not. Cycle ändrar aldrig innehållet på efterföljande rader. Även tomma fraser med Cycle reserveras. CCT 15 lagrar exempelvis `### Phrase A length=16 cycle=5 continue=1`. Läsaren kräver cycle mellan noll och length och continue noll eller ett. Avstängd cykel har continue noll. Utan aktiva cykler används CCT 13 eller 14 som i Preview 1.
+
+**Export.** WAV använder uppspelningsmotorn. MIDI använder samma radberäkning och fasövergång med sin befintliga kvantisering. Förberedda BEG/END-segment följer källraderna vid en linjär genomspelning. M8-export avbryts med ett meddelande om en refererad fras använder Cycle.
+
 # AMBR 0.3.0 Preview 1 • Variabel Phrase-längd
 
 Phrase::steps() löser längden för en referens. Referenser i Chain, Pattern, tabeller och groove behåller egna gränser. Den tidigare förstudien använde angränsande Phrase-nummer för testdata. Här är varje Phrase fortfarande en enda plats med en egen längd. Alla 1 024 platser finns kvar.

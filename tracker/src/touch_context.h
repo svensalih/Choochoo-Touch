@@ -23,7 +23,7 @@ struct PhraseContext {
     until=now+std::chrono::seconds(2);
   }
   const char* label(const char* track,int chain,int phrase,int sample,bool shared,
-                    bool idle,Clock::time_point now) {
+                    bool idle,Clock::time_point now,int cycle=0) {
     expire(now);
     if (!idle || owner!=phrase) hint=nullptr;
     if (shared && idle && !explained && !hint) {
@@ -33,7 +33,8 @@ struct PhraseContext {
       until=now+std::chrono::seconds(5);
     }
     char sound[20]={};
-    if (sample>=0) std::snprintf(sound,sizeof(sound),"  Sample %02d",sample);
+    if (cycle) std::snprintf(sound,sizeof(sound),"  Cycle %d",cycle);
+    else if (sample>=0) std::snprintf(sound,sizeof(sound),"  Sample %02d",sample);
     std::snprintf(text,sizeof(text),"%s  Ch %d  Ph %d%s%s%s%s",track,chain,phrase,
                   shared ? "*":"",sound,hint ? "\n":"",hint ? hint:"");
     return text;

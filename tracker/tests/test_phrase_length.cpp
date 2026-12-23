@@ -288,3 +288,200 @@ TEST_CASE("Phrase length live shortening keeps the clock running on other tracks
   CHECK(s->audioProject.phrases[0].rows[127].note==48);
   CHECK(tr[1].phraseRow==(1740*128/9000)%16);
 }
+
+#include "export/export_midi.h"
+#include "midi/smf_file.h"
+
+TEST_CASE("Loop engine maps source steps without shortening the arrangement") {
+  Phrase ph{};
+  phraseClear(&ph);
+  ph.length=128;
+  for (int period=1;period<=128;++period) {
+    ph.cycle=period;
+    ph.continueCycle=true;
+    CyclePhase phase{};
+    for (int step=0;step<4*128;++step) {
+      if (step && step%128==0) phase=ph.nextPhase(phase);
+      REQUIRE(ph.sourceStep(step%128,phase)==step%period);
+    }
+    ph.continueCycle=false;
+    CHECK(ph.sourceStep(0,phase)==0);
+    CHECK(ph.nextPhase(phase).period==0);
+  }
+  ph.cycle=5;
+  ph.continueCycle=true;
+  CHECK(ph.sourceStep(0,{7,3})==0);
+  CHECK(ph.sourceStep(0,{5,3})==3);
+  ph.cycle=0;
+  CHECK(ph.sourceStep(90,{5,3})==90);
+  CHECK(ph.nextPhase({5,3}).period==0);
+}
+
+TEST_CASE("Loop engine five against sixteen follows Chain and Song with independent clocks") {
+  for (bool carry:{false,true}) {
+    auto s=setup();
+    auto& p=s->project;
+    arrange(p,0,16);
+    arrange(p,1,16);
+    sample(p,48000);
+    auto& ph=p.phrases[0];
+    ph.cycle=5;
+    ph.continueCycle=carry;
+    for (int i=0;i<5;++i) {
+      hit(p,i);
+      ph.rows[i].note+=i;
+    }
+    p.chains[0].rows[1].phrase=0;
+    p.song[1][0]=2;
+    p.chains[2].rows[0].phrase=2;
+    p.phrases[2]=ph;
+    chipnomadInitChips(s.get(),48000,nullptr);
+    auto& ps=s->playbackState;
+    playbackStartSong(&ps,0,0,1);
+    for (int tick=0;tick<=81*6;++tick) {
+      playbackNextFrame(s.get());
+      if (tick%6) continue;
+      const int i=tick/6, source=(carry ? i:i%16)%5;
+      const auto& t=ps.tracks[0];
+      CAPTURE(i); CAPTURE(carry);
+      CHECK(t.phraseRow==i%16);
+      CHECK(t.chainRow==int(i%48>=16 && i%48<32));
+      CHECK(t.songRow==int(i%48>=32));
+      CHECK(t.liveStep==source);
+      CHECK(t.note.pitchBase==48+source);
+      CHECK(ps.tracks[1].phraseRow==i%16);
+    }
+    playbackStop(&ps);
+    playbackStartSong(&ps,0,0,1);
+    playbackNextFrame(s.get());
+    CHECK(ps.tracks[0].liveStep==0);
+  }
+}
+
+TEST_CASE("Loop engine WAV and MIDI repeat audible source rows without exporting the hidden tail") {
+  for (bool carry:{false,true}) {
+    auto s=setup();
+    auto& p=s->project;
+    arrange(p,0,16);
+    auto& ph=p.phrases[0];
+    ph.cycle=5;
+    ph.continueCycle=carry;
+    p.chains[0].rows[1].phrase=0;
+    hit(p,0);
+    hit(p,13);
+    const std::vector<int> expected=carry ? std::vector<int>{0,5,10,15,20,25,30}
+                                          : std::vector<int>{0,5,10,15,16,21,26,31};
+    const char* mid="build/tests/cycle.mid";
+    REQUIRE(projectExportMidi(&p,mid)==0);
+    SmfReadResult events;
+    REQUIRE(smfReadFile(mid,&events)==0);
+    std::remove(mid);
+    std::vector<int> notes;
+    for (int i=0;i<events.channels[0].count;++i) {
+      const auto& event=events.channels[0].events[i];
+      if (event.type==SmfEventType::noteOn) notes.push_back(event.absoluteTick/120);
+    }
+    smfFreeReadResult(&events);
+    CHECK(notes==expected);
+    const int rate=carry ? 48000:44100;
+    sample(p,rate);
+    const char* wavFile="build/tests/cycle.wav";
+    ExporterWAV out(wavFile,&p,0,rate,16,1.f);
+    int limit=0;
+    while (out.next()!=-1) REQUIRE(++limit<30);
+    REQUIRE(out.finish()==0);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(wavFile,&wav,error,sizeof(error))==0);
+    std::remove(wavFile);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    std::vector<int> onsets;
+    for (unsigned j=0;j<wav.frameCount;++j)
+      if (std::abs(int(pcm.get()[2*j]))>40 && (onsets.empty() || int(j)>onsets.back()+rate/30))
+        onsets.push_back(j);
+    REQUIRE(onsets.size()==expected.size());
+    CHECK(std::abs(double(wav.frameCount)-32*rate*6./32)<rate*.01);
+    for (size_t j=0;j<onsets.size();++j)
+      CHECK(std::abs(onsets[j]-onsets.front()-expected[j]*rate*6./32)<=1);
+  }
+}
+
+TEST_CASE("Loop engine early notes and global swing follow the correct clocks") {
+  for (bool swing:{false,true}) {
+    auto s=setup();
+    auto& p=s->project;
+    arrange(p,0,16);
+    sample(p,48000);
+    p.phrases[0].cycle=5;
+    p.phrases[0].continueCycle=true;
+    if (swing) p.grooveSettings.global=67;
+    hit(p,1,swing ? 0:-2);
+    chipnomadInitChips(s.get(),48000,nullptr);
+    REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+    float pcm[256];
+    std::vector<int> hits;
+    for (int pos=0;pos<240000;pos+=128) {
+      REQUIRE(chipnomadRender(s.get(),pcm,128)==128);
+      for (int i=0;i<128;++i)
+        if (std::abs(pcm[i*2])>.00125 && (hits.empty() || pos+i-hits.back()>1600))
+          hits.push_back(pos+i);
+    }
+    CAPTURE(swing);
+    REQUIRE(hits.size()==6);
+    for (int i=0;i<6;++i) {
+      int row=1+i*5;
+      int offset=swing ? swingTicks(67,row,6):-2;
+      CHECK(std::abs(hits[i]-row*9000-offset*1500)<128);
+    }
+  }
+}
+
+TEST_CASE("Loop engine CCT 15 roundtrip validates cycle and leaves source rows intact") {
+  auto s=setup();
+  Project& p=s->project;
+  auto& ph=p.phrases[0];
+  hit(p,15);
+  touch::LengthEdit d{16,16,0};
+  d.openCycle(ph);
+  d.value=17;
+  CHECK_FALSE(d.apply(ph));
+  d.value=5;
+  REQUIRE(d.apply(ph));
+  CHECK(ph.continueCycle);
+  CHECK(ph.steps()==16);
+  p.phrases[1].cycle=7;
+  CHECK_FALSE(phraseIsEmpty(&p,1));
+  const char* path="build/tests/loops.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  auto other=setup();
+  REQUIRE(projectLoad(&other->project,path)==0);
+  auto& copy=other->project.phrases[0];
+  CHECK(copy.cycle==5);
+  CHECK(copy.continueCycle);
+  CHECK(copy.rows[15].note==48);
+  CHECK(other->project.phrases[1].cycle==7);
+  CHECK_FALSE(other->project.phrases[1].continueCycle);
+  std::ifstream in(path);
+  const std::string data(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(data.find("Module 15.0")!=std::string::npos);
+  const std::string field="cycle=5 continue=1";
+  auto pos=data.find(field);
+  REQUIRE(pos!=std::string::npos);
+  for (auto value:{"cycle=17 continue=1","cycle=0 continue=1","cycle=5 continue=2","cycle=-1 continue=0"}) {
+    auto bad=data;
+    bad.replace(pos,field.size(),value);
+    std::ofstream(path)<<bad;
+    CHECK(projectLoad(&other->project,path)!=0);
+  }
+  d.value=0;
+  REQUIRE(d.apply(ph));
+  CHECK(ph.rows[15].note==48);
+  CHECK_FALSE(ph.continueCycle);
+  touch::LengthEdit shorter{16,4};
+  CHECK_FALSE(shorter.apply(p.phrases[1]));
+  shorter.confirm=true;
+  REQUIRE(shorter.apply(p.phrases[1]));
+  CHECK(p.phrases[1].cycle==0);
+  std::remove(path);
+}

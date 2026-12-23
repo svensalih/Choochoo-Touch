@@ -49,7 +49,7 @@ void MidiRecording::observe(const PlaybackState& playback, uint64_t timestamp, b
         track.chainRow < 0 || track.chainRow >= 16 || track.phraseRow < 0 || track.phraseRow >= PHRASE_STEPS) continue;
     int phrase = playbackResolvePhraseAt(playback.p, track.songRow, t, track.chainRow);
     if (phrase >= PROJECT_MAX_PHRASES || track.phraseRow>=playback.p->phrases[phrase].steps()) continue;
-    position = {(uint16_t)phrase, (uint8_t)track.phraseRow,
+    position = {(uint16_t)phrase, (uint8_t)playback.p->phrases[phrase].sourceStep(track.phraseRow,track.cyclePhase),
                 (uint16_t)(track.frameCounter > 65535 ? 65535 : track.frameCounter)};
   }
   head_ = (head_ + 1) % capacity;

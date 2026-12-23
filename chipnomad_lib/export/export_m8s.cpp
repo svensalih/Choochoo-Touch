@@ -129,6 +129,10 @@ int projectExportM8S(Project* project, const char* templatePath, const char* out
       if (chain == EMPTY_VALUE_16 || chain >= PROJECT_MAX_CHAINS) continue;
       for (int s = 0; s < 16; s++) {
         uint16_t phrase = project->chains[chain].rows[s].phrase;
+        if (phrase<PROJECT_MAX_PHRASES && project->phrases[phrase].cycle) {
+          free(data);
+          return fail("M8 cannot store step loops");
+        }
         if (phrase<PROJECT_MAX_PHRASES && project->phrases[phrase].steps()!=DEFAULT_STEPS) {
           free(data);
           return fail("M8 requires 16-step phrases");

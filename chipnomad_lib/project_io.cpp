@@ -718,7 +718,13 @@ static int projectLoadPhrases(FILE* file, Project* p) {
     unsigned id=0;
     int count=DEFAULT_STEPS;
     char extra;
-    if (projectFileVersion>=14) {
+    int cycle=0, carry=0;
+    if (projectFileVersion>=15) {
+      if (sscanf(line,"### Phrase %4X length=%3d cycle=%3d continue=%1d %c",
+                 &id,&count,&cycle,&carry,&extra)!=4 ||
+          count<1 || count>PHRASE_STEPS || cycle<0 || cycle>count ||
+          carry>1 || (carry && !cycle)) return 1;
+    } else if (projectFileVersion>=14) {
       if (sscanf(line,"### Phrase %4X length=%3d %c",&id,&count,&extra)!=2 ||
           count<1 || count>PHRASE_STEPS) return 1;
     } else if (sscanf(line,"### Phrase %4X",&id)!=1) return 1;
@@ -726,6 +732,8 @@ static int projectLoadPhrases(FILE* file, Project* p) {
     idx=int(id);
     phraseClear(&p->phrases[idx]);
     p->phrases[idx].length=count;
+    p->phrases[idx].cycle=cycle;
+    p->phrases[idx].continueCycle=carry;
     consumeLine(file);
 
     // Skip opening ```
@@ -1072,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 14.0") == 0) {
+    if (strcmp(version, " 15.0") == 0) {
+      projectFileVersion = 15;
+    } else if (strcmp(version, " 14.0") == 0) {
       projectFileVersion = 14;
     } else if (strncmp(version, " 13.0", 5) == 0) {
       projectFileVersion = 13;
@@ -2005,14 +2015,16 @@ static const char* fxSaveName(FXId fx) {
   return fx == fxSLP ? "SLP" : fxNames[fx].name;
 }
 
-static int projectSavePhrases(FILE* file, Project* project, bool variable) {
+static int projectSavePhrases(FILE* file, Project* project, int format) {
 
   fprintf(file, "\n## Phrases\n\n");
 
   for (int c = 0; c < PROJECT_MAX_PHRASES; c++) {
     if (!phraseIsEmpty(project, c)) {
       fprintf(file, "### Phrase %X", c);
-      if (variable) fprintf(file, " length=%d",project->phrases[c].steps());
+      const Phrase& ph=project->phrases[c];
+      if (format>=14) fprintf(file, " length=%d",ph.steps());
+      if (format>=15) fprintf(file, " cycle=%d continue=%d",ph.cycle,ph.cycle && ph.continueCycle);
       fprintf(file, "\n\n```\n");
       for (int d = 0; d < project->phrases[c].steps(); d++) {
         fprintf(file, "%s %s %s %s %s %s %s %s %s",
@@ -2109,10 +2121,12 @@ static int projectSaveAYWavetables(FILE* file, Project* project) {
 
 static int projectSaveInternal(FILE* file, Project* project) {
   // Format 11 marks table volumes as 00-7F. Older files use 00-0F.
-  bool variable=false;
-  for (const auto& phrase:project->phrases)
-    if (phrase.steps()!=DEFAULT_STEPS) { variable=true; break; }
-  fprintf(file, "# ChooChooTracker Module %d.0\n\n", variable ? 14:13);
+  int format=13;
+  for (const auto& phrase:project->phrases) {
+    if (phrase.cycle) { format=15; break; }
+    if (phrase.steps()!=DEFAULT_STEPS) format=14;
+  }
+  fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
   fprintf(file, "- Author: %s\n", project->author);
@@ -2222,7 +2236,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
   projectSaveChains(file, project);
   projectSavePatterns(file, project);
   projectSaveGrooves(file, project);
-  projectSavePhrases(file, project, variable);
+  projectSavePhrases(file, project, format);
   if (projectSaveInstruments(file, project)) return 1;
   projectSaveTables(file, project);
   projectSaveAYWavetables(file, project);

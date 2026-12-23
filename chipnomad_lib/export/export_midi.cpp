@@ -40,6 +40,7 @@ struct TrackCursor {
   int songRow;
   int chainRow;
   int phraseRow;
+  CyclePhase cyclePhase;
 };
 
 // Starting position for "Play Song" from row 0, matching playbackStartSong():
@@ -47,6 +48,7 @@ struct TrackCursor {
 // a phrase - otherwise it stays silent for the entire song.
 static void trackCursorInit(Project* p, int trackIdx, TrackCursor* c) {
   c->songRow = -1;
+  c->cyclePhase = {};
   uint16_t chain = p->song[0][trackIdx];
   if (chain != EMPTY_VALUE_16 && p->chains[chain].rows[0].phrase != EMPTY_VALUE_16) {
     c->songRow = 0;
@@ -61,6 +63,7 @@ static void trackCursorAdvance(Project* p, int trackIdx, TrackCursor* c) {
   auto current=p->song[c->songRow][trackIdx];
   const int phrase=current<PROJECT_MAX_CHAINS ? p->chains[current].rows[c->chainRow].phrase : EMPTY_VALUE_16;
   if (c->phraseRow < (phrase<PROJECT_MAX_PHRASES ? p->phrases[phrase].steps():DEFAULT_STEPS)) return;
+  c->cyclePhase=phrase<PROJECT_MAX_PHRASES ? p->phrases[phrase].nextPhase(c->cyclePhase) : CyclePhase{};
   c->phraseRow = 0;
 
   uint16_t chain = p->song[c->songRow][trackIdx];
@@ -86,7 +89,9 @@ static PhraseRow* resolveCursorRow(Project* p, int trackIdx, const TrackCursor* 
   uint16_t chainIdx = p->song[c->songRow][trackIdx];
   ChainRow* cr = &p->chains[chainIdx].rows[c->chainRow];
   *outTranspose = cr->transpose;
-  return &p->phrases[cr->phrase].rows[c->phraseRow];
+  if (cr->phrase>=PROJECT_MAX_PHRASES) return NULL;
+  auto& ph=p->phrases[cr->phrase];
+  return &ph.rows[ph.sourceStep(c->phraseRow,c->cyclePhase)];
 }
 
 // Total number of absolute rows any track is still playing for, i.e. one

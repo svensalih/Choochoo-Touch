@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 1 · Separat testgren
+Android · 0.3.0 Preview 2 · Separat testgren
 
-## Pågår • Variabel Phrase-längd
+## Pågår • Loop Engine i Phrase
 
-Användaren har gett startbesked efter den tekniska förstudien. Testgrenen har individuella längder på 1–128 steg. 7h finns kvar som referens. Telefonprovet för 0.2 är uppskjutet och behöver göras tillsammans med utvärderingen av denna förhandsversion. Se [testlistan](TESTING.md). Ingen ny Loop Engine, Drift eller Aging ingår i denna leverans.
+Första försöket heter Cycle. Låt fem steg gå runt över en fras på sexton steg. Välj mellan att börja om och att fortsätta när nästa fras tar vid. Lyssna mot ett vanligt trumspår. Bedöm om pulsen är lätt att följa, om det är tydligt vilka rader som spelas och om resultatet håller vid sparning och export.
 
-Nästa beslut tas efter att användaren har provat egna projekt, fyrtaktersloopar, udda längder och export. Prioritera noter, sparning, prestanda och timing före fler funktioner.
+Preview 1 med variabla längder och 7h finns kvar som referenser. Telefonproven är uppskjutna. Se [testlistan](TESTING.md). Utvärdera egna låtar innan nästa större steg. Fri hastighet, riktning, Drift och Aging väntar.
 
 ## 1. Efter den samlade ljudkontrollen
 
@@ -106,6 +106,12 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 - Förläng med tomma steg eller upprepa befintligt mönster. Behåll noter och parametrar. Varna innan en förkortning tar bort data. Stöd avbryt, Undo, Redo och Make unique för delade fraser.
 - Markera grupper om fyra och sexton steg. Anpassa rullning, flerval, kopiering, Autofill, Swing, Humanize och Microtiming till den valda längden.
 - **Godkänn när** Chain och uppspelning följer frasens faktiska längd, spår med olika längder håller gemensam puls och sparning, återöppning och export bevarar resultatet. Äldre projekt ska fortsätta spela med 16 steg.
+
+### 0.3 · Loop Engine · Preview 2
+
+- **Phrase → Menu → Cycle** upprepar de första 1–128 stegen inom vald Length. Off är förvalt. Originalraderna finns kvar. Continue behåller fasen genom intilliggande fraser med samma cykel. Restart börjar från ettan.
+- **Godkänn när** fem mot sexton sammanfaller igen efter 80 steg, Stop och Play börjar om, andra spår håller sin puls och ett sparat projekt och dess WAV låter som den spelade sekvensen. Kontrollera även delade fraser.
+- Behåll separat styrning av transportens Loop. Överväg valbar startpunkt först om stegen i början av frasen begränsar arbetet.
 
 ### 0.3 · Övrig sequencer, instrument och Tables
 

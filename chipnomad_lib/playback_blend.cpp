@@ -42,9 +42,11 @@ void PreparedBlends::prepare(const Project& p) {
     for (int track = 0; track < p.tracksCount; ++track) {
       Pending pending[3];
       uint32_t ordinal = 0;
+      CyclePhase phase{};
       for (int song = 0; song < PROJECT_MAX_LENGTH; ++song) {
         const auto cell = p.song[song][track];
         if (cell >= PROJECT_MAX_CHAINS) {
+          phase={};
           for (auto& item : pending) item.active = false;
           continue;
         }
@@ -54,13 +56,18 @@ void PreparedBlends::prepare(const Project& p) {
           const auto phrase = p.viewMode == ViewMode::simplified ?
             p.patterns[cell].bars[bar].phrase : p.chains[cell].rows[bar].phrase;
           if (phrase >= PROJECT_MAX_PHRASES) {
+            if (bar == 0) phase={};
             if (bar == 0) for (auto& item : pending) item.active = false;
             break;
           }
-          for (int row = 0; row < p.phrases[phrase].steps(); ++row, ++ordinal)
+          const auto& ph=p.phrases[phrase];
+          for (int row = 0; row < ph.steps(); ++row, ++ordinal) {
+            const auto& source=ph.rows[ph.sourceStep(row,phase)];
             for (int lane = 0; lane < 3; ++lane)
-              visit(pending[lane], p.phrases[phrase].rows[row].fx[lane],
+              visit(pending[lane], source.fx[lane],
                     blendPhraseKey(track, lane, song, bar, row), ordinal);
+          }
+          phase=ph.nextPhase(phase);
         }
       }
     }

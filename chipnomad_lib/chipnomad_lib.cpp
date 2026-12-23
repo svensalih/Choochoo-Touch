@@ -1457,7 +1457,7 @@ static int motionPhraseLocation(ChipNomadState* state, int trackIdx, uint16_t* p
   if (chain == EMPTY_VALUE_16 || chain >= PROJECT_MAX_CHAINS) return 0;
   *phrase = project->chains[chain].rows[track->chainRow].phrase;
   if (*phrase == EMPTY_VALUE_16 || *phrase >= PROJECT_MAX_PHRASES) return 0;
-  *row = (uint8_t)track->phraseRow;
+  *row = (uint8_t)project->phrases[*phrase].sourceStep(track->phraseRow,track->cyclePhase);
   return 1;
 }
 

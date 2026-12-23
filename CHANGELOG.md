@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 2
+
+- Nytt val **Cycle** i Phrase-menyn. Ange hur många steg från början av frasen som ska upprepas. Snabbvalen är Off, 3, 5, 7, 9 och 12. Skriv andra värden med siffrorna. Växla mellan Continue och Restart och tryck Apply. Cancel lämnar frasen oförändrad.
+- Cycle ändrar vilka rader som spelas. Length styr fortfarande när Chain går vidare. Inställningen följer frasen vid kopiering och Undo. Vid delad fras föreslås Make unique. Vid förkortning under cykelns längd krävs bekräftelse och Cycle stängs av.
+- Uppspelningsmarkören följer källraden. Rubriken visar cykellängden när Cycle används. Övriga spår och global Swing behåller sin puls. WAV och MIDI tar hänsyn till cykeln.
+- CCT 15 används enbart när projektet innehåller en aktiv cykel. Preview 2 har eget Androidpaket och versionskod 71.
+
 # AMBR 0.3.0 Preview 1
 
 - Phrase → Menu → Length ger varje Phrase 1–128 steg. Standard är 16. Välj 4, 8, 16, 32, 64 eller 128 direkt eller skriv ett värde. Växla mellan Add empty och Repeat pattern vid förlängning. Förkortning med innehåll kräver bekräftelse. För en delad Phrase är Make unique förvalt. Tryck på texten för att välja Edit shared.

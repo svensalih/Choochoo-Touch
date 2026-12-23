@@ -7,6 +7,12 @@ struct LengthEdit {
   int original=16, value=16, id=-1;
   bool typing=false, repeat=false, shared=false, unique=false, confirm=false;
 
+  bool editingCycle=false, carry=false;
+  void openCycle(const Phrase& ph) {
+    editingCycle=true;
+    value=ph.cycle;
+    carry=!ph.cycle || ph.continueCycle;
+  }
   void digit(int n) {
     int next=typing ? value*10+n:n;
     if (next>PHRASE_STEPS) return;
@@ -15,6 +21,7 @@ struct LengthEdit {
     confirm=false;
   }
   bool losesData(const Phrase& ph) const {
+    if (ph.cycle>value) return true;
     for (int i=value;i<ph.steps();++i) {
       auto& row=ph.rows[i];
       if (row.note!=EMPTY_VALUE_8 || row.instrument!=EMPTY_VALUE_8 ||
@@ -26,12 +33,22 @@ struct LengthEdit {
     return false;
   }
   bool apply(Phrase& ph) const {
-    if (value<1 || value>PHRASE_STEPS || original!=ph.steps() ||
-        (!confirm && losesData(ph))) return false;
+    if (original!=ph.steps()) return false;
+    if (editingCycle) {
+      if (value<0 || value>original) return false;
+      ph.cycle=value;
+      ph.continueCycle=value && carry;
+      return true;
+    }
+    if (value<1 || value>PHRASE_STEPS || (!confirm && losesData(ph))) return false;
     Phrase blank;
     phraseClear(&blank);
     for (int i=std::min(value,original);i<std::max(value,original);++i)
       ph.rows[i]=(repeat && value>original) ? ph.rows[i%original]:blank.rows[0];
+    if (ph.cycle>value) {
+      ph.cycle=0;
+      ph.continueCycle=false;
+    }
     ph.length=value;
     return true;
   }

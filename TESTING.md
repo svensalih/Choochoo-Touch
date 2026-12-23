@@ -1,3 +1,20 @@
+# AMBR 0.3.0 Preview 2 • Cycle
+
+## Datorprov
+
+- 39 riktade tester godkända. De omfattar perioderna 1–128, två spår, fem mot sexton, ny start, Chain-byte, Song-loop, Swing, tidig not vid frasbyte, förkortning, CCT 15 och avvisade felaktiga fält.
+- WAV vid 48 kHz med Continue och 44,1 kHz med Restart samt MIDI för båda. Under 32 steg låg anslagen på steg 1, 6, 11, 16, 21, 26 och 31 med Continue. Med Restart kom 1, 6, 11, 16, 17, 22, 27 och 32. Noten på rad 14 låg kvar och hördes inte.
+- Separat prov av menyernas träffytor och redigering med simulerad skärm och transport godkänt. 1 177 kontroller inklusive fem skärmhöjder och tre pixeltätheter, Apply, Cancel, Off och Undo. Androids ljudingång med simulerade enheter och Java-proven för projekt, ljud och import godkändes.
+
+## Telefonprov med eget ljud • väntar
+
+- [ ] Öppna en kopia av en äldre låt i en egen mapp. Kontrollera takt, noter och ljud.
+- [ ] Skapa en 16-stegsfras på T1 med kick på steg 1 och ett annat ljud på T2 på steg 1 och 14. Använd olika fraser. Slå på Loop i Menu.
+- [ ] På T2 välj Phrase → Menu → Cycle → 5 → Apply. Continue är förvalt. Lyssna minst fem takter från start. Slagen möts igen på första steget i sjätte takten. Markören på T2 visar bara 1–5.
+- [ ] Växla till Restart genom att trycka på Continue. Efter Apply börjar båda på ettan varje takt. Prova Stop följt av Play.
+- [ ] Prova två Chain-rader med samma cykel och Continue på båda. Kontrollera även Make unique och Undo. Spara med Save As, öppna igen och exportera WAV.
+- [ ] Välj Cycle → Off → Apply. Noten på 14 ska höras igen. Ändra och välj Cancel. Kontrollera att det förra valet ligger kvar.
+
 # AMBR 0.3.0 Preview 1
 
 Datorproven omfattar alla längder 1–128, 6 720 gemensamma steg med fyra spår, åtta samtidiga spår, en blandad Chain över två Song-rader, ändring under uppspelning, global Swing över sju steg och tidigt första anslag på 15 steg. WAV mäts vid 44,1 och 48 kHz. CCT-provet omfattar tomma och fyllda fraser, felaktiga längder och rad 128 med EQ, FX och timing. Övriga riktade prov omfattar Undo, delade referenser, Rest, gest vid skärmkanten och redigering över taktgränser.

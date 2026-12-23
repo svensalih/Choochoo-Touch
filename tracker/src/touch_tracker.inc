@@ -252,7 +252,10 @@ static bool canMakeUnique(const Project& p) {
 static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::length && r>=8 && r<14) return lengthLabel(r,c);
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
-  if (v==Page::phrase && tools==Dock::menu && r==13 && c==4) return "Length";
+  if (v==Page::phrase && tools==Dock::menu && c==4) {
+    if (r==11) return "Cycle";
+    if (r==13) return "Length";
+  }
   if (folded(v,tools,r)) return "";
   if (v==Page::phrase && tools==Dock::step && r==13) {
     if (touchPhraseIndex()<0) return "";
@@ -331,7 +334,7 @@ static const char* trackerCell(Page v,int r,int c) {
         const bool closed=tools==Dock::closed;
         const int sample=closed && p.instruments[cInstrument].type==InstrumentType::Sample ? cInstrument:-1;
         return phraseContext.label(track,ref,phrase,sample,sharedPhrase(p,ref,phrase),
-                                   closed && !selected(30),PhraseContext::Clock::now());
+                                   closed && !selected(30),PhraseContext::Clock::now(),p.phrases[phrase].cycle);
       }
     }
     return line;
@@ -397,7 +400,8 @@ static const char* trackerCell(Page v,int r,int c) {
   bool active=play.mode!=PlaybackMode::stopped && play.mode!=PlaybackMode::none &&
     play.songRow==(v==Page::song ? row:*pSongRow);
   if (v!=Page::song) active=active && play.chainRow==(v==Page::chain ? row:*pChainRow);
-  if (v==Page::phrase) active=active && play.phraseRow==row;
+  if (v==Page::phrase && active)
+    active=readPhrase(p,touchPhraseIndex()).sourceStep(play.phraseRow,play.cyclePhase)==row;
   if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
     auto offset=stepTiming(row);
     if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
@@ -550,10 +554,11 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return;
-  if (v==Page::phrase && tools==Dock::menu && r==13 && c==4) {
+  if (v==Page::phrase && tools==Dock::menu && (r==11 || r==13) && c==4) {
     auto& p=chipnomadState->project;
     int id=touchPhraseIndex();
     lengthEdit={activeSteps,activeSteps,id};
+    if (r==11) lengthEdit.openCycle(readPhrase(p,id));
     lengthEdit.shared=lengthEdit.unique=id>=0 && sharedPhrase(p,chainId(),id);
     tools=Dock::length;
     return;

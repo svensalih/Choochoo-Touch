@@ -154,6 +154,7 @@ struct PlaybackTrackState {
   int16_t slewTarget[fxTotalCount];
   uint8_t slewRemaining[fxTotalCount];
   uint32_t conditionVisits[PHRASE_STEPS];
+  CyclePhase cyclePhase; // offset at entry, per track, never stored in the project
   int swingPhase; // modulo four, continuous through uneven Phrase lengths
   uint32_t conditionRandom;
   uint16_t conditionPhrase;

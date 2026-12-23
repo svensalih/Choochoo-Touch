@@ -435,11 +435,28 @@ constexpr int DEFAULT_STEPS = 16;
 // Value storage keeps edits, Undo and playback snapshots independent. The
 // audio thread never allocates or releases a row. Zero-initialized legacy
 // objects have the default length until explicitly initialized.
+// Shared by the real-time player and file export. Only adjacent Continue
+// cycles of the same size can inherit an offset. Zero means no incoming phase.
+struct CyclePhase {
+  uint8_t period, offset;
+};
+
 struct Phrase {
   char name[ARRANGEMENT_NAME_SIZE];
   uint8_t length;
+  uint8_t cycle; // 0 = full, otherwise repeat the first N rows
+  bool continueCycle;
   PhraseRow rows[PHRASE_STEPS];
   int steps() const { return length && length<=PHRASE_STEPS ? length : DEFAULT_STEPS; }
+  int sourceStep(int step, CyclePhase incoming) const {
+    if (!cycle || cycle>steps() || step<0) return step;
+    const int phase=continueCycle && incoming.period==cycle ? incoming.offset : 0;
+    return (step+phase)%cycle;
+  }
+  CyclePhase nextPhase(CyclePhase incoming) const {
+    if (!continueCycle || !cycle || cycle>steps()) return {};
+    return {cycle, uint8_t(sourceStep(steps(),incoming))};
+  }
 };
 
 struct StepMask {

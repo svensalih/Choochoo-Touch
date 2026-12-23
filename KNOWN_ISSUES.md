@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 2
+
+- Appen behöver provas på fysisk Androidtelefon, särskilt markören, ljud vid ändring, minne och längre låtar. Telefonproven från tidigare versioner kvarstår.
+- Cycle börjar på första raden. Steg efter cykeln går att redigera men hörs i sekvensen först om du ökar längden på Cycle eller väljer Off. Fortsättning kräver samma cykellängd och Continue i båda fraserna. Transportens Loop styr om arrangemanget upprepas. En enskild exporterad takt förlängs aldrig automatiskt till fem.
+- Prova vanliga noter först. HOP, SNG, markerade delområden, upprepade BEG/END-kurvor över Song-loopar och livebyten av Chain behöver fler kombinationsprov. MIDI-export är kvantiserad. M8 saknar Cycle.
+- CCT 15 kan inte öppnas i Preview 1 eller 7h. Använd Save As på en kopia. Även en oanvänd fras med Cycle kan kräva CCT 15.
+
 # AMBR 0.3.0 Preview 1
 
 - Använd en separat mapp eller privat lagring. Gör en kopia med Save As innan du ändrar ett äldre projekt. 7h kan inte öppna CCT 14. Separat paketnamn skyddar inte filer i en gemensam arbetsmapp.

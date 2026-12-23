@@ -63,7 +63,7 @@ struct Arrangement {
     const int count=bars(p,ref);
     for (int i=0;i<count;++i) {
       auto& ph=p.phrases[barValue(p,ref,i)];
-      if (predictable) for (int r=0;r<ph.steps();++r)
+      if (predictable) for (int r=0;r<(ph.cycle ? ph.cycle:ph.steps());++r)
         for (auto fx:ph.rows[r].fx) if (fx.command==fxHOP) return 0;
       total+=ph.steps();
     }
