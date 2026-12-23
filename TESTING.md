@@ -1,5 +1,12 @@
 # AMBR 0.3.0 Preview 3
 
+## Verifiering
+
+- Pekprovet hittade en felkoppling mellan andra radens text och dess värden. Rättat genom gemensam beräkning för tryck och etikett. Separat omprov av panel, uppspelning och rendering gav tre godkända prov med 111 977 kontroller, inklusive fem höjder och tre pixeltätheter för panelen.
+- 1 499 godkända lokala värdtester. Efter rättningen byggdes de berörda testerna om. 50 riktade tester godkändes med 601 652 kontroller inklusive alla sex snabbval och samtliga 128 längder. Stretch, Beads, Androids simulerade ingång och Java-proven för ljud och import godkändes.
+- Lokal APK 0.3.0-preview3, ARM64, kod 72. Signatur v2/v3, zipalign 16 KiB, arkiv och paketerat ljudbibliotek verifierade. SHA-256 `3c6d2d43f4abeba0bd6c0ca4bb92c1592e0622debf9cae86a89c7c5166c59287`.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51438577887) godkänd. [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/51438577420) publicerade en separat APK. Nedladdningen via CLI nekades så den lokala signaturkontrollen gäller bara lokal APK. Ingen emulator eller fysisk telefon har använts.
+
 ## På telefon med eget projekt • väntar
 
 - [ ] Öppna en kopia från Preview 2. Kontrollera tempo och befintliga noter.
