@@ -2742,3 +2742,85 @@ TEST_CASE("Batch insert DSP sweep on a stereo tone and a transient loop") {
     }
   }
 }
+
+TEST_CASE("Track FX manual mix edits crossfade across blocks and leave automation immediate") {
+  for (int module : {insertSaturation,insertBitcrusher}) for(int rate : {44100,48000}) {
+    auto run=[&](int mix,bool split,bool manual) {
+      InsertConfig config[2]{};
+      insertSelect(&config[0],module);
+      insertEdit(&config[0],0,module==insertSaturation ? 255:0);
+      insertEdit(&config[0],3,255);
+      InsertChain fx(rate);
+      InsertAutomation automation{};
+      fx.sync(config,&automation);
+      uint8_t effective[2][8];
+      values(config,effective);
+      auto data=signal(2048);
+      fx.process(data.data(),1024,effective);
+      if (manual) {
+        insertEdit(&config[0],3,mix);
+        fx.sync(config,&automation);
+      }
+      effective[0][3]=mix;
+      if (split) {
+        fx.process(data.data()+2048,57,effective);
+        fx.process(data.data()+2162,967,effective);
+      } else fx.process(data.data()+2048,1024,effective);
+      return data;
+    };
+    auto wet=run(255,false,false);
+    auto dry=signal(2048);
+    auto edited=run(0,false,true);
+    auto automated=run(0,false,false);
+    CHECK(edited==run(0,true,true));
+    const int fade=int(rate*.005f);
+    double maxError=0, motion=0;
+    for (int i=0;i<1024;++i) for (int ch=0;ch<2;++ch) {
+      int k=2048+i*2+ch;
+      const double weight=std::max(0.,1.-double(i+1)/fade);
+      maxError=std::max(maxError,fabs(edited[k]-dry[k]-weight*(wet[k]-dry[k])));
+      motion+=fabs(edited[k]-dry[k]);
+      REQUIRE(automated[k]==dry[k]);
+      if (i>=fade) REQUIRE(edited[k]==dry[k]);
+    }
+    CHECK(maxError<1e-6);
+    CHECK(motion>0.1);
+  }
+}
+
+TEST_CASE("Track FX chain respects dry, intermediate and full mix in both orders") {
+  for (bool reverse : {true,false}) {
+    auto run=[&](int a,int b,bool bypass) {
+      InsertConfig config[2]{};
+      insertSelect(&config[0],reverse ? insertSaturation:insertBitcrusher);
+      insertSelect(&config[1],reverse ? insertBitcrusher:insertSaturation);
+      for (int i=0;i<2;++i) {
+        insertEdit(&config[i],0,config[i].module==insertBitcrusher?0:210);
+        insertEdit(&config[i],3,i?b:a);
+        config[i].bypass=bypass;
+      }
+      InsertChain chain(48000);
+      InsertAutomation automation{};
+      chain.sync(config,&automation);
+      uint8_t effective[2][8];
+      values(config,effective);
+      auto data=signal(4096);
+      chain.process(data.data(),4096,effective);
+      return data;
+    };
+    const auto dry=signal(4096);
+    CHECK(run(0,0,false)==dry);
+    CHECK(run(255,255,true)==dry);
+    for (int mix : {0,128,255}) {
+      auto a=run(mix,0,false), b=run(mix,128,false), c=run(mix,255,false);
+      CHECK(a!=c);
+      double error=0;
+      for (size_t i=1024;i<c.size();++i) {
+        REQUIRE(std::isfinite(c[i]));
+        REQUIRE(fabs(c[i])<1.0);
+        error=std::max(error,fabs(b[i]-a[i]-128./255*(c[i]-a[i])));
+      }
+      CHECK(error<1e-6);
+    }
+  }
+}

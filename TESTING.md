@@ -1,3 +1,28 @@
+# AMBR 0.2.8 Preview 7c
+
+### Ljudprov på dator
+
+En intern mätning jämförde 72 uppspelningar i motorn vid 44,1 kHz. Bas, virvel och ackord spelades separat. En parameter i taget ställdes på minsta, mellersta och högsta värdet med övriga på modulens standardvärden. Samtliga redovisade värden var lika före och efter ändringen. Mix 0 gav identisk signal med originalet i alla sex fallen.
+
+| Förändring mot torr RMS-nivå | Bas | Virvel | Ackord |
+|---|---:|---:|---:|
+| Drive 0 dB | −0,12 dB | −0,87 dB | −0,09 dB |
+| Drive 24 dB | −2,93 dB | −1,24 dB | +0,12 dB |
+| Level +12 dB | +11,55 dB | +10,37 dB | +11,70 dB |
+
+Drive ger avsiktlig mättnad. Vid Level +12 dB nådde virveln +1,76 dBFS och ackordet +3,28 dBFS i motorns flyttalssignal. Det kan överstyra vid utmatning. Inga andra mätpunkter i denna serie nådde full skala. För Bitcrusher på ackordet steg skillnadssignalens RMS relativt originalet från −41,49 dB vid 1x till −6,60 dB vid 32x. Vid lägsta bitdjup var den −14,98 dB mot −23,73 dB vid högsta. Det är mätningar på dessa ljud, ingen bedömning av hur klangen upplevs.
+
+Riktade tester täcker Mix 0, 128 och 255, bypass, båda ordningarna i kedjan, manuell övertoning vid 44,1 och 48 kHz, delade ljudblock, oförändrad automation, ångring, borttagning och skydd för andra moduler. En klingande sampling fick nytt Mix-värde via projektuppdatering utan omstart. Redigering på två andra spår gav identisk utsignal i kontrollen.
+
+### Telefonprov
+
+- [ ] **01 · Öppna Track FX** Börja på låg lyssningsvolym. Låt ett eget ljud på T1 spela i loop, gärna med ett annat ljud på T2. Välj Mixer → Track FX → T1. Välj en tom plats, till exempel 1 Empty.
+- [ ] **02 · Saturation** Tryck på Saturation. Behåll Level på 0 dB. Öka Drive medan ljudet spelar. Dra Tone från mörkt till ljust. Lyssna efter mer färg utan nya anslag. Höga positiva Level-värden kan överstyra.
+- [ ] **03 · Rent och bearbetat** Jämför Mix vid 0 %, ungefär 50 % och 100 %. Växla Bypass och Enable. Bypass ska ge samma rena ljud som Mix 0 % efter den korta övertoningen. Låt Saturation vara förbikopplad.
+- [ ] **04 · Bitcrusher** Välj 2 Empty → Bitcrusher. Sätt Mix till 100 %, Tone högt och Rate reduction till 1x. Dra Bit depth från 16 till 4 bit. Gå tillbaka till 16 bit och öka sedan Rate reduction till 16x eller 32x. Jämför kornigheten och den metalliska klangen.
+- [ ] **05 · Båda samtidigt** Välj plats 1 och tryck Enable. Växla mellan platserna och dra Mix snabbt. Lyssna efter klick, nya anslag eller avbrott. Prova på en virvel och ett ackord. Kontrollera att T2 fortfarande låter som före ändringarna.
+- [ ] **06 · Ångra och spara** Dra ett reglage och tryck Undo en gång. Redo ska återställa hela draget. Prova Remove → Confirm remove och sedan Undo. Tryck Done. Spara en kopia med Save As, öppna den och kontrollera spår, ordning, värden och Bypass.
+
 # AMBR 0.2.8 Preview 7b.2
 
 ### Verifiering av 7b.2

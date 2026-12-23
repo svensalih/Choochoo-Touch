@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7c
+
+TrackFXEditor i touch_track_fx.inc använder mixerns två befintliga InsertConfig per spår. Editorvalet är lokalt och ändrar inte markören i Song eller Phrase. Raden Track FX använder en tidigare tom yta. editHistoryCapture sparar enbart berörd plats. Pekgester grupperar en sammanhängande dragning. insertSelect och insertEdit uppdaterar de ordinarie räknarna så att befintlig automation hanteras av InsertChain::sync.
+
+Vid en manuell parameterändring kopierar InsertChain det lilla tillståndet för Saturation eller Bitcrusher inklusive filterminne, senast hållna sampel och räknare. Gammal och ny behandling får samma inkommande ljud under en linjär övertoning på cirka 5 ms. Det krävs ingen ny allokering på ljudtråden. Den befintliga övertoningen vid modulbyte och bypass ligger kvar. Automatiserade ändringar från Phrase och Table styr fortfarande effektivt värde direkt. Inga nya projektfält.
+
 # AMBR 0.2.8 Preview 7b.2
 
 SampleVoice väljer AMBR enbart för Clean och Classic med InstrumentSample.ambrResonance. Vid SRS över noll blandas två parallella tillståndsvariabelfilter med samma brytfrekvens och filterläge. Den breda grenen behåller grundklangen. Den smala grenen ger en kort resonans som klingar ut. Vid själva brytfrekvensen har grenarna samma fas och förstärkningen motsvarar Q. Blandningen väljs så att första stegets förstärkning blir 0,5 × 2^(3,2r) för r = SRS/255. Classic når Q 16 och Clean cirka 22,6 i den smala grenen. Vid 24 dB per oktav följer ett extra brett steg. En mjuk begränsning ovanför amplitud 0,7 skyddar utgången vid aktiv resonans.

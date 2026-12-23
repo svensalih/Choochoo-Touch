@@ -201,6 +201,8 @@ static const char* number(const char*,int);
 static const char* caption(const char*);
 void chooseType();
 #include "touch_sound.inc"
+#include "touch_track_fx.inc"
+static TrackFXEditor trackFX;
 static void transport(int);
 static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start,bool finish) {
   auto& project=chipnomadState->project;
@@ -477,12 +479,13 @@ const char* cell(int r,int c) {
     if (c==4) return number("%d BPM",(int)(p.tickRate*2.5f+.5f));
     return transport[c];
   }
+  if (v==Page::mixer && trackFXOpen) return trackFX.text(r,c);
   if (v!=Page::sampler && r==14) {
     static const char* footer[]={"< Song","Inputs","Settings","More"};
     return footer[c];
   }
   if (v==Page::mixer) {
-    if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":c==2 ? "Resample":"";
+    if (r==13) return c==0 ? "Tr 1-4":c==1 && p.tracksCount>4 ? "Tr 5-8":c==2 ? "Resample":c==3 ? "Track FX":"";
     int t=mixBank+c;
     if (t>=p.tracksCount) return "";
     if (r==2) return trackLabel(t);
@@ -569,6 +572,7 @@ bool focus(int r,int c) {
     return (c==0 && selected(30)) || (c==3 && loop);
   }
   int i=r-3;
+  if (v==Page::mixer && trackFXOpen) return trackFX.focus(r,c);
   if (v==Page::mixer) return r==13 && c==mixBank/4;
   if (v==Page::sampler) return r==14 && !c && recording();
   return v==Page::inputs && i>=0 && i<8 && inputTop+i==audioInputManager.armedDeviceIndex(0);
@@ -673,6 +677,7 @@ static void navigate(int tab) {
   else if (tab!=2 || currentScreen!=&screenSampleSettings) sampleReturn.row=-1;
   silence();
   mixBank=0;
+  trackFXOpen=false;
   resetTracker();
   if (page()==tabPages[tab ? tab+1:0]) return;
   leaveSample();
@@ -811,6 +816,7 @@ void activate(int r,int c) {
     }
   }
   if (!r && hasTabs(v)) {
+    if (v==Page::mixer && trackFXOpen) { trackFXOpen=false; touchInvalidate(); }
     if (v==Page::sound) {
       soundSlot=-1;
       if (c==4) { silence(); return; }
@@ -871,6 +877,12 @@ void activate(int r,int c) {
   if (recording() && (r!=14 || c)) return;
   silence();
 
+  if (v==Page::mixer && trackFXOpen) {
+    trackFX.tap(r,c);
+    if (!trackFXOpen) mixBank=trackFX.track/4*4;
+    touchInvalidate();
+    return;
+  }
   if (v!=Page::sampler && r==14) {
     if (c==3) { detailed=currentScreen; currentScreen->fullRedraw(); return; }
     leaveSample();
@@ -881,6 +893,7 @@ void activate(int r,int c) {
   }
   if (r==2 && v!=Page::mixer) return;
   if (v==Page::mixer) {
+    if (r==13 && c==3) { trackFX.open(mixBank,*pSongTrack); touchInvalidate(); return; }
     if (r==2) { resampleTrack(mixBank+c); return; }
     if (r==13 && c==2) {
       navigate(2);
@@ -951,6 +964,7 @@ int slider(int r,int c) {
     if (field.high==FILTER_CUTOFF_MAX_HZ) return filterControlFromCutoff(field.value);
     return scale(field.value-field.low,field.high-field.low+1,255);
   }
+  if (v==Page::mixer && trackFXOpen) return trackFX.slider(r);
   if (v==Page::mixer && mixBank+c<p.tracksCount) {
     if (r==3) return p.trackVolume[mixBank+c];
     if (r==10) return p.trackPan[mixBank+c];
@@ -1013,6 +1027,11 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     editHistoryGesture(!finish);
     changeSound(soundRow,value);
     if (finish) editHistoryGesture(false);
+    return true;
+  }
+  if (v==Page::mixer && trackFXOpen) {
+    if (!trackFX.adjust(r,x,w,finish)) return false;
+    touchInvalidate();
     return true;
   }
   if (v==Page::mixer && r>=4 && r<=9 && mixBank+c<p.tracksCount) {

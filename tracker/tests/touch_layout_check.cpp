@@ -278,6 +278,17 @@ int main() {
     assert(chops.hit(l.width-1,chops.y(3))==125);
     touch::processOpen=touch::chopOpen=false;
     touch::effectColumns=0;
+    touch::trackFXOpen=true;
+    touch::Surface effects{l.width,l.height,Page::mixer};
+    for (int r=0;r<15;++r) {
+      int count=r==0?6:r==1?5:r<=3?4:r==4 || r==13?2:r==14?3:1;
+      assert(effects.columnsAt(r)==count);
+      for (int c=0;c<count;++c) {
+        auto box=effects.bounds(r,c);
+        assert(effects.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+      }
+    }
+    touch::trackFXOpen=false;
     for (auto page : {Page::arrange, Page::batch, Page::song, Page::chain, Page::phrase, Page::sampler, Page::inputs,
                       Page::mixer, Page::types, Page::sources, Page::slots, Page::instruments, Page::sound, Page::fxPick, Page::fxList, Page::fxValue}) {
       for (auto dock:{touch::Dock::tracks,touch::Dock::selection,touch::Dock::closed,touch::Dock::numeric,touch::Dock::piano,touch::Dock::chops,touch::Dock::chopNumber,touch::Dock::menu,touch::Dock::step,touch::Dock::chains}) {

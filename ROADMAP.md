@@ -1,19 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7b.2 · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7c · Plan med variabel Phrase-längd
 
-## 1. Utvärdera Preview 7b.2
+## 1. Utvärdera Preview 7c
 
-Användaren bekräftade att spraket försvann i 7b.1. Volymförlusten vid hög resonans kvarstod även vid 126 Hz.
-
-- Jämför AMBR och Legacy med samma egna sampling enligt [telefonprotokollet](TESTING.md). Kontrollera låg och hög brytfrekvens, snabba svep och sparat läge.
-- Bedöm klang, ljudnivå och stabilitet före 7c. Variabel Phrase-längd ligger kvar i 0.3.
+- I 7b.2 upplevde användaren liten skillnad mellan resonanslägena och önskar återkomma senare. Behåll både AMBR och Legacy.
+- Testa Mixer → Track FX enligt [telefonprotokollet](TESTING.md). Utvärdera reglage, förbikoppling och användbarhet med egna ljud före samlad ljudkontroll.
+- Variabel Phrase-längd ligger kvar i 0.3.
 
 ## 2. Slutför effektarbetet
 
 **Utvärdera varje steg innan nästa startar.** Använd samma testljud och samma lyssningsnivå mellan versionerna så att det går att avgöra vad som blev bättre.
 
-### Preview 7b–7b.2 · Resonans och nivåer · High · nytt telefonprov återstår
+### Preview 7b–7b.2 · Resonans och nivåer · High · pausat efter telefonprov
 
 - **061.** Undersök samspelet mellan Filter cutoff (SCF), Resonance (SRS) och samplets nivå (SVL). Kontrollera filtret både på och av. Gör det tydligt när ett avstängt filter förklarar utebliven effekt.
 - **062.** Mät vid låg, mellanliggande och hög inställning med virvel, bas och ett uthållet ackord. Jämför klang vid liknande upplevd ljudstyrka. Kontrollera oavsiktliga nivåsprång, överstyrning och fördröjning medan reglaget dras.
@@ -21,7 +20,7 @@ Användaren bekräftade att spraket försvann i 7b.1. Volymförlusten vid hög r
 
 **Godkänn när** resonansen går att finjustera under pågående ljud, från subtil till tydlig verkan, utan oönskade extratoner. Clear FX, Undo, Preview och återöppning ska ge rätt resultat.
 
-### Preview 7c · Saturation och Bitcrusher · High
+### Preview 7c · Saturation och Bitcrusher · High · telefonprov återstår
 
 - **064.** Granska befintlig Saturation. Jämför Drive, Tone, Level och Mix med trummor, bas och harmoniskt material. Separera önskad färgning från oavsiktlig höjning av utgångsnivån.
 - **065.** Granska Bitcrusher. Kontrollera att bitdjup, hastighetsreduktion och ton ger begripliga, hörbart skilda resultat. Behåll finjustering även nära det rena ljudet.

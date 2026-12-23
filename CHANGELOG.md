@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7c
+
+- Mixer → Track FX ger direkt åtkomst till Saturation och Bitcrusher på ett valt spår. Båda effektplatserna visas, med pekreglage, Bypass, Undo och Redo. Borttagning bekräftas på samma rad.
+- Manuella parameterbyten i dessa moduler tonas över under cirka 5 ms. Befintliga filterkurvor, effektvärden, automationskommandon och projektformat är kvar.
+- Android ARM64, separat testpaket med versionskod 63. Resonansarbetet är pausat efter användarens prov av 7b.2.
+
 # AMBR 0.2.8 Preview 7b.2
 
 - Clean och Classic får en ny resonans för nya samplade instrument. Ett separat filter förstärker området vid Cutoff. Höga toppar mättas mjukt.

@@ -512,8 +512,46 @@ struct InsertChain::Impl {
       return y;
     }
   };
+  // Keep the outgoing manual setting running on the same input during a
+  // short crossfade. No delay buffers or plugin state need copying.
+  struct Colour {
+    float drive = 1, compensation = 1, level = 1, mix = 1, tone = 1;
+    float filter[2]{}, held[2]{}, levels = 1;
+    int hold = 1, remaining = 0;
+
+    void configure(int module, const float* p, float coefficient) {
+      tone = coefficient;
+      mix = p[3];
+      if (module == insertSaturation) {
+        drive = powf(10.0f, p[0] / 20.0f);
+        compensation = std::min(drive, powf(10.0f, 18.0f / 20.0f));
+        level = powf(10.0f, p[2] / 20.0f);
+      } else {
+        hold = (int)p[1] + 1;
+        levels = (float)((1 << ((int)p[0] + 4)) - 1);
+      }
+    }
+
+    void frame(bool crush, float& left, float& right) {
+      if (crush && !remaining) {
+        held[0] = roundf(std::clamp(left, -1.0f, 1.0f) * levels) / levels;
+        held[1] = roundf(std::clamp(right, -1.0f, 1.0f) * levels) / levels;
+        remaining = hold;
+      }
+      if (crush) --remaining;
+      for (int ch = 0; ch < 2; ++ch) {
+        float& dry = ch ? right : left;
+        float x = crush ? held[ch] : audioTanh(dry * drive) / compensation;
+        filter[ch] += tone * (x - filter[ch]);
+        dry += mix * (filter[ch] * level - dry);
+      }
+    }
+  };
   struct Slot {
     InsertConfig config{};
+    Colour colour, outgoing;
+    bool manualEdit = false;
+    int fadeLeft = 0, fadeLength = 1;
     uint8_t previous[8]{};
     bool dirty = true;
     int module = 0, pending = 0;
@@ -577,6 +615,9 @@ struct InsertChain::Impl {
     s.pending = m;
     s.dirty = true;
     s.tailFrames = 0;
+    s.colour = {};
+    s.manualEdit = false;
+    s.fadeLeft = 0;
     switch (m) {
       case insertFormant:
         s.formant.reset(rate);
@@ -712,8 +753,7 @@ struct InsertChain::Impl {
         break;
       }
       case insertChorus:
-      case insertSaturation:
-        s.toneCoefficient = coefficient(p[s.module == insertChorus ? 2 : 1], rate);
+        s.toneCoefficient = coefficient(p[2], rate);
         break;
       case insertDestruction:
         if (!s.dirty) {
@@ -726,8 +766,13 @@ struct InsertChain::Impl {
         }
         s.toneCoefficient = coefficient(p[5], rate);
         break;
+      case insertSaturation:
       case insertBitcrusher:
-        s.toneCoefficient = coefficient(p[2], rate);
+        if (s.manualEdit && !s.dirty && s.wet > 0) {
+          s.outgoing = s.colour;
+          s.fadeLeft = s.fadeLength = std::max(1, int(rate * 0.005f));
+        }
+        s.colour.configure(s.module, p, coefficient(p[s.module == insertSaturation ? 1 : 2], rate));
         break;
       case insertFinisher:
         if (s.dirty) {
@@ -816,6 +861,7 @@ struct InsertChain::Impl {
       for (int i = 0; i < 8; ++i)
         values[i] = insertClamp(s.module, i, s.switching ? s.previous[i] : incomingValues[i]);
       parameters(s, values);
+      s.manualEdit = false;
       float p[8];
       for (int i = 0; i < 8; ++i)
         p[i] = insertMap(s.module, i, values[i]);
@@ -1047,35 +1093,18 @@ struct InsertChain::Impl {
           }
           break;
         }
-        case insertSaturation: {
-          float drive = powf(10.0f, p[0] / 20.0f);
-          // Keep extra drive above 18 dB from lowering the wet level.
-          float compensation = std::min(drive, powf(10.0f, 18.0f / 20.0f));
-          float level = powf(10.0f, p[2] / 20.0f);
-          for (int i = 0; i < n; ++i) {
-            float dryL = l[i], dryR = r[i];
-            float wetL = lowpass(s, 0, audioTanh(dryL * drive) / compensation) * level;
-            float wetR = lowpass(s, 1, audioTanh(dryR * drive) / compensation) * level;
-            l[i] = dryL + p[3] * (wetL - dryL);
-            r[i] = dryR + p[3] * (wetR - dryR);
-          }
-          break;
-        }
+        case insertSaturation:
         case insertBitcrusher: {
-          int hold = (int)p[1] + 1;
-          float levels = (float)((1 << ((int)p[0] + 4)) - 1);
+          const bool crush = s.module == insertBitcrusher;
           for (int i = 0; i < n; ++i) {
-            float dryL = l[i], dryR = r[i];
-            if (s.holdCounter == 0) {
-              s.held[0] = roundf(std::max(-1.0f, std::min(1.0f, l[i])) * levels) / levels;
-              s.held[1] = roundf(std::max(-1.0f, std::min(1.0f, r[i])) * levels) / levels;
-              s.holdCounter = hold;
+            float oldL = l[i], oldR = r[i];
+            s.colour.frame(crush, l[i], r[i]);
+            if (s.fadeLeft) {
+              s.outgoing.frame(crush, oldL, oldR);
+              const float oldWeight = float(--s.fadeLeft) / s.fadeLength;
+              l[i] += oldWeight * (oldL - l[i]);
+              r[i] += oldWeight * (oldR - r[i]);
             }
-            float wetL = lowpass(s, 0, s.held[0]);
-            float wetR = lowpass(s, 1, s.held[1]);
-            l[i] = dryL + p[3] * (wetL - dryL);
-            r[i] = dryR + p[3] * (wetR - dryR);
-            --s.holdCounter;
           }
           break;
         }
@@ -1328,6 +1357,10 @@ uint16_t InsertChain::sync(const InsertConfig c[2], InsertAutomation* a, bool re
     }
     for (int i = 0; i < 8; ++i)
       if (c[slot].values[i] != s.config.values[i] || c[slot].edits[i] != s.config.edits[i]) {
+        // Phrase automation changes the effective values without editing
+        // the stored control. Keep its original timing and saved sound.
+        if (rendered && !s.switching && c[slot].edits[i] != s.config.edits[i])
+          s.manualEdit = true;
         a->valid[slot] &= ~(1 << i);
         cleared |= 1u << (slot * 8 + i);
       }

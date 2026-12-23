@@ -400,6 +400,46 @@ TEST_CASE("One step live FX adjustments avoid large deviations on sustained audi
   }
 }
 
+TEST_CASE("Track FX change a playing sample without retriggering or affecting other tracks") {
+  EngineSample sample;
+  sample.init(88200);
+  for (size_t i=0;i<sample.data.size();++i)
+    sample.data[i]=int16_t(12000*std::sin(i*.047));
+  for (int module : {insertSaturation,insertBitcrusher}) {
+    auto play=[&](int track) {
+      LazyEngine engine(sample.s,0);
+      auto* state=engine.state;
+      auto& p=state->project;
+      p.tickRate=32;
+      p.song[0][0]=0;
+      p.chains[0].rows[0].phrase=0;
+      auto& row=p.phrases[0].rows[0];
+      row.note=48; row.instrument=0; row.volume=100;
+      auto& fx=p.trackInserts[track][0];
+      insertSelect(&fx,module);
+      insertEdit(&fx,0,module==insertSaturation?255:0);
+      insertEdit(&fx,3,0);
+      REQUIRE(chipnomadQueueProjectRefresh(state));
+      REQUIRE(chipnomadQueuePlaybackStartSong(state,0,0,1));
+      engine.render(8820);
+      auto* voice=state->sampleVoices[0][0];
+      const double before=voice->playbackFrame();
+      REQUIRE(before>8000);
+      insertEdit(&fx,3,255);
+      REQUIRE(chipnomadQueueProjectRefresh(state));
+      std::vector<float> out(44100);
+      for (int i=0;i<22050;i+=128) chipnomadRender(state,out.data()+i*2,std::min(128,22050-i));
+      CHECK(voice->playbackFrame()>before+21000);
+      return out;
+    };
+    auto dry=play(1), wet=play(0);
+    double diff=0;
+    for (size_t i=0;i<wet.size();++i) diff+=std::abs(wet[i]-dry[i]);
+    CHECK(diff>1.);
+    CHECK(dry==play(2));
+  }
+}
+
 TEST_CASE("Live sends, filter and level change a sustained sample before the next loop without restarting") {
   EngineSample sample;
   sample.init(88200);

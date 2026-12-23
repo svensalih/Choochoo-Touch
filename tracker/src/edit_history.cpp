@@ -392,6 +392,9 @@ bool editHistoryCapture(EditObject object, int index) {
          capture(&p.patternToChainMap[index], sizeof(uint16_t)) &&
          capture(&p.chainToPatternMap[index], sizeof(uint16_t)));
     case EditObject::groove: return capture(&p.grooveSettings,sizeof(p.grooveSettings));
+    case EditObject::trackInsert:
+      return index>=0 && index<PROJECT_MAX_TRACKS*2 &&
+             capture(&p.trackInserts[index/2][index%2],sizeof(InsertConfig));
     case EditObject::masterEQ: return capture(&p.masterEQ,sizeof(p.masterEQ));
     case EditObject::instrumentEQ: return index>=0 && index<PROJECT_EQ_BANKS && capture(&p.eqBanks[index],sizeof(InstrumentEQ));
     case EditObject::playhead: return capture(&p.playheadMode, sizeof(p.playheadMode));

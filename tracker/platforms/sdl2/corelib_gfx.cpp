@@ -2167,6 +2167,11 @@ static void drawTouchPanel() {
         const bool volume=full.mode==touch::Page::phrase;
         if (volume && c) continue;
         if (volume) box.w=physicalW-2*gap;
+        if (full.mode==touch::Page::mixer && touch::trackFXOpen) {
+          const int inset=touch::trackFXInset(physicalW);
+          box.x+=inset;
+          box.w-=2*inset;
+        }
         setColor(touch::line);
         SDL_Rect rail{box.x,box.y+box.h-5*gap,box.w,2*gap};
         SDL_RenderFillRect(renderer,&rail);

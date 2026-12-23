@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-enum class EditObject { song, trackName, chain, phrase, table, pattern, playhead, groove, masterEQ, instrumentEQ };
+enum class EditObject { song, trackName, chain, phrase, table, pattern, playhead, groove, masterEQ, instrumentEQ, trackInsert };
 
 class EditHistoryScope {
  public:

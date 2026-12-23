@@ -946,3 +946,70 @@ TEST_CASE_FIXTURE(HistoryFixture,"Song rows refuse partial duplicates and protec
   for (int t=0;t<8;++t) CHECK(p.song[0][t]==t);
 }
 }
+
+namespace touch::trackFXTest {
+static const char* trackLabel(int t) { return t<chipnomadState->project.tracksCount?"T":""; }
+#include "touch_track_fx.inc"
+
+TEST_CASE("Track FX selects the requested track, protects occupied slots and groups a drag") {
+  HistoryFixture state;
+  auto& p=state.project();
+  p.tracksCount=8;
+  TrackFXEditor ui;
+  ui.open(4,1);
+  CHECK(ui.track==4);
+  CHECK(trackFXOpen);
+  ui.tap(3,3);
+  auto& pair=p.trackInserts[7];
+  CHECK(ui.focus(3,3));
+  CHECK(ui.slider(6)==-1);
+  ui.tap(6,0);
+  REQUIRE(pair[0].module==insertSaturation);
+  const int initial=pair[0].values[0];
+  for (int i=0;i<256;++i) REQUIRE(ui.adjust(6,i,256,i==255));
+  CHECK(pair[0].values[0]==255);
+  CHECK(ui.slider(6)==255);
+  CHECK(ui.adjust(9,18,360,true));
+  CHECK(pair[0].values[3]==0);
+  CHECK(ui.adjust(9,341,360,true));
+  CHECK(pair[0].values[3]==255);
+  ui.tap(14,0);
+  ui.tap(14,0);
+  CHECK(std::strstr(ui.text(6,0),"24.0 dB")!=nullptr);
+  ui.tap(14,0);
+  CHECK(pair[0].values[0]==initial);
+  ui.tap(14,1);
+  CHECK(pair[0].values[0]==255);
+  ui.tap(4,1);
+  ui.tap(7,0);
+  REQUIRE(pair[1].module==insertBitcrusher);
+  for (int i=0;i<=12;++i) {
+    REQUIRE(ui.adjust(6,i,13,true));
+    CHECK(pair[1].values[0]==i);
+  }
+  CHECK(std::strstr(ui.text(6,0),"16 bit")!=nullptr);
+  ui.adjust(7,255,256,true);
+  CHECK(std::strstr(ui.text(7,0),"32x")!=nullptr);
+  ui.tap(13,0);
+  CHECK(pair[1].bypass==1);
+  CHECK(pair[0].bypass==0);
+  ui.tap(13,1);
+  ui.tap(4,0);
+  ui.tap(13,1);
+  CHECK(pair[0].module==insertSaturation);
+  ui.tap(13,1);
+  CHECK(pair[0].module==insertOff);
+  ui.tap(14,0);
+  CHECK(pair[0].module==insertSaturation);
+  CHECK(pair[0].values[0]==255);
+  for (int i=0;i<7;++i) for (auto& f:p.trackInserts[i]) CHECK(f.module==insertOff);
+  insertSelect(&p.trackInserts[0][0],insertTape);
+  ui.tap(2,0);
+  CHECK_FALSE(ui.adjust(6,0,320,true));
+  ui.tap(7,0);
+  ui.tap(13,1); ui.tap(13,1);
+  CHECK(p.trackInserts[0][0].module==insertTape);
+  ui.tap(14,2);
+  CHECK_FALSE(trackFXOpen);
+}
+}

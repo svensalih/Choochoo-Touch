@@ -83,6 +83,8 @@ constexpr int beatColor(int step) { return beatColors[step/4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
 inline bool inputsChanged=true;
+inline bool trackFXOpen=false;
+constexpr int trackFXInset(int width) { return width/20; }
 // A single snapshot from Android's layout thread. Window pixels, like SDL
 // finger events. Use proportional defaults before the first layout pass.
 inline std::atomic<uint32_t> waveMetrics{0};
@@ -267,6 +269,8 @@ struct Surface {
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
     if (mode==Page::sampler && r==1) return 4;
     if (r < 2) return 5;
+    if (mode==Page::mixer && trackFXOpen && r>=4)
+      return r==4 || r==13 ? 2:r==14 ? 3:1;
     if (mode==Page::mixer) return 4;
     if (mode==Page::sampler && r==3 && processOpen) return 2;
     if (mode==Page::sampler && r>=10 && r<=12) return 2;

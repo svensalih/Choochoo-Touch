@@ -818,3 +818,7 @@ Minska sprak vid reglageändringar och gör skillnaden mellan SCF och SRS tydlig
 ## 0.2.8 Preview 7b.2 – resonans för samplingar
 
 Behåll mer av grundljudet vid hög resonans, ge en tydligare resonanstopp, jämnare reglering och mjuk mättnad. Bevara ljudet i äldre projekt och gör det möjligt att jämföra klangerna på samma instrument. Testa med användarens egna ljud på telefon före nästa uppdatering.
+
+## 0.2.8 Preview 7c – Saturation och Bitcrusher
+
+Gör båda effekterna åtkomliga per spår i Mixer. Jämför rent ljud och effekt under pågående uppspelning. Testa de två effektplatserna separat och i följd, kontrollera ljudnivå, bypass, Mix och äldre projekt. Fortsatt arbete med resonans är uppskjutet på användarens begäran.

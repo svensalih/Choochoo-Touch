@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7c
+
+- Level i Saturation är en medveten utgångsförstärkning för effektljudet. Börja vid 0 dB. Positiva värden visar en varning och kan överstyra. Ingen ny automatisk begränsning har lagts till i befintliga låtar.
+- Track FX redigerar Saturation och Bitcrusher på spår. Andra moduler skyddas mot ersättning. Reglagen visar sparade grundvärden. Phrase eller Table kan styra effekten på nytt vid nästa kommando.
+- Telefonprov av gester, belastning och hörbara störningar återstår. Användaren upplevde liten skillnad mellan resonanslägena i 7b.2. Behåll båda och återkom senare.
+
 # AMBR 0.2.8 Preview 7b.2
 
 - Äldre projekt använder Legacy. Välj AMBR via Instr → Filter → Cutoff → Response för att pröva samma ljud med ny resonans. Spara en kopia. Äldre appversioner återger endast sin gamla filterkurva och kan tappa det nya valet vid omsparning.
