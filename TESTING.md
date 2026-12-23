@@ -1,3 +1,33 @@
+# Samlad ljudkontroll efter Preview 7c.1
+
+Den här kontrollen gäller appkoden i d594a294. Telefonprovet för 7c.1 sköts upp på användarens begäran. Inga ändringar i ljudmotor, gränssnitt, projektformat, paket eller signering.
+
+Hela den lokala testsviten godkändes med 1 462 testfall och 143 177 918 kontroller. Inga fall hoppades över i sviten. Minnesproven för Stretch och Beads gick igenom. Sökning och filtrering i den fristående rapporten kontrollerades i Node med simulerade webbläsarobjekt. Ingen fysisk enhet eller emulator användes.
+
+### Två nya automatiska prov
+
+Kör från tracker med `make -f Makefile.test -j4 build` och `build/tests/run_tests -tc="Touch eight tracks*,Touch sample pitch*"`. Filen test_touch_audio_path.cpp skapar sitt material internt.
+
+- T1 spelar fyra 40 ms långa chops i ordningen 1, 64, 65 och 128 fyra gånger. Testet använder samma writeChop som Phrase. När notområdet tar slut sparas ett Slice-kommando i en ledig effektkolumn. Varje chop har sin egen frekvens. T2–T8 spelar fyra sekunder långa ljud. Varje radbyte kontrolleras mot alla åtta spår och de sju långa ljudens läspositioner.
+- Under första takten ändras Delay send, master-EQ i förhandslyssning, Drive, Bitcrusher Rate, en instrumentvolym och tempo från 80 till 100 BPM. T1 tas ur inspelningsbufferten. WAV skrivs, läses tillbaka och jämförs värde för värde. Projektet med inbäddade samplingar sparas och öppnas i en ny motor. Nästa uppspelning körs vid 100 BPM. Livekommandot för Delay och EQ-förhandslyssningen är tillfälliga.
+- Båda körningarna upprepades vid 44,1 och 48 kHz. Alla 64 kontrollerade chopanslag hade rätt ton i inspelningen. Inga tappade bildrutor rapporterades från inspelningsbufferten. Ingen hel blocktystnad efter inledningen, ogiltiga värden eller fullskaletoppar i detta blandade test. Blocklängden var 128 stereobildrutor. Testet mäter inte Androids schemaläggning eller kortare hörbara klick.
+- Det andra provet kontrollerar att RNS behåller vald slice under anslaget, SPT ger en oktav upp och ned, SSP ger normal och dubbel hastighet över två hela kornfönster, SST och STA ger samma start och SEN styr slutet. Totalt 9 168 kontroller i de två riktade testerna.
+
+### Separat genomgång av effekter
+
+Se [katalogen](FX_CATALOG.md) och [mätvärdena](docs/ambr-7c1-fx.csv). Engångsmätningen på dator använde samma motor och instrumentens grundinställningar. Varje prov renderade en not med nummer 48 och volym 100 i 0,4 sekunder vid 48 kHz. Sample använde ett frekvenssvep med en andra ton. Slice-proven använde 16 lika delar. SRS provades vid 850 Hz. LST provades med loop och slutvärde 70. TF1 och TF2 använde Rotary och Compressor. 302 poster spelades tre gånger vardera, totalt 906 renderingar. Alla värden var ändliga.
+
+CSV visar det interna kommando-ID:t och om samma ID var synligt i något av de provade sammanhangen. A och B är provvärden. För poster utan mätvärden är de enbart föreslagna provgränser. peak_linear är den högsta absolutnivån över de tre renderingarna, rms_A_B är RMS för skillnaden mellan A och B och rms_A_A är RMS för skillnaden mellan två körningar med A, avrundade till åtta decimaler. Skillnaden är känslig även för fas. Ett enstaka anslag aktiverar exempelvis inte alla modulationer, villkor, tabeller eller släppförlopp. Slutsatser om hörbarhet kräver lyssning.
+
+Separat åttaspårsprov med GRV och GGR på T1 använde värdena 0, 1, 32 och 255, med och utan innehåll i groove 1. I det nya projektet fungerade groove 0. Värde 1 stoppade T1 respektive hela låten när groove 1 var tom. Med steg om 7 och 5 tick fortsatte samtliga spår. 32 motsvarar 0 och 255 motsvarar 31. Detta följer motorns befintliga beteende.
+
+Ett separat prov av F24 med Compressor på plats två gav −16,05 dBFS vid 0, −4,00 vid 128, +2,02 vid 192 och +7,95 vid 255. Det är en nivåvarning för denna effektkedja före ljudutgången. För LST gav 32 och 64 RMS-skillnader mot 0 på 0,113 respektive 0,113 avrundat till tre decimaler.
+
+### Kvar att bedöma
+
+- Lyssna på nya Saturation på telefon när det passar. Prova snabba drag och åtta spår under faktisk Android-belastning.
+- Kommandon utan utslag kräver riktade prov med relevant instrument, rytm, tabell eller modulationsmål. AY Sample, 2xSCWF, BYOWTBL, MIDI, SoundFont, Audio in, Layer och CLAP ingick inte i ljudjämförelsen. GRV, GGR, HOP, SNG, BEG och END utelämnades från jämförelsen av enstaka anslag.
+
 # AMBR 0.2.8 Preview 7c.1
 
 ### Bygge och kontroller

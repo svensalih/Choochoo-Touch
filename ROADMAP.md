@@ -2,12 +2,16 @@
 
 Android · 0.2.8 Preview 7c.1 · Plan med variabel Phrase-längd
 
-## 1. Utvärdera Preview 7c.1
+## 1. Efter den samlade ljudkontrollen
 
-- I 7c verkade Rate fungera. Drive upplevdes som svag även vid hög inställning. I 7c.1 provas en ny nivåanpassad kurva på nya Saturation-platser. Lyssna på egna samplingar före nästa beslut.
+- På användarens begäran genomfördes datorproven medan telefonprovet för 7c.1 väntar. Se [protokollet](TESTING.md) och [effektkatalogen](FX_CATALOG.md).
+- Föreslaget nästa steg är att visa vilka grooveplatser som har innehåll direkt i befintliga GRV och GGR. Varna innan en tom plats väljs. Bevara avsiktliga stopp och befintliga låtar. Visa LST med rätt tecken utan att ändra lagrat värde. Invänta beslut före ändring av appen.
+- Därefter följer projektskydd enligt avsnitt 3 A. Fortsatt prov av övriga effekter prioriteras efter konkreta problem i användarens musik.
+
+- I 7c verkade Rate fungera. Drive upplevdes som svag även vid hög inställning. I 7c.1 provas en ny nivåanpassad kurva på nya Saturation-platser. Lyssna på egna samplingar när telefonprov är möjligt.
 
 - I 7b.2 upplevde användaren liten skillnad mellan resonanslägena och önskar återkomma senare. Behåll både AMBR och Legacy.
-- Testa Mixer → Track FX enligt [telefonprotokollet](TESTING.md). Utvärdera reglage, förbikoppling och användbarhet med egna ljud före samlad ljudkontroll.
+- Testa Mixer → Track FX enligt [telefonprotokollet](TESTING.md). Utvärdera reglage, förbikoppling och användbarhet med egna ljud.
 - Variabel Phrase-längd ligger kvar i 0.3.
 
 ## 2. Slutför effektarbetet
@@ -30,7 +34,7 @@ Android · 0.2.8 Preview 7c.1 · Plan med variabel Phrase-längd
 
 **Godkänn när** ren signal och full effekt går att jämföra utan omstart, oanvända spår är oförändrade och båda effekterna har ett användbart reglerområde.
 
-### Efter 7c.1 · Samlad ljudkontroll · High
+### Efter 7c.1 · Samlad ljudkontroll · High · datorprov genomfört
 
 Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på eller behöver rättas. Spela en låt med åtta spår, korta chops och långa ljud. Ändra FX, EQ, tempo och instrument, spela in ett spår och öppna projektet igen. Prioritera tappade noter, avbrott och projektfel. Om allt håller räcker ett dokumenterat resultat.
 

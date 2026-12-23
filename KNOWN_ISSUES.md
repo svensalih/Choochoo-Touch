@@ -1,3 +1,9 @@
+# Samlad ljudkontroll efter Preview 7c.1
+
+- GRV väljer groove per spår och GGR för alla spår. Väljs ett tomt groove stannar berörda spår. Motorn använder 32 platser medan Phrase FX kan visa fler värden. Välj 0 i en ny låt. I äldre låtar kan tomma platser vara avsiktliga.
+- LST visas som 0–255 trots att förskjutningen har tecken. 255 betyder −1, 128 betyder −128. Vid loopstart noll kan negativa förskjutningar därför låta oförändrade.
+- F24 med Compressor i andra effektplatsen kan överstyra vid höga Makeup-värden. Sänk förstärkningen i den kedjan vid behov. Övriga effekter på samma plats har andra parametrar.
+
 # AMBR 0.2.8 Preview 7c.1
 
 - Effekter från 7c behåller sin kurva även när Drive ändras. På en kopia av projektet kan du förbikoppla den gamla effekten och välja Saturation på en tom plats. Om båda är upptagna kan du ta bort en effekt på kopian och lägga till den igen. Då återställs dess reglage. Äldre appversioner spelar nya effektplatser med den gamla klangen och tappar kurvvalet vid omsparning.

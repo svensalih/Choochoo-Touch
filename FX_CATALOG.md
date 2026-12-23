@@ -1,4 +1,17 @@
-# Phrase FX i AMBR 0.2.7.12
+# Phrase FX i AMBR 0.2.8 Preview 7c.1
+
+## Samlad ljudkontroll
+
+[Resultat per grupp och kommando](docs/ambr-7c1-fx.csv) · [Testmetod och begränsningar](TESTING.md)
+
+- Alla 38 gruppnamn och 367 poster i tabellen stämde mot motorn. En post är en kombination av grupp och kommando. Flera instrument kan dela samma kommando. I detta prov var 250 olika kommando-ID synliga för minst ett instrument.
+- I ett separat ljudprov mättes 302 poster i 30 grupper, med 221 olika kommando-ID. 181 gav en mätbar skillnad mellan två inställningar med stabil upprepning. 110 gav samma ljud, 9 varierade även vid oförändrat värde och 2 gav tystnad. 65 poster ingick endast i katalogkontrollen eller andra prov. Värdena gäller valda testfall. De anger hur många prov som gav utslag, inte hur många effekter som fungerar.
+- Alla tolv Sample FX ingick. Tio gav stabilt olika ljud. RNS väljer slumpmässigt och testades också med kontroll av vald slice. LST gav samma ljud vid 0 och 255 när loopstarten var noll. Motorn tolkar 255 som −1. Separata försök med +32 och +64 flyttade loopstarten.
+- Rotary på första platsen och Compressor på andra användes i TF-provet. F24 styr då Makeup och kan överstyra vid hög förstärkning. F24 får annan innebörd om effekten byts ut.
+- GRV och GGR kontrollerades separat. En tom groove stoppar spåret respektive låten. I ett nytt projekt är groove 0 ifylld.
+- Telefonprov av Drive i 7c.1 återstår. Tidigare telefonåterkoppling gäller bland annat Rate i 7c och resonans i 7b.2. Katalogens övriga mätningar saknar individuell lyssningsbedömning i denna genomgång.
+
+## Kommandon
 
 Grupper och kortnamn från originalets fillFXNames och fxGroups. Listan omfattar alla 38 grupper i den testade konfigurationen. Samma kortnamn kan betyda olika saker för olika instrument. I Sample FX är SPL uppspelningsläge, i AY Plus är SPL pulsens låga nivå.
 

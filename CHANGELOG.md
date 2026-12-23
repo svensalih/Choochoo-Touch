@@ -1,3 +1,9 @@
+# Samlad ljudkontroll efter 7c.1 · Tester och dokumentation
+
+- Två nya motorprov för åtta samtidiga spår, sammanhängande chops, liveändringar, WAV-inspelning, återöppning och Sample FX.
+- Jämfört katalogens 38 grupper med källkoden och dokumenterat mätningar per kommando. Noterat tomma grooveplatser, tecken för LST och nivå vid hög kompressorförstärkning.
+- Samma appversion. Telefonprovet av 7c.1 återstår.
+
 # AMBR 0.2.8 Preview 7c.1
 
 - Nya Saturation i Mixer → Track FX anpassar Drive efter spårets nivå. Svaga samplingar får tydligare distorsion. En mjuk begränsning efter Level dämpar höga toppar i effektljudet.
