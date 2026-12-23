@@ -5,7 +5,20 @@
 - Första helkörningen fångade en regression för tidiga noter vid förhandslyssning. Prognosen läste ur redigerarens projekt i stället för ljudtrådens publicerade version. Rättat och omprovat med ändrad timing enbart i ljudets kopia. Tillagt prov för ett giltigt HOP och ett cirkulärt HOP med ett andra spår som fortsätter.
 - 49 riktade tester godkända. De omfattar perioderna 1–128, två spår, fem mot sexton, ny start, Chain-byte, Song-loop, Swing, tidig not vid frasbyte, förkortning, CCT 15 och avvisade felaktiga fält.
 - WAV vid 48 kHz med Continue och 44,1 kHz med Restart samt MIDI för båda. Under 32 steg låg anslagen på steg 1, 6, 11, 16, 21, 26 och 31 med Continue. Med Restart kom 1, 6, 11, 16, 17, 22, 27 och 32. Noten på rad 14 låg kvar och hördes inte.
-- Separat prov av menyernas träffytor och redigering med simulerad skärm och transport godkänt. 1 177 kontroller inklusive fem skärmhöjder och tre pixeltätheter, Apply, Cancel, Off och Undo. Androids ljudingång med simulerade enheter och Java-proven för projekt, ljud och import godkändes.
+- På Linux godkändes samtliga 1 498 värdtester för 2fdc81fd med 143 265 008 kontroller. Testerna kördes i tracker med 64 MiB stack. Separata livslängdsprov för Stretch och Beads godkändes.
+- Androids ljudingång med simulerade enheter och Java-proven för projekt, ljud och import godkändes. Ingen emulator, telefon eller extern ljudenhet användes.
+
+### Separata lokala prov
+
+- En tillfällig testmiljö körde tre kompletterande prov med totalt 111 257 kontroller. Panelen med simulerad skärm provades vid fem skärmhöjder och tre pixeltätheter, inklusive Apply, Cancel, Off, Make unique, Edit shared, Undo och Redo.
+- Åtta spår följdes i 2 048 steg. Fraslängderna var 16, 8, 15, 32, 12, 16, 64 och 128. Cyklerna var 5, 3, 7, 9, 11, 13, 17 och 127. Kontrollerna jämförde transportens position, spelad rad, tonhöjd, Song och Chain vid varje steg.
+- Två spår, 80 steg och 48 kHz. Den renderade stereosignalen med Cycle 5 var identisk med fem manuellt utskrivna 16-stegsfraser i både Continue och Restart. Provet använde ett 44,1 kHz-sample, Swing, Microtiming och panorering. Samma signal vid block om 128 och 256 ljudramar. Detta mäter ljuddata på dator. Latens och ljudavbrott på telefon behöver egna prov.
+- Den fristående testlistan provades vid 320 pixlars bredd. Sju kryss, räknare, återställning, anteckningar och jämförelsen av Continue och Restart fungerade.
+
+### Androidbyggen
+
+- Källversion 2fdc81fd. Lokalt bygge för ARM64 med lägsta SDK 26 och mål-SDK 36. APK-arkivet, signatur v2/v3 och zipalign med 16 KiB godkändes. Båda ljudbiblioteken jämfördes byte för byte med byggfilerna. ELF-segmenten har 16 KiB justering. Lokal SHA-256 är `251a6dd6e15535c0215b4af4136cb1f56014e605bdca62ef412e9a1fb7bbfe8d`.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51424683853) och [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/51424683889) godkändes. Använd [ZIP med APK för 2fdc81fd](https://github.com/svensalih/Choochoo-Touch/actions/runs/51424683889/artifacts/17702640786) eller det lokala bygget. De har olika tillfälliga testcertifikat. Den tidigare byggkörningen på samma gren saknar rättningen för tidiga noter.
 
 ## Telefonprov med eget ljud • väntar
 
