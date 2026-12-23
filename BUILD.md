@@ -4,6 +4,8 @@ ARM64, Android 8 eller senare. Testpaket `se.svensalih.choochootouch.touch030p4`
 
 Lokala paket och Actions har tillfälliga testcertifikat. Håll dig till en nedladdningskälla. Säkerhetskopiera egna projekt och samplingar utanför appen före en eventuell avinstallation. Bygginstruktionerna nedan gäller även denna version.
 
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51448289294) byggde och laddade upp [Preview 4 för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51448289294/artifacts/17711653186) från `345b9e20`. GitHub kan kräva inloggning. Kontrollsumman SHA-256 för den separat byggda lokala filen `AMBR-0.3.0-Preview-4.apk` är `7fda2528ef0dbc2a8cad57450493fcee67a7a457af39dd85e7d04c844295e918`.
+
 # AMBR 0.3.0 Preview 3
 
 Android 8+, ARM64. Testpaket `se.svensalih.choochootouch.touch030p3`, kod 72. Öppna APK-filen i telefonens filhanterare. Preview 2 kan ligga kvar. Använd en separat mapp och kopior av egna projekt. Behåll samma APK-källa eftersom testcertifikaten varierar. Linuxbygget följer stegen nedan.

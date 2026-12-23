@@ -1,15 +1,24 @@
 # AMBR 0.3.0 Preview 4 • Drift
 
-Sju nya värdtester med 23 333 kontroller godkända. Kör från tracker efter värdbygget med `build/tests/run_tests -tc='Drift*'` och 64 MB stack. Inga telefonresultat ingår.
+Samtliga 1 506 värdtester godkändes med 143 288 738 kontroller på kodversion `345b9e20`. Separata livscykelprov för Stretch och Beads godkändes. Den fristående tidsmodellen klarade 393 216 slagvärden och 576 fall med täta par. [Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51448289603) godkändes på GitHub.
+
+Sju av värdtesterna gäller Drift och omfattade 23 333 kontroller. Kör från tracker efter värdbygget med `build/tests/run_tests -tc='Drift*'` och 64 MB stack. Inga telefonresultat ingår.
 
 - Vid 48 kHz mättes 40 anslag per variant över Cycle 5 och frasgränser vid 80 BPM. Timing 0, +1, −2 och +2 ticks höll sig inom en ljudram från vald förskjutning. Två olika blockstorlekar gav samma anslag vid Timing 0.
 - Vid 44,1 kHz, 120 BPM och Swing 60 % jämfördes 32 anslag i realtid, WAV och en separat spårfil. Avvikelsen höll sig inom en ljudram.
 - Kurva, gränser, skilda frön, liveändring och återgång, stopp, ljudlikhet vid avstängning och undantagen FX-rad, CCT 16 samt simulerad panel med Bypass, Apply och Cancel godkändes.
 
+## Ytterligare jämförelser på dator
+
+- Med Drift av blev 1 233 600 stereoramar bitidentiska med Preview 3 från 1f167814. Jämförelsen använde 44,1 och 48 kHz, Cycle 5 med Continue, Microtiming samt Swing av respektive 57 %.
+- Fem separata scenarier godkändes i ett tillfälligt värdprov. T2 på vartannat steg följde de 16 förväntade tiderna under de två första takterna. Vid 200 BPM och Amount 24 ms registrerades samtliga 64 anslag för både korta ljud och chops med respektive utan +5 ticks på vartannat steg. Åtta spår med olika Cycle höll samma radklocka vid tempobyten. Kurvan fortsatte genom mute och Chain-byte och började om efter Stop. CCT 16 utan Swing gick att spara om som CCT 13 efter avstängning.
+- I en 320 pixlar bred webbläsarvy kontrollerades testlistans 32 punkter, första taktens värden, avstängning av Drift i figuren, sju kryss, räknare och anteckningar. Detta är ett fristående pedagogiskt prov.
+- Lokalt ARM64-paket klarade ZIP-kontroll, signatur v2/v3, zipalign med 16 KB och jämförelse av den packade ljudmotorn med den byggda filen. Androidproven av pekytor, instrument, kedjor, projektkopior, simulerade ingångar, WAV och import godkändes.
+
 ## På telefon med en egen låt
 
-- [ ] Öppna en kopia av ett äldre projekt och lyssna med Drift av.
-- [ ] Lägg en kort hi-hat på T2 och en stadig kick på T1. Använd vanliga noter, instrumentnummer på raden och inga rad-FX.
+- [ ] Öppna en kopia av ett äldre projekt och lyssna med Drift av. Behåll originalet i dess tidigare format.
+- [ ] Lägg en kort hi-hat på vartannat steg på T2 och en stadig kick på T1. Använd vanliga noter, instrumentnummer på raden och inga rad-FX.
 - [ ] Välj T2 → Phrase → Menu → Drift. Prova 12 ms, 2 Beats och 35 %. Starta Play. Växla Bypass under flera takter.
 - [ ] Prova 24 ms och 1 Beat. Dra i Return. Lyssna efter dubbelslag, bortfall och knäppar på närliggande noter.
 - [ ] Prova Cycle 5 med Continue över två fraser. Kicken ska hålla stadig puls. Kontrollera även Stop följt av Play.

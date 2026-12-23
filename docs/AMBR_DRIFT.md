@@ -1,4 +1,28 @@
-# AMBR · Förstudie inför Preview 4
+# AMBR · Drift i Preview 4
+
+## Ett spår, en rörelse
+
+Välj **Phrase → Menu → Drift** på spåret där du har korta samplingar. Lyssna på en stadig kick på T1 och en hi-hat på vartannat steg på T2. Ändra bara T2. Använd inga radkommandon, Tables eller tidssträckning i det första provet.
+
+Med Amount 12 ms, Speed 2 Beats och Return 35 % får spåret ett nytt mål vartannat slag. På två slag hinner fyra hi-hats spelas. Varje anslag använder kurvans läge just när det ska spelas. Anslagen kan ligga nära varandra i tid på kurvan även när nästa mål är långt bort. Lyssna över flera takter.
+
+| T2 från Play vid 80 BPM | Steg 1 | 3 | 5 | 7 | 9 | 11 | 13 | 15 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Första takten, ms | 0 | +0,23 | +0,75 | +1,27 | +1,52 | +1,60 | +1,81 | +2,02 |
+| Andra takten, ms | +2,13 | +2,65 | +3,81 | +4,96 | +5,48 | +5,25 | +4,75 | +4,25 |
+
+Mätt på renderade anslag med en kort provsignal vid 48 kHz utan Swing och Microtiming. Plus är senare. Kurvan kan också bli negativ. Alla spår har egna frön. Andra spår och andra inställningar ger andra värden.
+
+- **Cycle** bestämmer vilka rader som upprepas.
+- **Microtiming** ger en vald not en fast förskjutning. **Humanize** kan ge varje not en egen variation som upprepas.
+- **Drift** följer spåret även när frasen upprepas. Ett tidigare eller senare anslag flyttar aldrig hela projektklockan.
+- **Bypass** ger fast puls. Tryck igen för att starta om rörelsen. **Apply off** tar bort Drift på spåret. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar dem i projektet. Välj **Save As** för att behålla det äldre projektet.
+
+[Provresultat och telefonlista](../TESTING.md) · [Teknik](../ARCHITECTURE.md) · [Begränsningar](../KNOWN_ISSUES.md)
+
+# Förstudie inför Preview 4
+
+Följande avsnitt beskriver läget före implementationen. Mätningarna i förstudien gjordes med Preview 3 eller med separata prov.
 
 ## 1. Vad ska Drift tillföra?
 
