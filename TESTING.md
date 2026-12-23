@@ -2,6 +2,10 @@
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart länktester, kör sedan från tracker med `ulimit -s 65536` och `build/tests/run_tests -tc='Drift Link*'`.
 
+På version `ce537fac` godkändes samtliga 1 518 värdtester med 143 338 713 kontroller. Livscykelproven för Stretch och Beads, Androidproven av pekytor, simulerade ingångar, spår, projektkopior, kedjor, instrument, WAV och import godkändes. Lokalt ARM64-paket klarade ZIP-kontroll, signatur v2/v3 och zipalign med 16 KB. Det packade ljudbiblioteket överensstämde med det byggda. Testlistans åtta kryss, anteckningar, nollställning och båda reglagen kontrollerades i Chromium med 320 pixlars bredd. [Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51465058792) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51465058794) godkändes. Telefonprov återstår.
+
+Ett separat värdprov körde en källa och sju följare med olika fraslängder och styrkor vid 80 BPM i 30 sekunder per riktning. Maximal Continue prövades med källan på T1 och T8. Alla 49 924 kontroller av klockornas förskjutning, tidsordning, renderingslängd och ändliga ljudvärden godkändes. Detta mäter inte Androidlatens eller belastning på telefonen.
+
 De sex riktade testerna med 14 115 kontroller godkändes på värddatorn.
 
 - Renderade anslag på T1 och T8 jämfördes i båda spårordningarna med 7 respektive 16 steg. Vid 100 % sammanföll alla registrerade anslag för varje prov. Övriga snabbval höll sig inom en ljudram från de beräknade förskjutningarna på de första 20 anslagen. Källa och följare isolerades med mute.
