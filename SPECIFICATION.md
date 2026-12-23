@@ -842,3 +842,7 @@ Nå ljudbibliotek eller inspelning från instrumentcellen med högst två gester
 ## 0.2.8 Preview 7g – WAV-export
 
 Vid export av separata spår ska samtliga utgå från vald Song-rad. Start row i Android följer Songs decimalnumrering. Varje WAV ska ange sin verkliga datalängd. Misslyckad lokal rendering eller skrivning ska ge fel och ingen efterföljande delning av den ofullständiga mixen. Inga ändringar av projektformat eller musikalisk tajmning.
+
+## 0.2.8 Preview 7h – Rest i Song
+
+En tom Song-cell ska erbjuda Rest i den befintliga Chain-väljaren. Visa förslag om övriga ifyllda spår har samma spelbara längd. Erbjud manuellt val av 1–16 takter om förslag saknas eller användaren håller på förslaget. Visa pausen i Song, bevara den genom sparning och låt ett Undo ångra hela infogningen. Behåll befintliga regler för tomma celler och använd samma musikdata för uppspelning och export.

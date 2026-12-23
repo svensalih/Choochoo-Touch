@@ -40,6 +40,8 @@ struct Arrangement {
   Item items[PROJECT_MAX_PHRASES];
   int count=0,top=0,selected=-1,unplaced=-1;
   bool active=false,phrase=false,listening=false,sharedParent=false;
+  bool choosingRest=false;
+  int suggestedRest=0;
   int song=0,track=0,bar=0,parent=-1,original=-1;
   uint64_t revision=0;
 
@@ -51,8 +53,80 @@ struct Arrangement {
     return n;
   }
 
+  bool canRest() const { return active && !phrase && original==EMPTY_VALUE_16; }
+
+  // Only infer a duration when all populated tracks agree. A blank row
+  // and a row with an unplayable reference both need an explicit choice.
+  static int restSuggestion(const Project& p,int row) {
+    int length=0;
+    for (int t=0;t<p.tracksCount && t<PROJECT_MAX_TRACKS;++t) {
+      int ref=p.song[row][t];
+      if (ref==EMPTY_VALUE_16) continue;
+      int n=bars(p,ref);
+      if (!n || (length && n!=length)) return 0;
+      length=n;
+    }
+    return length;
+  }
+
+  // A Rest is ordinary editable music. Never hide a newly entered note,
+  // instrument or effect behind a stale Rest label in the Song grid.
+  static int restLength(const Project& p,int ref) {
+    if (ref<0 || ref>=PROJECT_MAX_CHAINS) return 0;
+    auto name=p.viewMode==ViewMode::simplified ? p.patterns[ref].name:p.chains[ref].name;
+    if (std::strcmp(name,"Rest")) return 0;
+    const int n=bars(p,ref);
+    for (int i=0;i<n;++i) {
+      const auto& ph=p.phrases[barValue(p,ref,i)];
+      for (int j=0;j<16;++j) {
+        const auto& step=ph.rows[j];
+        if (step.note!=(!i && !j ? NOTE_OFF:EMPTY_VALUE_8) ||
+            step.instrument!=EMPTY_VALUE_8 || step.volume!=EMPTY_VALUE_16 ||
+            step.timing || step.swing) return 0;
+        for (auto fx:step.fx) if (fx.command!=FX_ID_EMPTY) return 0;
+      }
+    }
+    return n;
+  }
+
+  bool placeRest(Project& p,int n) {
+    if (!canRest() || !matches(p,song,track,bar) || n<1 || n>16) return false;
+    const bool simple=p.viewMode==ViewMode::simplified;
+    // Reserve all destinations before writing. Release once on the first
+    // step, then share a blank phrase only within this rest.
+    bool freePhrases[PROJECT_MAX_PHRASES];
+    collectFreePhraseSlots(&p,freePhrases);
+    int first=allocateTrackSlot(freePhrases,PROJECT_MAX_PHRASES,track);
+    int blank=n>1 ? allocateTrackSlot(freePhrases,PROJECT_MAX_PHRASES,track):first;
+    if (first<0 || blank<0) return false;
+    EditHistoryScope edit("Insert rest");
+    int ref=simple ? findEmptyPatternForTrack(&p,track):findEmptyChainForTrack(&p,track);
+    if (ref==EMPTY_VALUE_16 || !editHistoryCapture(&p,EditObject::song) ||
+        (simple && !editHistoryCapture(&p,EditObject::pattern,ref)) ||
+        !editHistoryCapture(&p,EditObject::phrase,first) ||
+        (n>1 && !editHistoryCapture(&p,EditObject::phrase,blank))) return false;
+    phraseClear(&p.phrases[first]);
+    p.phrases[first].rows[0].note=NOTE_OFF;
+    if (n>1) phraseClear(&p.phrases[blank]);
+    if (simple) {
+      auto& pat=p.patterns[ref];
+      patternClear(&pat);
+      std::strcpy(pat.name,"Rest");
+      pat.length=n;
+      for (int i=0;i<n;++i) pat.bars[i].phrase=i ? blank:first;
+    } else {
+      auto& chain=p.chains[ref];
+      chainClear(&chain);
+      std::strcpy(chain.name,"Rest");
+      for (int i=0;i<n;++i) chain.rows[i].phrase=i ? blank:first;
+    }
+    p.song[song][track]=ref;
+    return true;
+  }
+
   int limit() const { return phrase ? PROJECT_MAX_PHRASES:PROJECT_MAX_CHAINS; }
   int idAt(int row) const {
+    if (choosingRest) return -1;
     int index=top+row-3;
     return row>=3 && row<3+visible && index>=0 && index<count ? items[index].id:-1;
   }
@@ -128,6 +202,8 @@ struct Arrangement {
           !patternIsEmpty(&p,id):!chainIsEmpty(&p,id)) add(id,{});
     }
     active=true;
+    choosingRest=false;
+    suggestedRest=canRest() ? restSuggestion(p,row):0;
     return true;
   }
 

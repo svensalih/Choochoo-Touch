@@ -55,7 +55,10 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest };
+constexpr int restChoice(int row,int col) {
+  return row>=3 && row<=10 && col>=0 && col<2 ? (row-3)*2+col+1:0;
+}
 constexpr bool notePicker(Dock d) { return d==Dock::piano || d==Dock::chops; }
 inline int chopPickerCount=0;
 // Sample has one dedicated Record/Stop take control below the waveform.
@@ -178,7 +181,7 @@ inline int scrollPixels=0;
 inline bool scrollGrid(Page v,Dock d,int id) {
   if (id<100) return false;
   int row=(id-100)/8;
-  if (v==Page::arrange) return row>=3 && row<=12;
+  if (v==Page::arrange) return d!=Dock::rest && row>=3 && row<=12;
   if (v==Page::song && row==2 && d==Dock::closed) return true;
   // Dragging a Phrase row number selects steps, even on the last visible row.
   return gridRow(v,d,row) && (v!=Page::phrase || (id-100)%8!=0);
@@ -237,6 +240,7 @@ struct Surface {
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;
+    if (mode==Page::arrange && tools==Dock::rest) return restChoice(r,0) ? 2:1;
     if (mode==Page::arrange) return r==2 || r==14 ? 3:1;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
     if (mode==Page::fxList || mode==Page::fxPick || mode==Page::fxValue) {

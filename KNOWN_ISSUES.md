@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7h
+
+- Rest får sin längd vid insättning. Om en annan Chain senare förlängs följer pausen sin sparade längd. Olika hastigheter, lokala grooves och hopp kan fortfarande förskjuta spår.
+- Note Off släpper den föregående tonen. Release, delay och reverb kan klinga ut. En vanlig tom Song-cell fortsätter att stoppa eller loopa spåret enligt tidigare regler.
+- En paus kräver en ledig Chain eller Pattern samt en ledig Phrase för en takt, två för längre pauser. Takt 2 och framåt delar samma tomma Phrase inom pausen. Använd Make unique före individuell redigering av en delad Phrase.
+- Telefonprov av gester, textstorlek, sparning och ljud återstår. Övriga lagringsbegränsningar i 7g gäller fortsatt.
+
 # AMBR 0.2.8 Preview 7g
 
 - Vanlig Song-export följer uppspelningen från vald rad. Ett spår utan spelbar första Phrase där kan utebli även om det har material längre fram. Export av ett markerat Song-avsnitt har andra väntregler. Ändring av detta musikaliska beteende kräver ett eget beslut.

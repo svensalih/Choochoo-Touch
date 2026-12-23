@@ -398,6 +398,8 @@ static const char* trackerCell(Page v,int r,int c) {
     int id=p.song[row][track];
     const bool marked=p.songHighlight[row][track];
     if (id==EMPTY_VALUE_16) return marked ? "* --":"--";
+    if (int n=Arrangement::restLength(p,id))
+      return number(active ? ">Rest %d":marked ? "*Rest %d":"Rest %d",n);
     return number(active ? "> %02d":marked ? "* %02d":"%02d",id);
   }
   if (v==Page::chain) {

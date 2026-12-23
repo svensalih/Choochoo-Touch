@@ -109,7 +109,7 @@ bool beginGrid(int id,int x,int y,int width,int height) {
   if (id<100 || width<=0 || height<=0) return false;
   int row=(id-100)/8;
   const bool numbers=view==Page::phrase && gridRow(view,tools,row) && (id-100)%8==0;
-  if (!numbers && !scrollGrid(view,tools,id)) return false;
+  if (!numbers && !scrollGrid(view,dock(),id)) return false;
   auto& g=gridContact;
   g.view=view;
   g.initial=tools;

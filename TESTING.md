@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 7h
+
+Telefonproven är uppskjutna. Ingen färdig testlåt medföljer.
+
+- 30 riktade datorfall med 16 233 kontroller godkändes. Bland dem finns de riktiga Android-hanterarna med simulerad skärm, tom och blandad Song-rad, åsidosatt förslag, Cancel, alla 16 träffytor i en simulerad 360 × 800-yta, återgång till nummer efter notredigering, klassiska Chains, Patterns, brist på lediga Phrases, inaktuell destination och gemensamt Undo/Redo.
+- Vid 80 BPM, 44,1 kHz och 128 ramar per block skapades en fyrtakters Rest från förslaget på en tom T2-cell. Efter CCT-sparning och återöppning jämfördes första signalen på T2 med direktstart från andra raden. WAV och Stems hade exakt 529 200 extra ramar (12 sekunder). Song med Loop låg inom en ram från samma insats.
+- scripts/test-touch-input.sh, WavTapCheck, AudioExtractCheck och AudioImportCheck godkändes på dator. Testerna omfattar inga riktiga ljudingångar.
+
+Vid senare telefonprov, använd en egen låt. Låt T1 ha fyra takter på rad 01 och T2 börja på rad 02. Tryck på T2 rad 01 och sedan Rest 4 bars. Kontrollera insats, Undo, Redo och återöppning. Prova även långtryck på förslaget, egen längd, olika långa Chains och Cancel. Jämför Song, WAV och Stems från samma startrad.
+
 # AMBR 0.2.8 Preview 7g
 
 Telefonprov uppskjutna. Ingen färdig testlåt ingår.

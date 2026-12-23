@@ -112,7 +112,7 @@ void resetSounds() {
 static const char* trackLabel(int t);
 static int songTop, bank, stepTop, instrumentTop, inputTop, mixBank, stepField;
 static Dock tools=Dock::closed;
-Dock dock() { return tools; }
+Dock dock() { return arrangement.active && arrangement.choosingRest ? Dock::rest:tools; }
 static bool chainView;
 static int chainTop;
 static int chainField;
@@ -765,7 +765,7 @@ static void resampleTrack(int track) {
 void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
-      c>=Surface{1,1,v,tools}.columnsAt(r)) return;
+      c>=Surface{1,1,v,dock()}.columnsAt(r)) return;
   if (confirmNew && !(v==Page::song && r==1 && tools==Dock::closed)) confirmNew=false;
   if (!*cell(r,c)) {
     if (v==Page::fxValue) fxEditor.close();
@@ -1071,6 +1071,7 @@ namespace touch {
 static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
 static constexpr int effectBase=noteBase+16;
 static constexpr int arrangementBase=effectBase+16*3;
+static constexpr int restTarget=arrangementBase+PROJECT_MAX_PHRASES;
 static constexpr int holdRecordTarget=arrangementBase+PROJECT_MAX_PHRASES+1;
 bool finishBeforeNextTap(int target) {
   return (target>=noteBase && target<arrangementBase) || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
@@ -1092,6 +1093,8 @@ int gestureTarget(int id) {
   int row=(id-100)/8,col=(id-100)%8;
   auto v=page();
   if (v==Page::arrange) {
+    if (row==2 && col==2 && arrangement.canRest() && !arrangement.choosingRest &&
+        arrangement.suggestedRest) return restTarget;
     int ref=arrangement.idAt(row);
     return ref<0 ? -1:arrangementBase+ref;
   }
@@ -1117,7 +1120,8 @@ int gestureTarget(int id) {
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
   if (page()==Page::arrange) {
-    arrangementGesture((id-100)/8,count);
+    if (target==restTarget) chooseRest(count==3 ? 0:arrangement.suggestedRest);
+    else arrangementGesture((id-100)/8,count);
     return;
   }
   if (page()==Page::slots && target==holdRecordTarget) {

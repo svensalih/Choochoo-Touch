@@ -36,7 +36,17 @@ static const char* arrangementText(int r,int c) {
     else snprintf(text,sizeof(text),"%s   T%d   Row %02d",a.phrase?"Phrases":"Chains",a.track+1,a.song+1);
     return text;
   }
+  if (a.choosingRest) {
+    if (r==2) return "Rest length";
+    if (r==14) return "Cancel";
+    int n=restChoice(r,c);
+    return n ? number(n==1 ? "%d bar":"%d bars",n):"";
+  }
   if (r==2) {
+    if (c==2 && a.canRest()) {
+      if (!a.suggestedRest) return "Rest...";
+      return number(a.suggestedRest==1 ? "Rest %d bar":"Rest %d bars",a.suggestedRest);
+    }
     if (c==1) return "Number";
     if (a.original==EMPTY_VALUE_16) return c ? "":a.phrase ? "New phrase":"New chain";
     return number(c ? "Clear %d":"Edit %d",a.original);
@@ -132,13 +142,38 @@ static void arrangementGesture(int row,int taps) {
   touchInvalidate();
 }
 
+static void chooseRest(int n) {
+  auto& a=arrangement;
+  auto& p=chipnomadState->project;
+  if (!a.canRest() || !a.matches(p,*pSongRow,*pSongTrack,*pChainRow)) return;
+  stopArrangement();
+  if (!n) {
+    a.choosingRest=true;
+    touchInvalidate();
+    return;
+  }
+  if (!a.placeRest(p,n)) {
+    screenMessage(MESSAGE_TIME_ERROR,"No free chain or phrases");
+    return;
+  }
+  *pChainRow=chainTop=chainField=0;
+  projectModified=1;
+  appPublishProjectEdit();
+  closeArrangement();
+  currentScreen->fullRedraw();
+}
+
 static void arrangementTap(int r,int c) {
   auto& a=arrangement;
-  if (r==2) {
+  if (a.choosingRest) {
+    if (r==14) closeArrangement();
+    else if (int n=restChoice(r,c)) chooseRest(n);
+  } else if (r==2) {
     if (c==1) {
       stopArrangement();
       androidStorage(a.phrase ? 12:11,a.original==EMPTY_VALUE_16 ? "":number("%d",a.original));
-    } else if (c==2) placeArrangement(EMPTY_VALUE_16);
+    } else if (c==2 && a.canRest()) chooseRest(a.suggestedRest);
+    else if (c==2) placeArrangement(EMPTY_VALUE_16);
     else if (a.original==EMPTY_VALUE_16) placeArrangement(0,true);
     else editArrangementSource({a.song,a.track,a.bar});
   } else if (r==14) {

@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7h
+
+- Tryck på en tom cell i Song. Om de andra ifyllda spåren på raden har lika långa Chains kan du välja exempelvis Rest 4 bars direkt. Håll på förslaget för att själv välja 1–16 takter. Rest... öppnar längdvalet om raden är tom eller längden är oklar.
+- Song visar exempelvis Rest 4 på den infogade pausen. Ett Undo ångrar hela insättningen. Befintliga tomma celler, loopregler, ljudmotor och projektformat är oförändrade.
+- Separat Androidpaket för ARM64, versionskod 69.
+
 # AMBR 0.2.8 Preview 7g
 
 - WAV → Stems börjar på vald Song-rad för samtliga spår. Varje fil får sin egen längd i WAV-huvudet. I Android visas Start row som i Song, från 01 till 256.

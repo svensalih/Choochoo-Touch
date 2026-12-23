@@ -1016,3 +1016,121 @@ TEST_CASE("Track FX selects the requested track, protects occupied slots and gro
   CHECK_FALSE(trackFXOpen);
 }
 }
+
+namespace touch::arrangeTest {
+TEST_CASE_FIXTURE(HistoryFixture,"7h Rest suggests the playable length, inserts once and undoes all objects") {
+  auto& p=project();
+  tab=dialog=published=songTop=chainTop=bank=song=track=bar=0;
+  tools=Dock::closed;
+  p.song[0][0]=42;
+  p.song[1][1]=43;
+  for (int i=0;i<4;i++) p.chains[42].rows[i].phrase=100;
+  p.chains[42].rows[5].phrase=101; // material beyond the first gap
+  p.chains[43].rows[0].phrase=101;
+  p.phrases[101].rows[0].note=48;
+  REQUIRE(openArrangement(Page::song,3,2));
+  CHECK(!strcmp(arrangementText(2,2),"Rest 4 bars"));
+  arrangementTap(2,2);
+  CHECK_FALSE(arrangement.active);
+  CHECK(published==1);
+  int ref=p.song[0][1];
+  REQUIRE(ref<PROJECT_MAX_CHAINS);
+  CHECK(Arrangement::restLength(p,ref)==4);
+  int first=barValue(p,ref,0),blank=barValue(p,ref,1);
+  REQUIRE(first<PROJECT_MAX_PHRASES);
+  REQUIRE(blank<PROJECT_MAX_PHRASES);
+  CHECK(first!=blank);
+  CHECK(p.phrases[first].rows[0].note==NOTE_OFF);
+  CHECK(phraseIsEmpty(&p,blank));
+  CHECK(barValue(p,ref,3)==blank);
+  CHECK(barValue(p,ref,4)==EMPTY_VALUE_16);
+  CHECK(p.song[1][1]==43);
+  CHECK(p.phrases[101].rows[0].note==48);
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(p.song[0][1]==EMPTY_VALUE_16);
+  CHECK(chainSlotIsPristine(&p,ref));
+  CHECK(phraseIsEmpty(&p,first));
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[0][1]==ref);
+  CHECK(Arrangement::restLength(p,ref)==4);
+  p.phrases[blank].rows[7].note=55;
+  CHECK(Arrangement::restLength(p,ref)==0);
+  REQUIRE(openArrangement(Page::song,3,2));
+  CHECK(!arrangement.canRest());
+  CHECK(std::strstr(arrangementText(2,2),"Clear"));
+  CHECK_FALSE(arrangement.placeRest(p,2));
+  closeArrangement();
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"7h Rest only offers a length on agreement and lets the user override or cancel") {
+  auto& p=project();
+  published=songTop=chainTop=bank=song=track=bar=0;
+  tools=Dock::closed;
+  REQUIRE(openArrangement(Page::song,3,2));
+  CHECK(!strcmp(arrangementText(2,2),"Rest..."));
+  arrangementTap(2,2);
+  CHECK(arrangement.choosingRest);
+  Surface panel{360,800,Page::arrange,Dock::rest};
+  for (int i=0;i<16;++i) {
+    int r=3+i/2,c=i%2;
+    CHECK(panel.columnsAt(r)==2);
+    auto b=panel.bounds(r,c);
+    int id=panel.hit((b.left+b.right)/2,(b.top+b.bottom)/2);
+    CHECK(id==100+r*8+c);
+    CHECK_FALSE(scrollGrid(Page::arrange,Dock::rest,id));
+    CHECK(restChoice(r,c)==i+1);
+    CHECK(std::atoi(arrangementText(r,c))==i+1);
+    CHECK(arrangement.idAt(r)==-1);
+  }
+  arrangementTap(14,0);
+  CHECK_FALSE(arrangement.active);
+  CHECK_FALSE(editHistoryCanUndo());
+  p.song[0][0]=1;
+  p.song[0][2]=2;
+  p.chains[1].rows[0].phrase=0;
+  p.chains[2].rows[0].phrase=0;
+  REQUIRE(openArrangement(Page::song,3,2));
+  CHECK(!strcmp(arrangementText(2,2),"Rest 1 bar"));
+  chooseRest(0);
+  REQUIRE(arrangement.choosingRest);
+  arrangementTap(14,0);
+  CHECK(published==0);
+  p.chains[2].rows[1].phrase=0;
+  REQUIRE(openArrangement(Page::song,3,2));
+  CHECK(!strcmp(arrangementText(2,2),"Rest..."));
+  arrangementTap(2,2);
+  CHECK(arrangement.choosingRest);
+  arrangementTap(10,1);
+  CHECK(Arrangement::restLength(p,p.song[0][1])==16);
+  CHECK(published==1);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"7h Rest handles both views and rejects stale or unavailable destinations") {
+  auto& p=project();
+  SUBCASE("classic") { p.viewMode=ViewMode::classic; }
+  SUBCASE("simplified") { p.viewMode=ViewMode::simplified; }
+  Arrangement a;
+  REQUIRE(a.open(p,false,0,1,0));
+  CHECK_FALSE(a.placeRest(p,0));
+  CHECK_FALSE(a.placeRest(p,17));
+  p.song[0][1]=20;
+  CHECK_FALSE(a.placeRest(p,3));
+  p.song[0][1]=EMPTY_VALUE_16;
+  for (int i=1;i<PROJECT_MAX_PHRASES;++i) p.phrases[i].rows[0].note=48;
+  CHECK_FALSE(a.placeRest(p,2));
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(p.song[0][1]==EMPTY_VALUE_16);
+  REQUIRE(a.placeRest(p,1));
+  CHECK(Arrangement::restLength(p,p.song[0][1])==1);
+  CHECK_FALSE(a.placeRest(p,1));
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[0][1]==EMPTY_VALUE_16);
+  CHECK_FALSE(a.placeRest(p,1));
+  REQUIRE(editHistoryRedo());
+  CHECK(Arrangement::restLength(p,p.song[0][1])==1);
+  REQUIRE(a.open(p,true,0,1,0));
+  CHECK_FALSE(a.canRest());
+  CHECK_FALSE(a.placeRest(p,1));
+}
+}

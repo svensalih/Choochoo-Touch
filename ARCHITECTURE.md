@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 7h
+
+Rest är ett redigeringskommando i touch_arrangement.h och touch_arrangement.inc. När en tom Song-cell öppnas räknar Arrangement::restSuggestion sammanhängande Phrase-referenser från början av varje ifylld Chain eller Pattern på raden. Ett gemensamt värde på 1–16 visas direkt. Vid olika längder, saknad första Phrase eller helt tom rad används längdväljaren. Långtryck på förslaget öppnar samma val. Dock::rest använder två kolumner och åtta rader. Träffytor och texter delar restChoice. Listans tidigare förhandslyssning stoppas när en längd väljs.
+
+placeRest skyddar destination och historikrevision, reserverar lediga platser och fångar Song, Chain eller Pattern och berörda Phrases före första skrivning. Första Phrasen har NOTE_OFF på steg 01. Övriga takter i samma paus delar en ny tom Phrase. En enskild insättning får en egen Chain eller Pattern med namnet Rest. Inget ljud kopieras. Ett Undo eller Redo gäller hela åtgärden. Song kontrollerar namnet och innehållet vid visning och återgår till numret om användaren exempelvis lägger in en not.
+
+Play, export och äldre versioner läser vanliga referenser. Tomma celler behåller sina stopp- och loopregler. Ingen ny uppspelningskod, sparflagga eller konvertering av gamla projekt behövs.
+
 # AMBR 0.2.8 Preview 7g
 
 ExporterWAV har en privat spelare. Vid export av separata spår återanvänds spelarens startindex firstSongRow för varje passage. Spelaren växlar hörbart spår via trackEnabled. Den tillämpar projektets vanliga Song-regler. ExporterSelectionWAV har fortfarande sin egen stopRange för markerade avsnitt. Android visar internt index plus ett i decimalform.

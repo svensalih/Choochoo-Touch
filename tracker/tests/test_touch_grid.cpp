@@ -13,6 +13,7 @@ static Dock tools;
 static Batch batch;
 static int phrase,songTop,chainTop,stepTop,swipe;
 Page page() { return view; }
+Dock dock() { return tools; }
 static int touchPhraseIndex() { return phrase; }
 static void touchInvalidate() {}
 void dragSong(int distance,int) { songSlide=distance; }

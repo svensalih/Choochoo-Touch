@@ -8,6 +8,7 @@
 #include "track_saturation.h"
 #include "touch_note.h"
 #include "touch_song.h"
+#include "touch_arrangement.h"
 #include "touch_song_rows.h"
 #include "export/export.h"
 
@@ -378,4 +379,70 @@ TEST_CASE("7g WAV export preserves 24 and 32 bit sizes and cancels partial files
     std::fclose(f);
     std::remove(path);
   }
+}
+
+TEST_CASE("7h Rest keeps a four-bar intro in Song, WAV and Stems after CCT reload") {
+  constexpr int rate = 44100;
+  State state(chipnomadCreate(), chipnomadDestroy);
+  auto& p = state->project;
+  makeSong(p, rate);
+  // Silent timing reference on T1. The first audible signal must be T2.
+  for (int t = 1; t < p.tracksCount; ++t) p.song[0][t] = EMPTY_VALUE_16;
+  phraseClear(&p.phrases[0]);
+  for (int i = 0; i < 4; ++i) p.chains[0].rows[i].phrase = 0;
+  p.song[1][1] = 1;
+  touch::Arrangement picker;
+  REQUIRE(picker.open(p, false, 0, 1, 0));
+  REQUIRE(picker.suggestedRest == 4);
+  REQUIRE(picker.placeRest(p, picker.suggestedRest));
+  REQUIRE(projectSave(&p, songFile) == 0);
+  state.reset(chipnomadCreate());
+  auto& q = state->project;
+  projectInitTouchSong(&q);
+  REQUIRE(projectLoad(&q, songFile) == 0);
+  std::remove(songFile);
+  REQUIRE(touch::Arrangement::restLength(q, q.song[0][1]) == 4);
+  REQUIRE(q.song[1][1] == 1);
+
+  auto onset = [&](int start, bool stems) {
+    const char* path = "build/tests/rest-mix.wav";
+    ExporterWAV out(stems ? "build/tests/rest-stem" : path, &q, start, rate, 16, 1.0f, stems);
+    int seconds = 0;
+    while (out.next() != -1) REQUIRE(++seconds <= 160);
+    REQUIRE(out.finish() == 0);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(stems ? "build/tests/rest-stem-02.wav" : path,
+                            &wav, error, sizeof(error)) == 0);
+    std::unique_ptr<int16_t, decltype(&std::free)> pcm(wav.data, std::free);
+    if (stems) {
+      for (int i = 1; i <= q.tracksCount; ++i) {
+        char file[80];
+        std::snprintf(file, sizeof(file), "build/tests/rest-stem-%02d.wav", i);
+        std::remove(file);
+      }
+    } else std::remove(path);
+    REQUIRE(wav.sampleRate == rate);
+    REQUIRE(wav.channels == 2);
+    for (unsigned i = 0; i < wav.frameCount; ++i)
+      if (std::abs(int(pcm.get()[2*i])) > 40) return int(i);
+    return -1;
+  };
+  const int attack = onset(1, false);
+  REQUIRE(attack >= 0);
+  REQUIRE(attack < block);
+  const int expected = 12 * rate + attack;
+  CHECK(onset(0, false) == expected);
+  CHECK(onset(0, true) == expected);
+  chipnomadInitChips(state.get(), rate, nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(state.get(), 0, 0, 1));
+  float stereo[block * 2];
+  int heard = -1;
+  for (int frame = 0; frame < 13 * rate && heard < 0; frame += block) {
+    REQUIRE(chipnomadRender(state.get(), stereo, block) == block);
+    for (int i = 0; i < block; ++i) {
+      if (std::abs(stereo[2*i]) > .00125f) { heard = frame + i; break; }
+    }
+  }
+  CHECK(std::abs(heard - expected) <= 1);
 }
