@@ -10,8 +10,10 @@ inline float audioTanh(float x) {
   return tanhf(x);
 #else
   if (x <= -8.0f) return -1.0f;
-  if (x >= 8.0f) return 1.0f;
   const float position = (x + 8.0f) * 64.0f;
+  // The float just below +8 also rounds to the last table position.
+  // Interpolation needs both index and index + 1 in bounds.
+  if (position >= 1024.0f) return 1.0f;
   const int index = static_cast<int>(position);
   const float fraction = position - index;
   return audioTanhTable[index] +

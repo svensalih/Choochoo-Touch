@@ -14,6 +14,11 @@ TEST_CASE("audio tanh lookup stays close to libm") {
   CHECK(maximumError < 0.00003f);
   CHECK(audioTanh(-100.0f) == -1.0f);
   CHECK(audioTanh(100.0f) == 1.0f);
+#ifndef CCT_AUDIO_TANH_REFERENCE_PATH
+  const float last = std::nextafter(8.0f, 0.0f);
+  CHECK(audioTanh(last) == 1.0f);
+  CHECK(audioTanh(std::nextafter(last, 0.0f)) < 1.0f);
+#endif
 }
 
 TEST_CASE("period-four audio remainder preserves fmod semantics") {

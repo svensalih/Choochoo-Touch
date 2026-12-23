@@ -2,6 +2,7 @@
 
 - Nya Saturation i Mixer → Track FX anpassar Drive efter spårets nivå. Svaga samplingar får tydligare distorsion. En mjuk begränsning efter Level dämpar höga toppar i effektljudet.
 - Befintliga effektplatser behåller sin tidigare klang. Lägg till Saturation på en tom plats för att använda den nya kurvan. Reglagen, Bitcrusher och resonans är oförändrade.
+- Vid hög distorsion hanteras avrundning till sista punkten i ljudmotorns tanh-tabell före interpolering.
 - Separat testpaket för Android ARM64, versionskod 64.
 
 # AMBR 0.2.8 Preview 7c
