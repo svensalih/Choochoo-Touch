@@ -1,8 +1,14 @@
 # AMBR 0.2.8 Preview 7c.1
 
+### Bygge och kontroller
+
+- [Källkod d594a294](https://github.com/svensalih/Choochoo-Touch/commit/d594a2946dcd9a19a2e95a5ccf48fc0f4825b291) · [Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/51303979946) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51303980262) · [Test-APK i ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/51303979946/artifacts/17649802701)
+- Android och CI godkändes på GitHub. Samtliga 1 460 lokala testfall godkändes utan överhoppade fall. Minnesproven för Stretch och Beads godkändes. De fem kryssen, räknaren, återställningen och lokal lagring med och utan åtkomst provades i Node med simulerade webbläsarobjekt.
+- Verifierade lokal APK för Android 8 eller senare, ARM64, se.svensalih.choochootouch.touch028p7c1, versionskod 64. Kontrollerade ZIP-innehåll, startaktivitet, signatur v2 och v3, 16 KiB-justering och identiskt ljudbibliotek mot slutbygget. Lokal SHA-256 är `c979e09fa5460f15be326a1017915a4d060cf673e7691b8ae741cd854397b982`. GitHub-bygget har separat testnyckel. Välj ett av byggena. Installation, pekrespons och lyssning på telefon återstår. Ingen emulator eller fysisk enhet har testats här.
+
 ### Mätningar på dator
 
-Tolv riktade tester godkändes. De omfattar bland annat signalnivå, övertoner, stereo, reglagesvep, blockgränser, automation, bypass, Undo och projekt med båda kurvorna. Pektesterna, WavTapCheck och AudioExtractCheck godkändes.
+Tretton riktade tester godkändes. De omfattar bland annat sista intervallet i tanh-tabellen, signalnivå, övertoner, stereo, reglagesvep, blockgränser, automation, bypass, Undo och projekt med båda kurvorna. Pektesterna, WavTapCheck och AudioExtractCheck godkändes.
 
 500 Hz sinus med topp −40 dBFS, Tone 18 kHz, Level 0 dB och Mix 100 % vid 48 kHz. Mätningen avser RMS för signalen utanför grundtonen i förhållande till grundtonens RMS efter insvängning. Värdena omfattar även eventuellt brus och aliasing.
 
