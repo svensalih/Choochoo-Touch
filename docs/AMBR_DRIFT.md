@@ -26,6 +26,18 @@ I Ahead och Behind väljer du vad som händer vid gränsen.
 
 Lyssna direkt medan du drar. **Apply** behåller inställningarna och **Cancel** tar tillbaka dem. **Bypass** går tillbaka mot pulsen. Efter en lång Continue kan du använda Stop och Play för att börja om direkt. Spara låten separat för att behålla ändringarna. Projekt med de nya valen behöver Preview 5.
 
+## Mätning av två spår
+
+I ett separat värdprov på `916563e7` mättes anslagen i den renderade stereomixen vid 48 kHz och 80 BPM. T1 spelade på beat 1 och 3, T2 på beat 2 och 4. Samma Phrase återanvändes i varje spårs kedja. T2 använde en halv beat, 2 Bars och Hold. T1 avvek med 0 ms i båda körningarna.
+
+| Slag på T2 | Ahead i ms | Behind i ms |
+|---|---:|---:|
+| 1 | −46,875 | +46,875 |
+| 2 | −140,625 | +140,625 |
+| 3 | −234,375 | +234,375 |
+| 4 | −328,125 | +328,125 |
+| 5–8 | −375 | +375 |
+
 # AMBR · Drift i Preview 4
 
 ## Ett spår, en rörelse

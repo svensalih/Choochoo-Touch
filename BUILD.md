@@ -4,6 +4,8 @@ Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p5`, ko
 
 Byggstegen för Linux längre ned gäller även Preview 5. Lokalt bygge och Actions får olika tillfälliga testcertifikat. Välj en av källorna. Säkerhetskopiera projekt och ljud utanför appen innan du avinstallerar ett testbygge.
 
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049426) har laddat upp [Preview 5 för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049426/artifacts/17717240261) från `916563e7`. Inloggning kan krävas. Den separat byggda lokala filen `AMBR-0.3.0-Preview-5.apk` har SHA-256 `3b2b83246a445434f315c1262052386d5036055fb2a36853620dde5cbc3ef62a`.
+
 # AMBR 0.3.0 Preview 4
 
 ARM64, Android 8 eller senare. Testpaket `se.svensalih.choochootouch.touch030p4`, kod 73, version `0.3.0-preview4`. Installera den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview4-arm64` och öppna APK-filen i Androids filhanterare. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 3. Spara projekten i en ny mapp och använd kopior.

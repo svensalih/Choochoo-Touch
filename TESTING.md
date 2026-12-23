@@ -1,5 +1,7 @@
 # AMBR 0.3.0 Preview 5 • Riktad Drift
 
+Samtliga 1 512 värdtester med 143 324 598 kontroller godkändes på `916563e7`. Separata livscykelprov för Stretch och Beads godkändes. Androidproven av pekytor, simulerade ingångar, spår, projektkopior, kedjor, instrument, WAV och import godkändes. Lokalt ARM64-paket klarade ZIP-kontroll, signatur v2/v3 och zipalign med 16 KB. Det packade ljudbiblioteket överensstämde med det byggda. Testlistans åtta kryss, anteckningar, nollställning och figur kontrollerades i Chromium med 320 pixlars bredd. [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049345) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049426) godkändes på GitHub. Telefonprov återstår.
+
 13 Drift-prov med 59 193 kontroller godkändes på värddatorn. Kör efter värdbygget från tracker med `ulimit -s 65536` och `build/tests/run_tests -tc='Drift*'`.
 
 - Anslag mättes från stereoljud i 48 kHz med block om 257 ramar vid 80 och 120 BPM. I båda riktningarna höll 500 ms och en halv beat sig inom en ljudram från de beräknade tiderna över Cycle och Song-gränser. Vid 80 BPM gav block om 128 ramar samma anslag.
