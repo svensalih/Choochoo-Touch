@@ -125,11 +125,20 @@ final class SafWorkspace {
         return createChild(parentOf(path), parent, nameOf(path), Document.MIME_TYPE_DIR);
     }
 
+    // A provider can stop between the two renames. Reads (including Resume)
+    // can still open the last complete file under the recovery name.
+    private Node readableNode(String path) {
+        Node node = resolve(path);
+        if (node == null && ProjectReplace.project(path))
+            node = resolve(ProjectReplace.recovery(path));
+        return node;
+    }
+
     // Returns a detached file descriptor the native side owns, or -1.
     synchronized int open(String path, String mode) {
         boolean write = !mode.equals("r");
         try {
-            Node node = resolve(path);
+            Node node = write ? resolve(path) : readableNode(path);
             if (node != null && node.dir) return -1;
             if (node == null) {
                 if (!write) return -1;
@@ -150,7 +159,7 @@ final class SafWorkspace {
 
     // {isDir, size, lastModifiedMs}, or null when the path does not exist.
     synchronized long[] stat(String path) {
-        Node node = resolve(path);
+        Node node = readableNode(path);
         if (node == null) return null;
         return new long[] { node.dir ? 1 : 0, node.size, node.mtime };
     }
@@ -201,8 +210,37 @@ final class SafWorkspace {
         }
     }
 
-    // POSIX-like rename: an existing target is replaced.
+    // Only sibling project temp files use this protocol. A provider can
+    // silently suffix a colliding name, so verify the returned document ID.
+    private final ProjectReplace.Folder projects = new ProjectReplace.Folder() {
+        public boolean exists(String path) { return resolve(path) != null; }
+
+        public boolean moveToFreeName(String from, String to) {
+            listings.clear();
+            Node source = resolve(from);
+            if (source == null || source.dir || exists(to)) return false;
+            try {
+                Uri moved = DocumentsContract.renameDocument(resolver, documentUri(source), nameOf(to));
+                listings.clear();
+                Node actual = resolve(to);
+                return moved != null && actual != null && !actual.dir
+                    && actual.docId.equals(DocumentsContract.getDocumentId(moved));
+            } catch (Exception e) {
+                listings.clear();
+                android.util.Log.w("CCTSaf", "Project rename failed: " + from, e);
+                return false;
+            }
+        }
+
+        public void discard(String path) { delete(path); }
+    };
+
+    // Other file types retain the original rename behavior.
     synchronized int rename(String from, String to) {
+        if (ProjectReplace.project(to) && (from.equals(to + ".tmp") || from.equals(to + ".new.tmp"))) {
+            listings.clear();
+            return ProjectReplace.commit(projects, from, to) ? 0 : -1;
+        }
         Node source = resolve(from);
         if (source == null || from.isEmpty() || to.isEmpty()) return -1;
         if (from.equals(to)) return 0;

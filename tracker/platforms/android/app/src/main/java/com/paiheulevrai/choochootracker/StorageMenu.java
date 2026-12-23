@@ -37,6 +37,10 @@ final class StorageMenu {
             recent.add(0,name);
             while (recent.size()>8) recent.remove(8);
             prefs.edit().putString(key,new JSONArray(recent).toString()).apply();
+        } else if (kind==14) {
+            dialog("Missing audio").setMessage("Save " + name + " as a separate copy with missing audio? "
+                + "The original stays open. Autosave is paused until you replace the missing sounds.")
+                .setPositiveButton("Save copy",(d,i) -> send(14,name)).show();
         } else if (kind==5) {
             openRecent(false);
         } else if (kind==6) {

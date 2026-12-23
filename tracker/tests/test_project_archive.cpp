@@ -1,5 +1,7 @@
 #include "doctest.h"
 #include "project.h"
+#include "project_audio_guard.h"
+#include "touch_backup.h"
 #include "project_utils.h"
 #include <cstdio>
 #include <cstdlib>
@@ -97,4 +99,72 @@ TEST_CASE("upstream song archives retain native patches and every sample oscilla
   for (const char* name : {"archive-legacy.cct", "archive-mixed.cct", "archive-resaved.cct",
                           "archive-before.cni", "archive-after.cni", "archive-legacy.cni"})
     std::remove((std::string("build/tests/") + name).c_str());
+}
+
+TEST_CASE("AMBR 7e distinguishes missing audio from blank instruments and loaded PCM") {
+  auto p=newProject();
+  for (auto type:{InstrumentType::Sample,InstrumentType::SCWF,InstrumentType::BYOWTBL}) {
+    auto& inst=p->instruments[7];
+    getInstrumentFunctions(type).init(&inst);
+    CHECK(missingProjectAudio(*p)==-1);
+    auto& sample=type==InstrumentType::Sample ? inst.chip.sample :
+      type==InstrumentType::SCWF ? inst.chip.scwf.oscillator[1] : inst.chip.byowtbl.oscillator[1];
+    std::strcpy(sample.path,"missing-7e.wav");
+    CHECK(missingProjectAudio(*p)==7);
+    sample.path[0]=0;
+    sample.frameCount=64;
+    CHECK(missingProjectAudio(*p)==7);
+    sample.frameCount=0;
+  }
+}
+
+TEST_CASE("AMBR 7e Save As, backup and moved archive retain embedded audio") {
+  fillFXNames();
+  auto p=newProject(), opened=newProject(), damaged=newProject(), restored=newProject();
+  const std::string song="build/tests/7e-source.cct", backup=song+".bak.cct";
+  const char* moved="build/7e-moved.cct";
+  auto& inst=p->instruments[3];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  fillSample(inst.chip.sample,2,320);
+  CHECK(missingProjectAudio(*p)==-1);
+  REQUIRE(projectSaveNewCopy(p.get(),song.c_str())==0);
+  const auto original=readFile(song.c_str());
+  REQUIRE(backupSong(song));
+  REQUIRE(readable(backup));
+  inst.chip.sample.data[0]=123;
+  CHECK(projectSaveNewCopy(p.get(),song.c_str())!=0);
+  CHECK(readFile(song.c_str())==original);
+  REQUIRE(projectSave(p.get(),song.c_str())==0);
+  REQUIRE(std::rename(song.c_str(),moved)==0);
+  REQUIRE(projectLoad(opened.get(),moved)==0);
+  CHECK(missingProjectAudio(*opened)==-1);
+  checkSample(inst.chip.sample,opened->instruments[3].chip.sample);
+  auto bytes=readFile(moved);
+  auto wav=bytes.find("RIFF");
+  REQUIRE(wav!=std::string::npos);
+  REQUIRE(wav+44<bytes.size());
+  bytes[wav+44]^=1;
+  std::ofstream(moved,std::ios::binary).write(bytes.data(),bytes.size());
+  CHECK(projectLoad(damaged.get(),moved)!=0);
+  CHECK(std::string(projectFileError).find("instrument 03")!=std::string::npos);
+  CHECK(readFile(backup.c_str())==original);
+  REQUIRE(projectLoad(restored.get(),backup.c_str())==0);
+  CHECK(restored->instruments[3].chip.sample.data[0]==320);
+  std::remove(moved);
+  std::remove(backup.c_str());
+}
+
+TEST_CASE("AMBR 7e recovery copy keeps unresolved references without touching existing files") {
+  fillFXNames();
+  auto p=newProject(), reopened=newProject();
+  const char* copy="build/tests/7e-recovery.cct";
+  auto& inst=p->instruments[11];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  std::strcpy(inst.chip.sample.path,"missing-7e.wav");
+  REQUIRE(projectSaveNewCopy(p.get(),copy)==0);
+  REQUIRE(projectLoad(reopened.get(),copy)==0);
+  CHECK(missingProjectAudio(*reopened)==11);
+  CHECK(std::string(reopened->instruments[11].chip.sample.path)=="missing-7e.wav");
+  CHECK(projectSaveNewCopy(p.get(),copy)!=0);
+  std::remove(copy);
 }

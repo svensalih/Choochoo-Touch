@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7e
+
+- En ofullständig kopia kan inte återskapa det saknade ljudet. Ladda rätt ljud i det angivna instrumentet eller öppna en komplett kopia innan vanlig sparning kan fortsätta. Relativa sökvägar i äldre låtar kan kräva att ljudfilerna följer med vid flytt.
+- Skyddet kan identifiera saknade refererade ljud och trasiga arkivposter. En helt borttagen WAV-post utan sparad sökväg går inte att skilja från en avsiktligt tom plats.
+- SAF garanterar inte atomiskt filbyte. Om både huvudfil och .ambr-recovery.cct finns efter ett avbrott lämnas båda kvar. Använd Save As med ett nytt namn och bevara båda tills du öppnat och lyssnat på kopian. Undvik att redigera samma fil i flera appar samtidigt.
+- Prover med fysiska Android-enheter, olika dokumentleverantörer och uppdatering med permanent signering återstår.
+
 # AMBR 0.2.8 Preview 7d
 
 - Cancel vid ett nytt stopp lämnar det senast tillämpade värdet kvar. Redan sparade stopp spelar som tidigare. Skyddet gäller FX-redigering och Autofill. Andra sätt att kopiera befintliga stopp kan fortfarande ge stopp.

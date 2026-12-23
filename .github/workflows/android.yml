@@ -25,6 +25,10 @@ jobs:
           packages: platform-tools
       - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018"
       - run: bash scripts/test-touch-input.sh
+      - name: Project replacement and recovery
+        run: |
+          javac -d "$RUNNER_TEMP" tracker/platforms/android/app/src/main/java/com/paiheulevrai/choochootracker/ProjectReplace.java tracker/tests/ProjectReplaceCheck.java
+          java -ea -cp "$RUNNER_TEMP" com.paiheulevrai.choochootracker.ProjectReplaceCheck
       - name: WAV tap selection
         run: |
           javac -d "$RUNNER_TEMP" tracker/platforms/android/app/src/main/java/com/paiheulevrai/choochootracker/WavTap.java tracker/tests/WavTapCheck.java
@@ -63,7 +67,7 @@ jobs:
           VERSION_CODE="$GITHUB_RUN_NUMBER" bash scripts/touch-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AMBR-0.2.8-preview7d-arm64
+          name: AMBR-0.2.8-preview7e-arm64
           path: tracker/build/se.svensalih.choochootouch*.apk
           if-no-files-found: error
       - run: make -C tracker -f Makefile.test -j4

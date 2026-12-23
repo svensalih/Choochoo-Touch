@@ -625,7 +625,7 @@ void pollImport() {
       touchInvalidate();
     } else if (action>=9 && action<=12) {
       if (page()==Page::arrange) arrangementDialog(action,value);
-    } else if (action<5 || (page()==Page::sampler && storageSlot==cInstrument)) {
+    } else if (action<5 || action==14 || (page()==Page::sampler && storageSlot==cInstrument)) {
       if (!storageAction(action,value)) screenMessage(MESSAGE_TIME_ERROR,"File operation failed");
       touchInvalidate();
     }

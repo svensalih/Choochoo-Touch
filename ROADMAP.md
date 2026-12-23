@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7d · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7e · Plan med variabel Phrase-längd
 
 ## 1. Efter den samlade ljudkontrollen
 
 - På användarens begäran genomfördes datorproven medan telefonprovet för 7c.1 väntar. Se [protokollet](TESTING.md) och [effektkatalogen](FX_CATALOG.md).
 - 7d inför skydd mot oavsiktliga stopp i GRV och GGR, tecken för LST och nivåvarning för Compressor. Telefonprov av 7d återstår.
-- Därefter följer projektskydd enligt avsnitt 3 A. Fortsatt prov av övriga effekter prioriteras efter konkreta problem i användarens musik.
+- Projektskydd enligt avsnitt 3 A är påbörjat i 7e. Fortsatt prov av övriga effekter prioriteras efter konkreta problem i användarens musik.
 
 - I 7c verkade Rate fungera. Drive upplevdes som svag även vid hög inställning. I 7c.1 provas en ny nivåanpassad kurva på nya Saturation-platser. Lyssna på egna samplingar när telefonprov är möjligt.
 
@@ -43,6 +43,9 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 **Prioritera ett arbetsmoment i taget.** Kontrollera först vad som redan fungerar. Välj den första påvisade bristen som påverkar många låtar eller riskerar att förstöra användarens arbete.
 
 ### A · Skydda låtar vid uppdateringar
+
+- **7e genomfört i kod.** Skydd vid saknade ljud, kontroll av arkivposter och säkrare filbyte i vald arbetsmapp. Telefonprov samlas för senare utvärdering.
+- **Kvar i A.** Kontrollera överföring mellan separata Androidpaket, återställning på enhet och uppdatering med samma signeringsnyckel. Behåll tidigare versioner under övergången.
 
 - Verifiera New, Save, Save As, autosparande, återställning efter avbrott och flytt av projekt med tillhörande samplingar. En saknad ljudfil får inte leda till tyst överskrivning.
 - Planera permanent paketnamn, säker nyckelbackup och signerade uppdateringar redan under 0.2. Dagens separata testpaket kan ha egna lagringsplatser. Testa två byggen med samma paket och nyckel samt en säker väg från äldre testpaket.

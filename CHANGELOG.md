@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7e
+
+- Om en ljudreferens saknar laddat ljud visar AMBR instrumentnumret och pausar Save och autosparande. Save As kan spara en separat ofullständig kopia efter bekräftelse. Originalet ligger kvar öppet.
+- Ett skadat inbäddat ljud avbryter öppningen. Ett misslyckat försök att öppna ett annat projekt ändrar inte den aktiva låtens sparmapp.
+- I en arbetsmapp vald med Androids filväljare bevaras den tidigare projektfilen medan den nya får sitt namn. Gäller även autosparning och föregående sparning.
+- Separat Androidpaket för ARM64, versionskod 66. Samma projektformat och ljudmotor som i 7d.
+
 # AMBR 0.2.8 Preview 7d
 
 - Phrase FX visar om GRV och GGR kan spelas. Next used hoppar till nästa användbara groove. Nya stopp kräver bekräftelse även i Autofill.

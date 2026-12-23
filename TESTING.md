@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 7e
+
+Telefonproven för 7c.1, 7d och 7e är uppskjutna på användarens begäran. Ingen ny testlåt behövs.
+
+- 13 riktade testfall med 9 281 kontroller godkända på dator. Omfattar bland annat autosparning, avbrott, Save As, lediga instrument, återställning av tidigare sparning, flytt med inbäddat stereoljud och en avsiktligt ändrad byte i inbäddat ljud.
+- En separat lokal körning med ANDROID_BUILD för project_io.cpp verifierade att samma sparfunktion nekar överskrivning av både låt och autosparning vid oladdad WAV. Fyra fall godkända, varav tre överlappar urvalet ovan.
+- ProjectReplaceCheck med simulerad dokumentmapp godkänd. Den provar 16 kombinationer av fel vid namnbyten, återställning och städning, upptaget namn, avbrutet filbyte och efterföljande sparning.
+
+Vid senare telefonprov används kopior av egna låtar. Kontrollera New, Save, Save As, Recent, Restore previous save och Resume efter avbrott i privat och vald mapp. Flytta en komplett CCT till den nya versionen och jämför ljuden. Prova även ett äldre projekt med extern WAV som saknas. Kontrollera både avbryt och bekräftad separat kopia. Kontrollera sedan att vanlig sparning fungerar efter att ljudet laddats igen.
+
 # AMBR 0.2.8 Preview 7d
 
 14 riktade tester godkända, inklusive alla 256 LST-värden, tomma och spelbara grooveplatser, äldre referenser, avbryt, uttrycklig bekräftelse, Autofill och spårspecifik Makeup.

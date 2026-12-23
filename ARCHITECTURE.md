@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 7e
+
+Projektkontrollen använder sökväg, pekare till PCM och antal ljudramar för Sample och båda oscillatorerna i SCWF och BYOWTBL. En helt tom plats är tillåten. Finns PCM i minnet kan projektet bädda in den utan originalfilen. Android kontrollerar detta före backup, före flytt av en tidigare autosparning och vid vanlig projectSave. Kontrollen gör ingen filåtkomst på ljudtråden.
+
+Save As kontrollerar målnamnet före skrivning och före namnbyte från .new.tmp. Vid saknat ljud ber åtgärd 14 om ett aktivt val. En sådan kopia behåller befintliga referenser och laddade ljud. Den visas i Recent medan aktiv fil och ändringsflagga ligger kvar. Den delade CCT-läsaren verifierar ZIP-posternas CRC före avkodning. Tomma instrument kan sakna WAV-post. Ett läs- eller avkodningsfel i en befintlig post avbryter inläsning av ersättningsprojektet.
+
+I Androids Storage Access Framework (SAF) används ProjectReplace för temporära CCT-filer. Den gamla filen får tillfälligt suffixet .ambr-recovery.cct. Efter namnbyte verifieras dokumentets ID under målnamnet innan den gamla filen tas bort. Vid fel försöker appen återskapa namnet. Om huvudfilen saknas kan stat och läsning fortfarande hitta återställningsfilen. Nästa vanliga sparning försöker först återställa namnet. Privat lagring behåller operativsystemets vanliga filbyte.
+
 # AMBR 0.2.8 Preview 7d
 
 touch_fx_values.h delar värdetolkning mellan Phrase, FX-redigering och Autofill. GRV och GGR använder motorns mask för 32 platser. Nollor hoppar över rader. Ett positivt tickvärde måste förekomma före slutmarkören för att groovet ska spela. En ny stoppande inställning ligger kvar i editorn fram till uttrycklig bekräftelse. Spelbara värden används direkt efter valet. Vid dragning sker groovevalet när fingret släpps. Äldre referenser behåller sina lagrade byte vid visning.

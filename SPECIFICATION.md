@@ -830,3 +830,7 @@ Ge nya Saturation i Track FX ett större hörbart spann från mild färgning til
 ## 0.2.8 Preview 7d – tydligare Phrase FX
 
 Visa spelbara grooveplatser och skilj avsiktliga stopp från oavsiktliga val i GRV och GGR. Behåll tidigare projekt och möjligheten att stoppa ett eller alla spår. Visa Loop Start med tecken och uppmärksamma risken för överstyrning vid Compressor Makeup.
+
+## 0.2.8 Preview 7e – projektskydd
+
+Skydda tidigare sparningar och autosparning vid saknat ljud eller avbrutet filbyte. Tillåt en separat kopia med saknade referenser efter uttryckligt val. Behåll befintlig CCT-struktur och inbäddade samplingar. Samla manuella kontroller för ett senare tillfälle.

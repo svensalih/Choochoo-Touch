@@ -18,6 +18,7 @@
 #include "chipnomad_lib.h"
 #include "playback_internal.h"
 #include "project_utils.h"
+#include "project_audio_guard.h"
 #include "pattern_utils.h"
 #include "waveform_display.h"
 #include "piano_display.h"
@@ -1015,6 +1016,13 @@ static bool unopenedAutosave = true;
 static int autosaveProject(void) {
   if (!appHasProject()) return 0;
   if (autosaveKept < 0) return 1; // The old autosave is still in place
+#ifdef ANDROID_BUILD
+  const int missing = missingProjectAudio(chipnomadState->project);
+  if (missing >= 0) {
+    screenMessage(MESSAGE_TIME_ERROR,"Autosave paused - audio %02d missing",missing);
+    return 1;
+  }
+#endif
   // OPEN/NEW never parse the previous autosave. Preserve it before the first
   // overwrite, including unreadable files that CONTINUE has not examined.
   if (unopenedAutosave) {
@@ -1185,6 +1193,10 @@ int appContinueProject(void) {
   grooveboxEditorActive = false;
   canonicalSimplifiedActive = legacySimplified || appSettings.defaultViewMode == 1;
   screensInitAll();
+#ifdef ANDROID_BUILD
+  const int missing = missingProjectAudio(chipnomadState->project);
+  if (missing >= 0) screenMessage(MESSAGE_TIME_ERROR,"Missing audio in Instr %02d",missing);
+#endif
   return 0;
 }
 

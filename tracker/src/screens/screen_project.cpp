@@ -81,18 +81,6 @@ int projectLoadFromPath(const char* path) {
     return 1;
   }
 
-  // Store the directory path from the selected file
-  const char* lastSeparator = strrchr(path, PATH_SEPARATOR);
-  if (lastSeparator) {
-    int pathLen = lastSeparator - path;
-    if (pathLen > 0 && pathLen < PATH_LENGTH) {
-      strncpy(appSettings.projectPath, path, pathLen);
-      appSettings.projectPath[pathLen] = '\0';
-    }
-  } else {
-    appSettings.projectPath[0] = '\0';
-  }
-
   // Check file extension to determine loader
   const char* ext = strrchr(path, '.');
   int loadResult = -1;
@@ -153,6 +141,19 @@ int projectLoadFromPath(const char* path) {
     canonicalSimplifiedActive = legacySimplified || appSettings.defaultViewMode == 1;
     autosaveLoadFailed = 0;
     projectModified = 0; // Clear modified flag after loading
+
+    // A failed open must not redirect a later save to the wrong folder.
+    // Store the directory path from the selected file
+    const char* lastSeparator = strrchr(path, PATH_SEPARATOR);
+    if (lastSeparator) {
+      int pathLen = lastSeparator - path;
+      if (pathLen >= 0 && pathLen < PATH_LENGTH) {
+        strncpy(appSettings.projectPath, path, pathLen);
+        appSettings.projectPath[pathLen] = '\0';
+      }
+    } else {
+      appSettings.projectPath[0] = '\0';
+    }
 
     // Store filename without extension
     extractFilenameWithoutExtension(path, appSettings.projectFilename, FILENAME_LENGTH + 1);

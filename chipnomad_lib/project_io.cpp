@@ -15,6 +15,9 @@
 #include <unistd.h>
 #endif
 #include "project.h"
+#include "project_audio_guard.h"
+#include <cerrno>
+#include <sys/stat.h>
 #include "track_saturation.h"
 #include "synth/instrument_eq.h"
 #include "opll_presets.h"
@@ -1662,12 +1665,13 @@ static int cctReadZip(const std::vector<uint8_t>& zip, const char* name, std::ve
       uint16_t localNameLen = cctGet16(&zip[offset + 26]), localExtraLen = cctGet16(&zip[offset + 28]);
       size_t dataOffset = offset + 30 + localNameLen + localExtraLen;
       if ((uint64_t)dataOffset + size > zip.size() || cctGet16(&zip[offset + 8]) != 0) return 1;
+      if (cctCrc32(zip.data() + dataOffset, size) != cctGet32(&zip[p + 16])) return 1;
       output->assign(zip.begin() + dataOffset, zip.begin() + dataOffset + size);
       return 0;
     }
     p += 46 + nameLen + extraLen + commentLen;
   }
-  return 1;
+  return 2;  // Optional sample absent, distinct from a broken entry.
 }
 
 static int cctReadFile(const char* path, std::vector<uint8_t>* data) {
@@ -1797,22 +1801,35 @@ int projectLoad(Project* p, const char* path) {
       for (int j = 0; j < count; ++j, ++sampleIndex) {
         char name[32]; snprintf(name, sizeof(name), "samples/%03d.wav", sampleIndex);
         std::vector<uint8_t> wav;
-        if (cctReadZip(archive, name, &wav)) continue;
+        const int entry = cctReadZip(archive, name, &wav);
+        if (entry == 2) continue;
+        if (entry) {
+          snprintf(projectFileError, 40, "Damaged audio in instrument %02d", i);
+          return 1;
+        }
         FILE* sampleFile = tmpfile();
         if (!sampleFile || fwrite(wav.data(), 1, wav.size(), sampleFile) != wav.size()) {
           if (sampleFile) fclose(sampleFile);
-          continue;
+          snprintf(projectFileError, 40, "Cannot unpack instrument %02d", i);
+          return 1;
         }
         rewind(sampleFile);
         char error[64];
+        // The WAV loader updates the destination path. Avoid aliasing its input.
+        std::string source(samples[j]->path);
+        int failed;
         if (instrument->type == InstrumentType::BYOWTBL) {
-          srWavetableLoadWavFile(sampleFile, samples[j]->path, samples[j],
+          failed = srWavetableLoadWavFile(sampleFile, source.c_str(), samples[j],
                                 &instrument->chip.byowtbl.frameSize[j],
                                 &instrument->chip.byowtbl.tableFrames[j], error, sizeof(error));
         } else {
-          sampleLoadWav16File(sampleFile, samples[j]->path, samples[j], error, sizeof(error));
+          failed = sampleLoadWav16File(sampleFile, source.c_str(), samples[j], error, sizeof(error));
         }
         fclose(sampleFile);
+        if (failed) {
+          snprintf(projectFileError, 40, "Invalid audio in instrument %02d", i);
+          return 1;
+        }
       }
     }
     projectLoadRelativeSamples(p, path);
@@ -2332,7 +2349,16 @@ int fileReplace(const char* tempPath, const char* path) {
 }
 #endif
 
-int projectSave(Project* p, const char* path) {
+#ifndef WEB_BUILD
+static bool newProjectPath(const char* path) {
+  struct stat st;
+  if (stat(path, &st) != 0 && errno == ENOENT) return true;
+  snprintf(projectFileError, 40, "Name taken or inaccessible");
+  return false;
+}
+#endif
+
+static int writeProject(Project* p, const char* path, bool newCopy) {
   projectFileError[0] = 0;
 
 #ifdef WEB_BUILD
@@ -2342,13 +2368,18 @@ int projectSave(Project* p, const char* path) {
 #else
   // Write beside the destination first. A failed serialization or close never
   // truncates the previous valid project/autosave.
-  std::string tempPath = std::string(path) + ".tmp";
+  if (newCopy && !newProjectPath(path)) return 1;
+  std::string tempPath = std::string(path) + (newCopy ? ".new.tmp" : ".tmp");
   int result = projectSaveDirect(p, tempPath.c_str());
   if (result != 0) {
     remove(tempPath.c_str());
     return result;
   }
 
+  if (newCopy && !newProjectPath(path)) {
+    remove(tempPath.c_str());
+    return 1;
+  }
   if (fileReplace(tempPath.c_str(), path) != 0) {
     remove(tempPath.c_str());
     snprintf(projectFileError, 40, "Can't replace save file");
@@ -2360,6 +2391,25 @@ int projectSave(Project* p, const char* path) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// Android keeps incomplete imports editable, but never replaces the last
+// good save or autosave with them. A confirmed copy uses a new name only.
+int projectSave(Project* p, const char* path) {
+#ifdef ANDROID_BUILD
+  int missing = missingProjectAudio(*p);
+  if (missing >= 0) {
+    snprintf(projectFileError, 40, "Missing audio %02d - use Save As", missing);
+    return 1;
+  }
+#endif
+  return writeProject(p, path, false);
+}
+
+#ifndef WEB_BUILD
+int projectSaveNewCopy(Project* p, const char* path) {
+  return writeProject(p, path, true);
+}
+#endif
+
 // Instrument file I/O
 
 int instrumentSave(Project* project, const char* path, int instrumentIdx) {
