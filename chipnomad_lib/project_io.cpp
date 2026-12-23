@@ -15,6 +15,7 @@
 #include <unistd.h>
 #endif
 #include "project.h"
+#include "track_saturation.h"
 #include "synth/instrument_eq.h"
 #include "opll_presets.h"
 #include "opl_patch.h"
@@ -1166,6 +1167,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
           fields[2] >= insertModuleCount || fields[3] > 1) return 1;
       auto& c = p.trackInserts[t][slot]; c.module = fields[2]; c.bypass = fields[3];
       for (int i = 0; i < 8; ++i) c.values[i] = insertClamp(c.module, i, fields[i + 4]);
+      if (header[0] == 2 && c.module == insertSaturation &&
+          fields[4 + saturationCurveIndex] == saturationAdaptive)
+        c.values[saturationCurveIndex] = saturationAdaptive;
       if (header[0] == 1) upgradeLegacyInsert(c);
       consumeLine(file);
     }
@@ -2087,7 +2091,8 @@ static int projectSaveInternal(FILE* file, Project* project) {
   int trackInsertVersion = 1, masterInsertVersion = 1;
   for (const auto& track : project->trackInserts)
     for (const auto& c : track)
-      if (c.module == insertAmp || c.module == insertTransient) trackInsertVersion = 2;
+      if (c.module == insertAmp || c.module == insertTransient || adaptiveSaturation(c))
+        trackInsertVersion = 2;
   for (const auto& c : project->masterInserts)
     if (c.module == insertAmp || c.module == insertTransient) masterInsertVersion = 2;
   fprintf(file, "- Track inserts: %d,8,2\n", trackInsertVersion);

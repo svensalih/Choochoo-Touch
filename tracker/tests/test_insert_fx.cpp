@@ -12,6 +12,7 @@
 #include "doctest.h"
 #include "mocks/app_ui_mock.h"
 #include "pitch_table_utils.h"
+#include "track_saturation.h"
 #include "playback_internal.h"
 #include "screen_instrument.h"
 #include "screens.h"
@@ -2744,10 +2745,11 @@ TEST_CASE("Batch insert DSP sweep on a stereo tone and a transient loop") {
 }
 
 TEST_CASE("Track FX manual mix edits crossfade across blocks and leave automation immediate") {
+  for (bool touch : {false,true})
   for (int module : {insertSaturation,insertBitcrusher}) for(int rate : {44100,48000}) {
     auto run=[&](int mix,bool split,bool manual) {
       InsertConfig config[2]{};
-      insertSelect(&config[0],module);
+      (touch ? selectTouchTrackInsert : insertSelect)(&config[0],module);
       insertEdit(&config[0],0,module==insertSaturation ? 255:0);
       insertEdit(&config[0],3,255);
       InsertChain fx(rate);
@@ -2789,11 +2791,12 @@ TEST_CASE("Track FX manual mix edits crossfade across blocks and leave automatio
 }
 
 TEST_CASE("Track FX chain respects dry, intermediate and full mix in both orders") {
+  for (bool touch : {false,true})
   for (bool reverse : {true,false}) {
     auto run=[&](int a,int b,bool bypass) {
       InsertConfig config[2]{};
-      insertSelect(&config[0],reverse ? insertSaturation:insertBitcrusher);
-      insertSelect(&config[1],reverse ? insertBitcrusher:insertSaturation);
+      (touch ? selectTouchTrackInsert : insertSelect)(&config[0],reverse ? insertSaturation:insertBitcrusher);
+      (touch ? selectTouchTrackInsert : insertSelect)(&config[1],reverse ? insertBitcrusher:insertSaturation);
       for (int i=0;i<2;++i) {
         insertEdit(&config[i],0,config[i].module==insertBitcrusher?0:210);
         insertEdit(&config[i],3,i?b:a);
@@ -2823,4 +2826,110 @@ TEST_CASE("Track FX chain respects dry, intermediate and full mix in both orders
       CHECK(error<1e-6);
     }
   }
+}
+
+TEST_CASE("Track FX saturation adds harmonics at both input levels without a gain jump") {
+  for (int rate : {44100, 48000}) for (double amp : {.01, .25}) {
+    double previous = -1;
+    for (int drive : {0, 64, 128, 192, 255}) {
+      CAPTURE(rate);
+      CAPTURE(amp);
+      CAPTURE(drive);
+      InsertConfig config[2]{};
+      selectTouchTrackInsert(&config[0], insertSaturation);
+      insertEdit(&config[0], 0, drive);
+      insertEdit(&config[0], 1, 255);
+      InsertChain fx(rate);
+      InsertAutomation automation{};
+      fx.sync(config, &automation);
+      uint8_t effective[2][8];
+      values(config, effective);
+      effective[0][saturationCurveIndex] = 0;  // Engine clamps unused automation bytes.
+      const double step = 6.283185307179586 * 500 / rate;
+      std::vector<float> data(2 * rate);
+      for (int i = 0; i < rate; ++i) data[2*i] = amp * sin(step * i);
+      fx.process(data.data(), rate, effective);
+      double energy = 0, real = 0, imag = 0, leak = 0;
+      const int n = rate / 2;
+      for (int i = n; i < rate; ++i) {
+        double y = data[2*i];
+        energy += y * y;
+        real += y * cos(step * i);
+        imag += y * sin(step * i);
+        leak += fabs(data[2*i+1]);
+      }
+      const double fundamental = 2 * (real * real + imag * imag) / n;
+      REQUIRE(fundamental > 0);
+      const double residual = sqrt(std::max(0., energy / fundamental - 1));
+      CHECK(leak == 0);
+      CHECK(fabs(10 * log10(energy / (n * amp * amp * .5))) < .1);
+      CHECK(residual > previous);
+      if (!drive) CHECK(residual < .001);
+      if (drive == 255) CHECK(residual > .4);
+      previous = residual;
+    }
+  }
+}
+
+TEST_CASE("Track FX saturation limits hot wet levels and survives live Drive changes") {
+  InsertConfig config[2]{};
+  selectTouchTrackInsert(&config[0], insertSaturation);
+  insertEdit(&config[0], 2, 255);
+  InsertChain fx(48000);
+  InsertAutomation automation{};
+  uint8_t effective[2][8];
+  for (int drive = 0; drive <= 255; ++drive) {
+    insertEdit(&config[0], 0, drive);
+    fx.sync(config, &automation);
+    values(config, effective);
+    float data[512];
+    for (int i = 0; i < 256; ++i) {
+      data[2*i] = drive % 2 ? .99f : -.99f;
+      data[2*i+1] = -data[2*i];
+    }
+    fx.process(data, 256, effective);
+    for (int i = 0; i < 256; ++i) {
+      REQUIRE(fabs(data[2*i]) < 1.f);
+      REQUIRE(fabs(data[2*i] + data[2*i+1]) < 2e-6f);
+    }
+    REQUIRE(fabs(data[510]) < .98f);
+  }
+  std::vector<float> silence(4096);
+  fx.process(silence.data(), 2048, effective);
+  CHECK(fabs(silence.back()) < 1e-8);
+}
+
+TEST_CASE("Track FX new and 7c saturation slots retain distinct curves on reload") {
+  Engine engine;
+  auto& project = engine.s->project;
+  auto* c = project.trackInserts[0];
+  selectTouchTrackInsert(&c[0], insertSaturation);
+  insertSelect(&c[1], insertSaturation);
+  const char* path = "build/tests/saturation.cct";
+  REQUIRE(projectSave(&project, path) == 0);
+  auto loaded = std::make_unique<Project>();
+  projectInit(loaded.get());
+  REQUIRE(projectLoad(loaded.get(), path) == 0);
+  auto* pair = loaded->trackInserts[0];
+  CHECK(adaptiveSaturation(pair[0]));
+  CHECK_FALSE(adaptiveSaturation(pair[1]));
+  CHECK(memcmp(pair[0].values, pair[1].values, 4) == 0);
+  InsertConfig config[2]{pair[0], {}};
+  InsertAutomation automation{};
+  InsertChain fx(48000);
+  fx.sync(config, &automation);
+  uint8_t effective[2][8];
+  values(config, effective);
+  auto wet = signal(2048), changed = wet, legacy = wet;
+  fx.process(wet.data(), 2048, effective);
+  config[0] = pair[1];
+  fx.sync(config, &automation);
+  values(config, effective);
+  fx.process(changed.data(), 2048, effective);
+  InsertChain clean(48000);
+  clean.sync(config, &automation);
+  clean.process(legacy.data(), 2048, effective);
+  CHECK(wet != legacy);
+  CHECK(std::equal(changed.begin()+2048, changed.end(), legacy.begin()+2048));
+  projectFree(loaded.get());
 }

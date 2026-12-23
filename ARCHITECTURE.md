@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 7c.1
+
+När en ny Saturation väljs via Track FX sätter selectTouchTrackInsert kurvversion 1 i values[7]. Saturation har fyra reglage. Den åttonde byten används endast som metadata i befintliga projektrader för spåreffekter av version 2. Den hämtas ur InsertConfig oberoende av automation. Äldre versioner, okända kurvor och nollvärden använder tidigare signalbehandling. Ett kurvbyte i samma effektplats följer InsertChains övertoning vid modulbyte. Master och andra moduler får ingen ny kurva.
+
+Den nya kurvan använder det största kvadrerade kanalvärdet för varje stereopar och följer det med en tidskonstant på 15 ms. Referensen är roten ur dubbla den utjämnade effekten, minst halva den aktuella toppamplituden för att bevara anslag. Båda kanalerna använder samma referens. Under cirka −48 dBFS tonas färgningen ned mot tystnad.
+
+Drive styr tanh med faktorn 10^(dB/20) − 1 på den relativa signalen. Vid 0 dB är detta steg linjärt. När inställningen ändras beräknas kompensation mot sinusens RMS med 16 punkter på en kvarts period. Därefter följer Tone och Level. En mjuk begränsning över amplitud 0,8 närmar sig 0,98 före Mix. Mix 0 % lämnar originalsignalen orörd. Den befintliga övertoningen på cirka 5 ms används vid manuella ändringar. Inga nya buffertar eller dynamiska allokeringar behövs i ljudtråden.
+
 # AMBR 0.2.8 Preview 7c
 
 TrackFXEditor i touch_track_fx.inc använder mixerns två befintliga InsertConfig per spår. Editorvalet är lokalt och ändrar inte markören i Song eller Phrase. Raden Track FX använder en tidigare tom yta. editHistoryCapture sparar enbart berörd plats. Pekgester grupperar en sammanhängande dragning. insertSelect och insertEdit uppdaterar de ordinarie räknarna så att befintlig automation hanteras av InsertChain::sync.

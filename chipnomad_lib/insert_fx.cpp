@@ -1,5 +1,6 @@
 #include "formant_filter.h"
 #include "insert_fx.h"
+#include "track_saturation.h"
 #include "beads_insert.h"
 #include "synth/audio_math.h"
 #include <algorithm>
@@ -519,13 +520,30 @@ struct InsertChain::Impl {
     float filter[2]{}, held[2]{}, levels = 1;
     int hold = 1, remaining = 0;
 
-    void configure(int module, const float* p, float coefficient) {
+    bool adaptive = false;
+    float power = 0, follow = 0;
+
+    void configure(int module, const float* p, float coefficient, float rate) {
       tone = coefficient;
       mix = p[3];
       if (module == insertSaturation) {
         drive = powf(10.0f, p[0] / 20.0f);
         compensation = std::min(drive, powf(10.0f, 18.0f / 20.0f));
         level = powf(10.0f, p[2] / 20.0f);
+        if (adaptive) {
+          follow = 1.0f - expf(-1.0f / (0.015f * rate));
+          drive -= 1.0f;  // 0 dB leaves the waveshaper linear.
+          if (drive > 0) {
+            // Match RMS on a unit sine. Sample a quarter cycle only when
+            // settings change, never estimate gain from the wet output.
+            float sum = 0;
+            for (int i = 0; i < 16; ++i) {
+              float y = audioTanh(drive * sinf((i + 0.5f) * (1.570796327f / 16)));
+              sum += y * y;
+            }
+            compensation = sqrtf(8.0f / sum);
+          }
+        }
       } else {
         hold = (int)p[1] + 1;
         levels = (float)((1 << ((int)p[0] + 4)) - 1);
@@ -539,11 +557,35 @@ struct InsertChain::Impl {
         remaining = hold;
       }
       if (crush) --remaining;
+      float shape = 0, restore = 0, blend = 0;
+      if (adaptive) {
+        // Link channels. Follow input power, retaining a fast path for
+        // attacks. Fade the shaping out below -48 dBFS to protect tails.
+        const float peak2 = std::max(left * left, right * right);
+        power += follow * (peak2 - power);
+        if (power < 1e-25f) power = 0;
+        const float ref = sqrtf(std::max(2 * power, 0.25f * peak2));
+        if (drive > 0 && ref > 1e-10f) {
+          shape = drive / ref;
+          restore = ref * compensation;
+          blend = std::min(1.0f, ref / 0.004f);
+        }
+      }
       for (int ch = 0; ch < 2; ++ch) {
         float& dry = ch ? right : left;
-        float x = crush ? held[ch] : audioTanh(dry * drive) / compensation;
+        float x;
+        if (adaptive)
+          x = dry + blend * (audioTanh(dry * shape) * restore - dry);
+        else
+          x = crush ? held[ch] : audioTanh(dry * drive) / compensation;
         filter[ch] += tone * (x - filter[ch]);
-        dry += mix * (filter[ch] * level - dry);
+        float wet = filter[ch] * level;
+        if (adaptive && fabsf(wet) > 0.8f) {
+          // Smooth knee after Level, before Mix. Never limit the dry path.
+          const float excess = fabsf(wet) - 0.8f;
+          wet = copysignf(0.8f + 0.18f * excess / (0.18f + excess), wet);
+        }
+        dry += mix * (wet - dry);
       }
     }
   };
@@ -616,6 +658,7 @@ struct InsertChain::Impl {
     s.dirty = true;
     s.tailFrames = 0;
     s.colour = {};
+    s.colour.adaptive = adaptiveSaturation(s.config);
     s.manualEdit = false;
     s.fadeLeft = 0;
     switch (m) {
@@ -772,7 +815,8 @@ struct InsertChain::Impl {
           s.outgoing = s.colour;
           s.fadeLeft = s.fadeLength = std::max(1, int(rate * 0.005f));
         }
-        s.colour.configure(s.module, p, coefficient(p[s.module == insertSaturation ? 1 : 2], rate));
+        s.colour.configure(s.module, p,
+                           coefficient(p[s.module == insertSaturation ? 1 : 2], rate), rate);
         break;
       case insertFinisher:
         if (s.dirty) {
@@ -1349,7 +1393,8 @@ uint16_t InsertChain::sync(const InsertConfig c[2], InsertAutomation* a, bool re
       s.preparedSpatial = {};
     if (c[slot].module != s.module && (!rendered || s.wet == 0))
       s.spatial = {};
-    if (c[slot].module != s.config.module || c[slot].selection != s.config.selection) {
+    if (c[slot].module != s.config.module || c[slot].selection != s.config.selection ||
+        adaptiveSaturation(c[slot]) != adaptiveSaturation(s.config)) {
       a->valid[slot] = 0;
       cleared |= 0xffu << (slot * 8);
       s.pending = c[slot].module;

@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7c.1
+
+- Effekter från 7c behåller sin kurva även när Drive ändras. På en kopia av projektet kan du förbikoppla den gamla effekten och välja Saturation på en tom plats. Om båda är upptagna kan du ta bort en effekt på kopian och lägga till den igen. Då återställs dess reglage. Äldre appversioner spelar nya effektplatser med den gamla klangen och tappar kurvvalet vid omsparning.
+- Nivåskyddet gäller det nya effektljudet före Mix. Flera samtidiga spår eller efterföljande förstärkning kan fortfarande överstyra. Drive 0 dB lämnar Tone och Level aktiva. Jämför rent ljud via Bypass.
+- Pröva snabba drag, anslag, brus i svaga partier och belastning på telefon. Vid kraftig distorsion kan höga toner få vikningsdistorsion. Ingen översampling har införts.
+
 # AMBR 0.2.8 Preview 7c
 
 - Level i Saturation är en medveten utgångsförstärkning för effektljudet. Börja vid 0 dB. Positiva värden visar en varning och kan överstyra. Ingen ny automatisk begränsning har lagts till i befintliga låtar.

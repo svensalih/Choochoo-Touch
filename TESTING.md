@@ -1,3 +1,31 @@
+# AMBR 0.2.8 Preview 7c.1
+
+### Mätningar på dator
+
+Tolv riktade tester godkändes. De omfattar bland annat signalnivå, övertoner, stereo, reglagesvep, blockgränser, automation, bypass, Undo och projekt med båda kurvorna. Pektesterna, WavTapCheck och AudioExtractCheck godkändes.
+
+500 Hz sinus med topp −40 dBFS, Tone 18 kHz, Level 0 dB och Mix 100 % vid 48 kHz. Mätningen avser RMS för signalen utanför grundtonen i förhållande till grundtonens RMS efter insvängning. Värdena omfattar även eventuellt brus och aliasing.
+
+| Drive | 7c | 7c.1 | Nivåändring 7c.1 mot ingången |
+|---|---:|---:|---:|
+| 0 dB | 0,003 % | <0,001 % | −0,002 dB |
+| ca 6 dB | 0,004 % | 6,69 % | −0,002 dB |
+| ca 12 dB | 0,014 % | 25,00 % | −0,003 dB |
+| ca 18 dB | 0,053 % | 37,23 % | −0,006 dB |
+| 24 dB | 0,207 % | 42,66 % | −0,019 dB |
+
+Vid 24 dB var nivåändringen i 7c +5,94 dB. I 7c.1 var avvikelsen under 0,02 dB vid båda testnivåerna (topp 0,01 och 0,25) och båda samplingsfrekvenserna (44,1 och 48 kHz). Resultaten förutsäger inte upplevd ljudstyrka på allt material.
+
+Samma 72 interna uppspelningar som i 7c jämfördes före och efter vid 44,1 kHz. Med Drive på 24 dB och övriga standardvärden blev RMS mot obehandlat ljud −0,52 dB för bas, −1,02 dB för virvel och −0,13 dB för ackord. Med Level på +12 dB och övriga standardvärden sjönk topparna på virvel och ackord från +1,76 och +3,28 till −1,13 och −0,64 dBFS. Inga mätvärden nådde full skala i det nya provet. Alla 36 Bitcrusher-rader hade oförändrade mätvärden. Mix 0 % gav identiska ljuddata i alla sex jämförelser.
+
+### Telefonprov med egna samplingar
+
+- [ ] **Välj en ny effekt** – Spela ett eget svagt basljud i loop på T1. Börja med låg lyssningsvolym. Välj Mixer → Track FX → T1 → 1 Empty → Saturation. Har du redan Saturation från 7c, tryck Bypass på den och välj 2 Empty om den platsen är ledig.
+- [ ] **Dra i Drive** – Sätt Mix till 100 %, Level till 0 dB och Tone till 18 000 Hz. Dra Drive från 0 via 6 och 12 till 24 dB. Börja rent och lyssna efter gradvis mer distorsion utan ett stort volymhopp.
+- [ ] **Jämför med originalet** – Växla Bypass och Enable vid 24 dB. Jämför sedan Mix på 0 %, 50 % och 100 %. Hörs effekten även på en svag sampling?
+- [ ] **Prova andra ljud** – Spela en virvel och ett ackord. Dra snabbt fram och tillbaka i Drive under uppspelning. Lyssna efter klick, avbrott, försvagade anslag och brus när ljuden klingar ut.
+- [ ] **Spara och öppna** – Prova Undo och Redo efter ett drag. Välj Done och spara en kopia med Save As. Öppna kopian och kontrollera att klangen och inställningarna finns kvar.
+
 # AMBR 0.2.8 Preview 7c
 
 ### Bygge och kontroller

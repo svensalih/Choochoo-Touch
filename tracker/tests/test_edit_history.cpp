@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "edit_history.h"
+#include "track_saturation.h"
 #include "app.h"
 #include "project_utils.h"
 #include "touch_song.h"
@@ -965,6 +966,7 @@ TEST_CASE("Track FX selects the requested track, protects occupied slots and gro
   CHECK(ui.slider(6)==-1);
   ui.tap(6,0);
   REQUIRE(pair[0].module==insertSaturation);
+  CHECK(adaptiveSaturation(pair[0]));
   const int initial=pair[0].values[0];
   for (int i=0;i<256;++i) REQUIRE(ui.adjust(6,i,256,i==255));
   CHECK(pair[0].values[0]==255);
@@ -1001,6 +1003,7 @@ TEST_CASE("Track FX selects the requested track, protects occupied slots and gro
   CHECK(pair[0].module==insertOff);
   ui.tap(14,0);
   CHECK(pair[0].module==insertSaturation);
+  CHECK(adaptiveSaturation(pair[0]));
   CHECK(pair[0].values[0]==255);
   for (int i=0;i<7;++i) for (auto& f:p.trackInserts[i]) CHECK(f.module==insertOff);
   insertSelect(&p.trackInserts[0][0],insertTape);

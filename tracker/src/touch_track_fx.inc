@@ -70,7 +70,7 @@ struct TrackFXEditor {
     auto& fx=config();
     EditHistoryScope edit("Track FX");
     if (!editHistoryCapture(EditObject::trackInsert,track*2+slot)) return;
-    if (parameter==selectModule) insertSelect(&fx,value);
+    if (parameter==selectModule) selectTouchTrackInsert(&fx,value);
     else if (parameter==toggleBypass) fx.bypass=!fx.bypass;
     else insertEdit(&fx,parameter,value);
     projectModified=1;

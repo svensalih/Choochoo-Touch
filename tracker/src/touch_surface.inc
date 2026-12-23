@@ -1,6 +1,7 @@
 #include "touch_note.h"
 #include "send_gain.h"
 #include "touch_context.h"
+#include "track_saturation.h"
 #include <future>
 #include "touch_stems.h"
 #include "touch_wave_edit.h"

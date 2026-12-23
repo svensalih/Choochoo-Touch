@@ -822,3 +822,7 @@ Behåll mer av grundljudet vid hög resonans, ge en tydligare resonanstopp, jäm
 ## 0.2.8 Preview 7c – Saturation och Bitcrusher
 
 Gör båda effekterna åtkomliga per spår i Mixer. Jämför rent ljud och effekt under pågående uppspelning. Testa de två effektplatserna separat och i följd, kontrollera ljudnivå, bypass, Mix och äldre projekt. Fortsatt arbete med resonans är uppskjutet på användarens begäran.
+
+## 0.2.8 Preview 7c.1 – tydligare Drive
+
+Ge nya Saturation i Track FX ett större hörbart spann från mild färgning till kraftig distorsion även på svaga samplingar. Håll nivån jämnare och begränsa höga toppar på effektljudet. Behåll gränssnittet och klangen hos befintliga projekt. Lämna Bitcrusher och resonans oförändrade.
