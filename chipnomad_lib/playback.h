@@ -263,6 +263,7 @@ struct PlaybackState {
   BlendError blendError;
   uint32_t blendErrorCount;
   PlaybackTrackState tracks[PROJECT_MAX_TRACKS];
+  DriftTimeline driftTimeline[PROJECT_MAX_TRACKS];
   PlaybackTrackState layerTracks[PROJECT_MAX_TRACKS][INSTRUMENT_LAYER_COUNT];
   uint8_t layerTrackMask;
   PlaybackChipState chips[PROJECT_MAX_CHIPS];

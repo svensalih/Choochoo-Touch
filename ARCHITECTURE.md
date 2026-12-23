@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 6 • Drift Link
+
+GrooveSettings lagrar ett källnummer (1–8, 0 för eget spår) och ett signerat heltal i procent per spår. Länkning låter spårets egna DriftSettings ligga kvar. RhythmPreview och redigeringshistoriken använder samma GrooveSettings. canFollow spärrar självreferenser och kedjor i panel, ljudmotor och filinläsning. Flera följare får dela en källa.
+
+**Tid.** Ljudmotorn läser källans klocka före spårloopen och använder samma ögonblicksbild för alla följare i denna tick. Källans egna processer påverkas inte av antalet följare. En tystad källa driver fortfarande klockan, så att solo och export av separata spår kan använda samma rörelse. När källans uppspelning upphör går följaren tillbaka mot grundpulsen.
+
+**Liten Free.** Följaren läser källans slumptillstånd, fas och interpolationsmål. Den skalar förskjutningarna för aktuell och kommande tick efter avrundning till ljudramar. Varje spår har egna kollisionsskydd för närliggande anslag.
+
+**Större rörelser.** Varje spår läser sina egna fraser vid sina egna tidpunkter. Två spegelvända klockor kan ligga på varsin sida om samma nominella tick. Följaren använder därför källans avstånd vid motsvarande musikaliska tick, även över en Chain-gräns. En förallokerad ring med 256 värden per spår i PlaybackState kräver 16 KiB totalt. Högst 252 ticks används bakåt eller räknas fram från en kopia. Lång Continue använder den linjära lutningen. Vid liveinkoppling får följaren tillfälligt ändra avståndet med upp till 0,6 tick per källtick för att hinna ikapp en källa som redan flyttar sig med 0,5. Källans gräns är oförändrad.
+
+**Filformat.** CCT 18 har en rad `## AMBR follow 1 1 -50` för T2 som följer T1 med −50 %. Första talet är det nollbaserade målindexet, andra talet är källans synliga spårnummer. Minst en länk krävs i version 18. Länkar kan finnas även när källans Drift ännu är av. Tidigare Drift-rader använder CCT 17:s fält. Klockans historik sparas inte.
+
 # AMBR 0.3.0 Preview 5 • Spårets egen klocka
 
 DriftSettings sparar riktning, enhet, gränsbeteende och 16-bitars Amount. För ms lagras heltal och för Beats index 1–8 där 1 ger 0,75 tick och 8 ger 96 ticks. Vid noll försvinner inställningen. Läsaren validerar alla sju fälten i CCT 17 inklusive spårindex. Nya projekt med enbart äldre inställningar använder fortfarande version 13–16.

@@ -29,6 +29,13 @@ struct DriftSettings {
   int period(double rate) const { const int low=minimumSpeed(rate); return 24<<(speed<low ? low:speed); }
 };
 
+// Source numbers match the panel (1..8). Zero is independent. A linked
+// track retains its own settings, including when its follow amount is zero.
+struct DriftLink {
+  uint8_t source;
+  int8_t percent;
+};
+
 // One deterministic trajectory per track, sampled at the *nominal* trigger tick.
 // No note counters, UI randomness or feedback into the transport clock.
 struct DriftClock {
@@ -45,6 +52,8 @@ struct DriftClock {
   // Never accumulate rounded audio frames, even for long Continue runs.
   bool wide, blocked;
   int64_t lead;
+  uint64_t serial; // number of consumed source ticks since wide start
+  bool following;
   double offset, position;
   uint8_t direction, limit;
   int currentMs;
@@ -64,8 +73,16 @@ struct DriftClock {
     random=0x414d4252u ^ (0x9e3779b9u*unsigned(track));
   }
   double due() const { return lead+offset; }
-  void advance(const DriftSettings& d,double rate) {
+  void stepTo(double desired,double maxStep=.5) {
     ++lead;
+    ++serial;
+    // A leader keeps at least half a render tick between source ticks.
+    // A late join can use 0.4 tick spacing until it reaches the leader.
+    const double error=desired-offset;
+    offset+=error< -maxStep ? -maxStep:error>maxStep ? maxStep:error;
+    if (offset>-1e-9 && offset<1e-9) offset=0.;
+  }
+  void advance(const DriftSettings& d,double rate) {
     double desired=0.;
     if (d.extended() && !blocked) {
       if (direction!=d.direction || limit!=d.limit) {
@@ -100,11 +117,24 @@ struct DriftClock {
         }
       }
     }
-    // Slew even after a live edit, bypass or tempo change. Spacing is
-    // always at least half a render tick. Never skip or replay a source row.
-    const double error=desired-offset;
-    offset+=error<-.5 ? -.5:error>.5 ? .5:error;
-    if (offset>-1e-9 && offset<1e-9) offset=0.;
+    stepTo(desired);
+  }
+  // Narrow Free uses the leader's pre-tick interpolation and PRNG,
+  // preserving the follower's own adjacent-note safety state.
+  void syncFree(const DriftClock& source) {
+    random=source.random;
+    phase=source.phase;
+    from=source.from;
+    to=source.to;
+  }
+  void scaleFree(int percent,int hz) {
+    auto scale=[percent](int n) {
+      const int v=n*percent;
+      return (v+(v<0 ? -50:50))/100;
+    };
+    shift=scale(shift);
+    nextShift=scale(nextShift);
+    currentMs=int(1000.*shift/hz+(shift<0 ? -.5:.5));
   }
   int frames(int amount, int hz, int limit) const {
     double t=phase/192.;
@@ -132,5 +162,39 @@ struct DriftClock {
       target(d);
     }
     nextShift=frames(d.amount,hz,tickFrames-1);
+  }
+};
+
+// A follower asks for the offset of the same *musical tick*, even if
+// opposite directions put that tick on different sides of the audio head.
+// One bar in each direction requires 192 ticks of history plus headroom.
+// The last three slots may already be overwritten by this render tick.
+struct DriftTimeline {
+  double history[256];
+
+  void remember(const DriftClock& d) { history[d.serial%256]=d.offset; }
+
+  double at(const DriftClock& start,int64_t tick,const DriftSettings& settings,double rate) const {
+    const int64_t gap=tick-start.lead;
+    if (!gap) return start.offset;
+    if (gap<0) {
+      const uint64_t back=uint64_t(-gap);
+      if (back>start.serial) return 0.;
+      if (back<=252) return history[(start.serial-back)%256];
+      // Only Continue can sustain a difference this large. Extend the
+      // oldest known slope instead of allocating an unbounded history.
+      const double oldest=history[(start.serial-252)%256];
+      return oldest+(back-252)*(oldest-history[(start.serial-251)%256]);
+    }
+    DriftClock future=start;
+    // Continue is a linear ramp. Evaluate it in constant time, including
+    // when the two cursors have been drifting apart for hours.
+    if (!start.blocked && settings.limit==DriftSettings::Continue &&
+        start.direction==settings.direction && start.limit==settings.limit) {
+      const double step=settings.ticks(rate)/settings.period(rate);
+      return start.offset+gap*(settings.direction==DriftSettings::Ahead ? -step:step);
+    }
+    for (int i=0;i<gap && i<252;++i) future.advance(settings,rate);
+    return future.offset;
   }
 };

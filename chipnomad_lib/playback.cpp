@@ -2693,12 +2693,15 @@ static void advanceTrackTick(PlaybackState* state,Project* p,int trackIdx) {
 
 // A wide shift moves the whole phrase cursor, so a structural command
 // must not be pulled forward just because another row contains a sample.
-static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t) {
-  if (t.songRow>=PROJECT_MAX_LENGTH || t.mode==PlaybackMode::phraseRow ||
-      t.mode==PlaybackMode::stopped || t.mode==PlaybackMode::live ||
+static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t,bool queued=false) {
+  const auto mode=queued ? t.queue.mode:t.mode;
+  const int song=queued ? t.queue.songRow:t.songRow;
+  const int chain=queued ? t.queue.chainRow:t.chainRow;
+  if (song<0 || song>=PROJECT_MAX_LENGTH || mode==PlaybackMode::phraseRow ||
+      mode==PlaybackMode::stopped || mode==PlaybackMode::live ||
       t.queue.liveAction!=LiveQueueAction::none || t.midiHeld || t.midiPending ||
       t.speedRatio!=(p->signedTrackSpeed ? 0:9)) return false;
-  const auto id=playbackResolvePhraseAt(p,t.songRow,index,t.chainRow);
+  const auto id=playbackResolvePhraseAt(p,song,index,chain);
   if (id>=PROJECT_MAX_PHRASES) return false;
   const auto& phrase=p->phrases[id];
   bool seen[PROJECT_MAX_INSTRUMENTS]{};
@@ -2714,7 +2717,56 @@ static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t) 
   return true;
 }
 
-static void runDriftClock(PlaybackState* state,int index,const DriftSettings& settings) {
+// Each follower uses the leader's state at the START of this transport
+// tick. Track order and mute/solo must not introduce a one-tick delay.
+struct DriftInput {
+  DriftSettings settings;
+  DriftClock source;
+  int leader;
+  int percent;
+
+  void advance(PlaybackState* state,int index) const {
+    auto& d=state->tracks[index].drift;
+    auto rate=state->p->tickRate;
+    state->driftTimeline[index].remember(d);
+    if (leader==index) {
+      d.advance(settings,rate);
+      return;
+    }
+    const double offset=!d.blocked && source.wide && settings.extended() ?
+      state->driftTimeline[leader].at(source,d.lead+1,settings,rate):0.;
+    // A late join must be able to catch even a maximum-rate Continue.
+    // At lock the leader's own 0.5 tick slope bound applies automatically.
+    d.stepTo(offset*percent/100.,.6);
+  }
+};
+
+static void prepareDriftInputs(PlaybackState* state,DriftInput* inputs) {
+  const auto& g=state->p->grooveSettings;
+  const int count=state->p->tracksCount;
+  for (int i=0;i<count;++i) {
+    auto& input=inputs[i];
+    input.leader=i;
+    input.settings=g.drift[i];
+    auto link=g.links[i];
+    if (!link.source) continue;
+    input.settings={};
+    if (!g.canFollow(i,link.source,count) || link.percent< -100 || link.percent>100) continue;
+    input.leader=link.source-1;
+    input.percent=link.percent;
+    const auto& leader=state->tracks[input.leader];
+    input.source=leader.drift;
+    if (leader.mode==PlaybackMode::stopped && leader.queue.mode==PlaybackMode::none) continue;
+    input.settings=g.drift[input.leader];
+    if (input.settings.extended() && !input.source.wide) {
+      input.source.beginWide(input.leader);
+      input.source.blocked=!simpleDriftPhrase(state->p,input.leader,leader,
+                                             leader.mode==PlaybackMode::stopped);
+    }
+  }
+}
+
+static void runDriftClock(PlaybackState* state,int index,const DriftInput& input) {
   auto& t=state->tracks[index];
   auto& d=t.drift;
   // At most two source ticks normally fit. A third lets us catch up
@@ -2726,7 +2778,7 @@ static void runDriftClock(PlaybackState* state,int index,const DriftSettings& se
     if (!d.wide) return; // stopped at a region or song boundary
     if (!t.speedPhase) d.blocked=!simpleDriftPhrase(state->p,index,t);
     d.currentMs=int(std::clamp(std::round(shift*1000./state->p->tickRate),-2147483647.,2147483647.));
-    d.advance(settings,state->p->tickRate);
+    input.advance(state,index);
     if (t.note.noteTriggered) {
       // Only a sample attack can be split inside a render callback. Keep
       // any immediately following tick pending until the next callback.
@@ -2755,6 +2807,8 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
   int chipTracksCount = projectGetChipTracks(p, chipIdx);
   int nextChipTrackIdx = chipTracksCount;
 
+  DriftInput inputs[PROJECT_MAX_TRACKS];
+  prepareDriftInputs(state,inputs);
   // Process all tracker left to right
   for (int trackIdx = 0; trackIdx < state->p->tracksCount; trackIdx++) {
     // Track chip index
@@ -2767,21 +2821,33 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
     PlaybackTrackState* track = &state->tracks[trackIdx];
     if (track->frameCounter < INT_MAX) ++track->frameCounter;
     auto& drift=track->drift;
-    const auto& settings=state->p->grooveSettings.drift[trackIdx];
+    const auto& input=inputs[trackIdx];
+    const auto& settings=input.settings;
+    const bool following=input.leader!=trackIdx;
     const int frames=int(chipNomadState->frameSampleCounter);
     const bool running=track->mode!=PlaybackMode::stopped || track->queue.mode!=PlaybackMode::none;
     const bool extended=running && settings.extended() && settings.valid() && frames>=2;
     if (drift.wide && (!running || frames<2 || (!extended && !drift.lead && !drift.offset))) drift={};
     if (extended || drift.wide) {
-      if (!drift.wide) {
+      if (!drift.wide || (drift.following && !following && extended)) {
+        const auto previous=drift;
         drift.beginWide(trackIdx);
+        if (previous.wide) {
+          drift.lead=previous.lead;
+          drift.offset=previous.offset;
+        }
         drift.blocked=!simpleDriftPhrase(state->p,trackIdx,*track);
       }
+      drift.following=following;
       drift.tickFrames=frames;
       drift.delay=0;
-    } else if (settings.amount && running && !settings.extended())
-      drift.tick(settings,trackIdx,chipNomadState->sampleRate,frames);
-    else if (drift.random) drift={};
+    } else if (settings.amount && running && !settings.extended()) {
+      if (following && !input.source.wide) drift.syncFree(input.source);
+      else if (drift.following) drift={};
+      drift.tick(settings,input.leader,chipNomadState->sampleRate,frames);
+      drift.following=following;
+      if (following && drift.random) drift.scaleFree(input.percent,chipNomadState->sampleRate);
+    } else if (drift.random) drift={};
 
     // Check queued play event for stopped track or when a track is in phrase row playback mode
     if ((track->mode == PlaybackMode::stopped && track->queue.mode != PlaybackMode::none &&
@@ -2791,7 +2857,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
       if (drift.wide) {
         // The launch itself consumed source tick zero.
         drift.blocked=!simpleDriftPhrase(state->p,trackIdx,*track);
-        drift.advance(settings,state->p->tickRate);
+        input.advance(state,trackIdx);
         --drift.lead;
       }
     }
@@ -2801,7 +2867,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
       tableProgress(state, trackIdx, &track->note.auxTable);
 
       if (drift.wide) {
-        runDriftClock(state,trackIdx,settings);
+        runDriftClock(state,trackIdx,input);
       } else advanceTrackTick(state,p,trackIdx);
     }
 

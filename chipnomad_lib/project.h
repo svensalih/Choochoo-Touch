@@ -416,6 +416,13 @@ struct GrooveSettings {
   uint8_t global, track[PROJECT_MAX_TRACKS];
   uint8_t masterBypass;
   DriftSettings drift[PROJECT_MAX_TRACKS];
+  DriftLink links[PROJECT_MAX_TRACKS];
+  bool canFollow(int track,int source,int tracks) const {
+    if (tracks>PROJECT_MAX_TRACKS || track<0 || track>=tracks || source<1 ||
+        source>tracks || source==track+1 || links[source-1].source) return false;
+    for (int i=0;i<tracks;++i) if (links[i].source==track+1) return false;
+    return true;
+  }
 };
 
 struct PhraseRow {

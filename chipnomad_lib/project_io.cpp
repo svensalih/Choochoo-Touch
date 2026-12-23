@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 17.0") == 0) {
+    if (strcmp(version, " 18.0") == 0) {
+      projectFileVersion = 18;
+    } else if (strcmp(version, " 17.0") == 0) {
       projectFileVersion = 17;
     } else if (strcmp(version, " 16.0") == 0) {
       projectFileVersion = 16;
@@ -1555,6 +1557,24 @@ static int projectLoadInternal(FILE* file, Project* project) {
       p.grooveSettings.drift[index]=d;
       consumeLine(file);
       found=true;
+    }
+    if (projectFileVersion>=18) {
+      found=false;
+      while ((line=peekLine(file)) && !strncmp(line,"## AMBR follow ",15)) {
+        int track,source,percent;
+        char extra;
+        auto& g=p.grooveSettings;
+        if (sscanf(line+15,"%3d %3d %4d %c",&track,&source,&percent,&extra)!=3 ||
+            !g.canFollow(track,source,p.tracksCount) || g.links[track].source ||
+            percent< -100 || percent>100) {
+          snprintf(projectFileError,40,"Invalid Drift link");
+          projectFree(&p);
+          return 1;
+        }
+        g.links[track]={uint8_t(source),int8_t(percent)};
+        consumeLine(file);
+        found=true;
+      }
     }
     if (!found) {
       snprintf(projectFileError,40,"Missing Drift settings");
@@ -2163,6 +2183,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (d.extended()) { format=17; break; }
     if (d.amount) format=16;
   }
+  for (auto link:project->grooveSettings.links) if (link.source) format=18;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2292,6 +2313,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
     fprintf(file,"## AMBR drift %d %d %d %d",i,d.amount,d.speed,d.pull);
     if (format>=17) fprintf(file," %d %d %d",d.direction,d.beats,d.limit);
     fprintf(file,"\n");
+  }
+  for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
+    const auto& link=gs.links[i];
+    if (link.source) fprintf(file,"## AMBR follow %d %d %d\n",i,link.source,link.percent);
   }
   auto writeNames=[&](char kind,const auto& items) {
     int id=0;

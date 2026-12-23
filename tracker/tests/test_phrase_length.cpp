@@ -925,3 +925,174 @@ TEST_CASE("Drift on T2 leaves T1 straight across live tempo changes, stop and re
     CHECK(tracks[t].phraseRow==0);
   }
 }
+
+namespace {
+// Render the two sides separately, leaving the other track muted but running.
+// Unequal phrase lengths and source order must not affect the time reference.
+std::vector<int> linkedAttacks(D d,int leader,int percent,bool hearSource,
+                               int linkAt=-1,int block=257) {
+  auto s=setup();
+  auto& p=s->project;
+  sample(p,48000);
+  const int child=7-leader;
+  for (int t:{leader,child}) {
+    arrange(p,t,t==leader ? 16:7);
+    p.chains[t].rows[1].phrase=t;
+    p.trackVolume[t]=100;
+    auto& ph=p.phrases[t];
+    for (int i=0;i<ph.steps();++i) {
+      auto& row=ph.rows[i];
+      row.note=48; row.volume=100; row.instrument=0;
+    }
+  }
+  p.grooveSettings.drift[leader]=d;
+  auto g=p.grooveSettings;
+  g.links[child]={uint8_t(leader+1),int8_t(percent)};
+  if (linkAt<0) p.grooveSettings=g;
+  chipnomadInitChips(s.get(),48000,nullptr);
+  uint8_t enabled[PROJECT_MAX_TRACKS]{};
+  enabled[hearSource ? leader:child]=1;
+  REQUIRE(chipnomadQueueTrackEnabled(s.get(),enabled));
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float pcm[3000];
+  std::vector<int> hits;
+  for (int pos=0;pos<240000;pos+=block) {
+    if (pos==linkAt) REQUIRE(chipnomadQueueRhythmPreview(s.get(),child,p.phrases[child],g));
+    int n=std::min(block,240000-pos);
+    REQUIRE(chipnomadRender(s.get(),pcm,n)==n);
+    for (int i=0;i<n;++i)
+      if (std::abs(pcm[i*2])>.00125 && (hits.empty() || pos+i-hits.back()>600))
+        hits.push_back(pos+i);
+  }
+  return hits;
+}
+
+TEST_CASE("Drift Link renders scaled and mirrored offsets across T1 and T8 in either order") {
+  for (D d:{D{24,0,2}, D{375,1,0,D::Free,0,0}, D{5,1,0,D::Behind,1,D::Bounce},
+            D{500,1,0,D::Ahead,0,D::Hold}, D{125,0,0,D::Pendulum,0,0},
+            D{5,1,0,D::Ahead,1,D::Continue}}) {
+    const int leader=d.direction==D::Ahead || d.amount==24 ? 7:0;
+    CAPTURE(d.amount); CAPTURE(d.direction); CAPTURE(leader);
+    const auto source=linkedAttacks(d,leader,100,true);
+    REQUIRE(source.size()>=24);
+    CHECK(source==linkedAttacks(d,leader,100,false,-1,1500));
+    bool audible=false;
+    for (int amount:{-100,-50,0,50}) {
+      CAPTURE(amount);
+      auto child=linkedAttacks(d,leader,amount,false,-1,1500);
+      REQUIRE(child.size()>=20);
+      for (int i=0;i<20;++i) {
+        const int offset=source[i]-source[0]-9000*i;
+        const int actual=child[i]-child[0]-9000*i;
+        audible|=std::abs(offset)>240;
+        CAPTURE(i); CAPTURE(offset); CAPTURE(actual);
+        REQUIRE(std::abs(actual-amount*.01*offset)<=1.);
+      }
+    }
+    CHECK(audible);
+  }
+}
+
+TEST_CASE("Drift Link joins the current Free trajectory during playback") {
+  for (D d:{D{24,0,5},D{250,1,10}}) {
+    auto fixed=linkedAttacks(d,7,100,true);
+    auto attached=linkedAttacks(d,7,100,false,72000,1500);
+    REQUIRE(fixed.size()==attached.size());
+    REQUIRE(fixed.size()>20);
+    for (int i=0;i<8;++i) CHECK(attached[i]-attached[0]==9000*i);
+    for (size_t i=16;i<attached.size();++i) CHECK(attached[i]==fixed[i]);
+  }
+}
+
+TEST_CASE("Drift Link CCT 18 preserves own settings, rejects invalid graphs and downgrades") {
+  auto s=setup(),other=setup();
+  auto& g=s->project.grooveSettings;
+  g.drift[0]={16,1,35};
+  g.drift[1]={450,2,0,D::Ahead,0,D::Return};
+  g.links[1]={1,-50}; g.links[2]={1,0}; g.links[3]={1,100};
+  const char* path="build/tests/link18.cct";
+  REQUIRE(projectSave(&s->project,path)==0);
+  REQUIRE(projectLoad(&other->project,path)==0);
+  const auto& read=other->project.grooveSettings;
+  CHECK(read.links[1].source==1); CHECK(read.links[1].percent==-50);
+  CHECK(read.links[2].source==1); CHECK(read.links[2].percent==0);
+  CHECK(read.links[3].source==1); CHECK(read.links[3].percent==100);
+  CHECK(read.drift[1].amount==450); CHECK(read.drift[1].direction==D::Ahead);
+  std::ifstream in(path);
+  const std::string data(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(data.find("Module 18.0")!=std::string::npos);
+  const std::string line="## AMBR follow 1 1 -50";
+  auto pos=data.find(line);
+  REQUIRE(pos!=std::string::npos);
+  for (auto invalid:{"1 2 50","1 0 50","1 9 50","1 1 101","1 1 -101","1 3 50","0 4 50","2 1 50","8 1 50","1 1"}) {
+    CAPTURE(invalid);
+    std::ofstream(path)<<std::string(data).replace(pos,line.size(),std::string("## AMBR follow ")+invalid);
+    CHECK(projectLoad(&other->project,path)!=0);
+  }
+  g={}; g.links[1]={1,100};
+  REQUIRE(projectSave(&s->project,path)==0);
+  REQUIRE(projectLoad(&other->project,path)==0);
+  CHECK(other->project.grooveSettings.links[1].source==1);
+  g.links[1]={};
+  REQUIRE(projectSave(&s->project,path)==0);
+  std::ifstream file(path);
+  std::string header;
+  std::getline(file,header);
+  CHECK(header.find("Module 13.0")!=std::string::npos);
+  std::remove(path);
+}
+}
+
+TEST_CASE("Drift Link locks after joining maximum-rate Continue live") {
+  for (auto direction:{D::Ahead,D::Behind}) {
+    D d{8,0,0,uint8_t(direction),1,D::Continue};
+    auto ref=linkedAttacks(d,0,100,true,-1,1500);
+    auto late=linkedAttacks(d,0,100,false,18000,1500);
+    REQUIRE(ref.size()==late.size());
+    REQUIRE(late.size()>=16);
+    for (size_t i=14;i<late.size();++i) CHECK(std::abs(ref[i]-late[i])<=1);
+  }
+}
+
+TEST_CASE("Drift Link exports independent rhythms and two followers of a sparse source") {
+  auto s=setup();
+  auto& p=s->project;
+  sample(p,48000);
+  p.tracksCount=3;
+  for (int t=0;t<3;++t) {
+    arrange(p,t,16);
+    p.trackVolume[t]=100;
+    for (int i=0;i<16;i+=(t==2 ? 4:1)) {
+      auto& row=p.phrases[t].rows[i];
+      row.note=48; row.instrument=0; row.volume=100;
+    }
+  }
+  p.grooveSettings.drift[2]={125,0,0,D::Behind,0,D::Hold};
+  p.grooveSettings.links[0]={3,100};
+  p.grooveSettings.links[1]={3,-50};
+  ExporterWAV out("build/tests/drift-link", &p,0,48000,16,1.f,true);
+  int limit=0;
+  while (out.next()!=-1) REQUIRE(++limit<20);
+  REQUIRE(out.finish()==0);
+  for (int t=0;t<3;++t) {
+    char path[80];
+    snprintf(path,sizeof(path),"build/tests/drift-link-%02d.wav",t+1);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    std::vector<int> hits;
+    for (unsigned i=0;i<wav.frameCount;++i)
+      if (std::abs(int(pcm.get()[2*i]))>40 && (hits.empty() || int(i)>hits.back()+1200))
+        hits.push_back(i);
+    CAPTURE(t);
+    REQUIRE(hits.size()==(t==2 ? 4:16));
+    for (size_t j=0;j<hits.size();++j) {
+      int step=int(j)*(t==2 ? 4:1);
+      const int shift=std::min(4,step)*(t==1 ? -750:1500);
+      CHECK(std::abs(hits[j]-hits[0]-step*9000-shift)<=1);
+    }
+  }
+}
