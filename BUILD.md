@@ -1,3 +1,7 @@
+# AMBR 0.3.0 Preview 3
+
+Android 8+, ARM64. Testpaket `se.svensalih.choochootouch.touch030p3`, kod 72. Öppna APK-filen i telefonens filhanterare. Preview 2 kan ligga kvar. Använd en separat mapp och kopior av egna projekt. Behåll samma APK-källa eftersom testcertifikaten varierar. Linuxbygget följer stegen nedan.
+
 # AMBR 0.3.0 Preview 2
 
 ARM64, Android 8 eller senare. Testpaket `se.svensalih.choochootouch.touch030p2`, kod 71. Det kan installeras bredvid Preview 1. Använd antingen den lokala APK-filen eller APK-filen från Actions. Testcertifikat är tillfälliga och olika mellan byggen. Använd en separat mapp eller appens privata lagring och kopior av egna låtar. Projekt som använder Cycle behöver Preview 2.

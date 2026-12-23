@@ -250,7 +250,7 @@ static bool canMakeUnique(const Project& p) {
 #include "touch_length.inc"
 
 static const char* trackerCell(Page v,int r,int c) {
-  if (v==Page::phrase && tools==Dock::length && r>=8 && r<14) return lengthLabel(r,c);
+  if (v==Page::phrase && lengthPanel(tools) && r>=7 && r<14) return lengthLabel(r,c);
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
   if (v==Page::phrase && tools==Dock::menu && c==4) {
     if (r==11) return "Cycle";
@@ -549,8 +549,8 @@ static void setTiming(int ticks) {
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
-  if (v==Page::phrase && tools==Dock::length && r<14) {
-    if (r>=8) lengthTap(r,c);
+  if (v==Page::phrase && lengthPanel(tools) && r<14) {
+    if (r>=7) lengthTap(r,c);
     return;
   }
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return;
@@ -560,7 +560,7 @@ static void trackerTap(Page v,int r,int c) {
     lengthEdit={activeSteps,activeSteps,id};
     if (r==11) lengthEdit.openCycle(readPhrase(p,id));
     lengthEdit.shared=lengthEdit.unique=id>=0 && sharedPhrase(p,chainId(),id);
-    tools=Dock::length;
+    tools=lengthEdit.editingCycle ? Dock::cycle:Dock::length;
     return;
   }
   if (folded(v,tools,r)) return;

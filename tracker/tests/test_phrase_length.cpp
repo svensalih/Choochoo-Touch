@@ -528,3 +528,25 @@ TEST_CASE("Loop engine early lookahead uses live audio snapshot across a wrap") 
     t.note.noteTriggered=0;
   }
 }
+
+TEST_CASE("Phrase length presents the 4/4 grid without rounding or changing steps") {
+  char label[32];
+  const char* presets[]={"1 Beat","2 Beats","1 Bar","2 Bars","4 Bars","8 Bars"};
+  for (int i=0;i<6;++i) {
+    const int steps=touch::lengthPreset(8+i/3,i%3);
+    CHECK(steps==(4<<i));
+    touch::musicalTime(label,steps);
+    CHECK(std::string(label)==presets[i]);
+  }
+  for (int steps=1;steps<=128;++steps) {
+    touch::musicalTime(label,steps);
+    std::string text(label);
+    const auto split=text.find(' ');
+    REQUIRE(split!=std::string::npos);
+    const bool bars=steps%16==0;
+    CHECK(text.substr(split+1)==(bars ? (steps==16 ? "Bar":"Bars") : (steps<=4 ? "Beat":"Beats")));
+    CHECK(std::stod(text.substr(0,split))*(bars ? 16:4)==steps);
+  }
+  touch::musicalTime(label,5);
+  CHECK(std::string(label)=="1.25 Beats");
+}

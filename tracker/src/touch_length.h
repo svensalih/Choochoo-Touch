@@ -1,8 +1,21 @@
 #pragma once
 #include "project.h"
 #include <algorithm>
+#include <cstdio>
 
 namespace touch {
+// Exact 4/4 grid labels. Both the keypad and project still use integer steps.
+inline constexpr int lengthChoices[]={4,8,16,32,64,128};
+constexpr int lengthPreset(int row,int column) { return lengthChoices[(row-8)*3+column]; }
+inline void musicalTime(char (&out)[32], int steps) {
+  if (steps%16==0) {
+    std::snprintf(out,sizeof(out),"%d %s",steps/16,steps==16 ? "Bar":"Bars");
+    return;
+  }
+  constexpr const char* fraction[]={"",".25",".5",".75"};
+  std::snprintf(out,sizeof(out),"%d%s %s",steps/4,fraction[steps%4],steps<=4 ? "Beat":"Beats");
+}
+
 struct LengthEdit {
   int original=16, value=16, id=-1;
   bool typing=false, repeat=false, shared=false, unique=false, confirm=false;

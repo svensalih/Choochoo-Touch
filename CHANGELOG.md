@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 3
+
+- Phrase → Menu → Length har två rader med snabbval för 1 och 2 Beats samt 1, 2, 4 och 8 Bars. Sifferfältet anger fortfarande 1–128 steg.
+- Cycle visar både steg och musikalisk längd. Hjälpraden växlar med Continue och Restart.
+- Båda panelerna använder en extra rad medan de är öppna. Ljudmotorn och projektformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 2
 
 - Förhandslyssning av tidiga noter följer ändringarna i Timing och Humanize. Skydd mot cirkulära hopp på samma tick påverkar bara berört spår.

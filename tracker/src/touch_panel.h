@@ -55,7 +55,8 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length, cycle };
+constexpr bool lengthPanel(Dock d) { return d==Dock::length || d==Dock::cycle; }
 constexpr int restChoice(int row,int col) {
   return row>=3 && row<=10 && col>=0 && col<2 ? (row-3)*2+col+1:0;
 }
@@ -152,7 +153,7 @@ constexpr int defaultRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 
 inline int closedRows(Page v) { return defaultRows(v)-foldedRows; }
 // Keep tool and transport IDs stable. Only the last grid rows collapse.
 inline int gridFooter(Page v,Dock d) {
-  if (d==Dock::length) return 8;
+  if (lengthPanel(d)) return 7;
   if (tempoPad(v,11)) return 11;
   if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
     return gridFirst(v,d)+defaultRows(v);
@@ -249,8 +250,11 @@ struct Surface {
       if (r==14 || (mode==Page::fxValue && r>=5 && r<=8)) return 3;
       return r==12?2:1;
     }
-    if (mode==Page::phrase && tools==Dock::length && r>=8 && r<=13)
-      return r==8 ? 1:r==9 ? 6:r<=11 ? 5:r==12 ? 2:3;
+    if (mode==Page::phrase && lengthPanel(tools) && r>=7 && r<=13) {
+      if (r==7) return 1;
+      if (r<=9) return tools==Dock::length ? 3 : (r==8 ? 1:6);
+      return r<=11 ? 5:r==12 ? 2:3;
+    }
     if (mode==Page::phrase && tools==Dock::menu && (r==11 || r==13)) return 5;
     if (tracker(mode)) {
       if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;

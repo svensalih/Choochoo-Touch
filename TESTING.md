@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 3
+
+## På telefon med eget projekt • väntar
+
+- [ ] Öppna en kopia från Preview 2. Kontrollera tempo och befintliga noter.
+- [ ] Välj Phrase → Menu → Length. Prova alla sex snabbval. Kontrollera 4, 8, 16, 32, 64 och 128 steg. Välj Cancel.
+- [ ] Skriv 5 och kontrollera att 1.25 Beats visas. Prova sedan 4 Bars → Repeat pattern → Apply. Kontrollera 64 steg.
+- [ ] Välj Cycle 5 på två efterföljande 16-stegsfraser med Continue på båda. Efter Apply ska andra frasen börja på steg 2. Byt den andra till Restart och kontrollera steg 1. Kontrollera hjälpraden i båda lägen.
+- [ ] Spara en kopia, öppna igen och lyssna efter ändringar i rytmen.
+
 # AMBR 0.3.0 Preview 2 • Cycle
 
 ## Datorprov

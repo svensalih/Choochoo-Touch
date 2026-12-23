@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 2 · Separat testgren
+Android · 0.3.0 Preview 3 · Separat testgren
+
+## Preview 3 • Bars och Beats
+
+Utvärdera om tidsangivelserna och skillnaden mellan Continue och Restart är begripliga på telefon. I 4/4 motsvarar ett slag fyra steg, en takt sexton. Cycle hör fortfarande till en Phrase. Beslut om en separat funktion för hela spåret väntar på utvärderingen.
 
 ## Pågår • Loop Engine i Phrase
 

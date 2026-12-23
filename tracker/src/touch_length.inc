@@ -1,33 +1,40 @@
 // Included in namespace touch. Only Apply writes to the editor project.
 static LengthEdit lengthEdit;
-static constexpr int lengthChoices[]={4,8,16,32,64,128};
 
 static constexpr int cycleChoices[]={0,3,5,7,9,12};
 
 static const char* lengthLabel(int r,int c) {
   const auto& d=lengthEdit;
   static char text[64];
-  if (r==8) {
-    if (d.editingCycle) {
-      if (!d.value) return "Cycle off";
-      if (d.value>d.original) return number("Max %d steps",d.original);
-      snprintf(text,sizeof(text),"Repeat first %d of %d",d.value,d.original);
-      return text;
-    }
+  if (r==7) {
+    if (d.editingCycle && !d.value) return "Cycle off";
+    if (d.editingCycle && d.value>d.original) return number("Max %d Steps",d.original);
     if (d.confirm && readPhrase(chipnomadState->project,d.id).cycle>d.value)
       return number("Cut to %d + turn cycle off?",d.value);
     if (d.confirm) snprintf(text,sizeof(text),"Delete steps %d-%d?",d.value+1,d.original);
-    else if (!d.value) return "Length   1-128 steps";
-    else if (d.value%16==0)
-      snprintf(text,sizeof(text),"%d steps   %d %s",d.value,d.value/16,d.value==16?"bar":"bars");
-    else snprintf(text,sizeof(text),"Length   %d steps",d.value);
+    else if (!d.value) return "Length   1-128 Steps";
+    else {
+      char time[32];
+      musicalTime(time,d.value);
+      const char* unit=d.value==1 ? "Step":"Steps";
+      if (d.editingCycle) snprintf(text,sizeof(text),"%d %s = %s",d.value,unit,time);
+      else snprintf(text,sizeof(text),"%s = %d %s",time,d.value,unit);
+    }
     return text;
   }
-  if (r==9 && d.editingCycle) {
+  if (r<=9) {
+    if (!d.editingCycle) {
+      static char preset[32];
+      musicalTime(preset,lengthPreset(r,c));
+      return preset;
+    }
+    if (r==8) {
+      if (!d.value) return "Repeat the first N steps";
+      return d.carry ? "Carry into matching cycles":"Start each phrase at step 1";
+    }
     if (!c) return "Off";
     return cycleChoices[c]<=d.original ? number("%d",cycleChoices[c]):"";
   }
-  if (r==9) return number("%d",lengthChoices[c]);
   if (r<=11) return number("%d",chopDigit(r+1,c));
   if (r==12) {
     if (c) return d.shared ? (d.unique ? "Make unique":"Edit shared"):"";
@@ -42,10 +49,10 @@ static const char* lengthLabel(int r,int c) {
 
 static void lengthTap(int r,int c) {
   auto& d=lengthEdit;
-  if (r==8) return;
-  if (r==9) {
+  if (r==7 || (r==8 && d.editingCycle)) return;
+  if (r<=9) {
     if (d.editingCycle && cycleChoices[c]>d.original) return;
-    d.value=d.editingCycle ? cycleChoices[c] : lengthChoices[c];
+    d.value=d.editingCycle ? cycleChoices[c] : lengthPreset(r,c);
     d.typing=d.confirm=false;
     return;
   }

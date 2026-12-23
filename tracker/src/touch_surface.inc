@@ -1100,7 +1100,7 @@ int gestureTarget(int id) {
     int ref=arrangement.idAt(row);
     return ref<0 ? -1:arrangementBase+ref;
   }
-  if (v==Page::phrase && (tools==Dock::selection || tools==Dock::length ||
+  if (v==Page::phrase && (tools==Dock::selection || lengthPanel(tools) ||
         (gridRow(v,tools,row) && phraseStep(stepTop,row,tools)>=activeSteps))) return -1;
   if (trackRow(v,tools,row) && col<4) {
     int t=trackAt(v,row,col);
