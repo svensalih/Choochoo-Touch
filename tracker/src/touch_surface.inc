@@ -958,7 +958,7 @@ int slider(int r,int c) {
     if (r==11) return c ? scale(band.gain+30,61,255):int(EQGraph::normalized(band.frequency)*255);
     return -1;
   }
-  if (v==Page::batch && c==1) {
+  if (v==Page::batch && c==(driftMenu ? 0:1)) {
     auto field=rhythmControl(r);
     if (field.field) return scale(field.value()-field.low,field.high-field.low+1,255);
   }
@@ -1000,13 +1000,13 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   }
   if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
-  if (inlineTiming || (v==Page::batch && (id-100)%8==1)) {
+  if (inlineTiming || (v==Page::batch && (id-100)%8==(driftMenu ? 0:1))) {
     int row=(id-100)/8;
     auto field=rhythmControl(row);
     if (!inlineTiming && !field.field) return false;
-    if (!rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
+    if (!driftMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
     rhythmDragging=!finish;
-    const auto b=Surface{w,h,v,tools}.bounds(row,1);
+    const auto b=Surface{w,h,v,tools}.bounds(row,driftMenu ? 0:1);
     if (inlineTiming) setTiming(scale(x-b.left,b.right-b.left,10)-5);
     else field.set(field.low+scale(x-b.left,b.right-b.left,field.high-field.low));
     return true;

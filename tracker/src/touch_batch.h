@@ -7,10 +7,12 @@
 #include <cmath>
 
 namespace touch {
-enum class BatchOp { timing, humanize, swing, fill, eq };
+enum class BatchOp { timing, humanize, swing, fill, eq, drift };
 struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
+  int driftAmount=0,driftSpeed=1,driftReturn=35;
+  bool driftBypass=false;
   int delta=0, jitter=1, velocity=8, amount=58, division=0,scope=0;
   int interval=4, pulses=1, fill=0,note=48,instrument=0,volume=100;
   FXCell fx{FX_ID_EMPTY,0};
@@ -32,7 +34,7 @@ struct Batch {
     return low+int((uint64_t(draw(row,stream))*unsigned(high-low+1))>>32);
   }
   bool rhythm() const {
-    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::swing;
+    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::swing || op==BatchOp::drift;
   }
   // An absolute editor for one note and a relative shift for a selection.
   int timingAt(const PhraseRow* rows,int i,int steps=DEFAULT_STEPS) const {
@@ -55,8 +57,16 @@ struct Batch {
     return fx.command<fxTotalCount && (command==FX_ID_EMPTY || command==fx.command);
   }
   uint8_t groove() const { return amount ? amount+100*division : 0; }
+  bool editsGroove() const {
+    return op==BatchOp::drift || (op==BatchOp::swing && scope);
+  }
   void setGroove(GrooveSettings& g,int track) const {
-    if (scope==1) g.track[track]=groove();
+    if (op==BatchOp::drift) {
+      if (track<0 || track>=PROJECT_MAX_TRACKS) return;
+      g.drift[track]=!driftAmount || driftBypass ? DriftSettings{} :
+        DriftSettings{uint8_t(std::clamp(driftAmount,0,24)),uint8_t(std::clamp(driftSpeed,0,3)),
+                      uint8_t(std::clamp(driftReturn,0,100))};
+    } else if (scope==1) g.track[track]=groove();
     else if (scope==2) g.global=groove();
   }
   void apply(PhraseRow* rows,int length,int steps=DEFAULT_STEPS) const {
@@ -140,7 +150,7 @@ struct RhythmPreview {
   RhythmPreview(const Project& p,int index,int track,const Batch& b,bool original=false)
     : phrase(p.phrases[index]),groove(p.grooveSettings) {
     if (original || !b.rhythm()) return;
-    if (b.op==BatchOp::swing && b.scope) b.setGroove(groove,track);
+    if (b.editsGroove()) b.setGroove(groove,track);
     else b.apply(phrase.rows,p.pitchTable.length,phrase.steps());
   }
 };

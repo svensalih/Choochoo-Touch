@@ -2223,7 +2223,7 @@ bool writeBatch(touch::Batch& b,int instrument) {
     for (int i=0;i<16;++i) any|=b.fillTarget(i,phraseRows[i]);
     if (!any || !prepareTouchPhrase()) return false;
   }
-  if (b.op==touch::BatchOp::swing && b.scope) {
+  if (b.editsGroove()) {
     if (!editHistoryCapture(EditObject::groove)) return false;
     b.setGroove(p.grooveSettings,*pSongTrack);
   } else if (b.op==touch::BatchOp::eq && b.scope==2) {

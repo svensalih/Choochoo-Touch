@@ -1,3 +1,21 @@
+# AMBR 0.3.0 Preview 4 • Drift
+
+Sju nya värdtester med 23 333 kontroller godkända. Kör från tracker efter värdbygget med `build/tests/run_tests -tc='Drift*'` och 64 MB stack. Inga telefonresultat ingår.
+
+- Vid 48 kHz mättes 40 anslag per variant över Cycle 5 och frasgränser vid 80 BPM. Timing 0, +1, −2 och +2 ticks höll sig inom en ljudram från vald förskjutning. Två olika blockstorlekar gav samma anslag vid Timing 0.
+- Vid 44,1 kHz, 120 BPM och Swing 60 % jämfördes 32 anslag i realtid, WAV och en separat spårfil. Avvikelsen höll sig inom en ljudram.
+- Kurva, gränser, skilda frön, liveändring och återgång, stopp, ljudlikhet vid avstängning och undantagen FX-rad, CCT 16 samt simulerad panel med Bypass, Apply och Cancel godkändes.
+
+## På telefon med en egen låt
+
+- [ ] Öppna en kopia av ett äldre projekt och lyssna med Drift av.
+- [ ] Lägg en kort hi-hat på T2 och en stadig kick på T1. Använd vanliga noter, instrumentnummer på raden och inga rad-FX.
+- [ ] Välj T2 → Phrase → Menu → Drift. Prova 12 ms, 2 Beats och 35 %. Starta Play. Växla Bypass under flera takter.
+- [ ] Prova 24 ms och 1 Beat. Dra i Return. Lyssna efter dubbelslag, bortfall och knäppar på närliggande noter.
+- [ ] Prova Cycle 5 med Continue över två fraser. Kicken ska hålla stadig puls. Kontrollera även Stop följt av Play.
+- [ ] Kontrollera Cancel, Apply, Undo och Redo. Spara med nytt namn och öppna igen. Kontrollera T1 och T2 var för sig.
+- [ ] Exportera WAV. Jämför rytmen med Play från samma start och lyssna med flera samtidiga spår.
+
 # Drift • separat förstudie
 
 Se [mätningar, begränsningar och kommandon](docs/AMBR_DRIFT.md#5-vad-är-verifierat). Två riktade C++-prov samt tidsmodell och webbläsarprov godkända. Lyssningsbedömning och Androidintegration återstår.

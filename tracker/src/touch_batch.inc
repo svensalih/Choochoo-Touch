@@ -42,12 +42,17 @@ static bool validBatch() {
 static void cancelBatch() {
   if (!batchOpen) return;
   if (eqMenu) { closeEQ(); eqMenu=false; }
-  batchOpen=rhythmDirty=humanMenu=batch.single=false;
+  batchOpen=rhythmDirty=humanMenu=driftMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
   touchInvalidate();
 }
 
 static bool originalBatch() {
+  if (driftMenu) {
+    const auto& d=chipnomadState->project.grooveSettings.drift[batchTrack];
+    if (batch.driftBypass || !batch.driftAmount) return !d.amount;
+    return d.amount==batch.driftAmount && d.speed==batch.driftSpeed && d.pull==batch.driftReturn;
+  }
   return (humanMenu && choices.current<0) ||
          (batch.op==BatchOp::swing && !swingEdited) ||
          (batch.op==BatchOp::timing && !batch.single && !batch.delta);
@@ -76,6 +81,14 @@ static void openBatch(int op,bool single=false) {
   auto& row=::touch::readPhrase(p,batchPhrase).rows[batch.first()];
   batch.op=BatchOp(op);
   eqMenu=batch.op==BatchOp::eq;
+  driftMenu=batch.op==BatchOp::drift;
+  if (driftMenu) {
+    const auto d=p.grooveSettings.drift[batchTrack];
+    batch.driftAmount=d.amount;
+    batch.driftSpeed=d.amount ? d.speed:1;
+    batch.driftReturn=d.amount ? d.pull:35;
+    batch.driftBypass=false;
+  }
   if (eqMenu) {
     eqFirst=batch.first();
     eqNotes=0;
@@ -127,12 +140,19 @@ struct RhythmControl {
       if (v==49) v=0; // one position below 50% clears this override
     }
     *field=v;
+    if (driftMenu) batch.driftBypass=false;
     if (humanMenu) choices.adjust(batch);
     rhythmDirty=true;
     touchInvalidate();
   }
 };
 static RhythmControl rhythmControl(int r) {
+  if (driftMenu) {
+    if (r==4) return {&batch.driftAmount,0,24};
+    if (r==6) return {&batch.driftSpeed,0,3};
+    if (r==8) return {&batch.driftReturn,0,100};
+    return {};
+  }
   if (batch.op==BatchOp::timing && r==2) return {&batch.delta,-5,5};
   if (batch.op==BatchOp::swing && r==4) return {&batch.amount,49,75,5};
   if (humanMenu) {
@@ -147,6 +167,24 @@ static RhythmControl rhythmControl(int r) {
 static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
+  if (driftMenu) {
+    switch (r) {
+    case 0: return "< Cancel Drift";
+    case 1: return number("Drift   Track %d",batchTrack+1);
+    case 2: return "One-shots and chops";
+    case 3: return "Amount";
+    case 4: return batch.driftAmount ? number("+/- %d ms",batch.driftAmount):"Off";
+    case 5: return "Speed";
+    case 6: return batch.driftSpeed ? number("%d Beats",1<<batch.driftSpeed):"1 Beat";
+    case 7: return "Return to grid";
+    case 8: return number("%d %%",batch.driftReturn);
+    case 10: return batch.driftAmount ? (batch.driftBypass ? "Off - hear Drift":"Bypass"):"";
+    case 11: return "No row FX or Tables";
+    case 13: return batch.driftBypass || !batch.driftAmount ? "Apply off":"Apply";
+    case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
+    default: return "";
+    }
+  }
   const char* names[]={"Timing","Humanize","Swing","Autofill","EQ"};
   if (!r) return humanMenu ? "< Cancel Humanize":"< Selection";
   if (r==1) {
@@ -244,9 +282,16 @@ static void batchTap(int r,int c) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
-    batchOpen=rhythmDirty=humanMenu=batch.single=false;
+    batchOpen=rhythmDirty=humanMenu=driftMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
+    return;
+  }
+  if (driftMenu) {
+    if (r==10 && batch.driftAmount) {
+      batch.driftBypass=!batch.driftBypass;
+      rhythmDirty=true;
+    }
     return;
   }
   int d=c==0?-1:1;

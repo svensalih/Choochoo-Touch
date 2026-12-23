@@ -254,6 +254,7 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
   if (v==Page::phrase && tools==Dock::menu && c==4) {
     if (r==11) return "Cycle";
+    if (r==12) return "Drift";
     if (r==13) return "Length";
   }
   if (folded(v,tools,r)) return "";
@@ -554,6 +555,11 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return;
+  if (v==Page::phrase && tools==Dock::menu && r==12 && c==4) {
+    batch.range(0,activeSteps-1);
+    openBatch(int(BatchOp::drift));
+    return;
+  }
   if (v==Page::phrase && tools==Dock::menu && (r==11 || r==13) && c==4) {
     auto& p=chipnomadState->project;
     int id=touchPhraseIndex();

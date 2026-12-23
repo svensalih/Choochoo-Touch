@@ -35,7 +35,7 @@ static const char* number(const char* fmt,int n) {
 static bool writeBatch(Batch& b,int) {
   ++commits;
   auto& p=chipnomadState->project;
-  if (b.op==BatchOp::swing && b.scope) b.setGroove(p.grooveSettings,track);
+  if (b.editsGroove()) b.setGroove(p.grooveSettings,track);
   else b.apply(p.phrases[0].rows,p.pitchTable.length);
   return true;
 }
@@ -241,5 +241,60 @@ TEST_CASE_FIXTURE(Editor,"7d Autofill guards groove stops and preserves signed L
   batchTap(13,0);
   CHECK(commits==2);
   CHECK(rows[2].fx[0].value==254);
+}
+
+TEST_CASE_FIXTURE(Editor,"Drift editor targets the track, auditions, cancels and applies once") {
+  auto& g=chipnomadState->project.grooveSettings;
+  g.global=61;
+  g.drift[0]={8,3,80};
+  track=2;
+  for (int h:{640,800,915}) {
+    Surface menu{360,h,Page::phrase,Dock::menu};
+    REQUIRE(menu.columnsAt(12)==5);
+    auto b=menu.bounds(12,4);
+    CHECK(menu.hit(b.left+1,b.top+1)==100+8*12+4);
+  }
+  openBatch(int(BatchOp::drift));
+  REQUIRE(driftMenu);
+  CHECK(std::string(batchText(1,0)).find("Track 3")!=std::string::npos);
+  CHECK(std::string(batchText(4,0))=="Off");
+  CHECK(std::string(batchText(6,0))=="2 Beats");
+  CHECK(originalBatch());
+  Surface panel{360,800,Page::batch,Dock::menu};
+  for (int r:{4,6,8}) {
+    CHECK(panel.columnsAt(r)==1);
+    auto b=panel.bounds(r,0);
+    CHECK(panel.hit(354,b.bottom-1)==100+8*r);
+  }
+  rhythmControl(4).set(12);
+  rhythmControl(6).set(0);
+  rhythmControl(8).set(20);
+  auto wet=hear();
+  CHECK(wet.groove.drift[2].amount==12);
+  CHECK(wet.groove.drift[0].amount==8);
+  CHECK(wet.phrase.rows[0].timing==0);
+  CHECK(g.drift[2].amount==0);
+  batchTap(10,0);
+  CHECK(hear().groove.drift[2].amount==0);
+  batchTap(10,0);
+  CHECK(hear().groove.drift[2].amount==12);
+  batchTap(14,2);
+  CHECK_FALSE(driftMenu);
+  CHECK(commits==0); CHECK(refreshes==1);
+  openBatch(int(BatchOp::drift));
+  rhythmControl(4).set(24);
+  batchTap(13,0);
+  CHECK(commits==1); CHECK(refreshes==2);
+  CHECK(g.drift[2].amount==24); CHECK(g.drift[2].pull==35);
+  CHECK(g.global==61); CHECK(g.drift[0].amount==8);
+  openBatch(int(BatchOp::drift));
+  CHECK(batch.driftAmount==24);
+  batchTap(13,0);
+  CHECK(commits==1);
+  openBatch(int(BatchOp::drift));
+  batchTap(10,0);
+  batchTap(13,0);
+  CHECK(g.drift[2].amount==0);
+  CHECK(commits==2); CHECK_FALSE(driftMenu);
 }
 }

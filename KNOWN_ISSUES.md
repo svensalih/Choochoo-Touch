@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 4
+
+- Första Drift-provet gäller samplade engångsljud och chops med instrumentnummer på raden, sex ticks per steg och vanlig spårhastighet. Undvik rad-FX, aktiva Tables, modulering, loopade eller tidssträckta instrument. Syntar och MIDI omfattas inte. MIDI-export följer ordinarie tider.
+- Första tonen kan inte börja före Play. Vid korta ticktider, täta toner, köade byten eller markerade delområden kan rörelsen begränsas eller tidigareläggning utebli. En redan förläst not kan höras med föregående inställning vid en liveändring. Bypass och ny start återställer kurvans början.
+- Aktiverad Drift kräver CCT 16. Spara en kopia för äldre versioner. När Amount är noll på alla spår sparas inga Drift-värden.
+- Fysisk telefon, ljud vid hög belastning, redigering av ljudfiler under uppspelning, långa samplingar och avancerade kombinationer med trackerkommandon behöver fler prov.
+
 # AMBR 0.3.0 Preview 2
 
 - Appen behöver provas på fysisk Androidtelefon, särskilt markören, ljud vid ändring, minne och längre låtar. Telefonproven från tidigare versioner kvarstår.

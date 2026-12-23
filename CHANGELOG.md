@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 4
+
+- Phrase → Menu → Drift ger en mjuk, reproducerbar variation i anslagstid på valt spår. Amount styr maximal förskjutning i ms, Speed avståndet mellan mål i slag och Return återgång mot pulsen. Bypass ger en snabb jämförelse. Apply sparar i projektet, Cancel återgår till föregående inställningar.
+- Första versionen gäller enkla engångsljud och chops med egen instrumentangivelse vid normal spårhastighet. Tidpunkten placeras inom en ljudtick. Noter, Cycle, tonhöjd och BPM bevaras.
+- Projekt med aktiv Drift använder CCT 16. Projekt med Drift av använder tidigare format. Testpaketet kan ligga bredvid Preview 3.
+
 # Förstudie inför Preview 4
 
 - [Drift](docs/AMBR_DRIFT.md) undersöker tidsvariation per spår med separata prov för sequencer, samplerröst och lyssning. App, ljudmotor, projektformat och versionsnummer är oförändrade.

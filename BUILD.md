@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 4
+
+ARM64, Android 8 eller senare. Testpaket `se.svensalih.choochootouch.touch030p4`, kod 73, version `0.3.0-preview4`. Installera den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview4-arm64` och öppna APK-filen i Androids filhanterare. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 3. Spara projekten i en ny mapp och använd kopior.
+
+Lokala paket och Actions har tillfälliga testcertifikat. Håll dig till en nedladdningskälla. Säkerhetskopiera egna projekt och samplingar utanför appen före en eventuell avinstallation. Bygginstruktionerna nedan gäller även denna version.
+
 # AMBR 0.3.0 Preview 3
 
 Android 8+, ARM64. Testpaket `se.svensalih.choochootouch.touch030p3`, kod 72. Öppna APK-filen i telefonens filhanterare. Preview 2 kan ligga kvar. Använd en separat mapp och kopior av egna projekt. Behåll samma APK-källa eftersom testcertifikaten varierar. Linuxbygget följer stegen nedan.
