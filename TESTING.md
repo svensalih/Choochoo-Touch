@@ -2,6 +2,14 @@
 
 Datorproven omfattar alla längder 1–128, 6 720 gemensamma steg med fyra spår, åtta samtidiga spår, en blandad Chain över två Song-rader, ändring under uppspelning, global Swing över sju steg och tidigt första anslag på 15 steg. WAV mäts vid 44,1 och 48 kHz. CCT-provet omfattar tomma och fyllda fraser, felaktiga längder och rad 128 med EQ, FX och timing. Övriga riktade prov omfattar Undo, delade referenser, Rest, gest vid skärmkanten och redigering över taktgränser.
 
+## Verifierat på dator
+
+- Källversion a195e481. Alla 1 491 värdtester godkändes på Linux med 143 194 282 kontroller. Körda från tracker med rätt sökvägar till fixturer och 64 MiB stack för testprocessen. Separata livslängdsprov för Stretch och Beads godkändes.
+- 34 riktade tester godkändes, inklusive förkortning under uppspelning med fortsatt puls på ett annat spår. I en tidigare körning gav snapshot från en ny buffert fel tomvärde på borttagna steg. Rättat och omprovat. Historiken klarar fortfarande 64 vanliga notändringar.
+- Separat prov av längdpanelens kontrollkod och träffytor med simulerad skärm och transport godkändes. 1 095 kontroller, inklusive fem skärmhöjder och tre pixeltätheter. Androids inmatningsprov med simulerade enheter och Java-proven för projekt, ljud och filimport godkändes. Ingen emulator, telefon eller extern ljudingång användes.
+- Lokalt byggd AMBR-0.3.0-Preview-1.apk för arm64-v8a, lägsta SDK 26 och mål-SDK 36. APK-arkivet, signatur v2/v3 och zipalign med 16 KiB godkändes. Ljudbiblioteket motsvarade det slutliga lokala bygget byte för byte. Lokal SHA-256 är `7a72c8e1e2e0e4a146af6ba15fa41aff648875fa4a964d7ae985694db6f90f05`.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51420297747) och [Androidbygget](https://github.com/svensalih/Choochoo-Touch/actions/runs/51420297737) godkändes för a195e481 inklusive slutlig testsvit. Androidbygget lade upp [APK i ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/51420297737/artifacts/17700795970). Det använder ett annat tillfälligt testcertifikat än det lokala bygget. Välj ett av byggena.
+
 ## Telefonprov med eget ljud • väntar
 
 - [ ] 01. Installera bredvid 7h. Öppna en kopia av en äldre låt, lyssna på tempo och tidigare noter. Börja sedan ett nytt projekt.
