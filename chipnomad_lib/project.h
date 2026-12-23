@@ -1,6 +1,7 @@
 #ifndef __CHIPNOMAD_LIB__PROJECT_H__
 #define __CHIPNOMAD_LIB__PROJECT_H__
 
+#include "drift.h"
 #include <stdio.h>
 #include <stdint.h>
 #include "project_instruments.h"
@@ -414,6 +415,7 @@ struct GrooveSettings {
   // 0 inherits. 50..75 are sixteenths, 150..175 are eighths.
   uint8_t global, track[PROJECT_MAX_TRACKS];
   uint8_t masterBypass;
+  DriftSettings drift[PROJECT_MAX_TRACKS];
 };
 
 struct PhraseRow {

@@ -355,6 +355,7 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
                             uint8_t speedAlgorithm, uint8_t forceReverse, uint8_t loopStart,
                             uint8_t xfade, bool filterFX) {
   sample_ = sample;
+  configuredPCM_=sample ? sample->data:nullptr;
   post_.setGain(gain);
   if (!sample_ || !sample_->data || sample_->frameCount == 0) return;
 
@@ -483,6 +484,13 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
                     (sustain < 0 ? sample_->sustain : sustain) / 255.0f,
                     envelopeTime(release < 0 ? sample_->release : release),
                     envelopeShape < 0 ? sample_->envelopeShape : envelopeShape);
+}
+
+void SampleVoice::prepareDelay(const InstrumentSample* incoming) {
+  if (sample_!=incoming || configuredPCM_!=incoming->data || endFrame_>incoming->frameCount) {
+    kill();
+    sample_=incoming;
+  }
 }
 
 void SampleVoice::noteOn() {

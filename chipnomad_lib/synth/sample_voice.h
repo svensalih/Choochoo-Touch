@@ -22,6 +22,9 @@ class SampleVoice {
                  uint8_t xfade = 0, bool filterFX = false);
   // Snapshot DSP state only. The sample cursor and stretch engine stay shared.
   void bridgeLiveEdit(float tickRateHz);
+  // Keep the outgoing region playing until a sub-tick retrigger. On a
+  // sample replacement only its de-click tail may be read.
+  void prepareDelay(const InstrumentSample* incoming);
   void noteOn();
   void noteOff();
   void kill();
@@ -45,6 +48,7 @@ class SampleVoice {
 
  private:
   const InstrumentSample* sample_;
+  const int16_t* configuredPCM_=nullptr;
   float outputSampleRate_;
   double position_;
   double step_;

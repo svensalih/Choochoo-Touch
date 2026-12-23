@@ -66,7 +66,7 @@ static constexpr bool kOptimizeEffectBuses = true;
 
 static void detectAYPitchConflicts(ChipNomadState* state);
 static void updateBraidsVoices(ChipNomadState* state);
-static void updateSampleVoices(ChipNomadState* state);
+static void updateSampleVoices(ChipNomadState* state, int scheduledOwner=-1);
 static void updateAudioInputVoices(ChipNomadState* state);
 static void updateSoundbankVoices(ChipNomadState* state);
 static void updateSCWFVoices(ChipNomadState* state);
@@ -3206,9 +3206,25 @@ static void renderStereoVoiceTracks(ChipNomadState* state, Voice* const voices[]
     if (!trackNeedsRender(state, trackIdx)) continue;
     for (int slot = 0; slot < (includeReleaseSlots ? CHORD_MAX_VOICES : voiceTrack->chordVoiceCount); ++slot) {
       Voice* voice = voices[owner][slot];
-      if (!voice || !voice->active()) continue;
+      if (!voice) continue;
       float* rendered = state->mixBuffer;
-      voice->render(rendered, frames);
+      int prefix=0;
+      if constexpr (std::is_same_v<Voice,SampleVoice>) {
+        // Only this voice is split. Delay counts frames across callbacks, never
+        // samples per channel. A dormant voice can also have a scheduled hit.
+        if (!slot && owner<PROJECT_MAX_TRACKS && voiceTrack->drift.delay>0) {
+          auto& delay=voiceTrack->drift.delay;
+          prefix=std::min(delay,frames);
+          voice->render(rendered,prefix);
+          delay-=prefix;
+          if (!delay) {
+            updateSampleVoices(state,owner);
+            voice->noteOn();
+          }
+        }
+      }
+      if (!prefix && !voice->active()) continue;
+      if (prefix<frames) voice->render(rendered+2*prefix,frames-prefix);
       processLayerVoiceEQ(state, owner, slot, rendered, frames);
       captureVoiceMonitor(state, owner, rendered, frames, 2, voice->envelopeLevel());
       if (owner >= PROJECT_MAX_TRACKS)
@@ -3783,7 +3799,9 @@ static void applyVoiceEvents(ChipNomadState* state, uint64_t dueMicros) {
         applyEvent(state->audioInputVoices[trackIdx]);
         break;
       case InstrumentType::Sample:
-        applyEvent(state->sampleVoices[trackIdx]);
+        if (trackIdx<PROJECT_MAX_TRACKS && track->drift.delay && track->note.noteTriggered) {
+          for (int slot=1;slot<CHORD_MAX_VOICES;++slot) state->sampleVoices[trackIdx][slot]->kill();
+        } else applyEvent(state->sampleVoices[trackIdx]);
         break;
       case InstrumentType::SCWF:
       case InstrumentType::BYOWTBL:
@@ -4047,11 +4065,12 @@ static void updateAudioInputVoices(ChipNomadState* state) {
   }
 }
 
-static void updateSampleVoices(ChipNomadState* state) {
+static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
   if (!state->sampleVoices[0][0]) return;
   Project* project = &state->audioProject;
   PlaybackState* playback = &state->playbackState;
-  for (int trackIdx = 0; trackIdx < voiceOwnerLimit(state); trackIdx++) {
+  const int endOwner=scheduledOwner<0 ? voiceOwnerLimit(state):scheduledOwner+1;
+  for (int trackIdx=std::max(0,scheduledOwner);trackIdx<endOwner;++trackIdx) {
     if (!voiceOwnerValid(state, trackIdx)) continue;
     PlaybackTrackState* track = voiceOwnerState(state, trackIdx);
     SampleVoice** voices = state->sampleVoices[trackIdx];
@@ -4063,6 +4082,13 @@ static void updateSampleVoices(ChipNomadState* state) {
     }
 
     InstrumentSample* sample = &project->instruments[track->note.instrument].chip.sample;
+    if (trackIdx<PROJECT_MAX_TRACKS && track->drift.delay>0 && scheduledOwner<0) {
+      if (!track->midiHeld && !track->note.noteKilled && !track->note.noteReleased) {
+        voices[0]->prepareDelay(sample);
+        continue;
+      }
+      track->drift.delay=0;
+    }
     int pitchCents = sample->pitch * 100 + sample->fineTune + track->note.fineOffset;
     int speedPercent = sample->speedPercent;
     int loopMode = sample->loopMode;

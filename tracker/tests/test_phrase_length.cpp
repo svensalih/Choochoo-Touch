@@ -550,3 +550,198 @@ TEST_CASE("Phrase length presents the 4/4 grid without rounding or changing step
   touch::musicalTime(label,5);
   CHECK(std::string(label)=="1.25 Beats");
 }
+
+TEST_CASE("Drift trajectories are reproducible, bounded, independent and smooth") {
+  DriftClock a{},b{},c{};
+  bool early=false,late=false,different=false;
+  for (int tick=0;tick<800;++tick) {
+    int prev=a.shift, expected=a.nextShift;
+    for (auto* clock:{&a,&b,&c}) clock->tick({12,1,35},clock==&b,48000,1500);
+    REQUIRE(a.shift==c.shift);
+    REQUIRE(expected==a.shift);
+    REQUIRE(std::abs(a.shift)<=576);
+    REQUIRE(std::abs(a.shift-prev)<25);
+    early|=a.shift< -50;
+    late|=a.shift>50;
+    different|=a.shift!=b.shift;
+  }
+  CHECK(early); CHECK(late); CHECK(different);
+  a.tick({},0,48000,1500);
+  CHECK(a.random==0); CHECK(a.delay==0);
+  a.tick({24,0,0},0,48000,500);
+  CHECK(a.shift==0);
+  for(int i=0;i<200;++i) {
+    a.tick({24,0,0},0,48000,500);
+    REQUIRE(std::abs(a.shift)<500);
+  }
+}
+
+TEST_CASE("Drift positions real attacks to one frame over repeated Cycles") {
+  for (int timing:{0,1,-2,2}) {
+    auto render=[&](int size,int amount) {
+      auto s=setup();
+      auto& p=s->project;
+      arrange(p,0,16);
+      p.chains[0].rows[1].phrase=0;
+      sample(p,48000);
+      p.phrases[0].cycle=5;
+      p.phrases[0].continueCycle=true;
+      for (int i=0;i<5;++i) hit(p,i,timing);
+      p.grooveSettings.drift[0]={uint8_t(amount),0,35};
+      chipnomadInitChips(s.get(),48000,nullptr);
+      REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+      float pcm[514];
+      std::vector<int> hits;
+      for (int pos=0;pos<40*9000-4000;pos+=size) {
+        REQUIRE(chipnomadRender(s.get(),pcm,size)==size);
+        for (int i=0;i<size;++i)
+          if (std::abs(pcm[i*2])>.00125 && (hits.empty() || pos+i-hits.back()>1600))
+            hits.push_back(pos+i);
+      }
+      return hits;
+    };
+    CAPTURE(timing);
+    const auto fixed=render(128,0), shifted=render(257,12);
+    REQUIRE(fixed.size()==40);
+    REQUIRE(shifted.size()==fixed.size());
+    DriftClock ref{};
+    int t=-1;
+    for (int i=0;i<40;++i) {
+      while (t<std::max(0,i*6+timing)) { ++t; ref.tick({12,0,35},0,48000,1500); }
+      CAPTURE(i); CAPTURE(shifted[i]); CAPTURE(fixed[i]); CAPTURE(ref.shift);
+      REQUIRE(std::abs(shifted[i]-fixed[i]-ref.shift)<=1);
+    }
+    if (!timing) CHECK(render(128,12)==shifted);
+  }
+}
+
+TEST_CASE("Drift CCT 16 stores track settings with Cycle and rejects malformed values") {
+  auto s=setup();
+  Project& p=s->project;
+  p.phrases[0].cycle=5;
+  p.grooveSettings.drift[0]={12,1,35};
+  p.grooveSettings.drift[7]={24,3,100};
+  p.grooveSettings.global=57;
+  const char* path="build/tests/drift.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  auto other=setup();
+  REQUIRE(projectLoad(&other->project,path)==0);
+  auto& g=other->project.grooveSettings;
+  CHECK(g.global==57);
+  CHECK(g.drift[0].amount==12);
+  CHECK(g.drift[1].amount==0);
+  CHECK(g.drift[7].speed==3);
+  CHECK(g.drift[7].pull==100);
+  CHECK(other->project.phrases[0].cycle==5);
+  std::ifstream in(path);
+  std::string data(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(data.find("Module 16.0")!=std::string::npos);
+  const auto pos=data.find("## AMBR drift 0 12");
+  REQUIRE(pos!=std::string::npos);
+  data.replace(pos+16,2,"25");
+  std::ofstream(path)<<data;
+  CHECK(projectLoad(&other->project,path)!=0);
+  std::remove(path);
+}
+
+TEST_CASE("Drift live preview returns to the fixed pulse, never writes the score and stops cleanly") {
+  auto s=setup();
+  auto& p=s->project;
+  arrange(p,0,16);
+  sample(p,48000);
+  for (int i=0;i<16;++i) hit(p,i);
+  chipnomadInitChips(s.get(),48000,nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float pcm[3000];
+  std::vector<int> hits;
+  auto g=p.grooveSettings;
+  for (int t=0;t<120;++t) {
+    if (t==6) {
+      g.drift[0]={16,0,0};
+      REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,p.phrases[0],g));
+    }
+    if (t==76) REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    REQUIRE(chipnomadRender(s.get(),pcm,1500)==1500);
+    for (int i=0;i<1500;++i) {
+      int pos=t*1500+i;
+      if (std::abs(pcm[i*2])>.00125 && (hits.empty() || pos-hits.back()>1600)) hits.push_back(pos);
+    }
+  }
+  REQUIRE(hits.size()==20);
+  CHECK(std::abs(hits[5]-45000-hits[0])>100);
+  CHECK(hits[16]-hits[0]==16*9000);
+  CHECK(hits[19]-hits[0]==19*9000);
+  CHECK(p.grooveSettings.drift[0].amount==0);
+  CHECK(p.phrases[0].rows[2].timing==0);
+  chipnomadQueuePlaybackStop(s.get());
+  chipnomadRender(s.get(),pcm,1500);
+  CHECK(s->playbackState.tracks[0].drift.random==0);
+  CHECK(s->playbackState.tracks[0].drift.delay==0);
+}
+
+TEST_CASE("Drift WAV and stems agree with real-time Swing at 44.1 kHz") {
+  auto s=setup();
+  auto& p=s->project;
+  arrange(p,0,32);
+  p.tickRate=48; // 120 BPM
+  p.tracksCount=1;
+  p.grooveSettings.global=60;
+  sample(p,44100);
+  p.grooveSettings.drift[0]={12,0,35};
+  for (int i=0;i<32;++i) hit(p,i);
+  chipnomadInitChips(s.get(),44100,nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,0));
+  std::vector<int> reference;
+  float buffer[514];
+  for (int pos=0;pos<32*6*44100/48;pos+=257) {
+    int frames=chipnomadRender(s.get(),buffer,257);
+    for (int i=0;i<frames;++i)
+      if (std::abs(buffer[2*i])>.00125 && (reference.empty() || pos+i-reference.back()>1400))
+        reference.push_back(pos+i);
+  }
+  REQUIRE(reference.size()==32);
+  for (bool stems:{false,true}) {
+    const char* base=stems ? "build/tests/drift-stem":"build/tests/drift.wav";
+    const char* path=stems ? "build/tests/drift-stem-01.wav":base;
+    ExporterWAV out(base,&p,0,44100,16,1.f,stems);
+    int limit=0;
+    while (out.next()!=-1) REQUIRE(++limit<12);
+    REQUIRE(out.finish()==0);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    std::vector<int> hits;
+    for (unsigned j=0;j<wav.frameCount;++j)
+      if (std::abs(int(pcm.get()[2*j]))>40 && (hits.empty() || int(j)>hits.back()+1400))
+        hits.push_back(j);
+    REQUIRE(hits.size()==reference.size());
+    for (size_t j=0;j<hits.size();++j) CHECK(std::abs(reference[j]-hits[j])<=1);
+  }
+}
+
+TEST_CASE("Drift bypass and ineligible rows leave the rendered audio identical") {
+  for (bool fx:{false,true}) {
+    auto render=[&](DriftSettings d) {
+      auto s=setup();
+      auto& p=s->project;
+      arrange(p,0,16);
+      sample(p,48000);
+      for (int i=0;i<16;++i) {
+        hit(p,i,i%2);
+        if (fx) p.phrases[0].rows[i].fx[0]={fxPAN,128};
+      }
+      p.grooveSettings.drift[0]=d;
+      chipnomadInitChips(s.get(),48000,nullptr);
+      REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+      std::vector<float> pcm(16*9000*2);
+      REQUIRE(chipnomadRender(s.get(),pcm.data(),16*9000)==16*9000);
+      return pcm;
+    };
+    const auto fixed=render({});
+    CHECK((fixed==render({0,2,70})));
+    CHECK((fixed==render({24,0,0}))==fx);
+  }
+}

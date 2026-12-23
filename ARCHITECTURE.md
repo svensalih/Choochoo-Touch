@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 4 • Drift
+
+**Tre separata tillstånd** gör ändringen reversibel. GrooveSettings innehåller Amount, Speed och Return per spår. RhythmPreview skickar en tillfällig kopia genom den befintliga ljudkön. Apply använder historiken för Groove och Cancel publicerar projektet igen. Ingen not eller fras skrivs om. Klocka och väntande anslag finns enbart under uppspelning.
+
+**Tid** mäts i 24 ticks per fjärdedel. DriftClock använder ett fast xorshift32-frö per spår, mjuk interpolation och spegling vid yttergränsen enligt [förstudien](docs/AMBR_DRIFT.md). Den löper också vid pauser i notmaterialet. Ny uppspelning och Off nollställer förloppet. Mål nås efter 1, 2, 4 eller 8 slag. Kurvan samplas vid anslagets ordinarie tid med Swing och Microtiming inräknade.
+
+**Schemaläggning** använder befintlig förläsning av en rad. Vid negativ avvikelse reserveras anslaget i föregående tick och den förlästa raden hoppas över på ordinarie tid. Vid positiv avvikelse väntar rösten inom aktuell tick. Taket är en tick minus en ljudram och 45 % av beräknat avstånd i rörelseriktningen till nära anslag. Oklara övergångar kan utebli från förläsningen. Den ordinarie radklockan fortsätter i båda fallen.
+
+**Ljud** delas endast i berörd samplerröst. Återstående antal stereoramar följer med mellan ljudblock. Den gamla rösten fortsätter fram till bytet om samma ljuddata kan användas. Vid utbytt ljuddata används röstens avklingning. Inga nya lås eller dynamiska ljudbuffertar för Drift. Hel WAV och spårexport använder samma renderare.
+
+**Filformat** CCT 16 skriver en rad per aktivt spår efter eventuell AMBR groove och före spårnamnen. `## AMBR drift 0 12 1 35` anger T1, 12 ms, 2 upphöjt till 1 slag och 35 procent. Saknade, dubbla eller ogiltiga värden avvisas. När samtliga spår är av används tidigare formatval 13–15.
+
 # AMBR 0.3.0 Preview 2 • Loop Engine
 
 **Två positioner.** Transportens phraseRow går från noll till Length minus ett, även när Cycle är kortare. Phrase::sourceStep läser (phraseRow + inkommande förskjutning) modulo Cycle. Off läser ordinarie rad. Källraden används för not, FX, villkor, timing, lokal Swing, Note EQ, pekskärmens markör samt inspelning av MIDI och parameterrörelser. Spårets och projektets Swing följer transporten. Tidiga anslag beräknar nästa fas utan att flytta transporten permanent.

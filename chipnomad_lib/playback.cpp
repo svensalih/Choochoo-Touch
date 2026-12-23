@@ -370,6 +370,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   // Set specific values that shouldn't be zero
   track->soundingEQ = {};
   track->earlyRow = -1;
+  track->drift = {};
   track->cyclePhase = {};
   track->swingPhase = 0;
   track->latePending = 0;
@@ -1210,6 +1211,50 @@ static bool timedNote(const Project* p, const PhraseRow& row) {
   return true;
 }
 
+// A reservation reads the row only once. Keep operations that can jump, make
+// random choices or change another track on their normal sequencer tick.
+static bool driftHit(Project* p, const PlaybackTrackState& track, const PhraseRow& row) {
+  if (row.note>=p->pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS ||
+      track.midiHeld || track.midiPending || track.mode==PlaybackMode::phraseRow ||
+      track.speedRatio!=(p->signedTrackSpeed ? 0:9) || track.euclidean.active ||
+      track.note.fx[fxDEL].isOn || track.pendingGrooveIdx!=track.grooveIdx ||
+      p->grooves[track.grooveIdx].speed[track.grooveRow]!=6) return false;
+  const auto& inst=p->instruments[row.instrument];
+  if (inst.type!=InstrumentType::Sample || !inst.chip.sample.data ||
+      inst.chip.sample.loopMode || inst.chip.sample.stretchMode ||
+      inst.chip.sample.speedAlgorithm || !tableIsEmpty(p,row.instrument)) return false;
+  for (auto& fx:row.fx) if (fx.command!=FX_ID_EMPTY) return false;
+  for (auto& mod:inst.modulation) if (mod.amount) return false;
+  for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
+    if (table!=EMPTY_VALUE_8 && !tableIsEmpty(p,table)) return false;
+  return true;
+}
+
+// Keep at least 55% of the nominal gap on the side toward which a hit
+// moves. Only neighbours up to two ticks away can reduce the one-tick cap.
+static void limitDrift(Project* p,int index,PlaybackTrackState& track,int offset) {
+  auto& d=track.drift;
+  if (d.delay) {
+    // The following tick was reserved, so the previous gap ends one tick
+    // later than the current clock. An early read must stay in this tick.
+    const int limit=(d.elapsed+1)*d.tickFrames*45/100;
+    d.delay=std::max(d.delay,d.tickFrames-limit);
+    d.elapsed=-1;
+    return;
+  }
+  d.elapsed=0;
+  if (d.shift<=0) return;
+  int gap=6;
+  int song,chain,step,source;
+  if (offset>=-1 && nextTimingPosition(p,index,track,song,chain,step)) {
+    const auto phase=step ? track.cyclePhase:followingPhase(p,index,track);
+    auto* row=phraseRowAt(p,index,song,chain,step,phase,&source);
+    if (row && row->note<p->pitchTable.length)
+      gap=6-offset+grooveOffset(p,index,source,*row,6,track.swingPhase+track.phraseRow+1);
+  }
+  d.delay=std::min(d.shift,std::max(0,gap)*d.tickFrames*45/100);
+}
+
 // True only for an immediate SNG or HOP that needs another row this tick.
 static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
@@ -1252,9 +1297,14 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) 
       if (!skipDelCheck && offset>0 && timedNote(p,*currentRow) &&
           !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
-        track->latePending = std::min(offset,
-          int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
-        return false;
+        const int due=std::min(offset,int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
+        // A one-tick Swing or Timing delay can begin inside this tick.
+        if (due==1 && track->drift.nextShift<0 && driftHit(p,*track,*currentRow))
+          track->drift.delay=track->drift.tickFrames+track->drift.nextShift;
+        else {
+          track->latePending=due;
+          return false;
+        }
       }
 
       PhraseRow effective = skipDelCheck ? track->currentPhraseRow : resolvePhraseFX(state, trackIdx, currentRow);
@@ -1371,6 +1421,12 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) 
         }
       }
 
+      if (track->drift.random && currentRow->note<p->pitchTable.length) {
+        if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
+            driftHit(p,*track,phrase->rows[phraseRow])))
+          limitDrift(p,trackIdx,*track,offset);
+        else track->drift.elapsed=0;
+      }
       readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
     } else {
       // Safeguard for phrase in chain
@@ -2569,6 +2625,11 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
 
     PlaybackTrackState* track = &state->tracks[trackIdx];
     if (track->frameCounter < INT_MAX) ++track->frameCounter;
+    auto& drift=track->drift;
+    const auto& settings=state->p->grooveSettings.drift[trackIdx];
+    if (settings.amount && (track->mode!=PlaybackMode::stopped || track->queue.mode!=PlaybackMode::none))
+      drift.tick(settings,trackIdx,chipNomadState->sampleRate,int(chipNomadState->frameSampleCounter));
+    else if (drift.random) drift={};
 
     // Check queued play event for stopped track or when a track is in phrase row playback mode
     if ((track->mode == PlaybackMode::stopped && track->queue.mode != PlaybackMode::none &&
@@ -2622,13 +2683,19 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
                 track->liveChain != track->chainRow) readPhraseRow(state, trackIdx, 0);
           } else if (track->latePending) {
             // A delayed hit takes priority over an overlapping early hit.
-            if (track->speedPhase >= uint32_t(track->latePending)) {
+            if (drift.nextShift<0 && track->speedPhase+1==uint32_t(track->latePending)) {
+              auto* row=phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,
+                                    track->phraseRow,track->cyclePhase);
+              if (row && driftHit(state->p,*track,*row))
+                drift.delay=drift.tickFrames+drift.nextShift;
+            }
+            if (drift.delay || track->speedPhase >= uint32_t(track->latePending)) {
               readPhraseRow(state, trackIdx, 0);
               track->latePending = 0;
             }
           } else if (track->earlyRow < 0 && grooveValue >= 3 &&
                      track->speedRatio == (p->signedTrackSpeed ? 0 : 9) &&
-                     threshold - track->speedPhase <= 5 &&
+                     threshold - track->speedPhase <= (drift.nextShift<0 ? 6u:5u) &&
                      track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
                      !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
             // Predict from the same audio snapshot as readPhraseRow. Live
@@ -2640,8 +2707,11 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
             auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
             const int offset=row ? grooveOffset(audio,trackIdx,source,*row,grooveValue,
                                                 track->swingPhase+track->phraseRow+1) : 0;
-            if (row && offset<0 &&
-                threshold - track->speedPhase <= uint32_t(-offset) && timedNote(state->p,*row)) {
+            const int remaining=int(threshold-track->speedPhase);
+            const bool reserve=row && drift.nextShift<0 && offset<=0 &&
+              remaining==1-offset && driftHit(audio,*track,*row);
+            if (reserve || (row && offset<0 && remaining<=-offset && timedNote(state->p,*row))) {
+              if (reserve) drift.delay=drift.tickFrames+drift.nextShift;
               int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;
               const auto oldPhase=track->cyclePhase;
               track->cyclePhase=phase;
@@ -2662,6 +2732,9 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
 
     applyMidiInput(state, trackIdx);
     nextFrame(state, trackIdx, chipIdx);
+    if (drift.delay && (!track->note.noteTriggered || track->note.noteKilled ||
+        track->note.noteReleased || track->chordVoiceCount!=1 || track->midiHeld ||
+        !state->trackEnabled[trackIdx])) drift.delay=0;
     syncLayerTracks(state, trackIdx);
 
     // Check if the track is still playing something

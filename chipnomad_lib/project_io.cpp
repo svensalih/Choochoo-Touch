@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 15.0") == 0) {
+    if (strcmp(version, " 16.0") == 0) {
+      projectFileVersion = 16;
+    } else if (strcmp(version, " 15.0") == 0) {
       projectFileVersion = 15;
     } else if (strcmp(version, " 14.0") == 0) {
       projectFileVersion = 14;
@@ -1528,6 +1530,28 @@ static int projectLoadInternal(FILE* file, Project* project) {
     if (sscanf(line+15,"%hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu %hhu",
       &g.global,&g.masterBypass,a,a+1,a+2,a+3,a+4,a+5,a+6,a+7)!=10) return 1;
     consumeLine(file);
+  }
+  if (projectFileVersion>=16) {
+    bool found=false;
+    while ((line=peekLine(file)) && !strncmp(line,"## AMBR drift ",14)) {
+      unsigned index,amount,speed,pull;
+      char extra;
+      if (sscanf(line+14,"%3u %3u %3u %3u %c",&index,&amount,&speed,&pull,&extra)!=4 ||
+          index>=PROJECT_MAX_TRACKS || !amount || amount>24 || speed>3 || pull>100 ||
+          p.grooveSettings.drift[index].amount) {
+        snprintf(projectFileError,40,"Invalid Drift settings");
+        projectFree(&p);
+        return 1;
+      }
+      p.grooveSettings.drift[index]={uint8_t(amount),uint8_t(speed),uint8_t(pull)};
+      consumeLine(file);
+      found=true;
+    }
+    if (!found) {
+      snprintf(projectFileError,40,"Missing Drift settings");
+      projectFree(&p);
+      return 1;
+    }
   }
   // Optional footer after all musical sections. Readers without labels
   // finish before this point. Never let a malformed label index select data.
@@ -2126,6 +2150,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (phrase.cycle) { format=15; break; }
     if (phrase.steps()!=DEFAULT_STEPS) format=14;
   }
+  for (auto d:project->grooveSettings.drift) if (d.amount) format=16;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2248,6 +2273,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
     fprintf(file,"## AMBR groove %d %d",gs.global,gs.masterBypass);
     for (auto v:gs.track) fprintf(file," %d",v);
     fprintf(file,"\n");
+  }
+  for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
+    const auto& d=gs.drift[i];
+    if (d.amount) fprintf(file,"## AMBR drift %d %d %d %d\n",i,d.amount,d.speed,d.pull);
   }
   auto writeNames=[&](char kind,const auto& items) {
     int id=0;
