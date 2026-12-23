@@ -2,6 +2,15 @@
 
 14 riktade tester godkända, inklusive alla 256 LST-värden, tomma och spelbara grooveplatser, äldre referenser, avbryt, uttrycklig bekräftelse, Autofill och spårspecifik Makeup.
 
+## Automatiska kontroller av e7cda903
+
+- Lokalt godkändes 1 466 av 1 466 testfall med 143 178 768 kontroller. Inga överhoppade fall. Stretch och Beads klarade minnesproven.
+- scripts/test-touch-input.sh, WavTapCheck och AudioExtractCheck godkändes. Ljudingångarna simulerades.
+- APK för Android 8 eller senare, ARM64, version 0.2.8-preview7d, kod 65. Lokal ZIP-integritet, APK-signatur v2/v3 och 16 KiB-justering godkända. Biblioteket libchipnomad.so i paketet var byte för byte identiskt med det lokala bygget.
+- Lokal AMBR-Preview-7d.apk har SHA-256 `d1cee42caf6a95d57a748607d8120dd1b067b936bf257ac7edb302d3d8ca0333`. GitHub signerar med en separat testnyckel. Välj ett av byggena.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51352940505) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51352940508) slutfördes med godkänt resultat.
+- [GitHub APK i ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/51352940508/artifacts/17670654844) gäller samma källkod. Ingen installation, uppspelning eller gestkontroll på emulator eller fysisk telefon har utförts för 7d.
+
 ## Telefonprov med eget material · väntar
 
 1. Spela två spår i en ny testlåt. Välj Phrase → FX + → tom FX-cell → Sequencer FX. Tryck på namnet bredvid GRV. Groove 0 ska visa Ready.
