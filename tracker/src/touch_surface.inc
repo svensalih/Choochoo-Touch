@@ -550,6 +550,11 @@ bool focus(int r,int c) {
   auto v=page();
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
+  if (v==Page::batch && driftMenu && r==1) return c==int(followMenu);
+  if (v==Page::batch && driftMenu && followMenu)
+    return ((r==2 || r==3) && batch.followSource==(r-2)*4+c+1) ||
+      (r==6 && batch.followSource && batch.followAmount==50*(c-2)) ||
+      (r==10 && batch.driftBypass) || (r==14 && !c && selected(30));
   if (v==Page::batch && driftMenu)
     return (r==2 && c==batch.driftDirection) || (r==3 && c==batch.driftBeats) ||
       (r==9 && batch.directed() && c==batch.driftLimit) ||
@@ -612,8 +617,14 @@ static void returnToStep(const InstrumentReturn&,int);
 static int storageSlot=-1;
 void pollImport() {
   if (driftMenu && batchTrack>=0 && chipnomadState) {
-    static int previousMs=0;
-    const auto& d=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batchTrack].drift;
+    static int previousMs=0,previousSource=0;
+    const auto* playing=chipnomadGetPlaybackStatus(chipnomadState);
+    const auto& d=playing->tracks[batchTrack].drift;
+    if (followMenu && batch.followSource) {
+      const auto& src=playing->tracks[batch.followSource-1];
+      int ms=src.drift.blocked ? INT_MIN:src.mode==PlaybackMode::stopped ? INT_MAX:src.drift.currentMs;
+      if (ms!=previousSource) { previousSource=ms; touchInvalidate(); }
+    }
     int shown=d.blocked ? INT_MIN:!d.random ? INT_MAX:d.currentMs;
     if (previousMs!=shown) { previousMs=shown; touchInvalidate(); }
   }

@@ -13,6 +13,7 @@ struct Batch {
   StepMask mask;
   int driftAmount=0,driftSpeed=1,driftReturn=35;
   int driftDirection=0,driftBeats=0,driftLimit=0,driftAlternate=-1;
+  int followSource=0, followAmount=100;
   bool driftBypass=false;
   bool directed() const { return driftDirection==DriftSettings::Ahead || driftDirection==DriftSettings::Behind; }
   DriftSettings driftValues() const {
@@ -86,6 +87,12 @@ struct Batch {
   void setGroove(GrooveSettings& g,int track) const {
     if (op==BatchOp::drift) {
       if (track<0 || track>=PROJECT_MAX_TRACKS) return;
+      if (followSource && !driftBypass) {
+        if (g.canFollow(track,followSource,PROJECT_MAX_TRACKS))
+          g.links[track]={uint8_t(followSource),int8_t(std::clamp(followAmount,-100,100))};
+        return;
+      }
+      g.links[track]={};
       g.drift[track]=!driftAmount || driftBypass ? DriftSettings{}:driftValues();
     } else if (scope==1) g.track[track]=groove();
     else if (scope==2) g.global=groove();

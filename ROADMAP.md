@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 5 · Separat testgren
+Android · 0.3.0 Preview 6 · Separat testgren
+
+## Preview 6 • Drift Link
+
+Riktad Drift godkändes i den första utvärderingen på telefon. Nu kan flera spår följa en gemensam rörelse med individuell styrka och riktning. [Prova Follow](docs/AMBR_DRIFT.md) med kick och bas. Utvärdera om det är lätt att välja källa, koppla loss och återfå den egna inställningen. Kontrollera även inspelad timing, Continue, direkta ändringar och CPU-belastning på telefon. Fortsatt utveckling av Interaction och Audio Aging väntar på beslut.
 
 ## Preview 5 • Riktad Drift
 

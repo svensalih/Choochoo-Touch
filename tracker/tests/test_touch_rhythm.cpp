@@ -338,3 +338,54 @@ TEST_CASE_FIXTURE(Editor,"Drift panel maps units, slider endpoints, limit, audit
   CHECK(commits==1);
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Drift Link direct source, amount, cancel, apply and own") {
+  auto& g=chipnomadState->project.grooveSettings;
+  g.drift[0]={12,1,35}; g.drift[1]={230,3,20,DriftSettings::Ahead,0,0};
+  track=1;
+  openBatch(int(BatchOp::drift));
+  batchTap(1,1);
+  REQUIRE(followMenu);
+  Surface panel{320,640,Page::batch,Dock::menu};
+  for (int r:{1,2,3,5,6}) {
+    CHECK(panel.columnsAt(r)==(r==1 ? 2:r==5 ? 1:r==6 ? 5:4));
+    for (int c=0;c<panel.columnsAt(r);++c) {
+      auto b=panel.bounds(r,c);
+      CHECK(panel.hit(b.left+1,b.top+1)==100+8*r+c);
+    }
+  }
+  batchTap(2,1); // self
+  CHECK(batch.followSource==0);
+  batchTap(2,0);
+  CHECK(batch.followSource==1); CHECK(batch.followAmount==100);
+  CHECK(hear().groove.links[1].percent==100);
+  CHECK(g.links[1].source==0);
+  auto slider=rhythmControl(5);
+  CHECK(slider.at(0,320)==-100); CHECK(slider.at(160,320)==0); CHECK(slider.at(319,320)==100);
+  slider.set(-37);
+  CHECK(hear().groove.links[1].percent==-37);
+  batchTap(10,0);
+  CHECK(hear().groove.links[1].source==0);
+  batchTap(14,2);
+  CHECK(commits==0); CHECK_FALSE(followMenu);
+  openBatch(int(BatchOp::drift)); batchTap(1,1);
+  batchTap(3,3); CHECK(batch.followSource==8);
+  batchTap(2,0); batchTap(6,1); batchTap(13,0);
+  CHECK(commits==1); CHECK(g.links[1].percent==-50);
+  CHECK(g.drift[1].amount==230);
+  track=0;
+  openBatch(int(BatchOp::drift)); batchTap(1,1);
+  CHECK_FALSE(followMenu);
+  batchTap(14,2);
+  track=1;
+  openBatch(int(BatchOp::drift));
+  CHECK(followMenu); CHECK(batch.followSource==1); CHECK(batch.followAmount==-50);
+  batchTap(1,0);
+  CHECK_FALSE(followMenu);
+  CHECK(hear().groove.drift[1].amount==230);
+  batchTap(13,0);
+  CHECK(commits==2); CHECK(g.links[1].source==0);
+  CHECK(g.drift[1].amount==230); CHECK(g.drift[0].amount==12);
+}
+}

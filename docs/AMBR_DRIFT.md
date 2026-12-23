@@ -1,3 +1,30 @@
+# AMBR · Drift Link i Preview 6
+
+Har du redan Drift på kicken på T1 kan du koppla basen på T2 direkt.
+
+1. Öppna **Phrase** på T2.
+2. Välj **Menu → Drift → Follow** och tryck **T1**.
+3. Lyssna direkt. **Follow amount** börjar på 100 %. Dra i procentvärdet eller tryck på ett snabbvärde.
+4. Tryck **Apply** och spara projektet under nytt namn.
+
+Kicken och basen kan använda olika instrument, noter, fraser och kedjor. Länken påverkar bara tidsförskjutningen. Extra basnoter mellan två kickar följer kurvan även när T1 saknar en not på det steget. Tysta gärna T1 om du vill höra basen ensam. Stoppad källa eller avstängd Drift ger ingen fortsatt rörelse.
+
+| Follow amount | När källan ligger 100 ms sent |
+|---|---|
+| 100 % | 100 ms sent |
+| 50 % | 50 ms sent |
+| 0 % | På ordinarie tid med länken kvar |
+| −50 % | 50 ms tidigt |
+| −100 % | 100 ms tidigt |
+
+**Source** och **Now** anger klockornas aktuella rörelse i ms. Vid motsatt rörelse kan de för tillfället befinna sig på olika steg. Jämför samma steg på båda spåren. Efter ett stort byte kan det ta en stund att komma ikapp. Stop följt av Play börjar om från noll.
+
+**Own T2** tar fram basens tidigare inställningar. Tryck Apply för att koppla loss. **Cancel** ångrar det pågående valet. **Bypass** ger en jämförelse med vanlig timing. **Apply off** tar bort länken och stänger av spårets egen Drift. För en vilande länk, använd 0 %.
+
+**Fler följare.** Välj T1 även på T3 eller T4. Varje följare har en egen procentsats. Self och streck markerar otillgängliga val. Om källan redan styr andra spår behöver de kopplas loss innan den själv kan bli följare.
+
+Börja med korta, tydliga ljud, samma Microtiming och Swing samt instrumentnummer på alla noter. Undvik radkommandon, aktiva Tables, stretch och loopade instrument. Använd Save As för att behålla den gamla versionen av låten.
+
 # AMBR · Riktad Drift i Preview 5
 
 Lägg en stadig kick på T1 och virvel på beat 2 och 4 på T2. Välj **T2 → Phrase → Menu → Drift**. Använd korta one-shots eller chops med instrumentnummer på varje not. Undvik rad-FX och Tables på det spåret.

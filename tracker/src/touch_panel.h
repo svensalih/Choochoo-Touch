@@ -133,7 +133,7 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
-inline bool humanMenu=false,driftMenu=false;
+inline bool humanMenu=false,driftMenu=false,followMenu=false;
 inline bool eqMenu=false;
 // SDL-thread snapshot. The low half of Android's metrics is 48 dp in pixels.
 // Allow half a dp of rounding so 800 dp keeps the familiar nine Phrase steps.
@@ -240,8 +240,11 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
-    if (mode==Page::batch && driftMenu)
+    if (mode==Page::batch && driftMenu) {
+      if (r==1) return 2;
+      if (followMenu) return r==14 ? 3 : r==2 || r==3 ? 4:r==6 ? 5:1;
       return r==14 ? 3 : r==2 || r==9 ? 4 : r==3 ? 2:1;
+    }
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
     if (!r && hasTabs(mode)) return 6;

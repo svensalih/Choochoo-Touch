@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 6
+
+- Drift Link kopplar flera spår till en gemensam Drift-källa. Välj följaren i Phrase och öppna Menu → Drift → Follow. Tryck på ett spår. Första valet ger 100 %. Dra Follow amount från −100 till +100 % eller tryck på ett snabbvärde.
+- Källans rörelse gäller även mellan dess anslag. Varje spår behåller sin egen rytm, sina noter och sitt ljud. Own tar tillbaka spårets egna Drift-inställningar.
+- Länkar sparas i CCT 18. Utan länkar väljs tidigare format efter projektets innehåll. Testpaketet kan ligga bredvid Preview 5.
+
 # AMBR 0.3.0 Preview 5
 
 - Välj Free, Ahead, Behind eller Pendulum per spår i Phrase → Menu → Drift. Dra Amount från 0 till 500 ms eller välj ett musikaliskt avstånd från 1/32 Beat till 4 Beats. Värdet Now visar klockans förskjutning i ms.

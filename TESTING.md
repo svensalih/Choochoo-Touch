@@ -1,3 +1,23 @@
+# AMBR 0.3.0 Preview 6 • Drift Link
+
+Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart länktester, kör sedan från tracker med `ulimit -s 65536` och `build/tests/run_tests -tc='Drift Link*'`.
+
+De sex riktade testerna med 14 115 kontroller godkändes på värddatorn.
+
+- Renderade anslag på T1 och T8 jämfördes i båda spårordningarna med 7 respektive 16 steg. Vid 100 % sammanföll alla registrerade anslag för varje prov. Övriga snabbval höll sig inom en ljudram från de beräknade förskjutningarna på de första 20 anslagen. Källa och följare isolerades med mute.
+- Liveinkoppling under liten och stor Free samt maximal Continue åt båda håll kontrollerades. Separata WAV-filer med 16 anslag på vardera följare och 4 på källan följde 100 % och −50 % inom en ljudram.
+- Simulerad panel i 320 × 640, källval, reglage, Own, Bypass, Cancel, Apply, sparning, återläsning, felaktiga länkar och återgång till CCT 13 ingår.
+
+## På telefon med en projektkopia
+
+- [ ] Välj kort kick på T1 och bas på T2. Låt några anslag sammanfalla. Välj Behind, 125 ms, 2 Bars och Hold på T1 och tryck Apply.
+- [ ] Öppna T2 → Phrase → Menu → Drift → Follow. Tryck T1. Kontrollera att 100 % är valt direkt och att båda spåren kommer senare tillsammans.
+- [ ] Testa 50 %, 0 %, −50 % och −100 % samt valfritt värde med reglaget. Kontrollera Source och Now efter att rörelsen stabiliserats.
+- [ ] Ändra T1 till Free. Prova andra fraslängder och extra basnoter mellan kickarna. Tysta kicken och kontrollera att basen fortsätter följa.
+- [ ] Lägg även T3 som följare av T1. Ändra T3 utan att påverka T2. Kontrollera att T1 inte kan följa T2.
+- [ ] Testa Own, Cancel, Apply, Undo och Redo. Jämför Bypass innan du sparar med nytt namn. Öppna projektkopian och granska länkar, styrkor och egna inställningar.
+- [ ] Testa Continue, Stop och Play över kedjegränser. Lyssna efter avbrott, dubbelslag och förlorade noter vid liveinkoppling. Jämför exporterade spår.
+
 # AMBR 0.3.0 Preview 5 • Riktad Drift
 
 Samtliga 1 512 värdtester med 143 324 598 kontroller godkändes på `916563e7`. Separata livscykelprov för Stretch och Beads godkändes. Androidproven av pekytor, simulerade ingångar, spår, projektkopior, kedjor, instrument, WAV och import godkändes. Lokalt ARM64-paket klarade ZIP-kontroll, signatur v2/v3 och zipalign med 16 KB. Det packade ljudbiblioteket överensstämde med det byggda. Testlistans åtta kryss, anteckningar, nollställning och figur kontrollerades i Chromium med 320 pixlars bredd. [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049345) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51460049426) godkändes på GitHub. Telefonprov återstår.

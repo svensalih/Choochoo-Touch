@@ -42,7 +42,7 @@ static bool validBatch() {
 static void cancelBatch() {
   if (!batchOpen) return;
   if (eqMenu) { closeEQ(); eqMenu=false; }
-  batchOpen=rhythmDirty=humanMenu=driftMenu=batch.single=false;
+  batchOpen=rhythmDirty=humanMenu=driftMenu=followMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
   touchInvalidate();
 }
@@ -50,6 +50,11 @@ static void cancelBatch() {
 static bool originalBatch() {
   if (driftMenu) {
     const auto& d=chipnomadState->project.grooveSettings.drift[batchTrack];
+    const auto link=chipnomadState->project.grooveSettings.links[batchTrack];
+    if (followMenu && !batch.followSource) return true;
+    if (batch.followSource && !batch.driftBypass)
+      return link.source==batch.followSource && link.percent==batch.followAmount;
+    if (link.source) return false;
     if (batch.driftBypass || !batch.driftAmount) return !d.amount;
     auto v=batch.driftValues();
     return d.amount==v.amount && d.speed==v.speed && d.pull==v.pull &&
@@ -86,6 +91,10 @@ static void openBatch(int op,bool single=false) {
   driftMenu=batch.op==BatchOp::drift;
   if (driftMenu) {
     const auto d=p.grooveSettings.drift[batchTrack];
+    const auto link=p.grooveSettings.links[batchTrack];
+    followMenu=link.source!=0;
+    batch.followSource=link.source;
+    batch.followAmount=link.source ? link.percent:100;
     batch.driftAmount=d.amount;
     batch.driftDirection=d.direction;
     batch.driftLimit=d.limit;
@@ -167,6 +176,10 @@ struct RhythmControl {
 };
 static RhythmControl rhythmControl(int r) {
   if (driftMenu) {
+    if (followMenu) {
+      if (r==5 && batch.followSource) return {&batch.followAmount,-100,100};
+      return {};
+    }
     if (r==4) return {&batch.driftAmount,0,batch.driftBeats ? 8:500};
     if (r==6) {
       const int low=batch.driftValues().minimumSpeed(chipnomadState->project.tickRate);
@@ -190,9 +203,38 @@ static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
   if (driftMenu) {
+    if (r==1) {
+      if (!c) return followMenu ? number("Own T%d",batchTrack+1):number("Track %d",batchTrack+1);
+      return batch.followSource ? number("Follow T%d",batch.followSource):"Follow";
+    }
+    if (followMenu && r>=2 && r<=9) {
+      const auto& p=chipnomadState->project;
+      if (r==2 || r==3) {
+        const int source=(r-2)*4+c+1;
+        if (source>p.tracksCount) return "";
+        if (source==batchTrack+1) return "Self";
+        if (!p.grooveSettings.canFollow(batchTrack,source,p.tracksCount)) return "-";
+        return number("T%d",source);
+      }
+      if (!batch.followSource) return r==4 ? "Choose a track":"";
+      const auto& leader=p.grooveSettings.drift[batch.followSource-1];
+      if (r==4) return "Follow amount";
+      if (r==5) return number("%+d %%",batch.followAmount);
+      if (r==6) return number("%d",50*(c-2));
+      if (r==7) return !batch.followAmount ? "Straight timing":
+        batch.followAmount<0 ? "Opposite direction":"Same direction";
+      if (r==8) {
+        if (!leader.amount) return number("T%d Drift off",batch.followSource);
+        const auto& source=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batch.followSource-1];
+        if (source.drift.blocked) return number("T%d bypassed",batch.followSource);
+        if (source.mode==PlaybackMode::stopped) return number("T%d stopped",batch.followSource);
+        return number("Source  %+d ms",source.drift.currentMs);
+      }
+      return "";
+    }
+    const bool active=followMenu ? batch.followSource!=0:batch.driftAmount!=0;
     switch (r) {
     case 0: return "< Cancel Drift";
-    case 1: return number("Drift   Track %d",batchTrack+1);
     case 2: {
       static const char* names[]={"Free","Ahead","Behind","Pendulum"};
       return names[c];
@@ -225,7 +267,7 @@ static const char* batchText(int r,int c) {
       static const char* limits[]={"Hold","Return","Bounce","Continue"};
       return batch.directed() ? limits[c]:"";
     }
-    case 10: return batch.driftAmount ? (batch.driftBypass ? "Off - hear Drift":"Bypass"):"";
+    case 10: return active ? (batch.driftBypass ? "Off - hear Drift":"Bypass"):"";
     case 11: {
       const auto& d=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batchTrack].drift;
       if (!d.random) return "One-shots and chops";
@@ -233,7 +275,7 @@ static const char* batchText(int r,int c) {
       return number("Now  %+d ms",d.currentMs);
     }
     case 12: return "No row FX or Tables";
-    case 13: return batch.driftBypass || !batch.driftAmount ? "Apply off":"Apply";
+    case 13: return followMenu && !active ? "":batch.driftBypass || !active ? "Apply off":"Apply";
     case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
     default: return "";
     }
@@ -326,6 +368,10 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (driftMenu && followMenu &&
+        !p.grooveSettings.canFollow(batchTrack,batch.followSource,p.tracksCount)) {
+      screenMessage(MESSAGE_TIME,"Choose source track"); return;
+    }
     if (batch.op==BatchOp::fill && batch.fill>=5 && batch.fx.command>=fxTotalCount) {
       screenMessage(MESSAGE_TIME,"Set FX on first step"); return;
     }
@@ -335,12 +381,40 @@ static void batchTap(int r,int c) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
-    batchOpen=rhythmDirty=humanMenu=driftMenu=batch.single=false;
+    batchOpen=rhythmDirty=humanMenu=driftMenu=followMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
     return;
   }
   if (driftMenu) {
+    if (r==1) {
+      if (c && !followMenu) {
+        for (auto link:p.grooveSettings.links) if (link.source==batchTrack+1) {
+          screenMessage(MESSAGE_TIME,"Unlink followers first"); return;
+        }
+        batch.followSource=p.grooveSettings.links[batchTrack].source;
+      }
+      followMenu=c!=0;
+      if (!followMenu) batch.followSource=0;
+      batch.driftBypass=false;
+      rhythmDirty=true;
+      return;
+    }
+    if (followMenu) {
+      if (r==2 || r==3) {
+        const int source=(r-2)*4+c+1;
+        if (!p.grooveSettings.canFollow(batchTrack,source,p.tracksCount)) return;
+        batch.followSource=source;
+        batch.driftBypass=false;
+        rhythmDirty=true;
+      } else if (batch.followSource && r==6) {
+        rhythmControl(5).set(50*(c-2));
+      } else if (batch.followSource && r==10) {
+        batch.driftBypass=!batch.driftBypass;
+        rhythmDirty=true;
+      }
+      return;
+    }
     if (r==2 || r==3 || (r==9 && batch.directed())) {
       if (r==2) batch.driftDirection=c;
       if (r==3) batch.driftUnit(c,p.tickRate);

@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 6
+
+- En källa kan styra flera följare direkt. En följare kan inte i sin tur styra andra spår. Välj samma källa på samtliga följare. Källspåret måste vara igång med aktiv Drift för att ge avdrift. Mute går bra.
+- Använd korta one-shots eller chops med egna instrumentnummer och utan rad-FX, aktiva Tables, stretch eller loop. Begränsningarna från Preview 5 gäller fortfarande. Egna Swing- och Microtimingvärden, olika sample-start, tystnad i ljudfilen och skydd för mycket täta noter kan ge olika anslag trots 100 %.
+- Liveinkoppling och stora byten av Follow amount sker gradvis. Vid lång Continue kan det ta tid att hinna ikapp. Starta om transporten för omedelbar gemensam start. Vid motsatt rörelse bortom historikens 252 ticks uppskattas äldre värden med den tidigare lutningen. Snabba parameterändringar i den situationen kan avvika från exakt spegling.
+- Spara en kopia innan du använder länkar. Äldre versioner kan inte öppna CCT 18. Apply off stänger av både egen Drift och koppling. Använd Own för att behålla det egna värdet.
+- Telefonprov av styrning, anslag och långa körningar med åtta spår återstår.
+
 # AMBR 0.3.0 Preview 5
 
 - Riktad Drift och större rörelser gäller spår med enkla samplingar eller chops. Använd normalt tempo på spåret, sex ticks per steg och instrumentnummer på alla noter. Ett undantag som rad-FX, en aktiv Table, modulering, Note Off, stretch, loop eller ett annat slags instrument kan göra att hela den spelade delen av frasen visar Phrase bypassed. Byten till sådana fraser kan ge en övergång medan klockan går tillbaka. Undvik att blanda dessa med riktad Drift i samma spår.
