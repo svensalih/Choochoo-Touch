@@ -1,5 +1,11 @@
 # AMBR 0.2.8 Preview 7c
 
+### Bygge och kontroller
+
+- [Källkod f00becab](https://github.com/svensalih/Choochoo-Touch/commit/f00becab1a5273653cf11f7e51bad4485cb86e1c) · [Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/51295672243) · [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51295672241) · [Test-APK i ZIP](https://github.com/svensalih/Choochoo-Touch/actions/runs/51295672243/artifacts/17646851722)
+- Android och CI godkändes på GitHub. Lokalt godkändes samtliga 1 457 testfall utan överhoppade fall. Sju riktade Track FX-tester godkändes. scripts/test-touch-input.sh, WavTapCheck, AudioExtractCheck och minnesproven för Stretch och Beads godkändes. Checklistans sex kryss, räknare, återställning och hantering av lokal lagring provades i Node med simulerade webbläsarobjekt.
+- Verifierade lokalt ZIP-innehåll, version, aktivitetsnamn, 16 KiB-justering och APK-signatur v2 och v3. Android 8 eller senare, ARM64, se.svensalih.choochootouch.touch028p7c, versionskod 63. Lokal SHA-256 är `9b0b94ebf31ca850f3f626efc52647415cd32792e21f34f9ebed5ae5380bffec`. GitHub-bygget har separat testnyckel. Välj ett av byggena. Installationen, pekresponsen och ljudet på telefon återstår att prova. Ingen emulator eller fysisk enhet har testats här.
+
 ### Ljudprov på dator
 
 En intern mätning jämförde 72 uppspelningar i motorn vid 44,1 kHz. Bas, virvel och ackord spelades separat. En parameter i taget ställdes på minsta, mellersta och högsta värdet med övriga på modulens standardvärden. Samtliga redovisade värden var lika före och efter ändringen. Mix 0 gav identisk signal med originalet i alla sex fallen.
