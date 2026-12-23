@@ -111,6 +111,7 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 
 - **Phrase → Menu → Cycle** upprepar de första 1–128 stegen inom vald Length. Off är förvalt. Originalraderna finns kvar. Continue behåller fasen genom intilliggande fraser med samma cykel. Restart börjar från ettan.
 - **Godkänn när** fem mot sexton sammanfaller igen efter 80 steg, Stop och Play börjar om, andra spår håller sin puls och ett sparat projekt och dess WAV låter som den spelade sekvensen. Kontrollera även delade fraser.
+- Prova även tillfällig Timing under uppspelning och äldre HOP-kommandon. Kontrollera att normal uppspelning fortsätter på övriga spår.
 - Behåll separat styrning av transportens Loop. Överväg valbar startpunkt först om stegen i början av frasen begränsar arbetet.
 
 ### 0.3 · Övrig sequencer, instrument och Tables

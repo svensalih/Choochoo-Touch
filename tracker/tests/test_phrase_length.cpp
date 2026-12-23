@@ -485,3 +485,46 @@ TEST_CASE("Loop engine CCT 15 roundtrip validates cycle and leaves source rows i
   CHECK(p.phrases[1].cycle==0);
   std::remove(path);
 }
+
+TEST_CASE("Loop engine limits zero-time jumps on one track and retains valid HOP targets") {
+  for (int target:{2,5}) {
+    auto s=setup();
+    auto& p=s->project;
+    arrange(p,0,16);
+    arrange(p,1,16);
+    sample(p,48000);
+    hit(p,2);
+    p.phrases[0].cycle=5;
+    p.phrases[0].rows[0].fx[0]={fxHOP,uint8_t(target)};
+    chipnomadInitChips(s.get(),48000,nullptr);
+    auto& ps=s->playbackState;
+    playbackStartSong(&ps,0,0,1);
+    playbackNextFrame(s.get());
+    if (target==2) CHECK(ps.tracks[0].liveStep==2);
+    else CHECK(ps.tracks[0].mode==PlaybackMode::stopped);
+    for (int i=0;i<6;++i) playbackNextFrame(s.get());
+    CHECK(ps.tracks[1].phraseRow==1);
+  }
+}
+
+TEST_CASE("Loop engine early lookahead uses live audio snapshot across a wrap") {
+  auto s=setup();
+  auto& p=s->project;
+  arrange(p,0,16);
+  sample(p,48000);
+  hit(p,1);
+  chipnomadInitChips(s.get(),48000,nullptr);
+  auto& ps=s->playbackState;
+  REQUIRE(ps.p!=&p);
+  auto& live=ps.p->phrases[0];
+  live.cycle=5;
+  live.continueCycle=true;
+  live.rows[1].timing=-2;
+  playbackStartSong(&ps,0,0,1);
+  for (int tick=0;tick<=98;++tick) {
+    playbackNextFrame(s.get());
+    auto& t=ps.tracks[0];
+    CHECK(bool(t.note.noteTriggered)==(tick%30==4));
+    t.note.noteTriggered=0;
+  }
+}

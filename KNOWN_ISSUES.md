@@ -2,6 +2,7 @@
 
 - Appen behöver provas på fysisk Androidtelefon, särskilt markören, ljud vid ändring, minne och längre låtar. Telefonproven från tidigare versioner kvarstår.
 - Cycle börjar på första raden. Steg efter cykeln går att redigera men hörs i sekvensen först om du ökar längden på Cycle eller väljer Off. Fortsättning kräver samma cykellängd och Continue i båda fraserna. Transportens Loop styr om arrangemanget upprepas. En enskild exporterad takt förlängs aldrig automatiskt till fem.
+- Ett spår stoppas om 256 radläsningar i följd leder till omedelbara hopp i en enda tick. Granska HOP och SNG om ett spår stannar efter att Cycle aktiverats.
 - Prova vanliga noter först. HOP, SNG, markerade delområden, upprepade BEG/END-kurvor över Song-loopar och livebyten av Chain behöver fler kombinationsprov. MIDI-export är kvantiserad. M8 saknar Cycle.
 - CCT 15 kan inte öppnas i Preview 1 eller 7h. Använd Save As på en kopia. Även en oanvänd fras med Cycle kan kräva CCT 15.
 

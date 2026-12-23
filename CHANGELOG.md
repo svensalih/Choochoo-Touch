@@ -1,5 +1,6 @@
 # AMBR 0.3.0 Preview 2
 
+- Förhandslyssning av tidiga noter följer ändringarna i Timing och Humanize. Skydd mot cirkulära hopp på samma tick påverkar bara berört spår.
 - Nytt val **Cycle** i Phrase-menyn. Ange hur många steg från början av frasen som ska upprepas. Snabbvalen är Off, 3, 5, 7, 9 och 12. Skriv andra värden med siffrorna. Växla mellan Continue och Restart och tryck Apply. Cancel lämnar frasen oförändrad.
 - Cycle ändrar vilka rader som spelas. Length styr fortfarande när Chain går vidare. Inställningen följer frasen vid kopiering och Undo. Vid delad fras föreslås Make unique. Vid förkortning under cykelns längd krävs bekräftelse och Cycle stängs av.
 - Uppspelningsmarkören följer källraden. Rubriken visar cykellängden när Cycle används. Övriga spår och global Swing behåller sin puls. WAV och MIDI tar hänsyn till cykeln.

@@ -2,7 +2,8 @@
 
 ## Datorprov
 
-- 39 riktade tester godkända. De omfattar perioderna 1–128, två spår, fem mot sexton, ny start, Chain-byte, Song-loop, Swing, tidig not vid frasbyte, förkortning, CCT 15 och avvisade felaktiga fält.
+- Första helkörningen fångade en regression för tidiga noter vid förhandslyssning. Prognosen läste ur redigerarens projekt i stället för ljudtrådens publicerade version. Rättat och omprovat med ändrad timing enbart i ljudets kopia. Tillagt prov för ett giltigt HOP och ett cirkulärt HOP med ett andra spår som fortsätter.
+- 49 riktade tester godkända. De omfattar perioderna 1–128, två spår, fem mot sexton, ny start, Chain-byte, Song-loop, Swing, tidig not vid frasbyte, förkortning, CCT 15 och avvisade felaktiga fält.
 - WAV vid 48 kHz med Continue och 44,1 kHz med Restart samt MIDI för båda. Under 32 steg låg anslagen på steg 1, 6, 11, 16, 21, 26 och 31 med Continue. Med Restart kom 1, 6, 11, 16, 17, 22, 27 och 32. Noten på rad 14 låg kvar och hördes inte.
 - Separat prov av menyernas träffytor och redigering med simulerad skärm och transport godkänt. 1 177 kontroller inklusive fem skärmhöjder och tre pixeltätheter, Apply, Cancel, Off och Undo. Androids ljudingång med simulerade enheter och Java-proven för projekt, ljud och import godkändes.
 

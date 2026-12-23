@@ -774,7 +774,7 @@ static int rowHasFX(const PhraseRow* row, FXId fx) {
   return 0;
 }
 
-static PhraseRow* phraseRowAt(Project* p, int trackIdx, int songRow, int chainRow, int phraseRow, CyclePhase phase) {
+static PhraseRow* phraseRowAt(Project* p, int trackIdx, int songRow, int chainRow, int phraseRow, CyclePhase phase, int* source=nullptr) {
   if (songRow < 0 || songRow >= PROJECT_MAX_LENGTH || chainRow < 0 || chainRow >= 16 || phraseRow < 0 || phraseRow >= PHRASE_STEPS)
     return NULL;
   uint16_t chain = p->song[songRow][trackIdx];
@@ -782,7 +782,10 @@ static PhraseRow* phraseRowAt(Project* p, int trackIdx, int songRow, int chainRo
   uint16_t phrase = playbackResolvePhraseAt(p, songRow, trackIdx, chainRow);
   if (phrase>=PROJECT_MAX_PHRASES) return NULL;
   auto& ph=p->phrases[phrase];
-  return phraseRow>=ph.steps() ? NULL : &ph.rows[ph.sourceStep(phraseRow,phase)];
+  if (phraseRow>=ph.steps()) return NULL;
+  const int step=ph.sourceStep(phraseRow,phase);
+  if (source) *source=step;
+  return &ph.rows[step];
 }
 
 static PhraseRow* nextPhraseRowForGate(PlaybackState* state, int trackIdx) {
@@ -1207,7 +1210,8 @@ static bool timedNote(const Project* p, const PhraseRow& row) {
   return true;
 }
 
-void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
+// True only for an immediate SNG or HOP that needs another row this tick.
+static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
   if (!skipDelCheck) track->frameCounter = 0;
   Project* p = state->p;
@@ -1218,15 +1222,15 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
       resolvePhraseFX(state, trackIdx, &track->currentPhraseRow);
     if (!skipDelCheck && !phraseRowConditionsPass(track, &effective, track->phraseRow)) {
       progressEuclidean(state, trackIdx);
-      return;
+      return false;
     }
     if (!skipDelCheck) applyPhraseNthConditions(track, &effective, track->phraseRow);
     readPhraseRowDirect(state, trackIdx, &effective, skipDelCheck, 1);
-    return;
+    return false;
   }
 
   // If nothing is playing, skip it
-  if (track->mode == PlaybackMode::stopped || track->songRow == EMPTY_VALUE_16) return;
+  if (track->mode == PlaybackMode::stopped || track->songRow == EMPTY_VALUE_16) return false;
 
   uint16_t chainIdx = p->song[track->songRow][trackIdx];
   if (chainIdx != EMPTY_VALUE_16) {
@@ -1239,7 +1243,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
       Phrase* phrase = &p->phrases[phraseIdx];
       if (track->phraseRow<0 || track->phraseRow>=phrase->steps()) {
         // A shorter snapshot may arrive while the old step is sounding.
-        if (skipDelCheck || track->latePending) return;
+        if (skipDelCheck || track->latePending) return false;
         track->phraseRow=0;
       }
       int phraseRow = phrase->sourceStep(track->phraseRow,track->cyclePhase);
@@ -1250,14 +1254,14 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
         track->latePending = std::min(offset,
           int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
-        return;
+        return false;
       }
 
       PhraseRow effective = skipDelCheck ? track->currentPhraseRow : resolvePhraseFX(state, trackIdx, currentRow);
       currentRow = &effective;
       if (!skipDelCheck && !phraseRowConditionsPass(track, currentRow, phraseRow)) {
         progressEuclidean(state, trackIdx);
-        return;
+        return false;
       }
       if (!skipDelCheck) applyPhraseNthConditions(track, currentRow, phraseRow);
 
@@ -1271,7 +1275,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
             // Check if jump is negative and loop is disabled
             if (offset < 0 && !track->loop) {
               resetTrack(state, trackIdx);
-              return;
+              return false;
             }
 
             // Validate target song position
@@ -1285,7 +1289,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
                   if (state->stopRange.enabled && state->stopRange.level == 0 &&
                       newSongRow > state->stopRange.endSongRow) {
                     resetTrack(state, trackIdx);
-                    return;
+                    return false;
                   }
 
                   // Valid target, perform jump and read from new position
@@ -1296,8 +1300,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
                   track->phraseRow = 0;
                   resetTrackFXAuxState(state, trackIdx);
                   restartStructuralLFOs(state, trackIdx, 1, 1);
-                  readPhraseRow(state, trackIdx, skipDelCheck);
-                  return;
+                  return true;
                 }
               }
             }
@@ -1315,7 +1318,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
           // 0xFF = stop track
           if (hopValue == 0xFF) {
             resetTrack(state, trackIdx);
-            return;
+            return false;
           }
 
           uint8_t targetRow = hopValue & 0x0F;
@@ -1326,13 +1329,12 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
             for (auto& blend : track->blend) blend.active = 0;
             track->phraseRow = phrase->steps()-1;
             if (moveToNextPhraseRow(state, trackIdx)) {
-              return;
+              return false;
             }
             track->cyclePhase = {};
             track->phraseRow = std::min(int(targetRow),phraseStepsAt(p,track->songRow,trackIdx,track->chainRow)-1);
             resetTrackFXAuxState(state, trackIdx);
-            readPhraseRow(state, trackIdx, skipDelCheck);
-            return;
+            return true;
           } else {
             // Conditional jump with loop counter
             targetRow=std::min(int(targetRow),phrase->steps()-1);
@@ -1343,7 +1345,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
                   track->songRow != EMPTY_VALUE_16 &&
                   (targetRow < state->stopRange.startPhraseRow || targetRow > state->stopRange.endPhraseRow)) {
                 resetTrack(state, trackIdx);
-                return;
+                return false;
               }
 
               // Reset nested loop counters when hopping backwards
@@ -1359,7 +1361,7 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
               effective = resolvePhraseFX(state, trackIdx, &phrase->rows[targetRow]);
               if (!phraseRowConditionsPass(track, &effective, targetRow)) {
                 progressEuclidean(state, trackIdx);
-                return;
+                return false;
               }
               applyPhraseNthConditions(track, &effective, targetRow);
               currentRow = &effective;
@@ -1382,6 +1384,15 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
     // Safeguard for chain in song
     resetTrack(state, trackIdx);
   }
+  return false;
+}
+
+void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
+  // A cycle can wrap a jump target back to the same HOP. Follow jumps
+  // iteratively and bound zero-time work even in a circular arrangement.
+  for (int i=0;i<PROJECT_MAX_LENGTH;++i)
+    if (!readRowOrJump(state,trackIdx,skipDelCheck)) return;
+  resetTrack(state,trackIdx);
 }
 
 void resetOffsets(PlaybackState* state, int trackIdx) {
@@ -2620,16 +2631,15 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
                      threshold - track->speedPhase <= 5 &&
                      track->queue.mode == PlaybackMode::none && !state->loopRange.enabled &&
                      !state->stopRange.enabled && !track->note.fx[fxDEL].isOn) {
-            int song,chain,next;
-            const bool valid=nextTimingPosition(p,trackIdx,*track,song,chain,next);
-            const auto phase=valid && !next ? followingPhase(p,trackIdx,*track) : track->cyclePhase;
-            auto* row=valid ? phraseRowAt(p,trackIdx,song,chain,next,phase) : nullptr;
-            int offset=0;
-            if (row) {
-              const auto id=playbackResolvePhraseAt(p,song,trackIdx,chain);
-              const int source=p->phrases[id].sourceStep(next,phase);
-              offset=grooveOffset(p,trackIdx,source,*row,grooveValue,track->swingPhase+track->phraseRow+1);
-            }
+            // Predict from the same audio snapshot as readPhraseRow. Live
+            // timing previews can differ from the editor project.
+            Project* audio=state->p;
+            int song,chain,next,source;
+            const bool valid=nextTimingPosition(audio,trackIdx,*track,song,chain,next);
+            const auto phase=valid && !next ? followingPhase(audio,trackIdx,*track) : track->cyclePhase;
+            auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
+            const int offset=row ? grooveOffset(audio,trackIdx,source,*row,grooveValue,
+                                                track->swingPhase+track->phraseRow+1) : 0;
             if (row && offset<0 &&
                 threshold - track->speedPhase <= uint32_t(-offset) && timedNote(state->p,*row)) {
               int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;

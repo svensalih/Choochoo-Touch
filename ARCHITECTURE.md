@@ -6,6 +6,8 @@
 
 **Data.** Två fält före raderna i Phrase följer redan befintlig kopiering, historik och publicering till ljudtråden. Inga nya buffertar per not. Cycle ändrar aldrig innehållet på efterföljande rader. Även tomma fraser med Cycle reserveras. CCT 15 lagrar exempelvis `### Phrase A length=16 cycle=5 continue=1`. Läsaren kräver cycle mellan noll och length och continue noll eller ett. Avstängd cykel har continue noll. Utan aktiva cykler används CCT 13 eller 14 som i Preview 1.
 
+**Hopp och förhandslyssning.** Prognosen för tidiga noter läser samma publicerade ljuddata som uppspelningen. Redigerarens projekt kan sakna den tillfälliga rytmen. SNG och HOP som går direkt till nästa rad inom samma tick följs i en slinga utan rekursion. Om 256 radläsningar i samma tick enbart leder till nya hopp stoppas det berörda spåret. Detta hindrar exempelvis HOP till steg 6 i en femstegscykel från att anropa sig självt på steg 1 utan slut.
+
 **Export.** WAV använder uppspelningsmotorn. MIDI använder samma radberäkning och fasövergång med sin befintliga kvantisering. Förberedda BEG/END-segment följer källraderna vid en linjär genomspelning. M8-export avbryts med ett meddelande om en refererad fras använder Cycle.
 
 # AMBR 0.3.0 Preview 1 • Variabel Phrase-längd
