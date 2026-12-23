@@ -55,7 +55,7 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length };
 constexpr int restChoice(int row,int col) {
   return row>=3 && row<=10 && col>=0 && col<2 ? (row-3)*2+col+1:0;
 }
@@ -82,7 +82,7 @@ constexpr int phraseStep(int top,int row,Dock d) {
   return top+row-gridFirst(Page::phrase,d);
 }
 constexpr int beatColors[]={0x412b15,0x1b262f,0x39212c,0x1a3026};
-constexpr int beatColor(int step) { return beatColors[step/4]; }
+constexpr int beatColor(int step) { return beatColors[(step/4)%4]; }
 constexpr bool startsBeat(int step) { return step%4==0; }
 Page page();
 inline bool inputsChanged=true;
@@ -152,6 +152,7 @@ constexpr int defaultRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 
 inline int closedRows(Page v) { return defaultRows(v)-foldedRows; }
 // Keep tool and transport IDs stable. Only the last grid rows collapse.
 inline int gridFooter(Page v,Dock d) {
+  if (d==Dock::length) return 8;
   if (tempoPad(v,11)) return 11;
   if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
     return gridFirst(v,d)+defaultRows(v);
@@ -168,8 +169,9 @@ inline bool gridRow(Page v,Dock d,int row) {
   return tracker(v) && row>=gridFirst(v,d) && row<gridEnd(v,d);
 }
 inline int trackStart(Page v) { return v==Page::phrase ? 12:11; }
+inline int activeSteps=16;
 inline int phraseOffset(int top,Dock d) {
-  return std::clamp(top,0,16-visibleRows(Page::phrase,d));
+  return std::clamp(top,0,std::max(0,activeSteps-visibleRows(Page::phrase,d)));
 }
 inline bool trackRow(Page v,Dock d,int row) {
   const int first=trackStart(v);
@@ -247,6 +249,9 @@ struct Surface {
       if (r==14 || (mode==Page::fxValue && r>=5 && r<=8)) return 3;
       return r==12?2:1;
     }
+    if (mode==Page::phrase && tools==Dock::length && r>=8 && r<=13)
+      return r==8 ? 1:r==9 ? 6:r<=11 ? 5:r==12 ? 2:3;
+    if (mode==Page::phrase && tools==Dock::menu && r==13) return 5;
     if (tracker(mode)) {
       if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
       if (mode==Page::phrase && tools==Dock::selection && r==1) return 2;

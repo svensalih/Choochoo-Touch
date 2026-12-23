@@ -41,7 +41,8 @@ struct Arrangement {
   int count=0,top=0,selected=-1,unplaced=-1;
   bool active=false,phrase=false,listening=false,sharedParent=false;
   bool choosingRest=false;
-  int suggestedRest=0;
+  int suggestedRest=0; // whole bars for the original quick choices
+  int suggestedSteps=0;
   int song=0,track=0,bar=0,parent=-1,original=-1;
   uint64_t revision=0;
 
@@ -57,28 +58,44 @@ struct Arrangement {
 
   // Only infer a duration when all populated tracks agree. A blank row
   // and a row with an unplayable reference both need an explicit choice.
-  static int restSuggestion(const Project& p,int row) {
+  static int chainSteps(const Project& p,int ref,bool predictable=false) {
+    int total=0;
+    const int count=bars(p,ref);
+    for (int i=0;i<count;++i) {
+      auto& ph=p.phrases[barValue(p,ref,i)];
+      if (predictable) for (int r=0;r<ph.steps();++r)
+        for (auto fx:ph.rows[r].fx) if (fx.command==fxHOP) return 0;
+      total+=ph.steps();
+    }
+    return total;
+  }
+  static int restSteps(const Project& p,int row) {
     int length=0;
     for (int t=0;t<p.tracksCount && t<PROJECT_MAX_TRACKS;++t) {
       int ref=p.song[row][t];
       if (ref==EMPTY_VALUE_16) continue;
-      int n=bars(p,ref);
+      int n=chainSteps(p,ref,true);
       if (!n || (length && n!=length)) return 0;
       length=n;
     }
     return length;
   }
 
+  static int restSuggestion(const Project& p,int row) {
+    int steps=restSteps(p,row);
+    return steps%16 ? 0:steps/16;
+  }
+
   // A Rest is ordinary editable music. Never hide a newly entered note,
   // instrument or effect behind a stale Rest label in the Song grid.
-  static int restLength(const Project& p,int ref) {
+  static int restDuration(const Project& p,int ref) {
     if (ref<0 || ref>=PROJECT_MAX_CHAINS) return 0;
     auto name=p.viewMode==ViewMode::simplified ? p.patterns[ref].name:p.chains[ref].name;
     if (std::strcmp(name,"Rest")) return 0;
     const int n=bars(p,ref);
     for (int i=0;i<n;++i) {
       const auto& ph=p.phrases[barValue(p,ref,i)];
-      for (int j=0;j<16;++j) {
+      for (int j=0;j<ph.steps();++j) {
         const auto& step=ph.rows[j];
         if (step.note!=(!i && !j ? NOTE_OFF:EMPTY_VALUE_8) ||
             step.instrument!=EMPTY_VALUE_8 || step.volume!=EMPTY_VALUE_16 ||
@@ -86,11 +103,22 @@ struct Arrangement {
         for (auto fx:step.fx) if (fx.command!=FX_ID_EMPTY) return 0;
       }
     }
-    return n;
+    return chainSteps(p,ref);
+  }
+  static int restLength(const Project& p,int ref) {
+    const int steps=restDuration(p,ref);
+    return steps%16 ? 0:steps/16;
   }
 
   bool placeRest(Project& p,int n) {
-    if (!canRest() || !matches(p,song,track,bar) || n<1 || n>16) return false;
+    return n>=1 && n<=16 && placeRestSteps(p,16*n);
+  }
+  bool placeRestSteps(Project& p,int steps) {
+    if (!canRest() || !matches(p,song,track,bar) || steps<1 || steps>16*PHRASE_STEPS) return false;
+    // Keep the 7h representation for ordinary whole-bar rests. The first
+    // phrase holds any remainder, followed by identical full blank phrases.
+    const int block=steps%16 || steps>256 ? PHRASE_STEPS:16;
+    const int n=(steps+block-1)/block;
     const bool simple=p.viewMode==ViewMode::simplified;
     // Reserve all destinations before writing. Release once on the first
     // step, then share a blank phrase only within this rest.
@@ -107,7 +135,11 @@ struct Arrangement {
         (n>1 && !editHistoryCapture(&p,EditObject::phrase,blank))) return false;
     phraseClear(&p.phrases[first]);
     p.phrases[first].rows[0].note=NOTE_OFF;
-    if (n>1) phraseClear(&p.phrases[blank]);
+    p.phrases[first].length=steps-(n-1)*block;
+    if (n>1) {
+      phraseClear(&p.phrases[blank]);
+      p.phrases[blank].length=block;
+    }
     if (simple) {
       auto& pat=p.patterns[ref];
       patternClear(&pat);
@@ -203,7 +235,8 @@ struct Arrangement {
     }
     active=true;
     choosingRest=false;
-    suggestedRest=canRest() ? restSuggestion(p,row):0;
+    suggestedSteps=canRest() ? restSteps(p,row):0;
+    suggestedRest=suggestedSteps%16 ? 0:suggestedSteps/16;
     return true;
   }
 

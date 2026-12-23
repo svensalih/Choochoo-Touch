@@ -327,8 +327,11 @@ int8_t chainIsEmpty(Project* project, int chain) {
 
 // Is phrase empty?
 int8_t phraseIsEmpty(Project* project, int phrase) {
-  if (project->phrases[phrase].name[0]) return 0;
+  if (project->phrases[phrase].steps()!=DEFAULT_STEPS || project->phrases[phrase].name[0]) return 0;
   for (int c = 0; c < 16; c++) {
+    const auto& row=project->phrases[phrase].rows[c];
+    if (row.timing || row.swing || row.noteEQ.bypass) return 0;
+    for (auto hz:row.noteEQ.hz) if (hz) return 0;
     if (project->phrases[phrase].rows[c].note != EMPTY_VALUE_8) return 0;
     if (project->phrases[phrase].rows[c].instrument != EMPTY_VALUE_8) return 0;
     if (project->phrases[phrase].rows[c].volume != EMPTY_VALUE_16) return 0;
@@ -419,8 +422,9 @@ int projectGetTotalTracks(Project* p) {
 
 // Clear a single phrase with proper initialization
 void phraseClear(Phrase* phrase) {
-  memset(phrase->name, 0, sizeof(phrase->name));
-  for (int d = 0; d < 16; d++) {
+  *phrase = {};
+  phrase->length = DEFAULT_STEPS;
+  for (int d = 0; d < PHRASE_STEPS; d++) {
     phrase->rows[d].noteEQ = {};
     phrase->rows[d].swing = 0;
     phrase->rows[d].timing = 0;

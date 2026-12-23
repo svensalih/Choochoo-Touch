@@ -244,3 +244,19 @@ TEST_CASE_FIXTURE(GridFixture,"Arrange list scroll never taps, swipes tracks or 
   CHECK_FALSE(beginGrid(100+2*8,0,edge(2),w,h));
 }
 }
+
+namespace touch {
+TEST_CASE_FIXTURE(GridFixture,"Phrase length extends an edge selection through step 128") {
+  activeSteps=128;
+  start(3,0);
+  CHECK(move(edge(12),10));
+  hold(10,12500);
+  CHECK(batch.count()==128);
+  CHECK(batch.mask.has(127));
+  CHECK(move(edge(12),12520,true));
+  CHECK(phraseOffset(127,tools)+visibleRows(Page::phrase,tools)==128);
+  activeSteps=1;
+  CHECK(phraseOffset(5,tools)==0);
+  activeSteps=16;
+}
+}

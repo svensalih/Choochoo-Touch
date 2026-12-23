@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7h · Plan med variabel Phrase-längd
+Android · 0.3.0 Preview 1 · Separat testgren
+
+## Pågår • Variabel Phrase-längd
+
+Användaren har gett startbesked efter den tekniska förstudien. Testgrenen har individuella längder på 1–128 steg. 7h finns kvar som referens. Telefonprovet för 0.2 är uppskjutet och behöver göras tillsammans med utvärderingen av denna förhandsversion. Se [testlistan](TESTING.md). Ingen ny Loop Engine, Drift eller Aging ingår i denna leverans.
+
+Nästa beslut tas efter att användaren har provat egna projekt, fyrtaktersloopar, udda längder och export. Prioritera noter, sparning, prestanda och timing före fler funktioner.
 
 ## 1. Efter den samlade ljudkontrollen
 
@@ -12,7 +18,7 @@ Android · 0.2.8 Preview 7h · Plan med variabel Phrase-längd
 
 - I 7b.2 upplevde användaren liten skillnad mellan resonanslägena och önskar återkomma senare. Behåll både AMBR och Legacy.
 - Testa Mixer → Track FX enligt [telefonprotokollet](TESTING.md). Utvärdera reglage, förbikoppling och användbarhet med egna ljud.
-- Variabel Phrase-längd ligger kvar i 0.3.
+- Variabel Phrase-längd provas på separat gren.
 
 ## 2. Slutför effektarbetet
 
@@ -69,7 +75,7 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 - Bygg fyra takter i Chain, arrangera i Song och gör en variation med Make unique. Kontrollera Repeat, Duplicate, Undo, spårnamn, mute och solo.
 - Prova resampling av valt spår samt export av sampling, låt och separata spår där det stöds. Jämför längd, tonhöjd, svansar och nivå. Spårinspelning i 7a tar med spårets egna effekter. Gemensamt delay och reverb tillkommer senare i mixen.
 
-**Beslut efter helhetsprovet.** Rätta blockerande fel först. Om kärnflödet håller väljs ett avgränsat nästa arbete utifrån telefonprov och lyssning. Variabel Phrase-längd ingår i sequencerarbetet för 0.3 tillsammans med Tables och instrument. Utvärdera 0.2 innan nästa huvudversion startas.
+**Beslut efter helhetsprovet.** Rätta blockerande fel först. Om kärnflödet håller väljs ett avgränsat nästa arbete utifrån telefonprov och lyssning. Variabel Phrase-längd ingår i sequencerarbetet för 0.3 tillsammans med Tables och instrument. Utvärderingen av 0.2 återstår före godkännande av 0.3.
 
 ## 4. Ge AMBR en egen musikalisk riktning
 
@@ -94,7 +100,7 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 
 **Versionerna nedan samlar kvarvarande krav.** Flera funktioner finns redan i 0.2.8. Verifiera dem i sitt sammanhang och komplettera där det behövs. Inga grundkrav stryks och inga datum utlovas.
 
-### 0.3 · Variabel Phrase-längd · Planerad
+### 0.3 · Variabel Phrase-längd · Preview 1
 
 - **Phrase → Menu → Length.** Välj 1–128 steg per Phrase. Standard är 16. Snabbval för 4, 8, 16, 32, 64 och 128. Vid fyra steg per slag i 4/4 ger 64 steg fyra takter i en enda Phrase.
 - Förläng med tomma steg eller upprepa befintligt mönster. Behåll noter och parametrar. Varna innan en förkortning tar bort data. Stöd avbryt, Undo, Redo och Make unique för delade fraser.

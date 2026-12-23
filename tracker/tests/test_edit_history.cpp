@@ -1134,3 +1134,59 @@ TEST_CASE_FIXTURE(HistoryFixture,"7h Rest handles both views and rejects stale o
   CHECK_FALSE(a.placeRest(p,1));
 }
 }
+
+#include "touch_length.h"
+TEST_CASE_FIXTURE(HistoryFixture,"Phrase length Make unique and resizing undo together") {
+  auto& p=project();
+  p.song[0][0]=p.song[1][0]=1;
+  p.chains[1].rows[0].phrase=2;
+  p.phrases[2].rows[0].note=48;
+  int ref,id;
+  {
+    EditHistoryScope resize("Phrase length");
+    REQUIRE(touch::makeUnique(p,0,0,0)==touch::UniqueResult::changed);
+    ref=p.song[0][0];
+    id=p.chains[ref].rows[0].phrase;
+    REQUIRE(id!=2);
+    REQUIRE(editHistoryCapture(EditObject::phrase,id));
+    touch::LengthEdit edit{16,128};
+    edit.repeat=true;
+    REQUIRE(edit.apply(p.phrases[id]));
+  }
+  CHECK(p.phrases[2].steps()==16);
+  CHECK(p.phrases[id].rows[112].note==48);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[0][0]==1);
+  CHECK(p.phrases[id].steps()==16);
+  CHECK(p.phrases[id].rows[112].note==EMPTY_VALUE_8);
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[0][0]==ref);
+  CHECK(p.phrases[id].steps()==128);
+  CHECK(p.phrases[id].rows[112].note==48);
+  CHECK(p.song[1][0]==1);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Phrase length exact Rest with mixed and irregular chains") {
+  auto& p=project();
+  p.tracksCount=3;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=1;
+  p.phrases[1].length=64;
+  p.song[0][1]=1;
+  for (int i=0;i<4;i++) p.chains[1].rows[i].phrase=2;
+  touch::Arrangement picker;
+  REQUIRE(picker.open(p,false,0,2,0));
+  CHECK(picker.suggestedRest==4);
+  p.phrases[1].length=15;
+  REQUIRE(picker.open(p,false,0,2,0));
+  CHECK(picker.suggestedSteps==0);
+  p.song[0][1]=EMPTY_VALUE_16;
+  REQUIRE(picker.open(p,false,0,2,0));
+  CHECK(picker.suggestedSteps==15);
+  REQUIRE(picker.placeRestSteps(p,picker.suggestedSteps));
+  CHECK(touch::Arrangement::restDuration(p,p.song[0][2])==15);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[0][2]==EMPTY_VALUE_16);
+  REQUIRE(editHistoryRedo());
+  CHECK(touch::Arrangement::restDuration(p,p.song[0][2])==15);
+}

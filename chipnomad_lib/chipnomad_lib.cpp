@@ -139,11 +139,38 @@ public:
   }
 };
 
+// Only active rows belong to the playback snapshot. Clear previously active
+// tails on shrink. No allocation, locks or lifetime management on the mixer.
+static void publishRows(Project& to,const Project& from) {
+  auto* dst=reinterpret_cast<unsigned char*>(&to);
+  const size_t first=reinterpret_cast<unsigned char*>(&to.phrases)-dst;
+  const size_t end=first+sizeof(to.phrases);
+  auto* src=reinterpret_cast<const unsigned char*>(&from);
+  memcpy(dst,src,first);
+  memcpy(dst+end,src+end,sizeof(Project)-end);
+  for (int id=0;id<PROJECT_MAX_PHRASES;++id) {
+    auto& target=to.phrases[id];
+    const auto& phrase=from.phrases[id];
+    const int old=target.steps(), n=phrase.steps();
+    memcpy(&target,&phrase,offsetof(Phrase,rows)+n*sizeof(PhraseRow));
+    // A freshly recycled slot may never have held the removed rows.
+    // Zero memory is a note at pitch zero, not an empty tracker cell.
+    if (old>n) {
+      PhraseRow blank{};
+      blank.note=blank.instrument=EMPTY_VALUE_8;
+      blank.volume=EMPTY_VALUE_16;
+      for (auto& fx:blank.fx) fx={FX_ID_EMPTY,0};
+      std::fill(target.rows+n,target.rows+old,blank);
+    }
+  }
+}
+
 static int soundingPhrase(Project& p,const PlaybackTrackState& track,int t) {
   if (track.liveSong<0 || track.liveSong>=PROJECT_MAX_LENGTH || track.liveChain<0 ||
-      track.liveChain>=16 || track.liveStep<0 || track.liveStep>=16 || t>=p.tracksCount)
+      track.liveChain>=16 || track.liveStep<0 || track.liveStep>=PHRASE_STEPS || t>=p.tracksCount)
     return -1;
-  return playbackResolvePhraseAt(&p,track.liveSong,t,track.liveChain);
+  int id=playbackResolvePhraseAt(&p,track.liveSong,t,track.liveChain);
+  return id<PROJECT_MAX_PHRASES && track.liveStep<p.phrases[id].steps() ? id:-1;
 }
 
 static float effectiveTrackSend(ChipNomadState*, int, bool);
@@ -505,7 +532,7 @@ class AudioCommandQueue {
       }
     }
 #endif
-    state->audioProject = snapshot.project;
+    publishRows(state->audioProject,snapshot.project);
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
     for (auto& handle : snapshot.spatial) handle = {};
@@ -901,7 +928,7 @@ class AudioCommandQueue {
   struct Settings { uint64_t trackMask = ~UINT64_C(0); LoopRange loopRange{}; uint8_t loopDirty = 0; };
   struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; };
   struct ProjectSnapshot {
-    Project project;
+    Project project{};
     PreparedBlends blends;
     BeadsPool::Handle beads[BeadsPool::capacity];
     SpatialInsertPool::Handle spatial[SpatialInsertPool::slots];
@@ -954,7 +981,7 @@ class AudioCommandQueue {
       slot = findFree(projectSlots_);
       if (slot < 0) return 0;
     }
-    projectSlots_[slot].value.project = project;
+    publishRows(projectSlots_[slot].value.project,project);
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
     if (groove) snapshot.grooveSettings=*groove;
@@ -1425,7 +1452,7 @@ static int motionPhraseLocation(ChipNomadState* state, int trackIdx, uint16_t* p
   if (track->mode == PlaybackMode::stopped || track->mode == PlaybackMode::phraseRow ||
       track->songRow < 0 || track->songRow >= PROJECT_MAX_LENGTH ||
       track->chainRow < 0 || track->chainRow >= PROJECT_MAX_LENGTH ||
-      track->phraseRow < 0 || track->phraseRow >= 16) return 0;
+      track->phraseRow < 0 || track->phraseRow >= PHRASE_STEPS) return 0;
   uint16_t chain = project->song[track->songRow][trackIdx];
   if (chain == EMPTY_VALUE_16 || chain >= PROJECT_MAX_CHAINS) return 0;
   *phrase = project->chains[chain].rows[track->chainRow].phrase;
@@ -3003,7 +3030,7 @@ static int prepareRenderChunk(ChipNomadState* state, float* output, int frames,
     const auto& note=track.soundingEQ;
     const auto& edit=state->audioCommands->edit;
     const bool target=edit.scope==EQPreview::note && track.liveStep>=0 &&
-      track.liveStep<16 && (edit.steps&(1u<<track.liveStep)) &&
+      edit.steps.has(track.liveStep) &&
       soundingPhrase(state->audioProject,track,t)==edit.target;
     InstrumentEQ settings;
     const InstrumentEQ* step=nullptr;

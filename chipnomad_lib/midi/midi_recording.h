@@ -13,7 +13,7 @@ struct MidiRecordEvent {
   uint8_t instrument;
   uint8_t velocity;
   uint8_t delay;
-  uint16_t eraseMask = 0;
+  StepMask eraseMask = 0;
   uint32_t sequence = 0;
   uint8_t track = 0;
   bool replaceExisting = false;
@@ -34,7 +34,7 @@ class MidiRecording {
   static constexpr unsigned capacity = 64;
   struct Position { uint16_t phrase; uint8_t row; uint16_t tick; };
   struct Tick { uint64_t timestamp; Position tracks[PROJECT_MAX_TRACKS]; };
-  struct Span { uint16_t phrase; uint16_t rows; };
+  struct Span { uint16_t phrase; StepMask rows; };
   struct Held {
     bool active = false, overflow = false;
     uint64_t started = 0;

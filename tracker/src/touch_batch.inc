@@ -79,8 +79,8 @@ static void openBatch(int op,bool single=false) {
   if (eqMenu) {
     eqFirst=batch.first();
     eqNotes=0;
-    for (int i=0;i<16;++i) {
-      if (!(batch.mask&(1u<<i)) || ::touch::readPhrase(p,batchPhrase).rows[i].note>=p.pitchTable.length) continue;
+    for (int i=0;i < ::touch::readPhrase(p,batchPhrase).steps();++i) {
+      if (!(batch.mask.has(i)) || ::touch::readPhrase(p,batchPhrase).rows[i].note>=p.pitchTable.length) continue;
       if (!eqNotes) eqFirst=i;
       ++eqNotes;
     }
@@ -106,9 +106,9 @@ static void openBatch(int op,bool single=false) {
   batchOpen=true;
   if (humanMenu) {
     lengthAvailable=false;
-    for (int i=0;i<16;++i) {
+    for (int i=0;i < ::touch::readPhrase(p,batchPhrase).steps();++i) {
       auto& step=::touch::readPhrase(p,batchPhrase).rows[i];
-      if ((batch.mask&(1u<<i)) && step.note<p.pitchTable.length)
+      if ((batch.mask.has(i)) && step.note<p.pitchTable.length)
         for (auto fx:step.fx) if (fx.command==fxOFF && fx.value) lengthAvailable=true;
     }
     choices.suggest(batch);
@@ -152,8 +152,8 @@ static const char* batchText(int r,int c) {
   if (r==1) {
     int notes=0;
     auto& p=chipnomadState->project;
-    for (int i=0;i<16;++i)
-      if ((batch.mask&(1u<<i)) && ::touch::readPhrase(p,batchPhrase).rows[i].note<p.pitchTable.length) ++notes;
+    for (int i=0;i < ::touch::readPhrase(p,batchPhrase).steps();++i)
+      if ((batch.mask.has(i)) && ::touch::readPhrase(p,batchPhrase).rows[i].note<p.pitchTable.length) ++notes;
     if (humanMenu) snprintf(buf,sizeof(buf),"T%d   %d steps   %d notes",*pSongTrack+1,batch.count(),notes);
     else if (batch.op==BatchOp::swing && batch.scope) {
       if (batch.scope==2) return "Swing   All tracks";
@@ -221,7 +221,7 @@ static const char* batchText(int r,int c) {
     if (r==9 && c==1) {
       int count=0;
       const auto& phrase=::touch::readPhrase(chipnomadState->project,batchPhrase);
-      for (int i=0;i<16;++i) count+=batch.fillTarget(i,phrase.rows[i]);
+      for (int i=0;i < phrase.steps();++i) count+=batch.fillTarget(i,phrase.rows[i]);
       return number("Write to %d steps",count);
     }
   }

@@ -429,9 +429,36 @@ struct PhraseRow {
 
 // Short, printable labels travel with the referenced music and its Undo snapshot.
 constexpr int ARRANGEMENT_NAME_SIZE = 16;
+constexpr int PHRASE_STEPS = 128;
+constexpr int DEFAULT_STEPS = 16;
+
+// Value storage keeps edits, Undo and playback snapshots independent. The
+// audio thread never allocates or releases a row. Zero-initialized legacy
+// objects have the default length until explicitly initialized.
 struct Phrase {
-  PhraseRow rows[16];
   char name[ARRANGEMENT_NAME_SIZE];
+  uint8_t length;
+  PhraseRow rows[PHRASE_STEPS];
+  int steps() const { return length && length<=PHRASE_STEPS ? length : DEFAULT_STEPS; }
+};
+
+struct StepMask {
+  uint64_t bits[2];
+  constexpr StepMask(uint64_t low=0) : bits{low,0} {}
+  static StepMask single(int i) {
+    StepMask m;
+    if (unsigned(i)<PHRASE_STEPS) m.bits[i/64]=uint64_t(1)<<(i%64);
+    return m;
+  }
+  bool has(int i) const {
+    return unsigned(i)<PHRASE_STEPS && (bits[i/64] & (uint64_t(1)<<(i%64)));
+  }
+  explicit operator bool() const { return bits[0] || bits[1]; }
+  bool operator==(StepMask b) const { return bits[0]==b.bits[0] && bits[1]==b.bits[1]; }
+  bool operator!=(StepMask b) const { return !(*this==b); }
+  uint64_t operator&(uint64_t low) const { return bits[0]&low; }
+  StepMask& operator|=(StepMask b) { bits[0]|=b.bits[0]; bits[1]|=b.bits[1]; return *this; }
+  StepMask& operator^=(StepMask b) { bits[0]^=b.bits[0]; bits[1]^=b.bits[1]; return *this; }
 };
 
 // Chains

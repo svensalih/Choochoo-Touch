@@ -10,7 +10,7 @@ namespace touch {
 enum class BatchOp { timing, humanize, swing, fill, eq };
 struct Batch {
   BatchOp op=BatchOp::timing;
-  uint16_t mask=0;
+  StepMask mask;
   int delta=0, jitter=1, velocity=8, amount=58, division=0,scope=0;
   int interval=4, pulses=1, fill=0,note=48,instrument=0,volume=100;
   FXCell fx{FX_ID_EMPTY,0};
@@ -35,20 +35,20 @@ struct Batch {
     return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::swing;
   }
   // An absolute editor for one note and a relative shift for a selection.
-  int timingAt(const PhraseRow* rows,int i) const {
+  int timingAt(const PhraseRow* rows,int i,int steps=DEFAULT_STEPS) const {
     if (!single) return std::clamp(int(rows[i].timing)+delta,-5,5);
     int low=i ? -5+std::clamp(int(rows[i-1].timing),0,5):-5;
-    int high=i<15 ? 5+std::clamp(int(rows[i+1].timing),-5,0):5;
+    int high=i+1<steps ? 5+std::clamp(int(rows[i+1].timing),-5,0):5;
     return std::clamp(delta,low,high);
   }
   void range(int a,int b) {
     mask=0;
-    for (int i=std::min(a,b);i<=std::max(a,b);i++) mask|=1u<<i;
+    for (int i=std::min(a,b);i<=std::max(a,b);i++) mask|=StepMask::single(i);
   }
-  int first() const { for (int i=0;i<16;++i) if (mask&(1u<<i)) return i; return 0; }
-  int count() const { int n=0; for (int i=0;i<16;i++) n+=(mask>>i)&1; return n; }
+  int first() const { for (int i=0;i<PHRASE_STEPS;++i) if (mask.has(i)) return i; return 0; }
+  int count() const { int n=0; for (int i=0;i<PHRASE_STEPS;i++) n+=mask.has(i); return n; }
   bool fillTarget(int row, const PhraseRow& dest) const {
-    if (!(mask&(1u<<row)) || (row-first())%interval>=pulses) return false;
+    if (!(mask.has(row)) || (row-first())%interval>=pulses) return false;
     if (fill<5) return true;
     if (fill>7) return false;
     const auto command=dest.fx[fill-5].command;
@@ -59,11 +59,11 @@ struct Batch {
     if (scope==1) g.track[track]=groove();
     else if (scope==2) g.global=groove();
   }
-  void apply(PhraseRow* rows,int length) const {
+  void apply(PhraseRow* rows,int length,int steps=DEFAULT_STEPS) const {
     int start=first(), firstShift=99;
     bool varied=false;
-    for (int i=start;i<16;++i) {
-      if (!(mask&(1u<<i))) continue;
+    for (int i=start;i<steps;++i) {
+      if (!(mask.has(i))) continue;
       auto& row=rows[i];
       if (op==BatchOp::fill) {
         if (!fillTarget(i,row)) continue;
@@ -76,7 +76,7 @@ struct Batch {
       }
       if (op==BatchOp::swing) { if (!scope) row.swing=groove(); continue; }
       if (row.note>=length) continue;
-      if (op==BatchOp::timing) row.timing=timingAt(rows,i);
+      if (op==BatchOp::timing) row.timing=timingAt(rows,i,steps);
       if (op==BatchOp::humanize) {
         const int v=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
         const bool strong=i%4==0;
@@ -92,7 +92,7 @@ struct Batch {
             // Feel anchors strong beats, delays quieter notes and introduces
             // gradual drift. With Feel off every integer is equally eligible.
             float f=feel*.01f;
-            float drift=(int(seed%201)-100)*.0015f*(i-7.5f)/8.f;
+            float drift=(int(seed%201)-100)*.0015f*(i-(steps-1)*.5f)/(steps*.5f);
             shift=std::clamp(int(std::round(shift*(1-f*(strong?.8f:.25f))+
               jitter*f*(drift+std::max(0,100-v)*.004f))),lo,hi);
           }
@@ -141,7 +141,7 @@ struct RhythmPreview {
     : phrase(p.phrases[index]),groove(p.grooveSettings) {
     if (original || !b.rhythm()) return;
     if (b.op==BatchOp::swing && b.scope) b.setGroove(groove,track);
-    else b.apply(phrase.rows,p.pitchTable.length);
+    else b.apply(phrase.rows,p.pitchTable.length,phrase.steps());
   }
 };
 
@@ -177,7 +177,7 @@ struct HumanChoices {
   Phrase preview(const Phrase& source,int length) const {
     Phrase copy=source;
     if (current>=0) {
-      options[current].apply(copy.rows,length);
+      options[current].apply(copy.rows,length,copy.steps());
     }
     return copy;
   }

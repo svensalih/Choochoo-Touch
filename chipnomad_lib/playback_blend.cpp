@@ -1,11 +1,11 @@
 #include "playback_blend.h"
 #include <algorithm>
 
-static_assert(PROJECT_MAX_LENGTH * 16 * 16 <= 65536, "Blend row distances need wider storage");
+static_assert(PROJECT_MAX_LENGTH<=256 && PHRASE_STEPS<=128, "Blend key layout");
 
 uint32_t blendPhraseKey(int track, int column, int songRow, int chainRow, int row) {
-  return (uint32_t(track * 3 + column) << 16) |
-         (uint32_t(songRow) << 8) | (uint32_t(chainRow) << 4) | uint32_t(row);
+  return (uint32_t(track * 3 + column) << 19) |
+         (uint32_t(songRow) << 11) | (uint32_t(chainRow) << 7) | uint32_t(row);
 }
 
 uint32_t blendTableKey(int table, int column, int row) {
@@ -28,15 +28,15 @@ void PreparedBlends::prepare(const Project& p) {
     if (cell.command == fxBEG) pending = {key, row, true};
     else if (cell.command == fxEND) {
       if (pending.active)
-        segments.push_back({pending.key, key, uint16_t(row - pending.row), cell.value});
+        segments.push_back({pending.key, key, row - pending.row, cell.value});
       pending.active = false;
     } else if (cell.command != FX_ID_EMPTY) pending.active = false;
   };
   // Skip arrangement expansion entirely for projects without phrase markers.
   bool hasBegin = false;
   for (const auto& phrase : p.phrases)
-    for (const auto& row : phrase.rows)
-      for (const auto& cell : row.fx)
+    for (int i=0;i<phrase.steps();++i)
+      for (const auto& cell : phrase.rows[i].fx)
         hasBegin |= cell.command == fxBEG;
   if (hasBegin) {
     for (int track = 0; track < p.tracksCount; ++track) {
@@ -57,7 +57,7 @@ void PreparedBlends::prepare(const Project& p) {
             if (bar == 0) for (auto& item : pending) item.active = false;
             break;
           }
-          for (int row = 0; row < 16; ++row, ++ordinal)
+          for (int row = 0; row < p.phrases[phrase].steps(); ++row, ++ordinal)
             for (int lane = 0; lane < 3; ++lane)
               visit(pending[lane], p.phrases[phrase].rows[row].fx[lane],
                     blendPhraseKey(track, lane, song, bar, row), ordinal);

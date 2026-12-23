@@ -71,6 +71,11 @@ uint8_t playbackResolveTransposeAt(Project* p, int songRow, int trackIdx, int ch
   }
 }
 
+static int phraseStepsAt(Project* p,int song,int t,int chain) {
+  const auto id=playbackResolvePhraseAt(p,song,t,chain);
+  return id<PROJECT_MAX_PHRASES ? p->phrases[id].steps() : DEFAULT_STEPS;
+}
+
 int playbackResolveLengthAt(Project* p, int songRow, int trackIdx) {
   if (songRow < 0 || songRow >= PROJECT_MAX_LENGTH) return 16;
   if (trackIdx < 0 || trackIdx >= PROJECT_MAX_TRACKS) return 16;
@@ -104,7 +109,7 @@ static uint32_t nextConditionRandom(PlaybackTrackState* track) {
 }
 
 static int phraseRowConditionsPass(PlaybackTrackState* track, PhraseRow* row, int rowIdx) {
-  uint32_t visit = ++track->conditionVisits[rowIdx & 15];
+  uint32_t visit = ++track->conditionVisits[rowIdx & (PHRASE_STEPS-1)];
   for (int i = 0; i < 3; ++i) {
     FXId type = row->fx[i].command;
     uint8_t value = row->fx[i][1];
@@ -135,7 +140,7 @@ static bool nthLoopPasses(uint32_t loopCount, uint8_t value) {
 }
 
 static void applyPhraseNthConditions(PlaybackTrackState* track, PhraseRow* row, int rowIdx) {
-  const uint32_t loopCount = track->conditionVisits[rowIdx & 15];
+  const uint32_t loopCount = track->conditionVisits[rowIdx & (PHRASE_STEPS-1)];
   for (int column = 0; column < 3; ++column) {
     if (row->fx[column].command != fxNTH) continue;
     const uint8_t value = row->fx[column].value;
@@ -275,11 +280,12 @@ static PhraseRow resolvePhraseFX(PlaybackState* state, int trackIdx, const Phras
   if (position != track->blendNextPosition)
     for (auto& blend : track->blend) blend.active = 0;
   uint32_t next = position + 1;
-  if (track->phraseRow == 15 && track->songRow < PROJECT_MAX_LENGTH) {
+  if (track->phraseRow+1 >= phraseStepsAt(state->p,track->songRow,trackIdx,track->chainRow) && track->songRow < PROJECT_MAX_LENGTH) {
     const int bar = track->chainRow + 1;
     if (bar >= playbackResolveLengthAt(state->p, track->songRow, trackIdx) ||
         playbackResolvePhraseAt(state->p, track->songRow, trackIdx, bar) == EMPTY_VALUE_16)
-      next = uint32_t(track->songRow + 1) << 8;
+      next = blendPhraseKey(0,0,track->songRow+1,0,0);
+    else next = blendPhraseKey(0,0,track->songRow,bar,0);
   }
   track->blendNextPosition = next;
   PhraseRow resolved = *row;
@@ -352,6 +358,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   // Set specific values that shouldn't be zero
   track->soundingEQ = {};
   track->earlyRow = -1;
+  track->swingPhase = 0;
   track->latePending = 0;
   track->liveSong = track->liveChain = track->liveStep = -1;
   track->songRow = EMPTY_VALUE_16;
@@ -755,19 +762,19 @@ static int rowHasFX(const PhraseRow* row, FXId fx) {
 }
 
 static PhraseRow* phraseRowAt(Project* p, int trackIdx, int songRow, int chainRow, int phraseRow) {
-  if (songRow < 0 || songRow >= PROJECT_MAX_LENGTH || chainRow < 0 || chainRow >= 16 || phraseRow < 0 || phraseRow >= 16)
+  if (songRow < 0 || songRow >= PROJECT_MAX_LENGTH || chainRow < 0 || chainRow >= 16 || phraseRow < 0 || phraseRow >= PHRASE_STEPS)
     return NULL;
   uint16_t chain = p->song[songRow][trackIdx];
   if (chain == EMPTY_VALUE_16) return NULL;
   uint16_t phrase = playbackResolvePhraseAt(p, songRow, trackIdx, chainRow);
-  return phrase == EMPTY_VALUE_16 ? NULL : &p->phrases[phrase].rows[phraseRow];
+  return phrase>=PROJECT_MAX_PHRASES || phraseRow>=p->phrases[phrase].steps() ? NULL : &p->phrases[phrase].rows[phraseRow];
 }
 
 static PhraseRow* nextPhraseRowForGate(PlaybackState* state, int trackIdx) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
   Project* p = state->p;
   if (track->mode == PlaybackMode::phraseRow) return NULL;
-  if (track->phraseRow < 15)
+  if (track->phraseRow+1 < phraseStepsAt(p,track->songRow,trackIdx,track->chainRow))
     return phraseRowAt(p, trackIdx, track->songRow, track->chainRow, track->phraseRow + 1);
 
   PhraseRow* row = phraseRowAt(p, trackIdx, track->songRow, track->chainRow + 1, 0);
@@ -1142,7 +1149,7 @@ static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& 
   song=t.songRow;
   chain=t.chainRow;
   step=t.phraseRow+1;
-  if (step<16) return true;
+  if (step<phraseStepsAt(p,song,index,chain)) return true;
   step=0;
   if (t.queue.liveAction!=LiveQueueAction::none) return false;
   if (t.mode==PlaybackMode::phrase || (t.mode==PlaybackMode::chain &&
@@ -1164,10 +1171,10 @@ static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& 
   return true;
 }
 
-static int grooveOffset(const Project* p,int track,int row,const PhraseRow& note,int ticks) {
+static int grooveOffset(const Project* p,int track,int row,const PhraseRow& note,int ticks,int phase) {
   const auto& g=p->grooveSettings;
   int sw=note.swing ? note.swing : g.track[track] ? g.track[track] : g.global;
-  int delta=swingTicks(sw,row,ticks);
+  int delta=swingTicks(sw,note.swing ? row:(row+phase)%4,ticks);
   return std::clamp(int(note.timing)+delta,-5,5);
 }
 
@@ -1213,10 +1220,15 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
         track->conditionPhrase = phraseIdx;
         memset(track->conditionVisits, 0, sizeof(track->conditionVisits));
       }
-      int phraseRow = track->phraseRow;
       Phrase* phrase = &p->phrases[phraseIdx];
+      if (track->phraseRow<0 || track->phraseRow>=phrase->steps()) {
+        // A shorter snapshot may arrive while the old step is sounding.
+        if (skipDelCheck || track->latePending) return;
+        track->phraseRow=0;
+      }
+      int phraseRow = track->phraseRow;
       PhraseRow* currentRow = &phrase->rows[phraseRow];
-      int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow]);
+      int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow],track->swingPhase);
       if (!skipDelCheck && offset>0 && timedNote(p,*currentRow) &&
           !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
@@ -1295,16 +1307,17 @@ void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck) {
           if (loopCount == 0) {
             // Unconditional jump to next phrase
             for (auto& blend : track->blend) blend.active = 0;
-            track->phraseRow = 15;
+            track->phraseRow = phrase->steps()-1;
             if (moveToNextPhraseRow(state, trackIdx)) {
               return;
             }
-            track->phraseRow = targetRow;
+            track->phraseRow = std::min(int(targetRow),phraseStepsAt(p,track->songRow,trackIdx,track->chainRow)-1);
             resetTrackFXAuxState(state, trackIdx);
             readPhraseRow(state, trackIdx, skipDelCheck);
             return;
           } else {
             // Conditional jump with loop counter
+            targetRow=std::min(int(targetRow),phrase->steps()-1);
             track->fxAuxState[phraseRow][i]++;
             if (track->fxAuxState[phraseRow][i] <= loopCount) {
               // Bounce: HOP target outside the selected phrase region stops the track
@@ -1896,7 +1909,8 @@ static int moveToNextPhraseRow(PlaybackState* state, int trackIdx) {
 
   track->phraseRow++;
 
-  if (track->phraseRow >= 16) {
+  if (track->phraseRow >= phraseStepsAt(p,track->songRow,trackIdx,track->chainRow)) {
+    track->swingPhase=(track->swingPhase+track->phraseRow)&3;
     track->phraseRow = 0;
     enteredPhrase = 1;
     state->phraseBoundaryMask |= 1u << trackIdx;
@@ -2440,6 +2454,7 @@ static void applyQueuedTrack(PlaybackState* state, int trackIdx) {
   track.songRow = track.queue.songRow;
   track.chainRow = track.queue.chainRow;
   track.earlyRow = -1;
+  track.swingPhase = 0;
   track.latePending = 0;
   track.phraseRow = track.queue.phraseRow;
   track.loop = track.queue.loop;
@@ -2585,7 +2600,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
             int song,chain,next;
             auto* row = nextTimingPosition(state->p,trackIdx,*track,song,chain,next)
               ? phraseRowAt(state->p,trackIdx,song,chain,next) : nullptr;
-            int offset=row ? grooveOffset(state->p,trackIdx,next,*row,grooveValue) : 0;
+            int offset=row ? grooveOffset(state->p,trackIdx,next,*row,grooveValue,(track->swingPhase+track->phraseRow+1-next)&3) : 0;
             if (row && offset<0 &&
                 threshold - track->speedPhase <= uint32_t(-offset) && timedNote(state->p,*row)) {
               int oldSong=track->songRow,oldChain=track->chainRow,oldStep=track->phraseRow;

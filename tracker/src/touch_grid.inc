@@ -8,7 +8,7 @@ struct GridContact {
   int pointerY=0,edge=0;
   unsigned last=0;
   float fraction=0;
-  uint16_t prior=0;
+  StepMask prior;
   bool marking=false,moved=false;
 
   bool valid() const {
@@ -20,7 +20,7 @@ struct GridContact {
     int row=gridFirst(view,Dock::selection);
     while (row+1<gridEnd(view,Dock::selection) && pointerY>=panel.y(row+1)) ++row;
     const auto previous=batch.mask;
-    batch.range(anchor,phraseStep(stepTop,row,Dock::selection));
+    batch.range(anchor,std::min(activeSteps-1,phraseStep(stepTop,row,Dock::selection)));
     batch.mask|=prior;
     if (batch.mask!=previous) touchInvalidate();
   }
@@ -82,7 +82,7 @@ struct GridContact {
              view==Page::chain ? chainTop:songTop;
     const int before=top;
     if (drag.change) scroll(drag.change);
-    const int limit=view==Page::arrange ? arrangement.maxTop():(view==Page::song ? PROJECT_MAX_LENGTH:16)-visibleRows(view,tools);
+    const int limit=view==Page::arrange ? arrangement.maxTop():std::max(0,(view==Page::song ? PROJECT_MAX_LENGTH:view==Page::phrase ? activeSteps:16)-visibleRows(view,tools));
     // Discard overshoot at either end. Reversing should scroll immediately
     // without first dragging back through rows that do not exist.
     if (top-before!=drag.change || (!top && scrollPixels>0) || (top==limit && scrollPixels<0)) {
@@ -116,7 +116,7 @@ bool beginGrid(int id,int x,int y,int width,int height) {
   g.width=width; g.height=height;
   g.x=x; g.origin=g.y=y;
   if (view==Page::phrase) g.phrase=touchPhraseIndex();
-  if (numbers) {
+  if (numbers && phraseStep(stepTop,row,tools)<activeSteps) {
     g.anchor=phraseStep(stepTop,row,tools);
     if (tools==Dock::selection) g.prior=batch.mask;
   }

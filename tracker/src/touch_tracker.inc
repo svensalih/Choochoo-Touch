@@ -88,6 +88,8 @@ static void selectTrack(Page v,int t) {
     screenSetup(&screenPhrase,-2);
     screenApplyPending();
     if (currentScreen==&screenPhrase) {
+      activeSteps=readPhrase(p,touchPhraseIndex()).steps();
+      step=std::min(step,activeSteps-1);
       stepTop=phraseOffset(std::clamp(stepTop,step-visibleRows(Page::phrase,tools)+1,step),tools);
       touchSelectStep(step,stepField);
     }
@@ -125,6 +127,8 @@ static void selectTrack(Page v,int t) {
   screenSetup(chainView ? &screenSong:&screenPhrase,chainView ? 0:-2);
   screenApplyPending();
   if (currentScreen==&screenPhrase && touchPhraseIndex()>=0) {
+    activeSteps=readPhrase(p,touchPhraseIndex()).steps();
+    step=std::min(step,activeSteps-1);
     stepTop=phraseOffset(std::clamp(stepTop,step-visibleRows(Page::phrase,tools)+1,step),tools);
     touchSelectStep(step,stepField);
   }
@@ -172,12 +176,13 @@ static int stepTiming(int row) {
   return readPhrase(chipnomadState->project,touchPhraseIndex()).rows[row].timing;
 }
 static bool trackerFocus(Page v,int r,int c) {
+  if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return false;
   if (v==Page::phrase && tools==Dock::chops && (r==11 || r==12) && phraseChops()) {
     auto& row=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()];
     return chosenChop(row,phraseChops())==chopKey(r,c);
   }
   if (v==Page::phrase && tools==Dock::selection && gridRow(v,tools,r))
-    return (batch.mask&(1u<<phraseStep(stepTop,r,tools)))!=0;
+    return (batch.mask.has(phraseStep(stepTop,r,tools)))!=0;
   if (v==Page::phrase && r==13 && tools==Dock::step && c<3 && touchPhraseIndex()>=0 &&
       readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()].note!=EMPTY_VALUE_8)
     return 1+std::clamp(stepTiming(touchPhraseRow()),-1,1)==c;
@@ -242,11 +247,16 @@ static bool canMakeUnique(const Project& p) {
          actionPhrase==barValue(p,editRef,editRow) && sharedPhrase(p,editRef,actionPhrase);
 }
 
+#include "touch_length.inc"
+
 static const char* trackerCell(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::length && r>=8 && r<14) return lengthLabel(r,c);
+  if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
+  if (v==Page::phrase && tools==Dock::menu && r==13 && c==4) return "Length";
   if (folded(v,tools,r)) return "";
   if (v==Page::phrase && tools==Dock::step && r==13) {
     if (touchPhraseIndex()<0) return "";
-    if (c==3) return "Humanize 16";
+    if (c==3) return number("Humanize %d",activeSteps);
     auto& p=chipnomadState->project;
     const auto& step=readPhrase(p,touchPhraseIndex()).rows[touchPhraseRow()];
     if (step.note>=p.pitchTable.length) return "";
@@ -287,7 +297,7 @@ static const char* trackerCell(Page v,int r,int c) {
       if (r==12 && c==1) return number("Humanize %d",batch.count());
       return items[(r-12)*3+c];
     }
-    if (gridRow(v,tools,r) && !c && (batch.mask&(1u<<phraseStep(stepTop,r,tools))))
+    if (gridRow(v,tools,r) && !c && (batch.mask.has(phraseStep(stepTop,r,tools))))
       return number("*%02d",phraseStep(stepTop,r,tools)+1);
   }
   if (v==Page::song && tools==Dock::songRows) {
@@ -398,8 +408,10 @@ static const char* trackerCell(Page v,int r,int c) {
     int id=p.song[row][track];
     const bool marked=p.songHighlight[row][track];
     if (id==EMPTY_VALUE_16) return marked ? "* --":"--";
-    if (int n=Arrangement::restLength(p,id))
-      return number(active ? ">Rest %d":marked ? "*Rest %d":"Rest %d",n);
+    if (int n=Arrangement::restDuration(p,id)) {
+      if (n%16) return number(active ? ">R %dst":marked ? "*R %dst":"R %dst",n);
+      return number(active ? ">Rest %d":marked ? "*Rest %d":"Rest %d",n/16);
+    }
     return number(active ? "> %02d":marked ? "* %02d":"%02d",id);
   }
   if (v==Page::chain) {
@@ -519,20 +531,33 @@ static void saveCell(Page v,bool alternate) {
 static void setTiming(int ticks) {
   int phrase=touchPhraseIndex(),row=touchPhraseRow();
   auto& p=chipnomadState->project;
-  if (phrase<0 || row<0 || row>=16) return;
+  if (phrase<0 || row<0 || row>=activeSteps) return;
   auto& rows=p.phrases[phrase].rows;
   if (rows[row].note>=p.pitchTable.length) return;
   if (!batchOpen) {
     if (ticks==rows[row].timing) return;
-    batch.mask=1u<<row;
+    batch.mask=StepMask::single(row);
     openBatch(int(BatchOp::timing),true);
   }
   batch.delta=ticks;
-  batch.delta=batch.timingAt(rows,row);
+  batch.delta=batch.timingAt(rows,row,activeSteps);
   rhythmDirty=true;
   touchInvalidate();
 }
 static void trackerTap(Page v,int r,int c) {
+  if (v==Page::phrase && tools==Dock::length && r<14) {
+    if (r>=8) lengthTap(r,c);
+    return;
+  }
+  if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return;
+  if (v==Page::phrase && tools==Dock::menu && r==13 && c==4) {
+    auto& p=chipnomadState->project;
+    int id=touchPhraseIndex();
+    lengthEdit={activeSteps,activeSteps,id};
+    lengthEdit.shared=lengthEdit.unique=id>=0 && sharedPhrase(p,chainId(),id);
+    tools=Dock::length;
+    return;
+  }
   if (folded(v,tools,r)) return;
   if (v==Page::song && tools==Dock::songRows && r>=11 && r<=13) {
     songRowAction(RowAction((r-11)*3+c));
@@ -559,16 +584,16 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && tools==Dock::step && r==13) {
-    if (c==3) { batch.mask=0xffff; openBatch(int(BatchOp::humanize)); return; }
+    if (c==3) { batch.range(0,activeSteps-1); openBatch(int(BatchOp::humanize)); return; }
     setTiming(c==1 ? 0:stepTiming(touchPhraseRow())+c-1);
     return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) {
-    batch.mask=1u<<touchPhraseRow(); tools=Dock::selection; return;
+    batch.mask=StepMask::single(touchPhraseRow()); tools=Dock::selection; return;
   }
   if (v==Page::phrase && tools==Dock::selection && r<14) {
-    if (gridRow(v,tools,r)) batch.mask^=1u<<phraseStep(stepTop,r,tools);
-    if (r==1) batch.mask=c ? 0xffff:0;
+    if (gridRow(v,tools,r)) batch.mask^=StepMask::single(phraseStep(stepTop,r,tools));
+    if (r==1) { if (c) batch.range(0,activeSteps-1); else batch.mask=0; }
     if (r==12 || r==13) {
       int action=(r-12)*3+c;
       if (action==5) { batch.mask=0; tools=Dock::closed; }

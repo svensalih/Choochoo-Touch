@@ -156,7 +156,12 @@ all: build
 	# Keep this Unix-only allocation regression separate from Windows tests.
 	@if [ "$(OS)" != "Windows_NT" ]; then $(STRETCH_LIFETIME_EXECUTABLE); fi
 	@if [ "$(OS)" != "Windows_NT" ]; then $(BEADS_LIFETIME_EXECUTABLE); fi
+	# Several host fixtures keep multiple complete projects on the stack.
+ifeq ($(shell uname -s),Linux)
+	@ulimit -s 65536 && $(TEST_EXECUTABLE)
+else
 	@$(TEST_EXECUTABLE)
+endif
 
 # Build the test executable incrementally
 .PHONY: build

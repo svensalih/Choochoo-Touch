@@ -257,7 +257,7 @@ int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase
 struct EQPreview {
   enum Scope { closed, monitor, note, instrument, master } scope=closed;
   int target=-1; // phrase or instrument
-  uint16_t steps=0;
+  StepMask steps=0;
   bool bypass=false,bypassOnly=false;
   InstrumentEQ eq{};
 };

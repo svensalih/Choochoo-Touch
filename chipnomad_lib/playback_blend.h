@@ -8,7 +8,7 @@ extern "C++" {
 struct BlendSegment {
   uint32_t begin;
   uint32_t end;
-  uint16_t rows;
+  uint32_t rows;
   uint8_t target;
 };
 

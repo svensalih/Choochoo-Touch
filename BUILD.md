@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 1
+
+ARM64, Android 8 eller senare. Testpaket se.svensalih.choochootouch.touch030p1, kod 70. Kan installeras bredvid 7h. Välj APK från en källa och behåll det bygget. Lokalt bygge och Actions får var sitt tillfälligt testcertifikat. Exportera projekt och ljud innan eventuell avinstallation.
+
+Installera via Androids filhanterare. Tillåt installation från den valda appen vid behov. Välj privat lagring eller en ny arbetsmapp. Använd kopior av egna låtar och samplingar. Projekt med andra längder än 16 kräver den nya appen. Bygginstruktionerna för Linux och CI nedan gäller även denna version. Kör make -C tracker -f Makefile.test -j4 från rotkatalogen så att provens relativa sökvägar blir rätt.
+
 # Bygg och installera AMBR
 
 ## Installation av 0.2.8-preview7h

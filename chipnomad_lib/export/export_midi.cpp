@@ -58,7 +58,9 @@ static void trackCursorInit(Project* p, int trackIdx, TrackCursor* c) {
 static void trackCursorAdvance(Project* p, int trackIdx, TrackCursor* c) {
   if (c->songRow < 0) return;
   c->phraseRow++;
-  if (c->phraseRow < 16) return;
+  auto current=p->song[c->songRow][trackIdx];
+  const int phrase=current<PROJECT_MAX_CHAINS ? p->chains[current].rows[c->chainRow].phrase : EMPTY_VALUE_16;
+  if (c->phraseRow < (phrase<PROJECT_MAX_PHRASES ? p->phrases[phrase].steps():DEFAULT_STEPS)) return;
   c->phraseRow = 0;
 
   uint16_t chain = p->song[c->songRow][trackIdx];

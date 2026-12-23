@@ -1,5 +1,6 @@
 #include "touch_fx_values.h"
 #include "touch_note.h"
+#include "touch_length.h"
 #include "send_gain.h"
 #include "touch_context.h"
 #include "track_saturation.h"
@@ -299,6 +300,7 @@ Page page() {
     return Page::song;
   }
   if (currentScreen == &screenPhrase && (touchPhraseIndex() >= 0 || touchBlankGrid())) {
+    activeSteps=readPhrase(chipnomadState->project,touchPhraseIndex()).steps();
     stepTop=phraseOffset(stepTop,tools);
     return Page::phrase;
   }
@@ -1068,9 +1070,9 @@ void ambrNewPhrase() {
 
 namespace touch {
 // Keep track and instrument identities distinct while waiting for a second tap.
-static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
-static constexpr int effectBase=noteBase+16;
-static constexpr int arrangementBase=effectBase+16*3;
+static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+PHRASE_STEPS;
+static constexpr int effectBase=noteBase+PHRASE_STEPS;
+static constexpr int arrangementBase=effectBase+PHRASE_STEPS*3;
 static constexpr int restTarget=arrangementBase+PROJECT_MAX_PHRASES;
 static constexpr int holdRecordTarget=arrangementBase+PROJECT_MAX_PHRASES+1;
 bool finishBeforeNextTap(int target) {
@@ -1098,7 +1100,8 @@ int gestureTarget(int id) {
     int ref=arrangement.idAt(row);
     return ref<0 ? -1:arrangementBase+ref;
   }
-  if (v==Page::phrase && tools==Dock::selection) return -1;
+  if (v==Page::phrase && (tools==Dock::selection || tools==Dock::length ||
+        (gridRow(v,tools,row) && phraseStep(stepTop,row,tools)>=activeSteps))) return -1;
   if (trackRow(v,tools,row) && col<4) {
     int t=trackAt(v,row,col);
     return t<chipnomadState->project.tracksCount ? PROJECT_MAX_INSTRUMENTS+t:-1;
@@ -1120,7 +1123,7 @@ int gestureTarget(int id) {
 void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
   if (page()==Page::arrange) {
-    if (target==restTarget) chooseRest(count==3 ? 0:arrangement.suggestedRest);
+    if (target==restTarget) chooseRest(count==3 ? 0:arrangement.suggestedSteps);
     else arrangementGesture((id-100)/8,count);
     return;
   }

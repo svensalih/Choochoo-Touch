@@ -2182,9 +2182,13 @@ LoopRange phraseScreenGetLoopRange(void) {
 #ifdef ANDROID_BUILD
 bool touchBlankGrid() { return !hasPhrase && !isFxEdit && phraseRows==scratchPhraseRows; }
 int touchPhraseIndex() { return hasPhrase && !isFxEdit ? phraseIdx : -1; }
-int touchPhraseRow() { return screen.cursorRow; }
+static int editorSteps() {
+  return hasPhrase && phraseIdx<PROJECT_MAX_PHRASES && phraseIdx>=0 ?
+    chipnomadState->project.phrases[phraseIdx].steps():DEFAULT_STEPS;
+}
+int touchPhraseRow() { return std::clamp(int(screen.cursorRow),0,editorSteps()-1); }
 void touchSelectStep(int row,int col) {
-  screen.cursorRow = row;
+  screen.cursorRow = std::clamp(row,0,editorSteps()-1);
   screen.cursorCol = col;
   screen.topRow = 0;
   fullRedraw();
@@ -2246,7 +2250,7 @@ bool writeBatch(touch::Batch& b,int instrument) {
     }
   } else {
     if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
-    b.apply(phraseRows,p.pitchTable.length);
+    b.apply(phraseRows,p.pitchTable.length,editorSteps());
     canonicalFinishEdit();
   }
   projectModified=1;
@@ -2263,7 +2267,7 @@ void touchEditStep(int action,int value) {
   static bool ready;
   if (!phraseRows || isFxEdit || screen.selectMode) return;
   const int row=screen.cursorRow;
-  if (row<0 || row>=16) return;
+  if (row<0 || row>=editorSteps()) return;
   if (!hasPhrase) {
     if (action==0 || action==2 || action==7 || action==8 ||
         (action==3 && value==EMPTY_VALUE_16) || (action==4 && value==EMPTY_VALUE_8)) return;
@@ -2326,7 +2330,7 @@ uint8_t touchFXInstrument(int row) {
 
 bool touchWriteFX(int phrase,int row,int column,FXCell value) {
   if (touchPhraseIndex()!=phrase || !phraseRows || screen.selectMode ||
-      row<0 || row>=16 || column<0 || column>=3 ||
+      row<0 || row>=editorSteps() || column<0 || column>=3 ||
       (value.command!=FX_ID_EMPTY && value.command>=fxTotalCount)) return false;
   auto previous=phraseRows[row].fx[column];
   if (previous.command==value.command && previous.value==value.value) return true;

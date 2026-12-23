@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 1
+
+- Använd en separat mapp eller privat lagring. Gör en kopia med Save As innan du ändrar ett äldre projekt. 7h kan inte öppna CCT 14. Separat paketnamn skyddar inte filer i en gemensam arbetsmapp.
+- M8-export har 16 fasta steg. Den avbryts med ett meddelande om en refererad Phrase har annan längd. Avancerade sidor från originalet och äldre externa filformat behöver ytterligare granskning. Använd AMBR:s vanliga Phrase-vy.
+- Rest antar gemensam puls. Det manuella snabbvalet är fortfarande 1–16 hela takter. En föreslagen paus i steg kan placeras direkt. Pauser är fixerade vid insättning. Hastighetskommandon, groove och hopp kan ändra faktisk speltid.
+- Testa minne och ljud vid långa samplingar, många spår, export och redigering samtidigt. Första versionen använder fasta rader per fras. Mycket stora operationer kan nå befintlig minnesgräns för Undo.
+- Installation, beröring, ljudkvalitet och stabilitet på fysisk telefon är ännu inte verifierade. 7h:s telefonprov kvarstår.
+
 # AMBR 0.2.8 Preview 7h
 
 - Rest får sin längd vid insättning. Om en annan Chain senare förlängs följer pausen sin sparade längd. Olika hastigheter, lokala grooves och hopp kan fortfarande förskjuta spår.

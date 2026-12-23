@@ -514,7 +514,7 @@ static int conversionBakeTranspose(Project* p, ConversionPhraseState* st,
 
   p->phrases[dst] = p->phrases[src];
   const uint8_t maxNote = conversionMaxNote(p);
-  for (int r = 0; r < 16; r++) {
+  for (int r = 0; r < p->phrases[dst].steps(); r++) {
     uint8_t note = p->phrases[dst].rows[r].note;
     if (note == EMPTY_VALUE_8 || note == NOTE_OFF) continue;
     int shifted = (int)note + transpose;
@@ -546,7 +546,8 @@ static int conversionShiftedContentEqual(Project* p, int src, int transpose,
   const Phrase* a = &p->phrases[src];
   const Phrase* b = &p->phrases[target];
   const uint8_t maxNote = conversionMaxNote(p);
-  for (int n = 0; n < 16; n++) {
+  if (a->steps()!=b->steps()) return 0;
+  for (int n = 0; n < a->steps(); n++) {
     const uint8_t* aRow = reinterpret_cast<const uint8_t*>(&a->rows[n]);
     const uint8_t* bRow = reinterpret_cast<const uint8_t*>(&b->rows[n]);
     uint8_t srcNote = a->rows[n].note;
@@ -578,7 +579,8 @@ static int conversionShiftedPairEqual(Project* p, int a, int aTranspose,
   const Phrase* pa = &p->phrases[a];
   const Phrase* pb = &p->phrases[b];
   const uint8_t maxNote = conversionMaxNote(p);
-  for (int n = 0; n < 16; n++) {
+  if (pa->steps()!=pb->steps()) return 0;
+  for (int n = 0; n < pa->steps(); n++) {
     uint8_t aNote = pa->rows[n].note;
     uint8_t bNote = pb->rows[n].note;
     int playedA;

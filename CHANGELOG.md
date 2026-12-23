@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 1
+
+- Phrase → Menu → Length ger varje Phrase 1–128 steg. Standard är 16. Välj 4, 8, 16, 32, 64 eller 128 direkt eller skriv ett värde. Växla mellan Add empty och Repeat pattern vid förlängning. Förkortning med innehåll kräver bekräftelse. För en delad Phrase är Make unique förvalt. Tryck på texten för att välja Edit shared.
+- Längden följer frasen vid kopiering, Undo och Redo. Radnummer, färger, flermarkering, Autofill, Humanize, EQ, Microtiming och instrumentval omfattar även steg 17–128.
+- Varje spår följer egna frasgränser. Global Swing och spårens Swing fortsätter över udda gränser. Enskilda stegs Swing följer radnumret. Spår kan kombinera exempelvis 16, 15, 64 och 7 steg på samma puls.
+- Automatiskt Rest-förslag och exporterad längd räknar faktiska steg. Ett förslag med udda längd anges i steg. Äldre projekt med 16 steg behåller modulformat 13 vid sparning. Övriga sparas i format 14.
+- Eget Androidpaket för ARM64 med versionskod 70. Ljudprov på telefon återstår.
+
 # AMBR 0.2.8 Preview 7h
 
 - Tryck på en tom cell i Song. Om de andra ifyllda spåren på raden har lika långa Chains kan du välja exempelvis Rest 4 bars direkt. Håll på förslaget för att själv välja 1–16 takter. Rest... öppnar längdvalet om raden är tom eller längden är oklar.

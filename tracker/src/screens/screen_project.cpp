@@ -1,3 +1,4 @@
+#include <memory>
 #include "field_style.h"
 #include "screen_project.h"
 #include "common.h"
@@ -87,7 +88,8 @@ int projectLoadFromPath(const char* path) {
 #ifdef PROJECT_IMPORT_FUR
   int furImported = 0;
 #endif
-  Project replacement;
+  auto storage = std::make_unique<Project>();
+  Project& replacement = *storage;
   projectInitAY(&replacement);
 
   if (ext != NULL) {
@@ -272,7 +274,8 @@ void projectOpenFromScreenAtPath(const AppScreen* returnScreen, const char* path
 
 // All new projects use canonical chains; the default chooses only the editor.
 static void doNewProject(void) {
-  Project replacement;
+  auto storage = std::make_unique<Project>();
+  Project& replacement = *storage;
 #ifdef ANDROID_BUILD
   projectInitTouchSong(&replacement);
 #else

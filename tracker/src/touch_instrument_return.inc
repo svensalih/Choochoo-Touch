@@ -1,7 +1,7 @@
 // Keep the destination independent of cInstrument, which changes on audition.
 static void openInstrumentFromStep(int row) {
   int phrase=touchPhraseIndex();
-  if (row<0 || row>=16) return;
+  if (row<0 || row>=activeSteps) return;
   int sound=phrase<0 ? cInstrument:chipnomadState->project.phrases[phrase].rows[row].instrument;
   stepField=1;
   touchSelectStep(row,1);

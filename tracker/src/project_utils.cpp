@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "project_utils.h"
 #include "edit_history.h"
 #include "pitch_table_utils.h"
@@ -49,7 +50,7 @@ int8_t chainHasNotes(Project* project, int chain) {
 // Does phrase have notes?
 int8_t phraseHasNotes(Project* project, int phrase) {
   int8_t v = 0;
-  for (int c = 0; c < 16; c++) {
+  for (int c = 0; c < project->phrases[phrase].steps(); c++) {
     if (project->phrases[phrase].rows[c].note < PROJECT_MAX_PITCHES) {
       v = 1;
       break;
@@ -135,7 +136,7 @@ uint8_t instrumentFirstNote(Project* project, uint8_t instrument) {
   // Search through all phrases for first use of this instrument
   for (int p = 0; p < PROJECT_MAX_PHRASES; p++) {
     if (phraseIsEmpty(project, p)) continue;
-    for (int row = 0; row < 16; row++) {
+    for (int row = 0; row < project->phrases[p].steps(); row++) {
       if (project->phrases[p].rows[row].instrument == instrument && project->phrases[p].rows[row].note < project->pitchTable.length) {
         return project->phrases[p].rows[row].note;
       }
@@ -148,7 +149,7 @@ uint8_t instrumentFirstNote(Project* project, uint8_t instrument) {
 // Swap instrument references in all phrases
 static void instrumentSwapReferences(Project* project, uint8_t inst1, uint8_t inst2) {
   for (int p = 0; p < PROJECT_MAX_PHRASES; p++) {
-    for (int row = 0; row < 16; row++) {
+    for (int row = 0; row < project->phrases[p].steps(); row++) {
       uint8_t inst = project->phrases[p].rows[row].instrument;
       if (inst == inst1) {
         project->phrases[p].rows[row].instrument = inst2;
@@ -209,7 +210,7 @@ static int phraseIsUsedInChains(Project* project, int phraseIdx) {
 // Check if instrument is used in any phrase
 static int instrumentIsUsedDirectly(Project* project, int instrumentIdx) {
   for (int p = 0; p < PROJECT_MAX_PHRASES; p++) {
-    for (int row = 0; row < 16; row++) {
+    for (int row = 0; row < project->phrases[p].steps(); row++) {
       if (project->phrases[p].rows[row].instrument == instrumentIdx) return 1;
     }
   }
@@ -466,7 +467,7 @@ int removeDuplicatePhrases(Project* project) {
 static int tableIsUsedInCommands(Project* project, int tableIdx) {
   // Check phrases for TBL/TBX commands
   for (int p = 0; p < PROJECT_MAX_PHRASES; p++) {
-    for (int row = 0; row < 16; row++) {
+    for (int row = 0; row < project->phrases[p].steps(); row++) {
       for (int fx = 0; fx < 3; fx++) {
         if ((project->phrases[p].rows[row].fx[fx][0] == fxTBL ||
              project->phrases[p].rows[row].fx[fx][0] == fxTBX) &&
@@ -570,7 +571,7 @@ uint8_t lookupInstrument(Project* p, int songRow, int chainRow, int phraseRow, i
       // Move to previous song row
       if (--sr < 0) return EMPTY_VALUE_8;
       cr = 15;
-      pr = 15;
+      pr = PHRASE_STEPS-1;
       continue;
     }
 
@@ -585,12 +586,12 @@ uint8_t lookupInstrument(Project* p, int songRow, int chainRow, int phraseRow, i
         if (--sr < 0) return EMPTY_VALUE_8;
         cr = 15;
       }
-      pr = 15;
+      pr = PHRASE_STEPS-1;
       continue;
     }
 
     // Scan phrase rows from current position upward
-    for (int r = pr; r >= 0; r--) {
+    for (int r = std::min(int(pr),p->phrases[phraseIdx].steps()-1); r >= 0; r--) {
       if (p->phrases[phraseIdx].rows[r].instrument != EMPTY_VALUE_8) {
         return p->phrases[phraseIdx].rows[r].instrument;
       }
@@ -602,7 +603,7 @@ uint8_t lookupInstrument(Project* p, int songRow, int chainRow, int phraseRow, i
       if (--sr < 0) return EMPTY_VALUE_8;
       cr = 15;
     }
-    pr = 15;
+    pr = PHRASE_STEPS-1;
 
   } while (1);
 }

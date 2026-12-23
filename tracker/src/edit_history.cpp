@@ -351,6 +351,21 @@ EditHistoryScope::~EditHistoryScope() {
       }
       return std::memcmp(c.bytes.get(), c.patch ? reinterpret_cast<const uint8_t*>(&chipnomadState->project.instruments[c.instrument]) : address(c.offset), c.size) == 0;
     }), changes.end());
+    // Retain every byte needed in either direction, including erased rows.
+    // Closed edits can drop an identical unused tail. Gestures and MIDI
+    // events may still merge into their previous full capture.
+    if (!pending.gesture && !pending.midiSequence) for (auto& c:changes) {
+      if (c.instrument>=0 || c.size!=sizeof(Phrase)) continue;
+      auto* now=address(c.offset);
+      size_t used=c.size;
+      while (used>1 && c.bytes[used-1]==now[used-1]) --used;
+      if (used+256>=c.size) continue;
+      std::unique_ptr<uint8_t[]> compact(new(std::nothrow) uint8_t[used]);
+      if (!compact) continue;
+      std::memcpy(compact.get(),c.bytes.get(),used);
+      c.bytes=std::move(compact);
+      c.size=used;
+    }
     if (!changes.empty()) {
       while (count > cursor) actions[--count] = {};
       if (count == actionLimit) dropFirst();

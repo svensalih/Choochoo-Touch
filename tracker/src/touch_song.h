@@ -180,7 +180,7 @@ inline UniqueResult makeUnique(Project& p,int song,int track,int bar) {
   return UniqueResult::changed;
 }
 
-// Snapshot all 16 steps. Instruments remain ordinary project references.
+// Snapshot the whole phrase including length. Instruments remain ordinary project references.
 struct PhraseCopy {
   Phrase data{};
   int transpose=0;

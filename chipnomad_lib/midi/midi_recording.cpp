@@ -19,7 +19,7 @@ void MidiRecording::addHeldPosition(Held& held, const Position& position) {
     if (held.count == capacity) { held.overflow = true; return; }
     held.spans[held.count++] = {position.phrase, 0};
   }
-  held.spans[i].rows |= uint16_t(1u << position.row);
+  held.spans[i].rows |= StepMask::single(position.row);
 }
 
 void MidiRecording::observe(const PlaybackState& playback, uint64_t timestamp, bool recording) {
@@ -46,9 +46,9 @@ void MidiRecording::observe(const PlaybackState& playback, uint64_t timestamp, b
     const auto& track = playback.tracks[t];
     if (track.mode == PlaybackMode::none || track.mode == PlaybackMode::stopped || track.mode == PlaybackMode::phraseRow ||
         track.songRow < 0 || track.songRow >= PROJECT_MAX_LENGTH ||
-        track.chainRow < 0 || track.chainRow >= 16 || track.phraseRow < 0 || track.phraseRow >= 16) continue;
+        track.chainRow < 0 || track.chainRow >= 16 || track.phraseRow < 0 || track.phraseRow >= PHRASE_STEPS) continue;
     int phrase = playbackResolvePhraseAt(playback.p, track.songRow, t, track.chainRow);
-    if (phrase >= PROJECT_MAX_PHRASES) continue;
+    if (phrase >= PROJECT_MAX_PHRASES || track.phraseRow>=playback.p->phrases[phrase].steps()) continue;
     position = {(uint16_t)phrase, (uint8_t)track.phraseRow,
                 (uint16_t)(track.frameCounter > 65535 ? 65535 : track.frameCounter)};
   }
@@ -82,10 +82,9 @@ bool MidiRecording::finishAt(int track, uint64_t timestamp, unsigned reserved, c
     if (!held.overflow && nextPosition) {
       for (unsigned i = 0; i < held.count; ++i) {
         if (held.spans[i].phrase != nextPosition->phrase) continue;
-        const uint16_t bit = uint16_t(1u << nextPosition->row);
-        if (!(held.spans[i].rows & bit)) break;
+        if (!held.spans[i].rows.has(nextPosition->row)) break;
         replace = true;
-        held.spans[i].rows &= ~bit;
+        held.spans[i].rows ^= StepMask::single(nextPosition->row);
         if (!held.spans[i].rows) held.spans[i] = held.spans[--held.count];
         break;
       }

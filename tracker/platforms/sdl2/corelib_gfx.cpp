@@ -2149,7 +2149,8 @@ static void drawTouchPanel() {
       bool grid=(full.mode==touch::Page::arrange && r>=3 && r<=12) ||
                 (sheet && r>=first && r<rowEnd) || (list && r>=3 && r<=9);
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
-      const int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r,full.tools):-1;
+      int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r,full.tools):-1;
+      if (step>=touch::activeSteps) step=-1;
       setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-first)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
       bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
@@ -2158,7 +2159,7 @@ static void drawTouchPanel() {
       SDL_RenderFillRect(renderer,&box);
       if (step>=0 && touch::startsBeat(step)) {
         setColor(active ? touch::background:touch::amber);
-        SDL_Rect rule{box.x,box.y,box.w,gap};
+        SDL_Rect rule{box.x,box.y,box.w,step%16==0 ? 2*gap:gap};
         SDL_RenderFillRect(renderer,&rule);
       }
       const int color=active || white ? touch::background : r==0 || header ? touch::bright : touch::amber;

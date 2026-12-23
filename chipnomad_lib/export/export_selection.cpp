@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "export.h"
 #include "playback.h"
 #include <string.h>
@@ -92,12 +93,14 @@ ExporterSelectionWAV::ExporterSelectionWAV(const char* path, Project* project, c
 //     result is the longest track timeline.
 ///////////////////////////////////////////////////////////////////////////////
 
-static int chainConsecutiveRows(const Project* project, uint16_t chainIdx, int startRow, int maxRows) {
-  if (chainIdx == EMPTY_VALUE_16) return 0;
+static int chainSteps(const Project* project, uint16_t chainIdx, int startRow, int maxRows) {
+  if (chainIdx >= PROJECT_MAX_CHAINS || startRow<0) return 0;
   int rows = 0;
   for (int r = startRow; r < maxRows; r++) {
-    if (project->chains[chainIdx].rows[r].phrase == EMPTY_VALUE_16) break;
-    rows++;
+    const auto id=project->viewMode==ViewMode::simplified ?
+      project->patterns[chainIdx].bars[r].phrase : project->chains[chainIdx].rows[r].phrase;
+    if (id>=PROJECT_MAX_PHRASES) break;
+    rows+=project->phrases[id].steps();
   }
   return rows;
 }
@@ -122,9 +125,7 @@ int exportSelectionLengthRows(const Project* project, const ExportSelection& sel
       if (!(selection.trackMask & (1u << t))) continue;
       if (selection.startSongRow < 0 || selection.startSongRow >= PROJECT_MAX_LENGTH) continue;
       uint16_t chainIdx = project->song[selection.startSongRow][t];
-      int rows = chainConsecutiveRows(project, chainIdx, selection.startChainRow, 16);
-      if (rows > maxChainRows) rows = maxChainRows;
-      rows *= 16;
+      int rows = chainSteps(project, chainIdx, selection.startChainRow, std::min(16,selection.startChainRow+maxChainRows));
       if (rows > longest) longest = rows;
     }
     return longest;
@@ -145,9 +146,9 @@ int exportSelectionLengthRows(const Project* project, const ExportSelection& sel
         if (songRow < selection.endSongRow) total += 16;
         else break;
       } else {
-        int chainRows = chainConsecutiveRows(project, chainIdx, 0, 16);
+        int chainRows = chainSteps(project, chainIdx, 0, 16);
         if (chainRows == 0) break; // Track dies on a chain with an empty row 0
-        total += chainRows * 16;
+        total += chainRows;
       }
     }
     if (total > longest) longest = total;

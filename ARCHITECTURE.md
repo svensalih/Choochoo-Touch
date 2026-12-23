@@ -1,3 +1,21 @@
+# AMBR 0.3.0 Preview 1 • Variabel Phrase-längd
+
+Phrase::steps() löser längden för en referens. Referenser i Chain, Pattern, tabeller och groove behåller egna gränser. Den tidigare förstudien använde angränsande Phrase-nummer för testdata. Här är varje Phrase fortfarande en enda plats med en egen längd. Alla 1 024 platser finns kvar.
+
+## Lagring och överföring till ljudtråden
+
+Första versionen använder ett fast fält med 128 rader per Phrase. Det behåller de befintliga värdekopiorna, förutsägbart ägarskap och bytebaserad historik. Förslaget om extra block vid behov skjuts upp. Vid 32 byte per rad kostar de 112 extra raderna ungefär 3,5 MiB per Project, cirka 17,5 MiB för fem kopior per motor före förhandslyssning och export. Verifiera toppminne på Android innan fler funktioner läggs till.
+
+Projektbyte i appen använder heapen. publishRows kopierar den aktiva delen till en förberedd plats och vidare vid tickgränsen. En tidigare längre mottagare får explicita tomvärden på borttagna rader. Ljudtråden behöver inte allokera eller frigöra rader. Undo komprimerar oförändrade slutbyte efter en avslutad redigering. Pågående gester och MIDI som kan slås samman behåller hela kopian. Linuxprovens process får större stack eftersom flera lokala Project kan finnas i samma test.
+
+CCT 14 skriver length i decimaler i varje Phrase-rubrik och exakt så många rader. Även tomma fraser med avvikande längd sparas. Äldre moduler tolkas som 16 steg. En låt där alla längder är 16 sparas fortsatt som CCT 13. 7h avvisar det nya versionsnumret. Appen öppnar projekt i ett separat objekt före byte.
+
+## Puls och redigering
+
+Motorn beräknar frasslut, nästa gate och tidiga anslag från samma längd. Den skapar ingen extra frasstart vid steg 17, 33 eller 49. Stopp, Chain-byten och Song-loopar följer befintliga regler. Spårets Swing behåller sin position modulo fyra vid frasbyte. Lokal Swing följer steget. HOP behåller sin fyrabitars måladress. Villkor och HOP-räknare har 128 rader. Blend har sju bitar för steg och 32-bitars avstånd.
+
+StepMask lagrar två 64-bitarsord för markering, Note EQ och MIDI-radering. Ändringar i Length hålls lokalt till Apply. Delning avgörs genom samma referensräkning som Make unique i Chain. Losskoppling och längdändring delar historikpost. Rest summerar längder i följd på varje aktivt spår. Vid olika resultat eller HOP används manuellt val. Förslaget förutsätter samma uppspelningshastighet på spåren och normal groove.
+
 # AMBR 0.2.8 Preview 7h
 
 Rest är ett redigeringskommando i touch_arrangement.h och touch_arrangement.inc. När en tom Song-cell öppnas räknar Arrangement::restSuggestion sammanhängande Phrase-referenser från början av varje ifylld Chain eller Pattern på raden. Ett gemensamt värde på 1–16 visas direkt. Vid olika längder, saknad första Phrase eller helt tom rad används längdväljaren. Långtryck på förslaget öppnar samma val. Dock::rest använder två kolumner och åtta rader. Träffytor och texter delar restChoice. Listans tidigare förhandslyssning stoppas när en längd väljs.

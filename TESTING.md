@@ -1,3 +1,19 @@
+# AMBR 0.3.0 Preview 1
+
+Datorproven omfattar alla längder 1–128, 6 720 gemensamma steg med fyra spår, åtta samtidiga spår, en blandad Chain över två Song-rader, ändring under uppspelning, global Swing över sju steg och tidigt första anslag på 15 steg. WAV mäts vid 44,1 och 48 kHz. CCT-provet omfattar tomma och fyllda fraser, felaktiga längder och rad 128 med EQ, FX och timing. Övriga riktade prov omfattar Undo, delade referenser, Rest, gest vid skärmkanten och redigering över taktgränser.
+
+## Telefonprov med eget ljud • väntar
+
+- [ ] 01. Installera bredvid 7h. Öppna en kopia av en äldre låt, lyssna på tempo och tidigare noter. Börja sedan ett nytt projekt.
+- [ ] 02. Lägg ett ljud på steg 1 i T1. Välj Phrase → Menu → Length → 64. Tryck på Add empty så att Repeat pattern visas. Tryck Apply. Kontrollera steg 1, 17, 33 och 49.
+- [ ] 03. Ändra bara steg 33. Lägg till en annan not på steg 64. Kontrollera uppspelning och att början av varje takt syns. Spela även en hel fras i 128 steg.
+- [ ] 04. Låt T1 ha 16 steg. Skriv 15 på T2 och 7 på T4. Välj 64 på T3. Slå på Loop och tryck Play. Lyssna på den gemensamma pulsen och hur kortare mönster flyttar sig.
+- [ ] 05. Markera från 14 till 19 via radnumren, sedan 62 till 67. Prova Swing, Humanize, Microtiming, EQ och Cancel. Dra till sista steget och kontrollera att steg 1 lämnas ifred.
+- [ ] 06. Korta en fylld fras till 8. Prova Cancel vid varningen. Bekräfta sedan med Delete och prova Undo och Redo. Kontrollera att även sista noten kommer tillbaka.
+- [ ] 07. Använd samma Phrase på två ställen. Prova Make unique och kontrollera att den andra är oförändrad. Prova att ändra längd under Play medan ett annat spår fortsätter.
+- [ ] 08. Lägg en 64-stegsfras på en Song-rad. Välj Rest 4 bars på annat spår. Prova även med 15 steg. Spara, öppna igen och jämför insatser i Song, WAV och Stems.
+- [ ] 09. Kontrollera ljudglapp och minne med egna långa samplingar. Notera telefonmodell, tempo, spår och steg vid fel.
+
 # AMBR 0.2.8 Preview 7h
 
 Telefonproven är uppskjutna. Ingen färdig testlåt medföljer.

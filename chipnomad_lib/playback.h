@@ -153,7 +153,8 @@ struct PlaybackTrackState {
   int16_t slewCurrent[fxTotalCount];
   int16_t slewTarget[fxTotalCount];
   uint8_t slewRemaining[fxTotalCount];
-  uint32_t conditionVisits[16];
+  uint32_t conditionVisits[PHRASE_STEPS];
+  int swingPhase; // modulo four, continuous through uneven Phrase lengths
   uint32_t conditionRandom;
   uint16_t conditionPhrase;
   PlaybackRepeatState repeat[3];
@@ -175,7 +176,7 @@ struct PlaybackTrackState {
   // Cached phrase row, including resolved REP/RTO values for DEL.
   PhraseRow currentPhraseRow;
   // FX auxillary state data for the phrase (used by HOP)
-  uint8_t fxAuxState[16][3];
+  uint8_t fxAuxState[PHRASE_STEPS][3];
 
   // One-shot signal for a MIDI Out instrument's MC1-MC4 row FX (see
   // playback_fx_midi.cpp and chipnomad_lib.cpp's applyVoiceEvents): set when

@@ -1,3 +1,4 @@
+#include <memory>
 #include "soundbank_library.h"
 #include <string.h>
 #include <stdio.h>
@@ -471,7 +472,7 @@ static void refreshDynamicMidiConnections(void) {
 enum class MotionRecordResult { failed, unchanged, changed };
 
 static MotionRecordResult applyMotionRecordEvent(const MotionRecordEvent& event) {
-  if (event.phrase >= PROJECT_MAX_PHRASES || event.row >= 16 || event.fx >= fxTotalCount)
+  if (event.phrase >= PROJECT_MAX_PHRASES || event.row >= chipnomadState->project.phrases[event.phrase].steps() || event.fx >= fxTotalCount)
     return MotionRecordResult::failed;
   PhraseRow* row = &chipnomadState->project.phrases[event.phrase].rows[event.row];
   int column = -1;
@@ -574,7 +575,7 @@ static void recordMidiCC(const MidiCCMapping& mapping, int mappingIndex, uint8_t
   for (int track = 0; track < project.tracksCount; ++track) {
     const PlaybackTrackState& state = playback->tracks[track];
     if (state.mode == PlaybackMode::none || state.mode == PlaybackMode::stopped ||
-        state.mode == PlaybackMode::phraseRow || state.phraseRow < 0 || state.phraseRow >= 16) continue;
+        state.mode == PlaybackMode::phraseRow || state.phraseRow < 0 || state.phraseRow >= PHRASE_STEPS) continue;
     if (trackDestination ? track != mapping.instrument : state.note.instrument != mapping.instrument) continue;
     uint16_t phrase = playbackResolvePhraseAt(&project, state.songRow, track, state.chainRow);
     if (phrase == EMPTY_VALUE_16 || phrase >= PROJECT_MAX_PHRASES) continue;
@@ -642,7 +643,7 @@ static void updateMidiAuditionInstrument(void) {
     bool playing = track.mode != PlaybackMode::none && track.mode != PlaybackMode::stopped &&
                    track.mode != PlaybackMode::phraseRow;
     if (playing && track.songRow >= 0 && track.songRow < PROJECT_MAX_LENGTH &&
-        track.chainRow >= 0 && track.chainRow < 16 && track.phraseRow >= 0 && track.phraseRow < 16)
+        track.chainRow >= 0 && track.chainRow < 16 && track.phraseRow >= 0 && track.phraseRow < PHRASE_STEPS)
       instrument = lookupInstrument(&chipnomadState->project, track.songRow, track.chainRow, track.phraseRow, *pSongTrack);
     else if (currentScreen == &screenPhrase) instrument = phraseScreenMidiInstrument();
     else if (currentScreen == &screenGroovebox || currentScreen == &screenGrooveboxAfterConversion)
@@ -1139,7 +1140,8 @@ int appHasProject(void) { return projectActive; }
 int appContinueProject(void) {
   StartupTiming timing("continue including engine activation");
   if (projectActive) return 0;
-  Project replacement;
+  auto storage = std::make_unique<Project>();
+  Project& replacement = *storage;
   projectInit(&replacement);
   // Restore only after CONTINUE. Never autosave a placeholder from the title.
   int projectLoaded = 0;
@@ -1763,7 +1765,7 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
     MidiRecordEvent midiRecordEvent;
     bool midiRecordChanged = false;
     while (chipnomadConsumeMidiRecordEvent(chipnomadState, &midiRecordEvent)) {
-      if (midiRecordEvent.phrase >= PROJECT_MAX_PHRASES || midiRecordEvent.row >= 16) {
+      if (midiRecordEvent.phrase >= PROJECT_MAX_PHRASES || midiRecordEvent.row >= chipnomadState->project.phrases[midiRecordEvent.phrase].steps()) {
         chipnomadSetMotionRecordOverflow();
         screenMessage(MESSAGE_TIME_ERROR, "MIDI record: invalid phrase position");
         continue;
@@ -1793,8 +1795,8 @@ static void appOnNormalizedEvent(MainLoopEventData eventData) {
         if (!editHistoryCapture(EditObject::phrase, midiRecordEvent.phrase)) continue;
         Phrase& phrase = chipnomadState->project.phrases[midiRecordEvent.phrase];
         if (midiRecordEvent.eraseMask) {
-          for (int row = 0; row < 16; ++row)
-            if (midiRecordEvent.eraseMask & (1u << row)) midiRecordEraseNote(phrase.rows[row]);
+          for (int row = 0; row < phrase.steps(); ++row)
+            if (midiRecordEvent.eraseMask.has(row)) midiRecordEraseNote(phrase.rows[row]);
           midiRecordChanged = true;
         } else if (!midiRecordApply(phrase.rows[midiRecordEvent.row], midiRecordEvent)) {
           chipnomadSetMotionRecordOverflow();

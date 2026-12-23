@@ -44,7 +44,8 @@ static const char* arrangementText(int r,int c) {
   }
   if (r==2) {
     if (c==2 && a.canRest()) {
-      if (!a.suggestedRest) return "Rest...";
+      if (!a.suggestedSteps) return "Rest...";
+      if (!a.suggestedRest) return number("Rest %d steps",a.suggestedSteps);
       return number(a.suggestedRest==1 ? "Rest %d bar":"Rest %d bars",a.suggestedRest);
     }
     if (c==1) return "Number";
@@ -77,8 +78,10 @@ static const char* arrangementText(int r,int c) {
     }
   }
   if (!*label) label=a.phrase ? "Phrase":"Chain";
-  char length[12]="16 steps";
-  if (!a.phrase) snprintf(length,sizeof(length),"%d %s",bars,bars==1 ? "bar":"bars");
+  char length[16];
+  int steps=a.phrase ? p.phrases[id].steps():Arrangement::chainSteps(p,id);
+  if (!a.phrase && steps%16==0) snprintf(length,sizeof(length),"%d %s",steps/16,steps==16 ? "bar":"bars");
+  else snprintf(length,sizeof(length),"%d steps",steps);
   snprintf(text,sizeof(text),"%c%02d %-15.15s %s %s",id==a.original?'>':' ',id,label,where,length);
   return text;
 }
@@ -152,7 +155,7 @@ static void chooseRest(int n) {
     touchInvalidate();
     return;
   }
-  if (!a.placeRest(p,n)) {
+  if (!a.placeRestSteps(p,n)) {
     screenMessage(MESSAGE_TIME_ERROR,"No free chain or phrases");
     return;
   }
@@ -167,12 +170,12 @@ static void arrangementTap(int r,int c) {
   auto& a=arrangement;
   if (a.choosingRest) {
     if (r==14) closeArrangement();
-    else if (int n=restChoice(r,c)) chooseRest(n);
+    else if (int n=restChoice(r,c)) chooseRest(n*16);
   } else if (r==2) {
     if (c==1) {
       stopArrangement();
       androidStorage(a.phrase ? 12:11,a.original==EMPTY_VALUE_16 ? "":number("%d",a.original));
-    } else if (c==2 && a.canRest()) chooseRest(a.suggestedRest);
+    } else if (c==2 && a.canRest()) chooseRest(a.suggestedSteps);
     else if (c==2) placeArrangement(EMPTY_VALUE_16);
     else if (a.original==EMPTY_VALUE_16) placeArrangement(0,true);
     else editArrangementSource({a.song,a.track,a.bar});
