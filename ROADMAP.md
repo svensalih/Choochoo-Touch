@@ -1,6 +1,6 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7e · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7f · Plan med variabel Phrase-längd
 
 ## 1. Efter den samlade ljudkontrollen
 
@@ -51,6 +51,9 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 - Planera permanent paketnamn, säker nyckelbackup och signerade uppdateringar redan under 0.2. Dagens separata testpaket kan ha egna lagringsplatser. Testa två byggen med samma paket och nyckel samt en säker väg från äldre testpaket.
 
 ### B · Spela in eller hämta ett ljud direkt i Phrase
+
+- **7f genomfört i kod.** Långtryck på en tom Note eller Instr följt av Load sound eller Record använder nästa fria instrument. Även import via den vanliga Instr-vyn återgår till sitt steg. Bakgrundskopiering och kortare ljudpaus införda. Datorprov finns i TESTING.md.
+- **Kvar i B.** Ta tid på telefon, prova ljudkällor och kabelbrott. Användaren har skjutit upp dessa prov.
 
 - Kontrollera Line In med den faktiska USB-C-anslutningen, telefonmikrofon, signalstart och manuellt stopp. Vid kabelbrott ska tagningen bevaras och inspelningen stoppas utan tyst byte till mikrofon.
 - Prova WAV, skärminspelning, andra ljud- och videoformat samt återgång till vald cell. Behåll snabb provlyssning och filhanteraren där den fungerar. Mät sökning och import av stora filer medan låten spelas.

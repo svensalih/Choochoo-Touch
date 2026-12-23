@@ -73,6 +73,7 @@ final class WavBrowser extends Dialog {
         sources.addView(recordings,new LinearLayout.LayoutParams(0,-2,1));
         TextView video=row("Screen recordings");
         video.setOnClickListener(v -> {
+            ++generation;
             stop();
             Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
                 .addCategory(Intent.CATEGORY_OPENABLE);
@@ -84,7 +85,7 @@ final class WavBrowser extends Dialog {
         title.setBackgroundColor(0xff30251a);
         panel.addView(list = new ListView(host), new LinearLayout.LayoutParams(-1,0,1));
         panel.addView(status = row(HINT));
-        status.setOnClickListener(v -> stop());
+        status.setOnClickListener(v -> { ++generation; stop(); });
         setContentView(panel);
         if (favorites.isEmpty()) home();
         else open(favorites.get(0));
@@ -157,6 +158,7 @@ final class WavBrowser extends Dialog {
     }
 
     private void pick(int code) {
+        ++generation;
         stop();
         Intent intent = new Intent(code == FILE ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT_TREE);
         if (code == FILE) intent.setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
@@ -204,23 +206,31 @@ final class WavBrowser extends Dialog {
         return false;
     }
 
-    private void extract(Entry e) {
-        int request=++generation;
-        status.setText("Extracting audio… Tap to cancel");
-        status.setOnClickListener(v -> { ++generation; stop(); });
+    private void importAudio(Entry e) {
+        final int request=++generation;
+        final boolean wav=isWav(e.name);
+        status.setText(wav ? "Loading WAV… Tap to cancel":"Extracting audio… Tap to cancel");
         worker.execute(() -> {
             java.io.File tmp=null;
+            String stem=e.name.substring(0,Math.min(42,e.name.lastIndexOf('.'))).replaceAll("[^A-Za-z0-9._ -]","_");
+            String name=stem+"-"+UUID.randomUUID().toString().substring(0,12)+".wav";
+            java.util.function.BooleanSupplier cancelled=()->request!=generation || Thread.currentThread().isInterrupted();
+            boolean created=false, complete=false;
             try {
-                tmp=java.io.File.createTempFile("ambr-", ".wav",host.getCacheDir());
-                AudioExtract.decode(host,e.uri,tmp,()->request!=generation || Thread.currentThread().isInterrupted());
-                if (request!=generation) return;
-                String stem=e.name.substring(0,Math.min(42,e.name.lastIndexOf('.'))).replaceAll("[^A-Za-z0-9._ -]","_");
-                String name=stem+"-"+UUID.randomUUID().toString().substring(0,12)+".wav";
-                try (java.io.InputStream in=new java.io.FileInputStream(tmp);
-                     java.io.OutputStream out=host.createWorkspaceFile("samples",name)) {
-                    byte[] buf=new byte[32768];
-                    for (int n;(n=in.read(buf))!=-1;) out.write(buf,0,n);
+                if (cancelled.getAsBoolean()) return;
+                if (!wav) {
+                    tmp=java.io.File.createTempFile("ambr-", ".wav",host.getCacheDir());
+                    AudioExtract.decode(host,e.uri,tmp,cancelled);
                 }
+                if (cancelled.getAsBoolean()) return;
+                try (java.io.InputStream in=wav ? host.getContentResolver().openInputStream(e.uri)
+                                                : new java.io.FileInputStream(tmp);
+                     java.io.OutputStream out=host.createWorkspaceFile("samples",name)) {
+                    created=true;
+                    AudioImport.copy(in,out,cancelled);
+                }
+                if (cancelled.getAsBoolean()) return;
+                complete=true;
                 host.runOnUiThread(()->{
                     if (generation!=request || !isShowing()) return;
                     ChooChooTrackerActivity.sampleReady(name);
@@ -228,9 +238,13 @@ final class WavBrowser extends Dialog {
                 });
             } catch (Exception ex) {
                 host.runOnUiThread(()->{
-                    if (generation==request) status.setText("Check audio track, format or size (64 MB decoded)");
+                    if (generation==request) status.setText(wav ? "Check file access and free space"
+                        : "Check audio track, format or size (64 MB decoded)");
                 });
-            } finally { if (tmp!=null) tmp.delete(); }
+            } finally {
+                if (tmp!=null) tmp.delete();
+                if (created && !complete) host.discardPartialImport(name);
+            }
         });
     }
 
@@ -301,8 +315,7 @@ final class WavBrowser extends Dialog {
             if (e.localFolder != null) {
                 ChooChooTrackerActivity.sampleReady(e.localFolder+"/"+e.name);
                 dismiss();
-            } else if (!isWav(e.name)) extract(e);
-            else if (host.copyDocument(e.uri,"touch-wav",e.name)) remember(e);
+            } else importAudio(e);
             return;
         }
         status.setText("■  " + e.name);

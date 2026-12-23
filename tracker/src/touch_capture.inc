@@ -59,12 +59,39 @@ static void returnTake() {
   assignSlot();
 }
 
+static void abandonBlank(int target) {
+  // A failed start must not consume a newly created slot or erase an
+  // existing sample. The sampler tab may have owned an empty slot already.
+  auto& sound=chipnomadState->project.instruments[target];
+  if (captureOrigin==Page::sampler || cInstrument!=target ||
+      sound.type!=InstrumentType::Sample || sound.chip.sample.frameCount) return;
+  touchSelectType(int(InstrumentType::none));
+  screenApplyPending();
+  if (returnRow>=0) {
+    screenSetup(&screenPhrase,-2);
+    screenApplyPending();
+    if (currentScreen==&screenPhrase &&
+        slotDestination.matches(*pSongTrack,*pSongRow,*pChainRow,touchPhraseIndex())) {
+      stepTop=slotDestination.top;
+      stepField=slotDestination.fromNote ? 0:1;
+      touchSelectStep(returnRow,stepField);
+      cInstrument=slotPrevious;
+    }
+  } else if (captureOrigin==Page::instruments) {
+    screenSetup(&screenInstrument,target);
+    screenApplyPending();
+  }
+  returnRow=-1;
+}
+
 void startCable(int target) {
   silence();
   touchInvalidate();
   if (heldSlot>=0 || !touchArmCable()) return;
-  if (!prepareBlank(target) || !touchStartCable(true)) {
+  const bool prepared=prepareBlank(target);
+  if (!prepared || !touchStartCable(true)) {
     audioInputManager.disarmAll();
+    if (prepared) abandonBlank(target);
     returnRow=-1;
     return;
   }
@@ -84,26 +111,34 @@ void finishCable() {
     audioInputManager.disarmAll();
     if (captureOrigin!=Page::sampler &&
         !chipnomadState->project.instruments[target].chip.sample.frameCount) {
-      // Only a newly allocated blank slot may be discarded here.
-      touchSelectType(int(InstrumentType::none));
-      screenApplyPending();
-      if (returnRow>=0) {
-        screenSetup(&screenPhrase,-2);
-        screenApplyPending();
-        if (currentScreen==&screenPhrase && touchPhraseIndex()==returnPhrase) {
-          touchSelectStep(returnRow,1);
-          cInstrument=slotPrevious;
-        }
-      }
-      returnRow=-1;
+      abandonBlank(target);
     } else returnTake();
   }
   touchInvalidate();
 }
 
+// The Android picker can finish long after the initiating tap. Reject stale
+// destinations even if a different song is showing the same numbered slot.
+static InstrumentReturn importStep;
+static uint64_t importRevision;
+static int importInstrument;
+static bool importStillCurrent() {
+  if (page()!=importOrigin || importRevision!=uint64_t(editHistoryRevision())) return false;
+  if (importOrigin==Page::sound || importOrigin==Page::sampler)
+    return cInstrument==importInstrument;
+  const auto& now=importOrigin==Page::slots ? slotDestination:instrumentReturn;
+  if (importStep.row<0) return importOrigin==Page::instruments && now.row<0;
+  return importStep.row==now.row && importStep.fromNote==now.fromNote &&
+    importStep.matches(*pSongTrack,*pSongRow,*pChainRow,now.phrase) &&
+    now.matches(*pSongTrack,*pSongRow,*pChainRow,importStep.phrase);
+}
+
 void importSlot(int target) {
   importTarget=target;
   importOrigin=page();
+  importStep=importOrigin==Page::slots ? slotDestination:instrumentReturn;
+  importRevision=editHistoryRevision();
+  importInstrument=cInstrument;
   fileImportDocument("*/*","touch-wav");
 }
 

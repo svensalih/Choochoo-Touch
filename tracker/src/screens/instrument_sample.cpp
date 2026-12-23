@@ -10,6 +10,7 @@
 #include "waveform_display.h"
 
 #include <string.h>
+#include <cstdlib>
 
 static int sampleButtonDown;
 static constexpr int sourceValueX = kColumnValueX[0];
@@ -54,7 +55,6 @@ static void onSampleLoaded(const char* path) {
   audioManager.stopSamplePreview();
   Instrument* instrument = &chipnomadState->project.instruments[cInstrument];
   char error[64];
-  audioManager.pause();
   // Cue-aware load (Phase 4): a WAV written by SAVE TO SAMPLE carries its
   // slice points as cue chunks. They only seed the editor when the
   // instrument has no slice mode yet - a project reload must keep its own
@@ -62,10 +62,23 @@ static void onSampleLoaded(const char* path) {
   uint32_t cueFrames[PROJECT_SAMPLE_MAX_SLICES];
   uint8_t cueCount = 0;
 #ifdef ANDROID_BUILD
-  const bool firstLoad=!instrument->chip.sample.data;
-#endif
+  // Decode into independent storage. In particular, SAF reads and 24-bit
+  // conversion must not hold the playback lock for the length of the file.
+  auto& sample=instrument->chip.sample;
+  const bool firstLoad=!sample.data;
+  InstrumentSample decoded=sample;
+  decoded.data=nullptr;
+  const int loadResult=sampleLoadWav16Cues(path,&decoded,cueFrames,&cueCount,error,sizeof(error));
+  if (!loadResult) {
+    audioManager.pause();
+    std::free(sample.data);
+    sample=decoded;
+  }
+#else
+  audioManager.pause();
   const int loadResult = sampleLoadWav16Cues(path, &instrument->chip.sample, cueFrames,
                                              &cueCount, error, sizeof(error));
+#endif
   if (loadResult) {
     screenMessage(MESSAGE_TIME * 3, "%s", error);
   } else {
@@ -113,12 +126,18 @@ static void onSampleLoaded(const char* path) {
     // Loading a sample replaces any completed take: the editor hosts one
     // thing at a time (a recording or a sample), so the take's WAV is
     // deleted and its state reset before the editor is re-entered.
+#ifdef ANDROID_BUILD
+    chipnomadQueueProjectRefresh(chipnomadState);
+    audioManager.resume();
+#endif
     sampleEditorDiscardRecording(cInstrument);
   }
+#ifndef ANDROID_BUILD
   // The loader frees the previous PCM buffer.  Publish the replacement while
   // audio is still paused so the callback cannot render its stale snapshot.
   chipnomadQueueProjectRefresh(chipnomadState);
   audioManager.resume();
+#endif
   screenSetup(&screenInstrument, cInstrument);
 }
 

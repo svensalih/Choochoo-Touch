@@ -24,9 +24,9 @@ static const char* slotText(int r,int c) {
   if (r==1) {
     if (!c) return slotTop ? "<":"";
     if (c==2) return slotTop+10<PROJECT_MAX_INSTRUMENTS ? ">":"";
-    return "Empty  Hold REC  2x Type";
+    return "Tap hear   2x to use";
   }
-  if (r==2) return "Loaded   Tap to hear  2x to use";
+  if (r==2) return !c ? "Load sound":appSettings.quickStop==2 ? "Hold REC":"Record";
   if (r==14) return "Cancel";
   int id=slotTop+r-3;
   const auto& p=chipnomadState->project;
@@ -53,7 +53,30 @@ static void assignSlot() {
   appPublishProjectEdit();
 }
 
+// Auto allocation must not revive a deleted sound on other steps. Explicit
+// choices in the numbered list can still reuse a referenced slot.
+static int freeStepSlot() {
+  for (int i=0;i<PROJECT_MAX_INSTRUMENTS;++i) {
+    const int id=(slotTop+i)%PROJECT_MAX_INSTRUMENTS;
+    if (chipnomadState->project.instruments[id].type==InstrumentType::none &&
+        !touchSoundReferenced(id)) return id;
+  }
+  return -1;
+}
+
+static void quickStepSound(bool record) {
+  const int target=freeStepSlot();
+  if (target<0) { screenMessage(MESSAGE_TIME_ERROR,"No unused instrument"); return; }
+  if (record) startCable(target);
+  else importSlot(target);
+}
+
 static void slotTap(int r,int c) {
+  if (r==2) {
+    if (c && appSettings.quickStop==2) screenMessage(MESSAGE_TIME,"Hold REC to record");
+    else quickStepSound(c!=0);
+    return;
+  }
   if (r==14) { silence(); cInstrument=slotPrevious; slotRow=-1; return; }
   if (r==1 && c!=1) { scroll(c ? 10:-10); return; }
   if (r<3 || r>12) return;

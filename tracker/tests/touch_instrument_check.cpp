@@ -72,11 +72,6 @@ static void touchEditStep(int action,int id) {
   phraseId=0;
   state.project.phrases[0].rows[selectedStep].instrument=id;
 }
-#include "touch_step_instruments.inc"
-static void rememberTrackCursor() {}
-static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument; instrumentTop=10; }
-#include "touch_instrument_return.inc"
-#include "touch_quick_wav.inc"
 static constexpr int AUDIO_DEVICE_NAME_LENGTH=127,AUDIO_INPUT_MAX_ARMED=8,MESSAGE_TIME_ERROR=1;
 static struct {
   int audioInputArmed[8],audioInputDeviceCount,quickStop=0,quickThreshold=-30,autoNormalize=1;
@@ -95,7 +90,13 @@ static struct {
 static int sourceTop,songTop,bank;
 static Screen* sourceOwner;
 static int settingsSave(){return 0;}
+static constexpr int MESSAGE_TIME=2;
 static void screenMessage(int,const char*){assert(false);}
+#include "touch_step_instruments.inc"
+static void rememberTrackCursor() {}
+static void navigate(int tab) { assert(tab==3); currentScreen=&screenInstrument; instrumentTop=10; }
+#include "touch_instrument_return.inc"
+#include "touch_quick_wav.inc"
 #include "touch_sources.inc"
 static RecordState rec=RecordState::idle;
 static int last=-1;
@@ -111,7 +112,9 @@ static void touchCreateSampler(){
   screenSetup(&screenSampleSettings,cInstrument);
   activePage=Page::sampler;
 }
+static bool failStart=false;
 static bool touchStartCable(bool){
+  if (failStart) return false;
   if (rec!=RecordState::idle || *path) return false;
   rec=RecordState::recording;
   strcpy(path,"recording.wav");
@@ -129,7 +132,8 @@ static void trackerTap(Page,int,int){}
 static int heldRow;
 static void openSongRows(int r) { heldRow=r; }
 static struct { int track,revision; } trackNameEdit;
-static int editHistoryRevision() { return 7; }
+static int revision=7;
+static int editHistoryRevision() { return revision; }
 static int nameRequest;
 static void androidStorage(int action,const char* value) {
   assert(action==13 && value==state.project.trackNames[trackNameEdit.track]);
@@ -191,7 +195,10 @@ int main() {
   // Instrument cell in the ninth visible row must target step 16.
   openStepInstruments(11);
   assert(slotRow==15 && slotTop==10 && strstr(slotText(5,0),"Synth"));
-  assert(strstr(slotText(2,0),"2x to use"));
+  assert(strstr(slotText(1,1),"2x to use"));
+  assert(!strcmp(slotText(2,0),"Load sound") && !strcmp(slotText(2,1),"Record"));
+  Surface panel{360,800,Page::slots};
+  assert(panel.hit(50,panel.y(2)+10)==116 && panel.hit(275,panel.y(2)+10)==117);
   assert(strstr(slotText(6,0),"Load sound"));
   slotTap(14,0);
   assert(slotRow==-1 && steps[15].instrument==10 && cInstrument==127);
@@ -331,5 +338,51 @@ int main() {
   ++track;
   assignSlot();
   assert(noteWrites==2);
+  track=0;
+  activePage=Page::phrase;
+  currentScreen=&screenPhrase;
+  stepTop=7;
+  openInstrumentFromStep(15);
+  activePage=Page::instruments;
+  importSlot(20);
+  assert(importStillCurrent());
+  track=1;
+  assert(!importStillCurrent());
+  track=0;
+  ++revision;
+  assert(!importStillCurrent());
+  importSlot(20);
+  assert(quickWav(Page::instruments,20,"extracted.wav"));
+  assert(currentScreen==&screenPhrase && selectedStep==15 && stepTop==7);
+  assert(steps[15].instrument==20 && instrumentReturn.row<0 && noteWrites==2);
+  // A full visible page still offers import and recording on an unused slot.
+  for (int i=21;i<30;++i) state.project.instruments[i].type=InstrumentType::Synth;
+  activePage=Page::phrase;
+  openStepInstruments(11);
+  activePage=Page::slots;
+  assert(slotTop==20 && freeStepSlot()==30);
+  slotTap(2,0);
+  assert(importTarget==30 && importStillCurrent());
+  slotDestination.row=14;
+  assert(!importStillCurrent());
+  slotDestination.row=15;
+  appSettings.quickStop=0;
+  failStart=true;
+  slotTap(2,1);
+  assert(heldSlot<0 && currentScreen==&screenPhrase && cInstrument==20);
+  assert(steps[15].instrument==20 && state.project.instruments[30].type==InstrumentType::none);
+  failStart=false;
+  activePage=Page::phrase;
+  openStepInstruments(11);
+  activePage=Page::slots;
+  slotTap(2,1);
+  assert(recording() && heldSlot==30);
+  finishCable();
+  assert(steps[15].instrument==30 && currentScreen==&screenPhrase && noteWrites==2);
+  for (auto& sound:state.project.instruments) sound.type=InstrumentType::Synth;
+  state.project.instruments[127].type=InstrumentType::none; // referenced
+  assert(freeStepSlot()==-1);
+  state.project.instruments[0].type=InstrumentType::none;
+  assert(freeStepSlot()==0);
   puts("Repeat recording and direct input selection passed (mock devices)");
 }

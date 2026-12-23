@@ -1,3 +1,11 @@
+# AMBR 0.2.8 Preview 7f
+
+Instrumentlistan ovanpå Phrase använder rad 2 för Load sound och Record. Vid tryck letar freeStepSlot från första synliga platsen och går runt en gång. Platser som redan nämns i en Phrase eller ett lager hoppas över även om instrumentet har tagits bort. Numrerade platser går att välja uttryckligen. Record följer befintlig signalstart och inställningen för stopp. Vid valt Release visas Hold REC och långtrycket äger fingerlyftet.
+
+importSlot sparar ursprungsvy, instrument, ändringshistorikens revisionsnummer och eventuell destination i Phrase. Pollning på SDL-tråden kontrollerar att destinationen fortfarande gäller. Återgång via Instr använder samma returnToStep som ett dubbeltryck på ett befintligt ljud. En import påbörjad på Note kan skapa en not. Instr ändrar bara instrumentet. Om inspelningsstart misslyckas efter att en tom plats skapats återställs den, med kontroll av ägare och innehåll.
+
+WavBrowser kopierar WAV och extraherat ljud på bibliotekets arbetstråd. En ny begäran eller avbrott ogiltigförklarar tidigare svar. AudioImport.copy kontrollerar avbrott före och efter läsning av 32 KiB. Endast en färdig kopia med aktuell begäran skickas via JNI. Lokala inspelningar använder sin befintliga fil. Androids onSampleLoaded läser WAV och cue-punkter till separat minne innan uppspelningen pausas för byte och publicering. Den tidigare PCM-bufferten frigörs under pausen.
+
 # AMBR 0.2.8 Preview 7e
 
 Projektkontrollen använder sökväg, pekare till PCM och antal ljudramar för Sample och båda oscillatorerna i SCWF och BYOWTBL. En helt tom plats är tillåten. Finns PCM i minnet kan projektet bädda in den utan originalfilen. Android kontrollerar detta före backup, före flytt av en tidigare autosparning och vid vanlig projectSave. Kontrollen gör ingen filåtkomst på ljudtråden.

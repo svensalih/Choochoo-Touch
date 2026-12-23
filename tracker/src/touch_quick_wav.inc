@@ -4,6 +4,7 @@ static bool quickWav(Page origin,int target,const char* path) {
       target<0 || target>=PROJECT_MAX_INSTRUMENTS) return false;
   auto& sound=chipnomadState->project.instruments[target];
   if (sound.type!=InstrumentType::none) return false;
+  const auto dest=instrumentReturn;
   const int previous=cInstrument;
   const int row=slotRow,phrase=slotPhrase;
   silence();
@@ -23,6 +24,9 @@ static bool quickWav(Page origin,int target,const char* path) {
     if (currentScreen!=&screenPhrase || touchPhraseIndex()!=phrase) return false;
     slotRow=row;
     if (loaded) assignSlot();
+  } else if (loaded && dest.row>=0) {
+    instrumentReturn.row=-1;
+    returnToStep(dest,target);
   } else {
     screenSetup(&screenInstrument,cInstrument);
     screenApplyPending();

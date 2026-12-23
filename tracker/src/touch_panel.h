@@ -263,7 +263,7 @@ struct Surface {
       if (r==13) return (tools==Dock::menu || tools==Dock::chops) ? 4:3;
       return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
     }
-    if (mode==Page::slots) return r==1 ? 3:1;
+    if (mode==Page::slots) return r==1 ? 3:r==2 ? 2:1;
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::sound) return r==10?2:r>=13?3:1;
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;

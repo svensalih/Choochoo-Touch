@@ -834,3 +834,7 @@ Visa spelbara grooveplatser och skilj avsiktliga stopp från oavsiktliga val i G
 ## 0.2.8 Preview 7e – projektskydd
 
 Skydda tidigare sparningar och autosparning vid saknat ljud eller avbrutet filbyte. Tillåt en separat kopia med saknade referenser efter uttryckligt val. Behåll befintlig CCT-struktur och inbäddade samplingar. Samla manuella kontroller för ett senare tillfälle.
+
+## 0.2.8 Preview 7f – direkt sampling i Phrase
+
+Nå ljudbibliotek eller inspelning från instrumentcellen med högst två gester efter beviljad behörighet. Bevara numrerade instrumentval, provlyssning och skillnaden mellan notinmatning och instrumentbyte. Skydda befintliga ljud och avvisa inaktuella destinationer. Minimera tiden då uppspelning behöver pausas under import.

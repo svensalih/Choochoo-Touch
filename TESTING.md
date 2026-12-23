@@ -1,3 +1,13 @@
+# AMBR 0.2.8 Preview 7f
+
+Telefonproven är uppskjutna. Ingen färdig testlåt ingår.
+
+- scripts/test-touch-input.sh godkändes med simulerade ingångar. Kontrollerna omfattar bland annat rätt steg vid rullning, nytt ljud via Instr, fel vid inspelningsstart, avbrott före signal, manuellt stopp, fingerlyft, full synlig lista, inga fria platser samt ändrat spår, steg och projektversion under import.
+- WavTapCheck, AudioExtractCheck och AudioImportCheck godkändes. De kontrollerar trycksekvenser, WAV-huvuden, oförändrade byte över flera buffertar, två avbrottslägen, tom källa och skrivfel. De kör inte Androids avkodare.
+- Tre lokala mätningar med syntetiskt ljud på åtta spår, 48 kHz och 128 ramar per block. På en arbetstråd sorterades 10 000 simulerade filnamn på 25–56 ms. Kopiering av 48 MiB PCM16 stereo i minnesbaserad lagring tog 40–65 ms med AudioImport.copy. Native WAV-läsning tog 27–30 ms. Kopiorna var byteidentiska. Motorn renderade 108, 102 respektive 98 block. Efter de tre inledande blocken per körning hittades inga helt tysta block eller ogiltiga energivärden. Provet omfattar varken faktisk kataloghämtning via SAF, enhetens ljuddrivrutin, bytet av aktivt instrument eller korta hörbara klick.
+
+Vid senare telefonprov mäts vägen från långtryck på instrumentcellen till Record eller Load sound. Målet är två gester när behörigheterna är klara. Från tom Note till spelbar not tillkommer dubbeltryck på fil eller signal och Stop rec. Redovisa Androids tillstånds- och filväljardialoger separat. Prova kabelbrott med och utan inspelad signal, manuellt vald Line In, Mic, WAV och video under uppspelning. Kontrollera att steg, spår och övriga ljud är kvar.
+
 # AMBR 0.2.8 Preview 7e
 
 Telefonproven för 7c.1, 7d och 7e är uppskjutna på användarens begäran. Ingen ny testlåt behövs.

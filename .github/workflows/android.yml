@@ -33,6 +33,10 @@ jobs:
         run: |
           javac -d "$RUNNER_TEMP" tracker/platforms/android/app/src/main/java/com/paiheulevrai/choochootracker/WavTap.java tracker/tests/WavTapCheck.java
           java -ea -cp "$RUNNER_TEMP" com.paiheulevrai.choochootracker.WavTapCheck
+      - name: Cancellable audio import
+        run: |
+          javac -d "$RUNNER_TEMP" tracker/platforms/android/app/src/main/java/com/paiheulevrai/choochootracker/AudioImport.java tracker/tests/AudioImportCheck.java
+          java -ea -cp "$RUNNER_TEMP" com.paiheulevrai.choochootracker.AudioImportCheck
       - name: Audio import WAV header
         run: |
           jar="$ANDROID_HOME/platforms/android-36/android.jar"
@@ -67,7 +71,7 @@ jobs:
           VERSION_CODE="$GITHUB_RUN_NUMBER" bash scripts/touch-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AMBR-0.2.8-preview7e-arm64
+          name: AMBR-0.2.8-preview7f-arm64
           path: tracker/build/se.svensalih.choochootouch*.apk
           if-no-files-found: error
       - run: make -C tracker -f Makefile.test -j4

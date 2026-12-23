@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7f
+
+- Line In, mikrofon, kabelbrott, skärminspelningar med Androids avkodare och hörbar kontinuitet vid själva ljudbytet återstår att verifiera på telefon.
+- Kopieringen i biblioteket kan avbrytas mellan läsningar. Androids filkälla kan fördröja ett avbrott. Om filen hunnit kopieras men destinationen blivit inaktuell kan en fullständig WAV ligga kvar i samples.
+- Den avslutande läsningen av WAV sker fortfarande på SDL-tråden. Väldigt stora ljud eller långsam lagring kan fördröja redigering. Motorn har kvar sin gräns på 64 MiB WAV-data.
+- Automatiskt platsval kräver en ledig, orefererad plats. Gamla referenser kan återanvändas genom att välja en numrerad plats uttryckligen.
+
 # AMBR 0.2.8 Preview 7e
 
 - En ofullständig kopia kan inte återskapa det saknade ljudet. Ladda rätt ljud i det angivna instrumentet eller öppna en komplett kopia innan vanlig sparning kan fortsätta. Relativa sökvägar i äldre låtar kan kräva att ljudfilerna följer med vid flytt.

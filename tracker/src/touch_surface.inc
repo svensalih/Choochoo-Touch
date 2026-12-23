@@ -599,6 +599,7 @@ static void sampler(bool fresh) {
 
 #include "touch_song_rows.inc"
 #include "touch_capture.inc"
+static void returnToStep(const InstrumentReturn&,int);
 #include "touch_quick_wav.inc"
 
 static int storageSlot=-1;
@@ -637,7 +638,7 @@ void pollImport() {
   if (!takeImportedWav(name,sizeof(name))) return;
   int requested=importTarget;
   importTarget=-1;
-  if (recording() || (requested<0 && page()!=Page::sampler) || fileGetDefaultDirectory(root,sizeof(root)) ||
+  if (recording() || !importStillCurrent() || fileGetDefaultDirectory(root,sizeof(root)) ||
       snprintf(path,sizeof(path),"%s/samples/%s",root,name)>=int(sizeof(path))) {
     screenMessage(MESSAGE_TIME,"Imported to samples");
     return;
@@ -654,6 +655,7 @@ void pollImport() {
     return;
   }
   if (requested>=0) {
+    EditHistoryScope edit("Load sound");
     if (!quickWav(importOrigin,requested,path))
       screenMessage(MESSAGE_TIME_ERROR,"Could not assign WAV");
     touchInvalidate();
@@ -1069,6 +1071,7 @@ namespace touch {
 static constexpr int noteBase=PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+16;
 static constexpr int effectBase=noteBase+16;
 static constexpr int arrangementBase=effectBase+16*3;
+static constexpr int holdRecordTarget=arrangementBase+PROJECT_MAX_PHRASES+1;
 bool finishBeforeNextTap(int target) {
   return (target>=noteBase && target<arrangementBase) || (target>=PROJECT_MAX_INSTRUMENTS && target<PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS);
 }
@@ -1103,6 +1106,8 @@ int gestureTarget(int id) {
     return noteBase+phraseStep(stepTop,row,tools);
   if (v==Page::phrase && gridRow(v,tools,row) && col==2)
     return PROJECT_MAX_INSTRUMENTS+PROJECT_MAX_TRACKS+phraseStep(stepTop,row,tools);
+  if (v==Page::slots && row==2 && col==1 && appSettings.quickStop==2)
+    return holdRecordTarget;
   if (v==Page::slots && row>=3 && row<=12 && !col) return slotTop+row-3;
   if (v==Page::instruments && instrumentReturn.row>=0 && row>=3 && row<=9 && !col)
     return instrumentTop+row-3;
@@ -1113,6 +1118,11 @@ void specialTap(int id,int target,int count) {
   if (target<0 || gestureTarget(id)!=target) return;
   if (page()==Page::arrange) {
     arrangementGesture((id-100)/8,count);
+    return;
+  }
+  if (page()==Page::slots && target==holdRecordTarget) {
+    if (count==3) quickStepSound(true);
+    else slotTap(2,1);
     return;
   }
   if (target>=effectBase) {

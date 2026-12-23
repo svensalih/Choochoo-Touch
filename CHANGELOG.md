@@ -1,3 +1,10 @@
+# AMBR 0.2.8 Preview 7f
+
+- Håll på en tom not eller en instrumentcell i Phrase. Load sound och Record använder en ledig instrumentplats även när hela den synliga listan är full. Numrerade platser, provlyssning, dubbeltryck och långtryck finns kvar.
+- Import via Instr öppnad från Phrase återgår till ursprungssteget. En avbruten inspelningsstart lämnar det tidigare instrumentet kvar.
+- Filkopiering kan avbrytas i ljudbiblioteket. WAV-läsning och konvertering i samplern sker före ljudpausen vid bytet.
+- Separat Androidpaket för ARM64 med versionskod 67. Oförändrat projektformat.
+
 # AMBR 0.2.8 Preview 7e
 
 - Om en ljudreferens saknar laddat ljud visar AMBR instrumentnumret och pausar Save och autosparande. Save As kan spara en separat ofullständig kopia efter bekräftelse. Originalet ligger kvar öppet.

@@ -1058,6 +1058,13 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         return new FileOutputStream(destination);
     }
 
+    // Only the browser's newly allocated destination may be discarded.
+    void discardPartialImport(String name) {
+        if (!name.matches("[A-Za-z0-9._ -]{0,42}-[a-f0-9]{8}-[a-f0-9]{3}[.]wav")) return;
+        if (safWorkspace != null) safWorkspace.delete("samples/" + name);
+        else new File(new File(getWorkspacePath(), "samples"),name).delete();
+    }
+
     private WavBrowser wavBrowser;
 
     public void openDocument(String mimeType, String relativeDirectory) {
@@ -1116,13 +1123,12 @@ public final class ChooChooTrackerActivity extends SDLActivity {
             return;
         }
         if (requestCode != OPEN_DOCUMENT) return;
-        copyDocument(data.getData(), importDirectory, null);
+        copyDocument(data.getData(), importDirectory);
     }
 
-    boolean copyDocument(Uri uri, String importDirectory, String displayName) {
-        String name = displayName;
-        if (name == null) name = "import";
-        if (displayName == null) try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+    private void copyDocument(Uri uri, String importDirectory) {
+        String name = "import";
+        try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 if (column >= 0 && !cursor.isNull(column)) name = cursor.getString(column);
@@ -1131,29 +1137,22 @@ public final class ChooChooTrackerActivity extends SDLActivity {
         name = name.replaceAll("[^A-Za-z0-9._ -]", "_");
         // Projects can also be Furnace modules, which Load converts.
         String lowerName = name.toLowerCase(Locale.ROOT);
-        boolean direct = "touch-wav".equals(importDirectory);
-        boolean samples = direct || "samples".equals(importDirectory);
+        boolean samples = "samples".equals(importDirectory);
         if (!(samples ? lowerName.endsWith(".wav") : lowerName.endsWith(".cct") || lowerName.endsWith(".fur"))) {
             android.widget.Toast.makeText(this, samples ? "Choose a .wav file" : "Choose a .cct or .fur file",
                 android.widget.Toast.LENGTH_SHORT).show();
-            return false;
-        }
-        if (direct) {
-            String stem = name.substring(0, Math.min(42, name.length() - 4));
-            name = stem + "-" + java.util.UUID.randomUUID().toString().substring(0,12) + ".wav";
+            return;
         }
         try (InputStream input = getContentResolver().openInputStream(uri);
-             java.io.OutputStream output = createWorkspaceFile(direct ? "samples" : importDirectory, name)) {
+             java.io.OutputStream output = createWorkspaceFile(importDirectory, name)) {
             if (input == null) throw new IOException("Cannot open import source");
             byte[] buffer = new byte[32768];
             for (int read; (read = input.read(buffer)) != -1;) output.write(buffer, 0, read);
         } catch (Exception error) {
             android.widget.Toast.makeText(this, "Import failed. Check file access and free space.",
                 android.widget.Toast.LENGTH_LONG).show();
-            return false;
+            return;
         }
-        if (direct) sampleReady(name);
-        return true;
     }
 
     // SDL opens capture on a worker. Request permission on the UI thread
