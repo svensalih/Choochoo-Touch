@@ -1,3 +1,4 @@
+#include "touch_fx_values.h"
 #include <algorithm>
 #include <cstring>
 #include "doctest.h"
@@ -560,4 +561,120 @@ TEST_CASE("Sample FX expose frequency, model state and level without changing st
   CHECK(step.fx[1].command==FX_ID_EMPTY);
   CHECK(step.fx[2].value==17);
   editor.close();
+}
+
+TEST_CASE("7d groove selection skips gaps and requires an explicit stop") {
+  PopupSession session;
+  auto& p=chipnomadState->project;
+  auto& editor=touchFxTest::fxEditor;
+  auto& cell=p.phrases[0].rows[2].fx[1];
+  p.grooves[0].speed[0]=6;
+  p.grooves[2].speed[0]=0;
+  p.grooves[2].speed[1]=7;
+  p.grooves[3].speed[0]=0;
+  p.grooves[3].speed[1]=EMPTY_VALUE_8;
+  p.grooves[3].speed[2]=6;
+  for (auto cmd : {fxGRV,fxGGR}) {
+    cell={cmd,32}; // Older projects can address groove 0 by an alias.
+    editor.open(2,1,2);
+    CHECK(editor.high==31);
+    CHECK(editor.sliderPosition()==0);
+    CHECK(editor.display(cell)==0);
+    editor.tap(12,1);
+    CHECK(cell.value==32);
+    editor.moveSlider(2,32);
+    editor.apply(false,false);
+    CHECK(cell.value==32);
+    editor.moveSlider(1,32);
+    editor.apply(false,true);
+    CHECK(cell.value==32);
+    CHECK(editor.pendingStop());
+    CHECK(std::string(editor.text(3,0)).find(cmd==fxGRV?"stops track":"stops all")!=std::string::npos);
+    CHECK(std::string(editor.text(12,1))=="Cancel");
+    editor.tap(12,1);
+    CHECK(editor.phrase==-1);
+    CHECK(cell.value==32);
+    editor.open(2,1,2);
+    CHECK(std::string(editor.text(11,0))=="Next used   2");
+    editor.tap(11,0);
+    CHECK(cell.value==2);
+    editor.tap(8,2);
+    CHECK(editor.pendingStop());
+    CHECK(cell.value==2);
+    editor.tap(14,2);
+    CHECK(cell.value==2);
+    editor.open(2,1,2);
+    editor.tap(5,2);
+    editor.tap(5,0);
+    CHECK(editor.display(editor.value)==31);
+    CHECK(cell.value==2);
+    CHECK(std::string(editor.text(13,0)).find("Apply")!=std::string::npos);
+    editor.tap(13,0);
+    CHECK(cell.value==31);
+    CHECK_FALSE(editor.pendingStop());
+    editor.tap(11,0);
+    CHECK(cell.value==0);
+    editor.tap(12,0);
+    editor.tap(5,0);
+    CHECK(editor.pendingStop());
+    CHECK(cell.command==FX_ID_EMPTY);
+    editor.tap(13,0);
+    CHECK(cell.command==cmd);
+    CHECK(cell.value==1);
+    editor.close();
+  }
+}
+
+TEST_CASE("7d Loop Start uses signed values for drag, keypad and stored bytes") {
+  PopupSession session;
+  auto& editor=touchFxTest::fxEditor;
+  auto& cell=chipnomadState->project.phrases[0].rows[1].fx[0];
+  cell={fxLST,255};
+  editor.open(1,0,2);
+  CHECK(editor.display(cell)==-1);
+  CHECK(cell.value==255);
+  CHECK(std::string(editor.text(2,0)).find("-1")!=std::string::npos);
+  for (int x=0;x<256;x++) {
+    editor.moveSlider(x,256);
+    editor.apply(false,true);
+    CHECK(editor.display(cell)==x-128);
+    CHECK(editor.sliderPosition()==x);
+    CHECK(cell.value==uint8_t(x-128));
+  }
+  editor.tap(8,1); // zero
+  editor.tap(3,0); // sign before digits
+  CHECK(cell.value==0);
+  editor.tap(5,0);
+  editor.tap(5,1);
+  editor.tap(7,1);
+  CHECK(editor.display(cell)==-128);
+  editor.tap(9,0);
+  CHECK(editor.display(cell)==-12);
+  editor.tap(3,0);
+  CHECK(editor.display(cell)==12);
+  editor.close();
+}
+
+TEST_CASE("7d makeup warning follows the selected track and compressor slot only") {
+  PopupSession session;
+  auto& p=chipnomadState->project;
+  auto& editor=touchFxTest::fxEditor;
+  auto& cell=p.phrases[0].rows[1].fx[0];
+  for (int slot : {0,1}) {
+    insertSelect(&p.trackInserts[3][slot],insertCompressor);
+    cell={slot ? fxF24:fxF14,0};
+    editor.open(1,0,2);
+    CHECK(std::string(editor.text(3,0))=="Makeup +0.0 dB");
+    editor.moveSlider(255,256);
+    editor.apply(false,true);
+    CHECK(cell.value==255);
+    CHECK(std::string(editor.text(3,0))=="Makeup +24.0 dB  Clip risk");
+    CHECK(std::string(editor.tip()).find("Compressor")!=std::string::npos);
+    *pSongTrack=2;
+    CHECK(std::string(editor.text(3,0)).empty());
+    *pSongTrack=3;
+    insertSelect(&p.trackInserts[3][slot],insertSaturation);
+    CHECK(std::string(editor.text(3,0)).empty());
+    editor.close();
+  }
 }

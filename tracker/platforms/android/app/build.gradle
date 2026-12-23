@@ -66,8 +66,8 @@ android {
         applicationId "se.svensalih.choochootouch"
         minSdk 26
         targetSdk 36
-        versionCode 64
-        versionName "0.2.8-preview7c.1"
+        versionCode 65
+        versionName "0.2.8-preview7d"
     }
 
     // Two storage variants of the same app:
@@ -111,7 +111,7 @@ android {
     buildTypes {
         debug {
             debuggable true
-            applicationIdSuffix ".touch028p7c1"
+            applicationIdSuffix ".touch028p7d"
             jniDebuggable true
             if (project.hasProperty('audioDiag')) {
                 applicationIdSuffix '.audiodiag'

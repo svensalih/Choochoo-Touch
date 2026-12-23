@@ -1,3 +1,4 @@
+#include "touch_fx_values.h"
 #include "touch_note.h"
 #include "send_gain.h"
 #include "touch_context.h"

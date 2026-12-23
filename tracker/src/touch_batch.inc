@@ -1,5 +1,10 @@
 // Temporary editor for a selection on one Phrase track.
 static Batch batch;
+static bool confirmGrooveStop=false;
+static bool batchStops() {
+  return batch.op==BatchOp::fill && batch.fill>=5 &&
+         touch::fxValues::stops(chipnomadState->project,batch.fx);
+}
 static HumanChoices choices;
 static bool batchOpen, rhythmDirty, swingEdited, lengthAvailable;
 static int batchTrack=-1;
@@ -63,6 +68,7 @@ static void openBatch(int op,bool single=false) {
     screenMessage(MESSAGE_TIME,"Add notes first");
     return;
   }
+  confirmGrooveStop=false;
   batchPhrase=touchPhraseIndex();
   batchTrack=*pSongTrack;
   batch.single=single;
@@ -156,6 +162,10 @@ static const char* batchText(int r,int c) {
     else snprintf(buf,sizeof(buf),"%s   T%d   %d steps",names[int(batch.op)],*pSongTrack+1,batch.count());
     return buf;
   }
+  if (r==13 && batchStops()) {
+    if (!confirmGrooveStop) return "Empty groove - review";
+    return batch.fx.command==fxGRV ? "Confirm track stop":"Confirm stop on all tracks";
+  }
   if (r==13) return humanMenu ? "Done":"Apply";
   if (r==14) return !c?"Play":c==1?"Stop":"Cancel";
   if (r<2 || r>11) return "";
@@ -198,8 +208,14 @@ static const char* batchText(int r,int c) {
     if (r==7 && (batch.fill==0 || batch.fill==3)) text=number("Volume %d",batch.volume);
     if (r==5 && batch.fill>=5) {
       if (batch.fx.command>=fxTotalCount) return c==1?"First step has no FX":"";
-      snprintf(buf,sizeof(buf),"%s   %d",fxNames[batch.fx.command].name,EffectEditor::display(batch.fx));
+      snprintf(buf,sizeof(buf),"%s   %d",fxNames[batch.fx.command].name,touch::fxValues::display(batch.fx));
       text=buf;
+    }
+    if (r==6 && c==1 && batch.fill>=5) {
+      if (batchStops()) return batch.fx.command==fxGRV ? "Stops track":"Stops all";
+      if (touch::fxValues::groove(batch.fx.command)) return "Ready";
+      if (touch::fxValues::makeup(chipnomadState->project,batchTrack,batch.fx.command))
+        return batch.fx.value ? "Clip risk":"Makeup 0 dB";
     }
     if (r==8 && batch.fill==4) text=number("Timing %+d",batch.delta);
     if (r==9 && c==1) {
@@ -214,6 +230,7 @@ static const char* batchText(int r,int c) {
 }
 static void batchTap(int r,int c) {
   if (!validBatch() || (!r && !eqMenu) || (r==14 && c==2)) { cancelBatch(); return; }
+  if (r!=13) confirmGrooveStop=false;
   if (r==14) { transport(c); return; }
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
@@ -221,6 +238,7 @@ static void batchTap(int r,int c) {
     if (batch.op==BatchOp::fill && batch.fill>=5 && batch.fx.command>=fxTotalCount) {
       screenMessage(MESSAGE_TIME,"Set FX on first step"); return;
     }
+    if (batchStops() && !confirmGrooveStop) { confirmGrooveStop=true; return; }
     if (eqMenu && !eqEdited) { cancelBatch(); tools=Dock::closed; return; }
     if (!originalBatch() && !writeBatch(batch,batchInstrument)) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
@@ -265,9 +283,10 @@ static void batchTap(int r,int c) {
     if (r==3) { change(batch.interval,1,16); batch.pulses=std::min(batch.pulses,batch.interval); }
     if (r==4) change(batch.pulses,1,batch.interval);
     if (r==5 && batch.fill>=5 && batch.fx.command<fxTotalCount) {
-      int low=0,high=255,value=EffectEditor::display(batch.fx);
+      int low=0,high=255,value=touch::fxValues::display(batch.fx);
       touchFXLimits(touchFXInstrument(batch.first()),batch.fx.command,low,high);
-      if (EffectEditor::bipolar(batch.fx.command)) { low=-128; high=127; }
+      if (touch::fxValues::bipolar(batch.fx.command)) { low=-128; high=127; }
+      if (touch::fxValues::groove(batch.fx.command)) high=PROJECT_MAX_GROOVES-1;
       change(value,low,high,10);
       batch.fx.value=uint8_t(value);
     } else if (r==5 && batch.fill<2) change(batch.note,0,int(p.pitchTable.length)-1,12);

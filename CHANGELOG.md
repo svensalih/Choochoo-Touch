@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7d
+
+- Phrase FX visar om GRV och GGR kan spelas. Next used hoppar till nästa användbara groove. Nya stopp kräver bekräftelse även i Autofill.
+- Loop Start (LST) visar förskjutning med tecken. Kompressorns Makeup visar förstärkning i dB och varnar för risk för överstyrning.
+- Separat Androidpaket för ARM64, versionskod 65. Ljudmotor och projektformat är oförändrade.
+
 # Samlad ljudkontroll efter 7c.1 · Tester och dokumentation
 
 - Två nya motorprov för åtta samtidiga spår, sammanhängande chops, liveändringar, WAV-inspelning, återöppning och Sample FX.

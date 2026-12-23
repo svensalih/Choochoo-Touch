@@ -1,3 +1,15 @@
+# AMBR 0.2.8 Preview 7d
+
+14 riktade tester godkända, inklusive alla 256 LST-värden, tomma och spelbara grooveplatser, äldre referenser, avbryt, uttrycklig bekräftelse, Autofill och spårspecifik Makeup.
+
+## Telefonprov med eget material · väntar
+
+1. Spela två spår i en ny testlåt. Välj Phrase → FX + → tom FX-cell → Sequencer FX. Tryck på namnet bredvid GRV. Groove 0 ska visa Ready.
+2. Välj ett tomt groove, exempelvis 1 i ett nytt projekt. Kontrollera varningen för ett spår. Tryck Cancel och spela vidare. Kontrollera att 0 är kvar. Prova GGR och kontrollera varningen för alla spår. Next used ska leda till ett spelbart groove om ett annat finns.
+3. I en kopia, bekräfta ett stopp för GRV. Det andra spåret ska fortsätta. Spara och öppna igen. Kontrollera att stoppet finns kvar. Testa även Autofill med tomt groove och avbryt efter första varningen.
+4. Använd ett loopat sample med start en bit in i ljudet. Välj Sample FX → LST. Skriv 32 och byt tecken med +/−. Kontrollera −32 och +32 vid uppspelning och efter återöppning.
+5. Om en låt redan har Compressor på plats 1 eller 2, prova F14 respektive F24 med låg lyssningsvolym. Kontrollera dB och Clip risk vid förstärkning. Byt till ett spår utan Compressor och kontrollera att varningen försvinner.
+
 # Samlad ljudkontroll efter Preview 7c.1
 
 Den här kontrollen gäller appkoden i d594a294. Telefonprovet för 7c.1 sköts upp på användarens begäran. Inga ändringar i ljudmotor, gränssnitt, projektformat, paket eller signering.

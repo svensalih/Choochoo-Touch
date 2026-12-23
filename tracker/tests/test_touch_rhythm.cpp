@@ -1,3 +1,4 @@
+#include "touch_fx_values.h"
 #include "doctest.h"
 #include "chipnomad_lib.h"
 #include "project_utils.h"
@@ -7,6 +8,7 @@
 #include "touch_note.h"
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 // Exercise the Android editor itself with a simulated screen and history.
 namespace touch::rhythm_test {
@@ -30,10 +32,6 @@ static const char* number(const char* fmt,int n) {
   snprintf(text,sizeof(text),fmt,n);
   return text;
 }
-struct EffectEditor {
-  static int display(FXCell fx) { return fx.value; }
-  static bool bipolar(FXId) { return false; }
-};
 static bool writeBatch(Batch& b,int) {
   ++commits;
   auto& p=chipnomadState->project;
@@ -209,4 +207,39 @@ TEST_CASE_FIXTURE(Editor,"EQ ignores empty steps when finding the reference and 
   CHECK(batch.scope!=0);
 }
 
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"7d Autofill guards groove stops and preserves signed Loop Start") {
+  auto& rows=chipnomadState->project.phrases[0].rows;
+  batch.fill=5;
+  batch.interval=batch.pulses=1;
+  rows[0].fx[0]={fxGGR,0};
+  openBatch(int(BatchOp::fill));
+  batchTap(5,2);
+  CHECK(batchStops());
+  batchTap(13,0);
+  CHECK(commits==0);
+  CHECK(std::string(batchText(13,0)).find("Confirm")!=std::string::npos);
+  batchTap(5,2);
+  batchTap(13,0);
+  CHECK(commits==0);
+  batchTap(14,2);
+  CHECK(rows[0].fx[0].value==0);
+  openBatch(int(BatchOp::fill));
+  batchTap(5,2);
+  batchTap(13,0);
+  batchTap(13,0);
+  CHECK(commits==1);
+  CHECK(rows[2].fx[0].command==fxGGR);
+  CHECK(rows[2].fx[0].value==1);
+  rows[0].fx[0]={fxLST,255};
+  rows[2].fx[0]={FX_ID_EMPTY,0};
+  openBatch(int(BatchOp::fill));
+  CHECK(std::string(batchText(5,1)).find("-1")!=std::string::npos);
+  batchTap(5,0);
+  batchTap(13,0);
+  CHECK(commits==2);
+  CHECK(rows[2].fx[0].value==254);
+}
 }

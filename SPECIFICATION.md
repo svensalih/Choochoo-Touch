@@ -826,3 +826,7 @@ Gör båda effekterna åtkomliga per spår i Mixer. Jämför rent ljud och effek
 ## 0.2.8 Preview 7c.1 – tydligare Drive
 
 Ge nya Saturation i Track FX ett större hörbart spann från mild färgning till kraftig distorsion även på svaga samplingar. Håll nivån jämnare och begränsa höga toppar på effektljudet. Behåll gränssnittet och klangen hos befintliga projekt. Lämna Bitcrusher och resonans oförändrade.
+
+## 0.2.8 Preview 7d – tydligare Phrase FX
+
+Visa spelbara grooveplatser och skilj avsiktliga stopp från oavsiktliga val i GRV och GGR. Behåll tidigare projekt och möjligheten att stoppa ett eller alla spår. Visa Loop Start med tecken och uppmärksamma risken för överstyrning vid Compressor Makeup.

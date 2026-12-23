@@ -1,6 +1,10 @@
-# Phrase FX i AMBR 0.2.8 Preview 7c.1
+# Phrase FX i AMBR 0.2.8 Preview 7d
 
-## Samlad ljudkontroll
+- GRV styr ett spår och GGR alla spår. Välj 0–31. Ready betyder att groovet kan spelas. Next used går till nästa spelbara plats. Bekräfta endast ett tomt groove om du vill ha ett stopp.
+- LST flyttar loopstarten tidigare med negativa värden och senare med positiva. Intervallet är −128 till +127. Lagringen är oförändrad.
+- F14 och F24 visar Makeup för Compressor på första respektive andra platsen. Clip risk påminner om risken vid förstärkning upp till 24 dB.
+
+## Samlad ljudkontroll av 7c.1
 
 [Resultat per grupp och kommando](docs/ambr-7c1-fx.csv) · [Testmetod och begränsningar](TESTING.md)
 

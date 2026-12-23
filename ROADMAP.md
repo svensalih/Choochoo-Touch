@@ -1,11 +1,11 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.2.8 Preview 7c.1 · Plan med variabel Phrase-längd
+Android · 0.2.8 Preview 7d · Plan med variabel Phrase-längd
 
 ## 1. Efter den samlade ljudkontrollen
 
 - På användarens begäran genomfördes datorproven medan telefonprovet för 7c.1 väntar. Se [protokollet](TESTING.md) och [effektkatalogen](FX_CATALOG.md).
-- Föreslaget nästa steg är att visa vilka grooveplatser som har innehåll direkt i befintliga GRV och GGR. Varna innan en tom plats väljs. Bevara avsiktliga stopp och befintliga låtar. Visa LST med rätt tecken utan att ändra lagrat värde. Invänta beslut före ändring av appen.
+- 7d inför skydd mot oavsiktliga stopp i GRV och GGR, tecken för LST och nivåvarning för Compressor. Telefonprov av 7d återstår.
 - Därefter följer projektskydd enligt avsnitt 3 A. Fortsatt prov av övriga effekter prioriteras efter konkreta problem i användarens musik.
 
 - I 7c verkade Rate fungera. Drive upplevdes som svag även vid hög inställning. I 7c.1 provas en ny nivåanpassad kurva på nya Saturation-platser. Lyssna på egna samplingar när telefonprov är möjligt.

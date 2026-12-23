@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7d
+
+touch_fx_values.h delar värdetolkning mellan Phrase, FX-redigering och Autofill. GRV och GGR använder motorns mask för 32 platser. Nollor hoppar över rader. Ett positivt tickvärde måste förekomma före slutmarkören för att groovet ska spela. En ny stoppande inställning ligger kvar i editorn fram till uttrycklig bekräftelse. Spelbara värden används direkt efter valet. Vid dragning sker groovevalet när fingret släpps. Äldre referenser behåller sina lagrade byte vid visning.
+
+LST tolkar samma byte som motorn, från −128 till +127. Negativ nolla är enbart ett inmatningsläge. F14 och F24 visar Makeup när det aktuella spåret har Compressor på plats ett respektive två. Reglagets dB-värde hämtas från insertMap. Ingen ny bearbetning på ljudtråden.
+
 # AMBR 0.2.8 Preview 7c.1
 
 När en ny Saturation väljs via Track FX sätter selectTouchTrackInsert kurvversion 1 i values[7]. Saturation har fyra reglage. Den åttonde byten används endast som metadata i befintliga projektrader för spåreffekter av version 2. Den hämtas ur InsertConfig oberoende av automation. Äldre versioner, okända kurvor och nollvärden använder tidigare signalbehandling. Ett kurvbyte i samma effektplats följer InsertChains övertoning vid modulbyte. Master och andra moduler får ingen ny kurva.

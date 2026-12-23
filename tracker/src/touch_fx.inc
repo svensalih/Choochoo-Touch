@@ -10,11 +10,24 @@ struct EffectEditor {
   bool help=false;
   int helpRow=0;
   FXCell beforeHelp{FX_ID_EMPTY,0};
-  static bool bipolar(FXId cmd) {
-    return cmd==fxREP || cmd==fxPIT || cmd==fxPBN || cmd==fxSPT || cmd==fxVOL || cmd==fxFIN || cmd==fxPRD || cmd==fxVSL;
+  bool negativeZero=false;
+  static bool bipolar(FXId cmd) { return touch::fxValues::bipolar(cmd); }
+  static int display(FXCell cell) { return touch::fxValues::display(cell); }
+  bool groove() const { return touch::fxValues::groove(value.command); }
+  bool stops() const { return touch::fxValues::stops(chipnomadState->project,value); }
+  bool makeup(FXId cmd) const {
+    return pSongTrack && touch::fxValues::makeup(chipnomadState->project,*pSongTrack,cmd);
   }
-  static int display(FXCell cell) {
-    return bipolar(cell.command) ? int(int8_t(cell.value)):int(cell.value);
+  bool pendingStop() const {
+    if (!stops()) return false;
+    if (phrase<0) return true;
+    const auto& old=chipnomadState->project.phrases[phrase].rows[row].fx[column];
+    return old.command!=value.command || display(old)!=display(value);
+  }
+  void setLimits() {
+    touchFXLimits(instrument,value.command,low,high);
+    if (bipolar(value.command)) { low=-128; high=127; }
+    if (groove()) { low=0; high=PROJECT_MAX_GROOVES-1; }
   }
   bool send() const { return value.command==fxDSN || value.command==fxRSN; }
   const InstrumentSample* sample() const {
@@ -44,24 +57,27 @@ struct EffectEditor {
     return scale(display(value)-low,high-low+1,255);
   }
   void moveSlider(int x,int width) {
+    negativeZero=false;
     value.value=send() ? sendGain::fromSlider(scale(x,width,255),perceptual()) :
       tapered() ? resonanceMap(scale(x,width,255),64,192,96,176) :
       low+scale(x,width,high-low);
     replaceDigit=true;
   }
   const char* tip() const {
+    if (makeup(value.command))
+      return "Compressor makeup raises the output by up to 24 dB. Start at 0. If peaks clip, turn this down.";
     switch (value.command) {
       case fxSLI: return "Choose a slice instead of using note pitch. Enable slice mode and try 1 for the first slice.";
       case fxRNS: return "Play a random slice. Enable slicing and repeat the note to vary a loop.";
       case fxSST: case fxSTA: return "Move the sample start. Raise it gradually to skip the attack on this hit.";
       case fxSEN: return "Set the sample end. Lower it to shorten the tail. Keep it after the start.";
-      case fxLST: return "Offset the loop start. Enable a loop and try small changes to its length.";
+      case fxLST: return "Move the loop start earlier (-) or later (+). Enable a loop. Tap the sign to switch direction. A loop cannot start before the sample.";
       case fxOFF: return "Release the note after a number of ticks. Try 2 with a long release envelope.";
       case fxKIL: return "Cut the note completely after a number of ticks. Try 2 for a short stab.";
       case fxTIC: return "Control table speed in ticks. Try 1 for fast changes or 4 for slower movement.";
       case fxTHO: case fxTXH: return "Jump to a table row. Use 0 for the first row or 8 for the ninth.";
-      case fxGRV: return "Select a groove for this track. Choose an existing groove number to change its rhythm.";
-      case fxGGR: return "Apply a groove to all tracks. Use an existing groove number at the start of a bar.";
+      case fxGRV: return "Set the rhythm of this track. Use Next used to skip empty grooves. Applying an empty groove stops this track.";
+      case fxGGR: return "Set the rhythm of all tracks. Use Next used to skip empty grooves. Applying an empty groove stops all tracks.";
       case fxPRO: return "Set the chance of a step playing. Try 50 for occasional hits or 100 for every pass.";
       case fxREP: return "Repeat the previous effect with a signed change per row. Use 0 to stop repeating.";
       case fxRTO: return "Set the stopping value for REP. Put it after the repeat starts to limit the sweep.";
@@ -128,10 +144,10 @@ struct EffectEditor {
     cleared=false;
     numeric=true;
     replaceDigit=true;
-    touchFXLimits(instrument,value.command,low,high);
-    if (bipolar(value.command)) { low=-128; high=127; }
+    negativeZero=false;
+    setLimits();
     if (changed) apply();
-    else hearFX(phrase,row,instrument,value,true,true);
+    else if (!stops()) hearFX(phrase,row,instrument,value,true,true);
   }
 
   void close() {
@@ -141,10 +157,17 @@ struct EffectEditor {
     touchInvalidate();
   }
 
-  void apply(bool start=true,bool finish=true) {
+  void apply(bool start=true,bool finish=true,bool allowStop=false) {
+    // A drag can cross many empty slots. Only publish its final choice.
+    if (groove()) {
+      cleared=false;
+      if (!finish || (stops() && !allowStop)) return;
+    }
     FXCell cell=value;
     cell.value=uint8_t(std::clamp(display(cell),low,high));
     auto old=phrase<0 ? FXCell{FX_ID_EMPTY,0}:chipnomadState->project.phrases[phrase].rows[row].fx[column];
+    if (groove() && old.command==cell.command && display(old)==display(cell))
+      cell=old; // Previewing a legacy alias must not rewrite the saved byte.
     if (old.command!=cell.command || old.value!=cell.value) {
       if (!touchWriteFX(phrase,row,column,cell)) {
         value=old;
@@ -156,7 +179,7 @@ struct EffectEditor {
       phrase=touchPhraseIndex();
     }
     cleared=false;
-    if (phrase>=0) hearFX(phrase,row,instrument,cell,start,finish);
+    if (phrase>=0 && !stops()) hearFX(phrase,row,instrument,cell,start,finish);
   }
 
   void list(int category) {
@@ -173,6 +196,7 @@ struct EffectEditor {
       phrase=touchPhraseIndex();
       if (stay && phrase>=0) {
         silence();
+        negativeZero=false;
         cleared=replaceDigit=true;
       } else close();
     } else screenMessage(MESSAGE_TIME_ERROR,"Cannot edit this step");
@@ -201,7 +225,7 @@ struct EffectEditor {
   const char* title(FXId cmd) const {
     static char line[64];
     if (cmd>=fxTotalCount) return "---";
-    const char* name=touchFXName(instrument,cmd);
+    const char* name=makeup(cmd) ? "Compressor makeup":touchFXName(instrument,cmd);
     int length=name?int(strcspn(name,"\r\n")):0;
     snprintf(line,sizeof(line),"%s  %.*s",fxNames[cmd].name,std::min(length,28),name?name:"");
     return line;
@@ -223,7 +247,7 @@ struct EffectEditor {
         if (group<0) return fxGroups[entries[i]].name;
         auto cmd=entries[i];
         if (!c) return fxNames[cmd].name;
-        const char* name=touchFXName(instrument,cmd);
+        const char* name=makeup(cmd) ? "Compressor makeup":touchFXName(instrument,cmd);
         if (!name || !*name) return fxNames[cmd].name;
         snprintf(line,sizeof(line),"%.*s",int(strcspn(name,"\r\n")),name);
         return line;
@@ -236,11 +260,25 @@ struct EffectEditor {
       snprintf(line,sizeof(line),"%.25s  (i)",title(value.command));
       return line;
     }
+    if (r==2 && groove() && !cleared) return number("Groove   %d",display(value));
+    if (r==2 && negativeZero && !cleared) return "Value    -0";
     if (r==2 && cleared) return "Cleared - adjust to set";
     if (r==2 && value.command==fxSRS && sampleControl()) return number("Emphasis   %d / 255",value.value);
     if (r==2 && (send() || sampleControl())) return number("Value   %d / 255",value.value);
     if (r==2) return number(bipolar(value.command) ? "Value    %+d":"Value    %d",display(value));
     if (r==3) {
+      if (groove()) {
+        if (cleared) return "";
+        if (!stops()) return value.command==fxGRV ? "Ready - this track":"Ready - all tracks";
+        return value.command==fxGRV ? "Empty - stops track":"Empty - stops all tracks";
+      }
+      if (makeup(value.command)) {
+        if (cleared) return "";
+        snprintf(line,sizeof(line),"Makeup +%.1f dB%s",insertMap(insertCompressor,3,value.value),
+                 value.value ? "  Clip risk":"");
+        return line;
+      }
+      if (value.command==fxLST) return "Earlier - / Later +   +/-";
       if (send()) return cleared ? "" : number("Send   %d%%",int(std::lround(100*sendLevel())));
       if (sampleControl()) {
         if (cleared) return "";
@@ -285,7 +323,13 @@ struct EffectEditor {
     }
     if (r==9) return "Backspace";
     if (r==10) return "Choose effect";
-    if (r==12) return c?"Preview":"Clear FX";
+    if (r==11 && groove()) {
+      int next=touch::fxValues::nextUsed(chipnomadState->project,value.value);
+      return next>=0 ? number("Next used   %d",next):"";
+    }
+    if (r==12) return c ? (stops() && !cleared ? (pendingStop()?"Cancel":"Back"):"Preview"):"Clear FX";
+    if (r==13 && !cleared && pendingStop())
+      return value.command==fxGRV ? "Apply track stop":"Apply stop to all tracks";
     return "";
   }
 
@@ -311,8 +355,7 @@ struct EffectEditor {
           helpRow=r;
           help=true;
           value={FXId(item),0};
-          touchFXLimits(instrument,value.command,low,high);
-          if (bipolar(value.command)) { low=-128; high=127; }
+          setLimits();
           return;
         }
         bool changed=value.command!=item;
@@ -338,29 +381,52 @@ struct EffectEditor {
       }
       return;
     }
-    if (r>=5 && r<=8) {
+    if (r==13 && !cleared && pendingStop()) { apply(true,true,true); return; }
+    if (r==12 && c && stops() && !cleared) { close(); return; }
+    if (r==11 && groove()) {
+      int next=touch::fxValues::nextUsed(chipnomadState->project,value.value);
+      if (next<0) return;
+      value.value=next;
+      replaceDigit=true;
+    } else if (r>=5 && r<=8) {
       int key=(r-5)*3+c;
       if (key==9 || key==11) {
+        negativeZero=false;
         value.value=std::clamp(display(value)+(key==9?-1:1),low,high);
         replaceDigit=true;
       } else {
         int next=(replaceDigit?0:10*abs(display(value)))+(key==10?0:key+1);
-        if (display(value)<0) next=-next;
-        if (next>=low && next<=high) value.value=next;
-        else screenMessage(MESSAGE_TIME,"Maximum %d",high);
+        if (display(value)<0 || negativeZero) next=-next;
+        if (next<low || next>high) {
+          screenMessage(MESSAGE_TIME,next<low?"Minimum %d":"Maximum %d",next<low?low:high);
+          replaceDigit=true;
+          return;
+        }
+        value.value=uint8_t(next);
+        if (next) negativeZero=false;
         replaceDigit=false;
       }
     } else if (r==3 && bipolar(value.command)) {
+      if (value.command==fxLST && !value.value) {
+        negativeZero=!negativeZero;
+        replaceDigit=true;
+        return;
+      }
       if (display(value)==-128) { screenMessage(MESSAGE_TIME,"Maximum 127"); return; }
       value.value=uint8_t(-display(value));
       replaceDigit=true;
-    } else if (r==9) { value.value=display(value)/10; replaceDigit=false; }
+    } else if (r==9) {
+      negativeZero=value.command==fxLST && display(value)<0 && display(value)>-10;
+      value.value=display(value)/10;
+      replaceDigit=false;
+    }
     else if (r==10) { list(-1); return; }
     else if (r==12 && !c) { clear(true); return; }
     else if (cleared && (r==2 || ((send() || sampleControl()) && r==3) || r==12)) {
       hearFX(phrase,row,instrument,{FX_ID_EMPTY,0},true,true);
       return;
     }
+    else if (r==3 && (groove() || makeup(value.command))) return;
     else if (r!=2 && !((send() || sampleControl()) && r==3) && r!=12) { close(); return; }
     apply();
   }

@@ -1,3 +1,9 @@
+# AMBR 0.2.8 Preview 7d
+
+- Cancel vid ett nytt stopp lämnar det senast tillämpade värdet kvar. Redan sparade stopp spelar som tidigare. Skyddet gäller FX-redigering och Autofill. Andra sätt att kopiera befintliga stopp kan fortfarande ge stopp.
+- Clip risk visas vid positiv Makeup oberoende av insignal. Faktisk toppnivå mäts inte av varningen. En del projekt saknar Compressor i spårets effektplatser.
+- Negativ LST kan sakna hörbar effekt när loopstarten redan ligger i början av samplet. Telefonprov återstår.
+
 # Samlad ljudkontroll efter Preview 7c.1
 
 - GRV väljer groove per spår och GGR för alla spår. Väljs ett tomt groove stannar berörda spår. Motorn använder 32 platser medan Phrase FX kan visa fler värden. Välj 0 i en ny låt. I äldre låtar kan tomma platser vara avsiktliga.
