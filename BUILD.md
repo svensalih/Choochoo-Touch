@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 14
+
+Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p14`, version `0.3.0-preview14`, lokal versionskod 86. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview14-arm64`.
+
+Packa upp ZIP och öppna APK-filen. Preview 13a kan ligga kvar. Välj samma mapp med samplingar och använd Save As innan du sparar med Activity. Det nya formatet CCT 22 kräver Preview 14 eller senare. Håll dig till samma installationskälla för denna version eftersom lokala testcertifikat och Actions-certifikat kan skilja sig.
+
 # AMBR 0.3.0 Preview 13a
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p13a`, version `0.3.0-preview13a`, lokal versionskod 85. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview13a-arm64`. Packa upp ZIP och öppna APK-filen. Preview 13 kan ligga kvar. Välj samma mapp med samplingar och använd Save As för testkopian. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.

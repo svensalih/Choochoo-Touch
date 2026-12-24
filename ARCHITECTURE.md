@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 14
+
+EvolveGroup förbereder högst 128 källrader för aktuell fras per spår. Endast valda, spelbara rader inom Cycle räknas. När Activity används sorteras nycklar i en fast buffert på 512 byte. Högst sparad Volume skyddas först. Vid lika värden ger omvänd bitordning för anslagets ordningsnummer en spridd rytm med första anslaget kvar. Ordningen för Velocity och Timing är oförändrad. Gruppens rangordning byggs om vid frasbyte, förhandsändring eller projektändring.
+
+För n träffar får högst min(n − 1, avrunda(n × Activity / 100)) vila, med noll för n < 2. Vid varje anslag multipliceras målet med samma förlopp som för Timing och avrundas till närmaste heltal. Positionen läses vid den planerade attacken, inklusive förtida läsning. Antalet slag som hörs under en hel takt kan därför skilja sig från antalet vid en enskild tidpunkt.
+
+readRowOrJump avgör vila före nytt instrument, volym, röstanrop och Age. Tidiga vilor identifieras även vid passage mellan Chain-rader. Ett beroende anslag som ärver instrument eller volym skyddar föregående källa inom högst 128 steg. En vilande rad låter en redan klingande röst fortsätta. Transporten och tidsbaserad Age fortsätter. Hits får inget nytt slitage från utelämnade anslag. Ett naturligt låtslut nollställer klockan innan första raden läses vid nästa start.
+
+CCT 22 lägger till Activity efter Timing på varje Evolve-rad om någon fras använder Activity. Laddaren validerar urval och intervall. Äldre format ger Activity Off. Utan Activity väljer spararen tidigare lägsta nödvändiga format.
+
 # AMBR 0.3.0 Preview 13a
 
 I Hits läser SampleAgeMemory samma exponentiella kurva för anslag, status och Freeze. Rösten får ingångsvärdet före slaget. Efter att rösterna uppdaterats beräknas nivån för nästa anslag utifrån senaste sparade värde och transporttid. En schemalagd fördröjning inom aktuell tick kan inte ge negativ vilotid. Statusläsningarna påverkar varken klockan, rösten eller kommande anslag.

@@ -51,7 +51,8 @@ static bool originalBatch() {
   if (evolveMenu) {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
-    return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing && e.duration==next.duration &&
+    return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing &&
+      e.activity==next.activity && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
   if (driftMenu) {
@@ -210,8 +211,9 @@ static int driftReference(int end) {
 }
 static RhythmControl rhythmControl(int r) {
   if (evolveMenu) {
-    if (r==4) return {&batch.evolveVelocity,0,100};
-    if (r==6) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
+    if (r==3) return {&batch.evolveVelocity,0,100};
+    if (r==4) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
+    if (r==5) return {&batch.evolveActivity,0,100};
     if (r==7) return {&batch.evolveDuration,0,8};
     if (r==8) return {&batch.evolveRecovery,0,9};
     return {};
@@ -264,10 +266,16 @@ static const char* batchText(int r,int c) {
     case 2:
       snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
       return buf;
-    case 3: return "Velocity";
-    case 4: return batch.evolveVelocity ? number("%d %%",batch.evolveVelocity):"Off";
-    case 5: return "Timing";
-    case 6: return batch.evolveTiming ? number("+/- %d ms",batch.evolveTiming):"Off";
+    case 3: return batch.evolveVelocity ? number("Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
+    case 4: return batch.evolveTiming ? number("Timing  +/- %d ms",batch.evolveTiming):"Timing  Off";
+    case 5: return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
+    case 6: {
+      const int n=batch.evolveReachable;
+      if (!batch.evolveActivity) return "";
+      if (n<2) return "Select 2 or more hits";
+      snprintf(buf,sizeof(buf),"At peak  %d of %d play",n-evolveRestCount(n,batch.evolveActivity),n);
+      return buf;
+    }
     case 7: return batch.evolveDuration ? number("Duration  %d Bars",1<<batch.evolveDuration):"Duration  1 Bar";
     case 8: return !batch.evolveRecovery ? "Recovery  Off - hold":batch.evolveRecovery==1 ? "Recovery  1 Bar":
       number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
@@ -279,7 +287,9 @@ static const char* batchText(int r,int c) {
     }
     case 10:
       if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
-      if (!batch.evolveVelocity) return batch.evolveTiming ? "Timing only":"One-shots and chops";
+      if (batch.evolveActivity && batch.evolveReachable<batch.evolveCount) return "Cycle limits selection";
+      if (!batch.evolveVelocity) return batch.evolveActivity ? "Weak hits rest first":
+        batch.evolveTiming ? "Timing only":"One-shots and chops";
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
     case 11: return batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveShared ? "All uses of this phrase":"";

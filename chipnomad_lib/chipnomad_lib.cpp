@@ -233,13 +233,20 @@ class EvolveMemory {
       display.percent=uint8_t(value*100.f+.5f);
     }
   }
+  uint32_t atAttack(int t,int id,int lookahead) const {
+    // tick() runs after playbackNextFrame. A newly entered phrase resumes
+    // its stored time, whereas the old phrase owns the just elapsed tick.
+    return elapsed[t][id]+(active[t].phrasePlusOne==id+1 ? 1+lookahead:0);
+  }
   float timingMs(Project& p,int t,int id,int row,int lookahead) {
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
-    // tick() runs after playbackNextFrame. A newly entered phrase resumes
-    // its stored time, whereas the old phrase owns the just elapsed tick.
-    const auto at=elapsed[t][id]+(active[t].phrasePlusOne==id+1 ? 1+lookahead:0);
-    return evolveTimingMs(p.phrases[id].evolve,group,row,at);
+    return evolveTimingMs(p.phrases[id].evolve,group,row,atAttack(t,id,lookahead));
+  }
+  bool rest(Project& p,int t,int id,int row,int lookahead) {
+    auto& group=groups[t];
+    if (group.phrase!=id) group.prepare(p,id);
+    return group.rests(p.phrases[id].evolve,row,atAttack(t,id,lookahead));
   }
   float attack(Project& p,int t,const PlaybackTrackState& track) {
     const int id=soundingPhrase(p,track,t);
@@ -2939,6 +2946,12 @@ int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,i
   return int(std::lround(ms*state->sampleRate/1000.));
 }
 
+bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead) {
+  auto* commands=state->audioCommands;
+  return commands && commands->listening.track<0 &&
+    commands->evolve.rest(*state->playbackState.p,track,phrase,source,lookahead);
+}
+
 static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int wasPlaying = playbackIsPlaying(&state->playbackState);
   const int transportWasPlaying = playbackTransportIsPlaying(&state->playbackState);
@@ -3026,6 +3039,9 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int isPlaying = playbackIsPlaying(&state->playbackState);
   // Auditioning a note/row is not a transport start for external gear.
   const int transportPlaying = playbackTransportIsPlaying(&state->playbackState);
+  // A natural song end has no Stop command. Clear the clock before the
+  // next launch reads its first row and consults Activity in playbackNextFrame.
+  if (transportWasPlaying && !transportPlaying) state->audioCommands->evolve.begin();
   midiRouterMasterTick(state->midiRouter, transportPlaying, dueMicros);
   // Mute/solo changes gate the mix in either direction. Correct their output
   // boundary just like a stop, without altering voice or transport state.

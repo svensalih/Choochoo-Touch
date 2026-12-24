@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 14
+
+- Activity kräver minst två valda och nåbara engångsljud eller chops med egna instrumentnummer och positiva volymer. Använd normal spårhastighet och sex tick per steg. Loopade och stretchade samplingar, rader med egna FX samt aktiva Tables och modulation undantas.
+- **At peak** visar målet för valbara källrader. Omarkerade slag spelar vidare. Skydd för nedärvda värden kan låta fler slag spela. Motorn söker efter beroenden högst 128 steg framåt. Kontrollera äldre arrangemang med längre luckor särskilt.
+- Activity prioriterar sparad Volume. En tillfällig dämpning av Velocity påverkar hörbarheten men ändrar inte rangordningen. Låg Velocity kan göra ett kvarvarande slag svårt att höra.
+- Spara en separat kopia av projektet. Tidigare versioner läser inte CCT 22. Telefonprov med den nya panelen och rytmen återstår.
+
 # AMBR 0.3.0 Preview 13a
 
 - Wear uppdateras i transportens takt, 24 gånger per beat. Ett fördröjt anslag kan synas upp till ett tick innan det hörs. Långa återhämtningstider ger ibland samma avrundade värde under flera sekunder.

@@ -460,8 +460,9 @@ struct EvolveSettings {
   uint8_t recovery; // 0 holds, 1..9 returns in 1..256 bars
   uint8_t bypass;   // preview only
   uint8_t timing;   // maximum per-hit displacement, in milliseconds
+  uint8_t activity; // percent of selected hits resting at peak, 0..100
   static constexpr int maxTimingMs=30;
-  bool enabled() const { return velocity || timing; }
+  bool enabled() const { return velocity || timing || activity; }
 
   bool selected(int i) const {
     return unsigned(i)<PHRASE_STEPS && (mask[i/32] & (1u<<(i%32)));

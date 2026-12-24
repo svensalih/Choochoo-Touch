@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 14
+
+- **Phrase → Menu → Evolve → Activity** låter en andel av de valda anslagen vila. Panelen visar hur många som är tänkta att spela vid full effekt. Minst ett valbart slag blir kvar.
+- Slag med lägst sparad Volume vilar först. Lika starka slag fördelas över urvalet. Recovery tar tillbaka dem i omvänd ordning.
+- Velocity, Timing och Activity delar Duration och Recovery. Bypass ger direkt jämförelse. Cancel återställer och Apply sparar. En vilande rad startar ingen ny röst och räknas inte som ett nytt anslag i Age.
+- En omstart efter naturligt låtslut börjar med hela rytmen. WAV och separata spår följer samma beslut som uppspelningen.
+- Projekt med Activity använder CCT 22. Äldre projekt öppnas med Activity av.
+
 # AMBR 0.3.0 Preview 13a
 
 - Wear i Hits visar med en decimal hur mycket slitage nästa anslag skulle ha. Första anslaget låter rent. Nivån stiger efter anslaget och sjunker mellan slagen.

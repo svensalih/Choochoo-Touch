@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 13a · Separat testgren
+Android · 0.3.0 Preview 14 · Separat testgren
+
+## Preview 14 • Evolve Activity
+
+[Activity i Evolve](docs/AMBR_EVOLVE.md) låter valda slag vila och återkomma utan att ändra frasen. Prova först Activity för sig och sedan tillsammans med Velocity, Timing och Age. Telefonproven för Timing och Wear i Preview 13 och 13a är uppskjutna.
+
+Öppen fråga inför nästa beslut är om Activity ska kunna följa Evolve Velocity. Ett förslag är att beräkna anslagens styrka vid målet en gång per förlopp och behålla samma ordning under återgången. Mixervolymen skulle då fortfarande vara oberoende. Kopplingen är inte införd. Invänta utvärdering och klartecken före nästa uppdatering.
 
 ## Preview 13a • Wear i realtid
 

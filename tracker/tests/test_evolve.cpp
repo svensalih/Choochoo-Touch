@@ -611,8 +611,8 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing live preview, bypass, cancel and velo
   CHECK(gain()==1);
 }
 
-TEST_CASE("Evolve Timing WAV and stem onsets agree with live playback at non-integral tick sizes") {
-  for (int rate:{44100,48000}) {
+TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playback at non-integral tick sizes") {
+  for (int rate:{44100,48000}) for (int activity:{0,75}) {
     EvolveRig x;
     x.p.tracksCount=1;
     x.p.tickRate=48; // 120 BPM
@@ -624,6 +624,7 @@ TEST_CASE("Evolve Timing WAV and stem onsets agree with live playback at non-int
     for (int i=0;i<32;++i) x.hit(0,i);
     ph.evolve.velocity=0;
     ph.evolve.timing=14;
+    ph.evolve.activity=activity;
     chipnomadInitChips(x.s.get(),rate,nullptr);
     REQUIRE(chipnomadQueuePlaybackStartSong(x.s.get(),0,0,0));
     std::vector<int> reference;
@@ -635,8 +636,13 @@ TEST_CASE("Evolve Timing WAV and stem onsets agree with live playback at non-int
           reference.push_back(pos+i);
       if (n<257) break;
     }
-    REQUIRE(reference.size()==32);
-    CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
+    if (!activity) {
+      REQUIRE(reference.size()==32);
+      CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
+    } else {
+      REQUIRE(reference.size()<32);
+      CHECK(std::count_if(reference.begin(),reference.end(),[&](int i){ return i>=rate*2; })==4);
+    }
     for (bool stems:{false,true}) {
       const char* base=stems ? "build/tests/timing-stem":"build/tests/timing.wav";
       const char* path=stems ? "build/tests/timing-stem-01.wav":base;
@@ -675,6 +681,308 @@ TEST_CASE("Evolve Timing on a Drift leader stays local to that phrase") {
     const auto reference=follower(drift,0);
     REQUIRE(reference.size()>38);
     CHECK(follower(drift,24)==reference);
+  }
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity rests weak hits first and retraces the same decisions on recovery") {
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& e=ph.evolve;
+  e.velocity=0; e.activity=75; e.duration=3; e.recovery=4;
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(group.count==8);
+  const auto up=evolveRise(e);
+  auto playing=[&](unsigned tick) {
+    std::vector<int> rows;
+    for (int i=0;i<16;i+=2) if (!group.rests(e,i,tick)) rows.push_back(i);
+    return rows;
+  };
+  CHECK(playing(0).size()==8);
+  CHECK(playing(up/2).size()==5);
+  CHECK(playing(up)==std::vector<int>{0,8});
+  CHECK(playing(2*up).size()==8);
+  for (unsigned i=0;i<=up;++i) {
+    CHECK(playing(i)==playing(2*up-i));
+    CHECK(playing(i)==playing(i+2*up));
+  }
+  e.velocity=70; e.timing=30;
+  CHECK(playing(up)==std::vector<int>{0,8});
+  e.activity=100;
+  CHECK(playing(up)==std::vector<int>{0});
+  ph.rows[0].volume=1;
+  ph.rows[10].volume=127;
+  group.prepare(p,0);
+  CHECK(playing(up)==std::vector<int>{10});
+  e.activity=13;
+  CHECK(group.rests(e,0,up));
+  CHECK(playing(up).size()==7);
+  e.bypass=1;
+  CHECK(playing(up).size()==8);
+  e.bypass=0;
+  e.activity=0;
+  CHECK(playing(up).size()==8);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity protects one accessible source even at 128 steps and under Cycle") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i=0;i<128;i++) hit(0,i);
+  ph.rows[127].volume=127;
+  ph.evolve.activity=100;
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(group.count==128);
+  for (int i=0;i<128;i++) CHECK(group.rests(ph.evolve,i,96)==(i!=127));
+  ph.cycle=5;
+  ph.rows[1].fx[0]={fxPRO,100};
+  ph.rows[2].volume=EMPTY_VALUE_16;
+  ph.rows[3].note=NOTE_OFF;
+  ph.evolve.select(4,false);
+  group.prepare(p,0);
+  REQUIRE(group.count==1);
+  for (int i=0;i<128;i++) CHECK_FALSE(group.rests(ph.evolve,i,96));
+  for (int n=1;n<=128;++n) {
+    int prior=0;
+    for (int amount=0;amount<=100;amount++) {
+      const auto count=evolveRestCount(n,amount);
+      REQUIRE(count>=prior);
+      REQUIRE(count<n);
+      prior=count;
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity renders two of eight hits at 75 percent, bypasses live and restores the original") {
+  p.instruments[0].chip.sample.frameCount=32;
+  for (int i=0;i<16;i+=2) hit(0,i,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  for (int i=0;i<16;i+=2) e.select(i,true);
+  e.activity=75;
+  begin();
+  const auto dry=evolveOnsets(ticks(96));
+  REQUIRE(dry.size()==8);
+  auto preview=[&]{
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return evolveOnsets(ticks(96,117));
+  };
+  preview();
+  CHECK(preview()==std::vector<int>{dry[0],dry[4]});
+  CHECK(read().percent==100);
+  e.bypass=1;
+  CHECK(preview()==dry);
+  e.bypass=0;
+  e.activity=100;
+  CHECK(preview()==std::vector<int>{dry[0]});
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96))==dry);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
+}
+
+TEST_CASE("Evolve Activity rests preserve a long voice and give Age the same rest as an empty row") {
+  auto render=[](bool activity) {
+    EvolveRig x;
+    auto& a=x.p.instruments[0].chip.sample;
+    a.age={100,0,0};
+    a.frameCount=12000;
+    free(a.data);
+    a.data=static_cast<int16_t*>(malloc(a.frameCount*sizeof(int16_t)));
+    REQUIRE(a.data);
+    std::fill_n(a.data,a.frameCount,4096);
+    x.hit(0,0,false); x.hit(0,2,false); x.hit(0,8,false);
+    auto& ph=x.p.phrases[0];
+    x.begin();
+    x.ticks(96);
+    auto next=ph;
+    if (activity) {
+      next.evolve.activity=100;
+      next.evolve.select(0,true);
+      next.evolve.select(2,true);
+    } else next.rows[2]=ph.rows[3];
+    REQUIRE(chipnomadQueueRhythmPreview(x.s.get(),0,next,x.p.grooveSettings));
+    x.ticks(96);
+    // Compare the second lap after reaching peak. Reset Age on both paths
+    // to isolate the same history even when the first lap sounded different.
+    auto& inst=x.p.instruments[0];
+    ++inst.ageFreeze.reset;
+    ph=next;
+    REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+    auto sound=x.ticks(30);
+    CHECK(x.s->playbackState.tracks[0].liveStep==0);
+    CHECK(std::abs(sound[2*5000])>.001f);
+    x.ticks(19);
+    const auto wear=x.s->sampleVoices[0][0]->ageAtAttack();
+    CHECK(wear==doctest::Approx((1.-std::exp(-.52*100*100/(127.*127.)))*std::exp2(-.5)));
+    return sound;
+  };
+  const auto reference=render(false), active=render(true);
+  REQUIRE(reference.size()==active.size());
+  for (int i=2*2000;i<int(reference.size());i++) REQUIRE(reference[i]==active[i]);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity protects inherited sources, FX, unselected hits and Note Off") {
+  for (int row:{0,2,4,6,8,10,12}) hit(0,row,row!=10);
+  auto& ph=p.phrases[0];
+  ph.evolve.velocity=0; ph.evolve.activity=100;
+  ph.rows[2].volume=60;
+  ph.rows[4].volume=EMPTY_VALUE_16;
+  ph.rows[6].fx[0]={fxPRO,100};
+  ph.rows[12].note=NOTE_OFF;
+  begin();
+  ticks(97);
+  auto& t=s->playbackState.tracks[0];
+  CHECK(t.liveStep==0);
+  ticks(12); CHECK(t.liveStep==2);
+  ticks(12); CHECK(t.liveStep==4); CHECK(t.note.volume==60);
+  ticks(12); CHECK(t.liveStep==6);
+  ticks(12); CHECK(t.liveStep==6);
+  ticks(12); CHECK(t.liveStep==10);
+  // The one-tick release flag is consumed by applyVoiceEvents. Check the lasting result.
+  REQUIRE(t.note.pitchBase!=EMPTY_VALUE_8);
+  ticks(12); CHECK(t.note.pitchBase==EMPTY_VALUE_8);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity CCT 22 keeps activity-only and mixed phrases, rejects bad data and downgrades") {
+  const char* path="build/tests/activity22.cct";
+  hit(0,0); hit(0,6); hit(1,1); hit(1,10);
+  auto& e=p.phrases[1].evolve;
+  e.velocity=0; e.activity=75; e.duration=3; e.recovery=4;
+  REQUIRE(projectSave(&p,path)==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  auto& loaded=other.p.phrases[1].evolve;
+  CHECK(loaded.activity==75);
+  CHECK(loaded.velocity==0);
+  CHECK(loaded.timing==0);
+  CHECK(loaded.duration==3);
+  CHECK(loaded.recovery==4);
+  CHECK(loaded.selected(1)); CHECK(loaded.selected(10)); CHECK_FALSE(loaded.selected(4));
+  CHECK(other.p.phrases[0].evolve.activity==0);
+  std::ifstream in(path);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(text.find("Module 22.0")!=std::string::npos);
+  const auto pos=text.find("## AMBR evolve 1 ");
+  REQUIRE(pos!=std::string::npos);
+  const auto end=text.find('\n',pos);
+  for (auto bad:{""," 0"," 0 0"," 31 50"," 0 101"," 0 -1"," 0 0100"," 4 8 extra"}) {
+    std::ofstream(path)<<std::string(text).replace(end-5,5,bad);
+    CHECK(projectLoad(&other.p,path)!=0);
+  }
+  e.velocity=22; e.timing=18;
+  p.phrases[0].evolve.timing=30;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(loaded.velocity==22); CHECK(loaded.timing==18); CHECK(loaded.activity==75);
+  e.activity=0; e.timing=0;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(loaded.activity==0);
+  CHECK(other.p.phrases[0].evolve.timing==30);
+  std::ifstream legacy(path);
+  std::string header;
+  std::getline(legacy,header);
+  CHECK(header.find("Module 21.0")!=std::string::npos);
+  legacy.close(); std::remove(path);
+}
+
+TEST_CASE("Evolve Activity plays the same survivors with Timing, Velocity, Swing, Cycle, chops and Drift") {
+  auto render=[](int block,DriftSettings d,int velocity,int timing) {
+    EvolveRig x;
+    auto& a=x.p.instruments[0].chip.sample;
+    a.frameCount=128;
+    a.slice=sampleEncodeSlice(sliceModeEqual,4);
+    x.hit(0,0); x.hit(0,2); x.hit(0,3,false);
+    auto& ph=x.p.phrases[0];
+    ph.cycle=4; ph.continueCycle=true;
+    ph.evolve.velocity=velocity; ph.evolve.timing=timing; ph.evolve.activity=100;
+    ph.rows[0].note=49; ph.rows[2].note=50;
+    ph.rows[2].timing=-2;
+    x.p.grooveSettings.global=57;
+    x.p.grooveSettings.drift[0]=d;
+    x.begin();
+    x.ticks(101,block);
+    return evolveOnsets(x.ticks(96,block));
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{12,0,35},
+       DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold},
+       DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold}}) {
+    CAPTURE(int(drift.direction)); CAPTURE(drift.amount);
+    const auto fixed=render(250,drift,0,0);
+    REQUIRE(fixed.size()==8);
+    const auto moving=render(117,drift,25,30);
+    REQUIRE(moving.size()==8);
+    CHECK(moving==render(250,drift,25,30));
+    for (int i=0;i<8;i+=2) CHECK(moving[i]==fixed[i]);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity does not replay a resting early attack across a Chain boundary") {
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0); hit(0,8);
+  p.phrases[0].rows[0].volume=60;
+  p.phrases[0].rows[0].timing=-2;
+  p.phrases[0].evolve.velocity=0;
+  p.phrases[0].evolve.activity=100;
+  p.chains[0].rows[1].phrase=0;
+  begin();
+  ticks(96);
+  const auto hits=evolveOnsets(ticks(96));
+  REQUIRE(hits.size()==1);
+  CHECK(hits[0]>=48*250);
+  CHECK(hits[0]<49*250);
+  CHECK(s->playbackState.tracks[0].liveStep==8);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity uses stored volumes even when the louder hit is temporarily softer") {
+  hit(0,0); hit(0,4);
+  auto& ph=p.phrases[0];
+  ph.rows[4].volume=60;
+  ph.evolve.velocity=75;
+  ph.evolve.activity=50;
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(evolveMultiplier(ph.evolve,group,0,96)*100<evolveMultiplier(ph.evolve,group,4,96)*60);
+  CHECK_FALSE(group.rests(ph.evolve,0,96));
+  CHECK(group.rests(ph.evolve,4,96));
+  begin();
+  ticks(97);
+  CHECK(gain()==doctest::Approx(.1));
+  ticks(24);
+  CHECK(s->playbackState.tracks[0].liveStep==0);
+  ph.rows[4].volume=120;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(s->playbackState.tracks[0].liveStep==4);
+  CHECK(s->playbackState.tracks[0].note.volume==120);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity starts fresh after a natural song end") {
+  p.tracksCount=1;
+  hit(0,0); hit(0,8);
+  auto& ph=p.phrases[0];
+  ph.rows[0].volume=60;
+  ph.evolve.velocity=0;
+  ph.evolve.activity=100;
+  chipnomadInitChips(s.get(),8000,nullptr);
+  for (int pass=0;pass<2;++pass) {
+    CAPTURE(pass);
+    REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,0));
+    const auto onsets=evolveOnsets(ticks(96));
+    REQUIRE(!onsets.empty());
+    CHECK(onsets.front()<250);
+    float buffer[500];
+    chipnomadRender(s.get(),buffer,250);
+    REQUIRE(!playbackTransportIsPlaying(&s->playbackState));
   }
 }
 }

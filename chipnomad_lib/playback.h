@@ -129,6 +129,8 @@ struct PlaybackTrackState {
   StepEQ soundingEQ;
   DriftClock drift;
   int earlyRow;
+  // An early rest is consumed without moving the sounding note's origin.
+  int earlyRestSong, earlyRestChain;
   int latePending; // Target tick within the current step, zero when inactive.
   // Groove
   uint8_t grooveIdx;

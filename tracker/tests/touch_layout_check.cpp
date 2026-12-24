@@ -230,7 +230,7 @@ int main() {
     assert(selection.hit(l.width-1,selection.y(1)+1)==110);
     touch::evolveMenu=true;
     touch::Surface evolve{l.width,l.height,Page::batch};
-    for (int r : {4,6,8}) {
+    for (int r : {3,4,5,7,8}) {
       assert(evolve.columnsAt(r)==1);
       assert(evolve.hit(l.width-1,evolve.y(r)+1)==100+r*8);
     }

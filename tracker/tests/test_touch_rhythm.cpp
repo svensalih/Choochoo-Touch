@@ -480,13 +480,13 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(initial.velocity==50);
   CHECK(initial.duration==2);
   CHECK(initial.recovery==3);
-  CHECK(std::string(batchText(4,0))=="50 %");
+  CHECK(std::string(batchText(3,0))=="Velocity  50 %");
   CHECK(std::string(batchText(10,0))=="Softest  35 %");
   CHECK(phrase.evolve.velocity==0);
   CHECK(initial.timing==0);
-  rhythmControl(4).set(70);
-  rhythmControl(6).set(18);
-  CHECK(std::string(batchText(6,0))=="+/- 18 ms");
+  rhythmControl(3).set(70);
+  rhythmControl(4).set(18);
+  CHECK(std::string(batchText(4,0))=="Timing  +/- 18 ms");
   rhythmControl(7).set(8);
   rhythmControl(8).set(0);
   auto first=hear().phrase.evolve;
@@ -497,7 +497,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(phrase.evolve.velocity==0);
   CHECK(commits==0);
   openBatch(int(BatchOp::evolve));
-  rhythmControl(4).set(50);
+  rhythmControl(3).set(50);
   batchTap(13,0);
   REQUIRE(commits==1);
   CHECK(phrase.evolve.velocity==50);
@@ -509,14 +509,14 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   batchTap(12,0);
   CHECK(hear().phrase.evolve.bypass==1);
   CHECK(phrase.evolve.bypass==0);
-  rhythmControl(4).set(0);
+  rhythmControl(3).set(0);
   CHECK(std::string(batchText(13,0))=="Apply off");
   batchTap(13,0);
   CHECK(phrase.evolve.velocity==0);
   CHECK(commits==2);
   openBatch(int(BatchOp::evolve));
-  rhythmControl(6).set(99);
-  rhythmControl(4).set(0);
+  rhythmControl(4).set(99);
+  rhythmControl(3).set(0);
   CHECK(std::string(batchText(13,0))=="Apply");
   CHECK(hear().phrase.evolve.velocity==0);
   batchTap(13,0);
@@ -526,12 +526,66 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(batch.evolveVelocity==0);
   CHECK(batch.evolveTiming==30);
   CHECK(originalBatch());
-  rhythmControl(6).set(23);
+  rhythmControl(4).set(23);
   CHECK_FALSE(originalBatch());
   batchTap(12,0);
   CHECK(hear().phrase.evolve.bypass==1);
   batchTap(14,2);
   CHECK(phrase.evolve.timing==30);
   CHECK(commits==3);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Activity slider works alone, reflects Cycle, previews and applies exactly once") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;++i) ph.rows[i].instrument=0;
+  tools=Dock::menu;
+  ph.cycle=8;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  CHECK(std::string(batchText(5,0))=="Activity  Off");
+  rhythmControl(3).set(0);
+  rhythmControl(5).set(75);
+  CHECK(std::string(batchText(5,0))=="Activity  75 %");
+  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
+  CHECK(std::string(batchText(10,0))=="Cycle limits selection");
+  CHECK(hear().phrase.evolve.activity==75);
+  CHECK_FALSE(ph.evolve.enabled());
+  batchTap(12,0);
+  CHECK(hear().phrase.evolve.bypass==1);
+  batchTap(14,2);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==0);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(3).set(0);
+  rhythmControl(5).set(101);
+  CHECK(std::string(batchText(6,0))=="At peak  1 of 8 play");
+  batchTap(13,0);
+  REQUIRE(ph.evolve.activity==100);
+  CHECK(ph.evolve.velocity==0);
+  CHECK(ph.evolve.timing==0);
+  CHECK(commits==1);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(batch.evolveActivity==100);
+  rhythmControl(5).set(25);
+  CHECK_FALSE(originalBatch());
+  rhythmControl(5).set(0);
+  CHECK(std::string(batchText(13,0))=="Apply off");
+  batchTap(13,0);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==2);
+  tools=Dock::selection;
+  batch.mask=1;
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(5).set(100);
+  CHECK(std::string(batchText(6,0))=="Select 2 or more hits");
 }
 }

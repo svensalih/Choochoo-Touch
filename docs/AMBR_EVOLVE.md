@@ -1,6 +1,20 @@
-# Evolve i AMBR 0.3.0 Preview 13
+# Evolve i AMBR 0.3.0 Preview 14
 
-**Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd båda eller sätt ett reglage på Off. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+**Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Hör Activity på telefonen
+
+1. Använd en loop på 16 steg med ett kort engångsljud på 01, 03, 05, 07, 09, 11, 13 och 15. Ange samma instrument på alla åtta rader och Volume 100. Börja med Cycle, Drift, Swing och Age av.
+2. Öppna **Phrase → Menu → Evolve** med alla åtta slag valda. Sätt **Velocity Off**, **Timing Off**, **Activity 75 %**, **Duration 1 Bar** och **Recovery Off**. Panelen ska visa **At peak 2 of 8 play**.
+3. Tryck Stop och Play. Efter en takt, tre sekunder vid 80 BPM, hörs bara 01 och 09 på det spåret. Växla Bypass för att höra alla åtta igen. Vid 100 % blir ett slag kvar.
+4. Prova **Duration 8 Bars** och **Recovery 8 Bars**. Börja om. Efter 0, 4, 8, 12 och 16 takter är målet 8 → 5 → 2 → 5 → 8 spelande slag. Det ändras under taktens gång. Slagen kommer tillbaka i omvänd ordning.
+5. Välj **Cancel** för att ångra eller **Apply** för att behålla. Använd **Save As** och öppna kopian igen. Activity kräver CCT 22 och Preview 14 eller senare. Med Activity av används det äldre format som övriga inställningar kräver.
+
+### Vilka slag vilar först?
+
+Activity räknar bara valda slag som Cycle kan nå. Ange minst två. Slaget med lägst Volume i frasen vilar först. Om du bekräftar nya volymer med Humanize räknas de med. Tillfällig Evolve Velocity, instrumentvolym, mixern och ljudeffekter påverkar inte ordningen. Därför kan ett slag med Volume 60 vila före ett slag med 100 även om slaget med 100 just då låter svagare. Vid lika styrka sparas första slaget och resten sprids över urvalet.
+
+Omarkerade slag spelar vidare. En vilande rad låter föregående ljud klinga ut. Age i Hits får vila om inga andra anslag använder samma ljud på samma spår. Behövs raden för att ge nästa not ärvd volym eller instrument kan den få spela ändå.
 
 ## Hör Timing på telefonen
 
@@ -9,11 +23,11 @@
 3. Tryck Stop, sedan Play för att höra från början. Vid 80 BPM tar det tre sekunder att nå målet. Vid nästa varv ligger det första valda slaget 30 ms senare och det andra 30 ms tidigare om det finns plats. Avståndet mellan slagen kan då minska med 60 ms.
 4. Växla **Bypass** mitt i uppspelningen. Med Bypass ska du höra frasens vanliga rytm. Dra Timing till 5–10 ms för en försiktigare rörelse. Prova sedan Velocity 50 % samtidigt.
 5. Välj **Recovery 1 Bar**. Efter ytterligare en takt har förskjutningen gått tillbaka till noll. Vid nästa förlopp byter de första två slagen riktning. **Recovery Off** håller kvar målet. Övriga valda noter har individuella mål. Omarkerade noter behåller sin placering.
-6. **Cancel** tar tillbaka tidigare inställningar. **Apply** bekräftar. Använd **Save As** för en egen kopia. Kontrollera värdena efter återöppning. För både Velocity och Timing till Off och välj **Apply off** för att ta bort Evolve.
+6. **Cancel** tar tillbaka tidigare inställningar. **Apply** bekräftar. Använd **Save As** för en egen kopia. Kontrollera värdena efter återöppning. För Velocity, Timing och Activity till Off och välj **Apply off** för att ta bort Evolve.
 
 Timing är ett högsta önskat värde. Vid tät rytm och högre tempo minskar rörelsen för att ge anslagen plats. Ett tick är cirka 31 ms vid 80 BPM och 21 ms vid 120 BPM. Det är gränsen för den lokala rörelsen. Timing kräver normal spårhastighet och sex tick per steg. Drift Link följer fortfarande spårets Drift. Den lokala variationen hör till frasen.
 
-Alla tidigare projekt öppnas med Timing avstängt. När Timing används sparas projektet i CCT 21, som kräver Preview 13 eller senare.
+Projekt före Preview 13 öppnas med Timing avstängt. När Timing används utan Activity sparas projektet i CCT 21, som kräver Preview 13 eller senare.
 
 ## Hör Velocity efter en takt
 

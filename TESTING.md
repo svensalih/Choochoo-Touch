@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 14
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Riktat prov från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Evolve*'`.
+
+Alla 30 Evolve-tester godkändes med 123 949 kontroller. De omfattar urval, svaga respektive lika starka slag, motsatt tillfällig Velocity, återgång, 128 steg, Cycle, chops, Drift, Swing, Timing, förtida läsning över Chain-gräns, vilande rader i Age, långa ljud, Note Off, förhandslyssning, Bypass, naturligt låtslut och CCT 20–22. Anslagens positioner i WAV och separata spår jämfördes med uppspelning vid 44,1 och 48 kHz med högst en ljudrams avvikelse. Pektester och Java-prov med simulerade enheter och filkällor godkändes.
+
+**Återstår på telefon** Följ [telefonprovet för Activity](docs/AMBR_EVOLVE.md). Kontrollera särskilt 8 till 2 slag, Bypass under spelning, återgång, förvalda volymer, Apply och återöppning av en kopia. Kontrollera även att panelen går att dra på en liten skärm. Lyssna efter klick, dubbla eller saknade slag, även vid omstart efter låtens slut. Ingen fysisk enhet eller emulator har verifierats här.
+
 # AMBR 0.3.0 Preview 13a
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Riktade prov kan köras från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Age*'`.

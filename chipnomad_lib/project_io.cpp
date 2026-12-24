@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 21.0") == 0) {
+    if (strcmp(version, " 22.0") == 0) {
+      projectFileVersion = 22;
+    } else if (strcmp(version, " 21.0") == 0) {
       projectFileVersion = 21;
     } else if (strcmp(version, " 20.0") == 0) {
       projectFileVersion = 20;
@@ -1595,9 +1597,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
     }
   }
   if (projectFileVersion>=20) {
-    bool found=false,hasTiming=false;
+    bool found=false,hasTiming=false,hasActivity=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
-      unsigned index,v,d,r,seed,words[4],timing=0;
+      unsigned index,v,d,r,seed,words[4],timing=0,activity=0;
       int consumed=0;
       char extra;
       if (sscanf(line+15,"%4u %3u %2u %2u %5u %8X %8X %8X %8X%n",
@@ -1605,15 +1607,20 @@ static int projectLoadInternal(FILE* file, Project* project) {
           index>=PROJECT_MAX_PHRASES || v>100 || d>8 || r>9 || seed>65535 ||
           p.phrases[index].evolve.enabled()) break;
       const char* tail=line+15+consumed;
-      if (projectFileVersion>=21) {
+      if (projectFileVersion>=22) {
+        if (*tail!=' ' || sscanf(tail," %3u%n",&timing,&consumed)!=1 ||
+            timing>EvolveSettings::maxTimingMs || tail[consumed]!=' ' ||
+            sscanf(tail+consumed," %3u %c",&activity,&extra)!=1 || activity>100) break;
+      } else if (projectFileVersion>=21) {
         if (*tail!=' ' || sscanf(tail,"%3u %c",&timing,&extra)!=1 ||
             timing>EvolveSettings::maxTimingMs) break;
       } else if (sscanf(tail," %c",&extra)==1) break;
-      if (!v && !timing) break;
+      if (!v && !timing && !activity) break;
       hasTiming|=timing!=0;
+      hasActivity|=activity!=0;
       auto& phrase=p.phrases[index];
       EvolveSettings settings{{words[0],words[1],words[2],words[3]},uint16_t(seed),
-                              uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing)};
+                              uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity)};
       bool valid=settings.any();
       for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
       if (!valid) break;
@@ -1621,7 +1628,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
       found=true;
       consumeLine(file);
     }
-    if (!found || (projectFileVersion>=21 && !hasTiming) || (line && !strncmp(line,"## AMBR evolve",14))) {
+    if (!found || (projectFileVersion==21 && !hasTiming) || (projectFileVersion>=22 && !hasActivity) ||
+        (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
       return 1;
@@ -2231,8 +2239,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
   for (auto link:project->grooveSettings.links) if (link.source) format=18;
   for (auto d:project->grooveSettings.drift) if (d.amount && d.mode) format=19;
   for (const auto& ph:project->phrases) if (ph.evolve.enabled() && ph.evolve.any()) {
-    if (ph.evolve.timing) { format=21; break; }
-    format=20;
+    if (ph.evolve.activity) { format=22; break; }
+    if (ph.evolve.timing) format=21;
+    else if (format<20) format=20;
   }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
@@ -2376,6 +2385,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
               unsigned(e.velocity),unsigned(e.duration),unsigned(e.recovery),unsigned(e.seed),
               unsigned(e.mask[0]),unsigned(e.mask[1]),unsigned(e.mask[2]),unsigned(e.mask[3]));
       if (format>=21) fprintf(file," %u",unsigned(e.timing));
+      if (format>=22) fprintf(file," %u",unsigned(e.activity));
       fputc('\n',file);
     }
   }

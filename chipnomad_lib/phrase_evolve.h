@@ -36,12 +36,30 @@ inline float evolveFloor(int velocity) {
   return (levels[i]*(25-part)+levels[i+1]*part)/2500.f;
 }
 
+// Activity is the target reduction. Always retain a pulse, even at 100%.
+inline int evolveRestCount(int count,int activity) {
+  return count<2 ? 0:std::min(count-1,(count*activity+50)/100);
+}
+
+// Equal volumes keep the first hit, then every other subdivision in turn.
+// Reverse the ordinal's bits so a regular pattern thins across the whole
+// selection instead of losing one continuous block at the end.
+inline unsigned evolveBeatPriority(unsigned ordinal) {
+  unsigned key=0;
+  for (int bit=1;bit<PHRASE_STEPS;bit*=2) {
+    key=(key<<1) | (ordinal&1u);
+    ordinal>>=1;
+  }
+  return key;
+}
+
 // Rank only eligible source rows that Cycle can reach. Rebuild once per
 // track on a phrase change or edit, never on every sample or every attack.
 struct EvolveGroup {
   int phrase=-1;
   int count=0;
   uint8_t position[PHRASE_STEPS]{};
+  uint8_t restOrder[PHRASE_STEPS]{};
   void prepare(Project& project,int id) {
     const auto& ph=project.phrases[id];
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
@@ -51,6 +69,23 @@ struct EvolveGroup {
       position[i]=i<limit && ph.evolve.selected(i) && evolveEligible(project,ph.rows[i])
           ? ++count:0;
     }
+    if (!ph.evolve.activity || count<2) return;
+    // Fixed storage, strongest first. Velocity and Timing still use
+    // position[] in source order, independent of how many hits are resting.
+    unsigned keys[PHRASE_STEPS];
+    for (int i=0;i<limit;++i) if (position[i]) {
+      const auto priority=(PHRASE_VOLUME_MAX-ph.rows[i].volume)*PHRASE_STEPS+
+                          evolveBeatPriority(position[i]-1);
+      keys[position[i]-1]=priority*PHRASE_STEPS+i;
+    }
+    std::sort(keys,keys+count);
+    for (int i=0;i<count;++i) restOrder[keys[i]%PHRASE_STEPS]=count-i;
+  }
+  bool rests(const EvolveSettings& e,int row,unsigned ticks) const {
+    if (!e.activity || e.bypass || count<2 || !e.selected(row) || !position[row]) return false;
+    bool returning;
+    const float progress=evolveProgress(e,ticks,returning);
+    return restOrder[row]<=int(evolveRestCount(count,e.activity)*progress+.5f);
   }
 };
 

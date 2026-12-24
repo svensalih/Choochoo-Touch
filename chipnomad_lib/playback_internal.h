@@ -16,12 +16,13 @@ int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
 // Read the Evolve clock at the nominal attack, without consuming it.
 int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead);
+bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead);
 
 // Nominal transport length of the selected Drift reference (24 ticks/beat).
 int playbackDriftSpan(Project* p,int song,int track,int row,int end);
 
 void handleNoteOff(PlaybackState* state, int trackIdx);
-void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck);
+void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck, ChipNomadState* engine=nullptr);
 void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRow, int skipDelCheck, int resolved = 0);
 void tableInit(PlaybackState* state, int trackIdx, struct PlaybackTableState* table, int tableIdx, int row, int speed);
 void tableReadFX(PlaybackState* state, int trackIdx, struct PlaybackTableState* table, int fxIdx, const FXCell* resolved = nullptr);
