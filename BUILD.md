@@ -2,7 +2,11 @@
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p16`, version `0.3.0-preview16`, lokal versionskod 88. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview16-arm64`.
 
-Packa upp ZIP och öppna APK-filen. Preview 15 kan ligga kvar. Välj samma mapp med samplingar. Spara med **Save As** så att du behåller en kopia som går att öppna i äldre versioner. Fryst Evolve kräver Preview 16 eller senare. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
+Packa upp ZIP och öppna APK-filen. Preview 15 kan ligga kvar. Välj samma mapp med samplingar. Spara med **Save As** under nytt namn så att originalfilen går att öppna i äldre versioner. Fryst Evolve kräver Preview 16 eller senare. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
+
+Det lokala paketet `AMBR-0.3.0-Preview-16.zip` är 24 893 974 byte med APK och svensk testlista. APK-filens SHA-256 är `b13b979227314a57eba4b650ff223426fc5cc89a0daab36700051bdabb6dc144`. ZIP-filens SHA-256 är `7f3e94ce9ddc71c1f3d8c48da3fb884a914a54c207bdb40d04cef274115a6ad8`. APK-filens v2- och v3-signaturer, zipalign med 16 KiB, båda bibliotekens laddningssegment, paketnamn, version och arkitektur godkändes. Det inbyggda libchipnomad.so jämfördes med det rena ARM64-bygget.
+
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51606397590) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51606397590/artifacts/17776931043) från `3de7805d`. GitHub kan kräva inloggning. Actions-artefakten innehåller enbart APK-filen.
 
 # AMBR 0.3.0 Preview 15
 

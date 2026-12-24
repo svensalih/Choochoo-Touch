@@ -2,6 +2,14 @@
 
 Bygg rent enligt instruktionerna för Preview 15. Kör även `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*'` från tracker. Prova fryst tid över 128 rader och flera omgångar, återgång, Bypass, Apply, omstart, Unfreeze och Cancel med två spår vid olika tidpunkter. Jämför anslag i WAV, separata spår och uppspelning vid 44,1 och 48 kHz. Kontrollera CCT 24 med blandade fraser, tidpunkt noll, högsta tillåtna tick, ogiltiga värden och återgång till CCT 23.
 
+Alla 42 riktade tester godkändes med 370 936 kontroller. Pektesterna och Androids Java-prov med simulerade enheter och filkällor godkändes. I ett lokalt prov med Surface och panelText med simulerade SDL-anrop rymdes 1 215 texter på 45 stående skärmstorlekar och träffytornas mittpunkter gav avsett val.
+
+I ett lokalt jämförelseprov under ASan och UBSan med tomma Tables jämfördes Preview 16 med beräkningarna i Preview 15. För var och en av 49 932 288 kombinationer av rad och inställningar kontrollerades vilka slag som vilar, anslagsstyrka och timing. Både rörligt och fryst läge gav identiska resultat med Preview 15 vid den valda tidpunkten. Provet omfattade fraser från 1 till 128 steg, urval, Cycle, Original, Follow Velocity och flera tider för Duration och Recovery.
+
+Testlistans sex kryss, räknare, återställning, anteckningar och lagring provades i Chromium med 320 pixlars bredd. För provet med åtta slag och Activity 75 % kontrollerades alla 768 tidpunkter i en uppgång och återhämtning på fyra takter vardera. Vid varje tidpunkt gav 16 upprepningar samma urval och Bypass återställde alla åtta slag. Efter justering för hela tick gav räknaren rätt intervall för samtliga 101 visade procentvärden.
+
+Den lokala sviten, [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51606397561) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51606397590) för `3de7805d` gav samma slutresultat. Alla 1 596 tester och 143 560 417 kontroller godkändes utan överhoppade fall. Minnestesterna för Stretch och Beads godkändes också.
+
 På telefon, följ [Freeze i Evolve](docs/AMBR_EVOLVE.md). Lyssna även efter klick och uteblivna eller dubbla slag vid växling. Testa en delad fras på två spår och kontrollera att Cancel släpper en tillfällig frysning och att Apply håller kvar samma läge på båda spåren. Kontrollera Save As efter omstart. Emulator och fysisk telefon återstår.
 
 # AMBR 0.3.0 Preview 15
