@@ -483,11 +483,14 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(std::string(batchText(4,0))=="50 %");
   CHECK(std::string(batchText(10,0))=="Softest  35 %");
   CHECK(phrase.evolve.velocity==0);
+  CHECK(initial.timing==0);
   rhythmControl(4).set(70);
-  rhythmControl(6).set(8);
+  rhythmControl(6).set(18);
+  CHECK(std::string(batchText(6,0))=="+/- 18 ms");
+  rhythmControl(7).set(8);
   rhythmControl(8).set(0);
   auto first=hear().phrase.evolve;
-  CHECK(first.velocity==70); CHECK(first.duration==8); CHECK(first.recovery==0);
+  CHECK(first.velocity==70); CHECK(first.timing==18); CHECK(first.duration==8); CHECK(first.recovery==0);
   CHECK(first.selected(0)); CHECK_FALSE(first.selected(1)); CHECK(first.selected(2));
   batchTap(14,2);
   CHECK(!batchOpen);
@@ -511,5 +514,24 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   batchTap(13,0);
   CHECK(phrase.evolve.velocity==0);
   CHECK(commits==2);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(6).set(99);
+  rhythmControl(4).set(0);
+  CHECK(std::string(batchText(13,0))=="Apply");
+  CHECK(hear().phrase.evolve.velocity==0);
+  batchTap(13,0);
+  CHECK(phrase.evolve.timing==30);
+  CHECK(phrase.evolve.velocity==0);
+  openBatch(int(BatchOp::evolve));
+  CHECK(batch.evolveVelocity==0);
+  CHECK(batch.evolveTiming==30);
+  CHECK(originalBatch());
+  rhythmControl(6).set(23);
+  CHECK_FALSE(originalBatch());
+  batchTap(12,0);
+  CHECK(hear().phrase.evolve.bypass==1);
+  batchTap(14,2);
+  CHECK(phrase.evolve.timing==30);
+  CHECK(commits==3);
 }
 }

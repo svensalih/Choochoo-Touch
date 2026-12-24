@@ -1164,11 +1164,9 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
 
 // Only move musical note rows. Structural commands and DEL keep their own clock.
 // Predict the unqueued boundary without advancing transport or restarting LFOs.
-static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& t,
-                               int& song, int& chain, int& step) {
-  song=t.songRow;
-  chain=t.chainRow;
-  step=t.phraseRow+1;
+static bool advanceTimingPosition(Project* p, int index, const PlaybackTrackState& t,
+                                  int& song, int& chain, int& step) {
+  ++step;
   if (step<phraseStepsAt(p,song,index,chain)) return true;
   step=0;
   if (t.queue.liveAction!=LiveQueueAction::none) return false;
@@ -1189,6 +1187,14 @@ static bool nextTimingPosition(Project* p, int index, const PlaybackTrackState& 
   if (!t.loop) return false;
   while (song>0 && p->song[song-1][index]!=EMPTY_VALUE_16) --song;
   return true;
+}
+
+static bool nextTimingPosition(Project* p,int index,const PlaybackTrackState& t,
+                               int& song,int& chain,int& step) {
+  song=t.songRow;
+  chain=t.chainRow;
+  step=t.phraseRow;
+  return advanceTimingPosition(p,index,t,song,chain,step);
 }
 
 static int grooveOffset(const Project* p,int track,int source,const PhraseRow& note,int ticks,int clockStep) {
@@ -1230,29 +1236,38 @@ static bool driftHit(Project* p, const PlaybackTrackState& track, const PhraseRo
   return true;
 }
 
-// Keep at least 55% of the nominal gap on the side toward which a hit
-// moves. Only neighbours up to two ticks away can reduce the one-tick cap.
-static void limitDrift(Project* p,int index,PlaybackTrackState& track,int offset) {
+static int followingGap(Project* p,int index,const PlaybackTrackState& track,int offset,
+                        int song,int chain,int step,CyclePhase phase,int clockStep) {
+  if (offset< -2) return 6;
+  const auto id=playbackResolvePhraseAt(p,song,index,chain);
+  if (id<PROJECT_MAX_PHRASES && advanceTimingPosition(p,index,track,song,chain,step)) {
+    int source;
+    if (!step) phase=p->phrases[id].nextPhase(phase);
+    auto* row=phraseRowAt(p,index,song,chain,step,phase,&source);
+    if (row && row->note<p->pitchTable.length)
+      return std::max(0,6-offset+grooveOffset(p,index,source,*row,6,clockStep+1));
+  }
+  return 6;
+}
+
+// Keep half the gap even when two evolved hits move toward each other.
+// Free Drift alone retains its previous 45% per-side limit.
+static void limitDrift(Project* p,int index,PlaybackTrackState& track,int offset,bool evolving) {
   auto& d=track.drift;
+  const int percent=evolving ? 25:45;
   if (d.delay) {
     // The following tick was reserved, so the previous gap ends one tick
     // later than the current clock. An early read must stay in this tick.
-    const int limit=(d.elapsed+1)*d.tickFrames*45/100;
+    const int limit=(d.elapsed+1)*d.tickFrames*percent/100;
     d.delay=std::max(d.delay,d.tickFrames-limit);
     d.elapsed=-1;
     return;
   }
   d.elapsed=0;
   if (d.shift<=0) return;
-  int gap=6;
-  int song,chain,step,source;
-  if (offset>=-1 && nextTimingPosition(p,index,track,song,chain,step)) {
-    const auto phase=step ? track.cyclePhase:followingPhase(p,index,track);
-    auto* row=phraseRowAt(p,index,song,chain,step,phase,&source);
-    if (row && row->note<p->pitchTable.length)
-      gap=6-offset+grooveOffset(p,index,source,*row,6,track.swingPhase+track.phraseRow+1);
-  }
-  d.delay=std::min(d.shift,std::max(0,gap)*d.tickFrames*45/100);
+  const int gap=followingGap(p,index,track,offset,track.songRow,track.chainRow,track.phraseRow,
+                             track.cyclePhase,track.swingPhase+track.phraseRow);
+  d.delay=std::min(d.shift,gap*d.tickFrames*percent/100);
 }
 
 // True only for an immediate SNG or HOP that needs another row this tick.
@@ -1421,10 +1436,11 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck) 
         }
       }
 
-      if (track->drift.random && !track->drift.wide && currentRow->note<p->pitchTable.length) {
+      if (!track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
             driftHit(p,*track,phrase->rows[phraseRow])))
-          limitDrift(p,trackIdx,*track,offset);
+          limitDrift(p,trackIdx,*track,offset,phrase->evolve.timing && !phrase->evolve.bypass &&
+                     phrase->evolve.selected(phraseRow));
         else track->drift.elapsed=0;
       }
       readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
@@ -2794,16 +2810,92 @@ static void prepareDriftInputs(PlaybackState* state,DriftInput* inputs) {
     inputs[i].span=inputs[inputs[i].leader].span;
 }
 
-static void runDriftClock(PlaybackState* state,int index,const DriftInput& input) {
+// Look up the next *nominal* sample attack, including the user's Swing
+// and per-note timing. Never walk the transport or consume a Cycle here.
+// On a normal clock we can reserve a hit one tick early. Wide Drift instead
+// asks about each source tick when it computes that tick's render deadline.
+static int timingShift(ChipNomadState* chip,int index,int& ahead) {
+  auto& state=chip->playbackState;
+  auto* p=state.p;
+  const auto& t=state.tracks[index];
+  if (t.songRow==EMPTY_VALUE_16 || t.mode==PlaybackMode::phraseRow ||
+      t.earlyRow>=0 || t.queue.mode!=PlaybackMode::none ||
+      t.queue.liveAction!=LiveQueueAction::none || t.speedPhase>=6 ||
+      p->grooves[t.grooveIdx].speed[t.grooveRow]!=6) return 0;
+  int song=t.songRow,chain=t.chainRow,step=t.phraseRow;
+  const bool pending=t.latePending!=0;
+  auto phase=t.cyclePhase;
+  if (!pending) {
+    if (!nextTimingPosition(p,index,t,song,chain,step)) return 0;
+    if (!step) phase=followingPhase(p,index,t);
+  }
+  const int id=playbackResolvePhraseAt(p,song,index,chain);
+  if (id>=PROJECT_MAX_PHRASES) return 0;
+  const auto& ph=p->phrases[id];
+  const auto& e=ph.evolve;
+  if (!e.timing || e.bypass || step<0 || step>=ph.steps()) return 0;
+  const int source=ph.sourceStep(step,phase);
+  if (!e.selected(source)) return 0;
+  const auto& row=ph.rows[source];
+  const int offset=pending ? t.latePending :
+    grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+1);
+  ahead=(pending ? 0:6)+offset-int(t.speedPhase)-1;
+  if (ahead<0 || ahead>(t.drift.wide ? 0:1) || !driftHit(p,t,row)) return 0;
+  // A range can wrap or stop before this prediction. Never read over it.
+  if (!pending && (state.loopRange.enabled || state.stopRange.enabled) &&
+      (offset<0 || !step || state.loopRange.level==2 || state.stopRange.level==2)) return 0;
+  const int lookahead=t.drift.wide ? std::clamp(int(std::floor(t.drift.due()+1e-9)),-1,1):ahead;
+  const int shift=playbackEvolveFrames(chip,index,id,source,lookahead);
+  // Wide Drift may compress adjacent source ticks. Preserve very close
+  // pairs rather than moving two triggers into a single render interval.
+  if (t.drift.wide) {
+    if (shift<0 && t.drift.elapsed<2) return 0;
+    const int clockStep=t.swingPhase+t.phraseRow+(pending ? 0:1);
+    if (shift>0 && followingGap(p,index,t,offset,song,chain,step,phase,clockStep)<3) return 0;
+  }
+  return shift;
+}
+
+// Add the local displacement only to this trigger's reservation. Drift's
+// trajectory, random generator and the values seen by followers stay intact.
+static void advanceWithTiming(ChipNomadState* chip,int index,int frames) {
+  auto& state=chip->playbackState;
+  auto& d=state.tracks[index].drift;
+  if (!d.random) {
+    d.delay=0;
+    if (d.elapsed<4) ++d.elapsed;
+  }
+  int ahead=0;
+  const int shift=frames>1 ? timingShift(chip,index,ahead):0;
+  auto& value=ahead ? d.nextShift:d.shift;
+  const int base=value;
+  if (shift) {
+    d.tickFrames=frames;
+    value=std::clamp(base+shift,1-frames,frames-1);
+  }
+  advanceTrackTick(&state,state.p,index);
+  if (shift) value=d.random ? base:0;
+}
+
+static void runDriftClock(ChipNomadState* chip,int index,const DriftInput& input) {
+  auto* state=&chip->playbackState;
   auto& t=state->tracks[index];
   auto& d=t.drift;
   // At most two source ticks normally fit. A third lets us catch up
   // after a trigger reserved the rest of the preceding render tick.
-  for (int i=0;i<3 && d.due()<1.-1e-9;++i) {
-    const double due=d.due();
+  for (int i=0;i<3 && d.due()<2.-1e-9;++i) {
+    double due=d.due();
+    // Offset only a predicted attack. Leave lead, serial and the shared
+    // Drift timeline on their original path. A tick cannot overtake the
+    // previous one, and at most one trigger is emitted per render tick.
+    int ahead=0;
+    const int shiftFrames=d.blocked ? 0:timingShift(chip,index,ahead);
+    if (shiftFrames) due+=std::clamp(shiftFrames,1-d.tickFrames,d.tickFrames-1)/double(d.tickFrames);
+    if (due>=1.-1e-9) break;
     const double shift=d.offset;
     advanceTrackTick(state,state->p,index);
     if (!d.wide) return; // stopped at a region or song boundary
+    d.elapsed=t.note.noteTriggered ? 0:std::min(3,d.elapsed+1);
     if (!t.speedPhase) d.blocked=!simpleDriftPhrase(state->p,index,t);
     d.currentMs=int(std::clamp(std::round(shift*1000./state->p->tickRate),-2147483647.,2147483647.));
     input.advance(state,index);
@@ -2895,8 +2987,8 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
       tableProgress(state, trackIdx, &track->note.auxTable);
 
       if (drift.wide) {
-        runDriftClock(state,trackIdx,input);
-      } else advanceTrackTick(state,p,trackIdx);
+        runDriftClock(chipNomadState,trackIdx,input);
+      } else advanceWithTiming(chipNomadState,trackIdx,frames);
     }
 
     applyMidiInput(state, trackIdx);

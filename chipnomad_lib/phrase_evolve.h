@@ -82,3 +82,19 @@ inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,i
   const float floor=evolveFloor(e.velocity);
   return std::max(floor,1.f-(1.f-floor)*depth*phase);
 }
+
+// Hit targets are stable for a whole rise and return. Give the first pair
+// opposite extremes so even a small selection has an audible reference.
+// The signed targets are independent of the velocity ranking and amount.
+inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+  if (!e.timing || e.bypass || !e.selected(row) || !group.position[row]) return 0.f;
+  bool returning;
+  const float p=evolveProgress(e,ticks,returning);
+  const unsigned cycle=e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
+  const unsigned slot=group.position[row]-1u;
+  const uint32_t hash=evolveHash((uint32_t(row)+1u)*0x27d4eb2du+e.seed+cycle*0x85ebca6bu);
+  const bool early=slot<2 ? ((slot+cycle)&1u) : (hash&1u);
+  const float size=slot<2 ? 1.f : .25f+((hash>>1)&0x7fffu)*(.75f/32767.f);
+  const float rate=(hash>>16)*(1.5f/65535.f)-.75f;
+  return (early ? -size:size)*e.timing*(p+rate*p*(1.f-p));
+}

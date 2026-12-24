@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 13
+
+- Nytt reglage Timing i Phrase → Menu → Evolve. Spelbara, valda anslag kan gradvis gå före eller släpa efter. Velocity och Timing kan användas var för sig eller tillsammans med samma Duration och Recovery.
+- Markeringen följer källraden i Cycle. Förskjutningen begränsas när anslag ligger tätt. Bypass jämför under uppspelning. Apply sparar i frasen. Cancel återställer inställningarna.
+- Äldre projekt startar med Timing avstängt. Endast projekt som använder Timing behöver CCT 21. Använd Save As för att behålla originalet.
+
 # AMBR 0.3.0 Preview 12a
 
 - Evolve kan nu dämpa enskilda anslag till 70, 35, 10 eller 1 % av den ursprungliga amplituden vid Velocity 25, 50, 75 respektive 100 %. Det starkaste målet ligger kvar på ursprungsnivån. En ensam vald not går mot den lägsta nivån.

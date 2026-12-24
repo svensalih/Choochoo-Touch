@@ -1,14 +1,27 @@
-# Evolve i AMBR 0.3.0 Preview 12a
+# Evolve i AMBR 0.3.0 Preview 13
 
-**Evolve** ändrar hur hårt de enskilda slagen hörs när samma Phrase återkommer. Några tonar ned, andra behåller sin kraft. Positionerna och siffrorna i Volume ligger kvar. Age i Instr styr klangen och Drift styr tidsförskjutningen.
+**Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd båda eller sätt ett reglage på Off. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
-## Hör skillnaden efter en takt
+## Hör Timing på telefonen
+
+1. Öppna en 16-stegsfras med två korta samplingar eller chops på olika rader. Båda behöver egna instrumentnummer och angiven volym. Välj gärna ett annat spår som håller en stadig puls. Börja med Drift av.
+2. Välj **Phrase → Menu → Evolve**. Använd **Velocity Off**, **Timing 30 ms**, **Duration 1 Bar** och **Recovery Off**. Dra direkt på värdet för respektive reglage. Lyssna före Apply.
+3. Tryck Stop, sedan Play för att höra från början. Vid 80 BPM tar det tre sekunder att nå målet. Vid nästa varv ligger det första valda slaget 30 ms senare och det andra 30 ms tidigare om det finns plats. Avståndet mellan slagen kan då minska med 60 ms.
+4. Växla **Bypass** mitt i uppspelningen. Med Bypass ska du höra frasens vanliga rytm. Dra Timing till 5–10 ms för en försiktigare rörelse. Prova sedan Velocity 50 % samtidigt.
+5. Välj **Recovery 1 Bar**. Efter ytterligare en takt har förskjutningen gått tillbaka till noll. Vid nästa förlopp byter de första två slagen riktning. **Recovery Off** håller kvar målet. Övriga valda noter har individuella mål. Omarkerade noter behåller sin placering.
+6. **Cancel** tar tillbaka tidigare inställningar. **Apply** bekräftar. Använd **Save As** för en egen kopia. Kontrollera värdena efter återöppning. För både Velocity och Timing till Off och välj **Apply off** för att ta bort Evolve.
+
+Timing är ett högsta önskat värde. Vid tät rytm och högre tempo minskar rörelsen för att ge anslagen plats. Ett tick är cirka 31 ms vid 80 BPM och 21 ms vid 120 BPM. Det är gränsen för den lokala rörelsen. Timing kräver normal spårhastighet och sex tick per steg. Drift Link följer fortfarande spårets Drift. Den lokala variationen hör till frasen.
+
+Alla tidigare projekt öppnas med Timing avstängt. När Timing används sparas projektet i CCT 21, som kräver Preview 13 eller senare.
+
+## Hör Velocity efter en takt
 
 1. Välj en återkommande Phrase med minst två korta anslag på olika rader. Använd gärna samma sampling, instrument och Volume 100 på båda. Lyssna på spåret i Solo om övriga ljud täcker skillnaden.
 2. Öppna **Phrase → Menu → Evolve** uppe till höger vid frasnumret. Första gången väljs alla lämpliga noter. Vid nästa besök visas det sparade urvalet.
 3. Dra **Velocity** till **75 %**, **Duration** till **1 Bar** och **Recovery** till **Off**. Tryck Stop och Play för att börja vid noll. Lyssna under uppspelning i Evolve. Du kan vänta med Apply.
 4. Vid 80 BPM når förloppet 100 % efter tre sekunder. När de valda raderna spelas igen har den första 10 % av sin ursprungliga amplitud och den andra 100 %. De stannar där med Recovery Off. I en längre fras kan du behöva vänta ett helt varv för att höra båda igen.
-5. Tryck **Bypass** för att höra de kommande anslagen med ursprunglig styrka. Tiden fortsätter att gå. Tryck igen för att jämföra. **Apply** sparar inställningarna i frasen. Bypass är tillfälligt. **Cancel** tar tillbaka tidigare inställningar.
+5. Tryck **Bypass** för att höra de kommande anslagen med ursprunglig styrka och timing. Tiden fortsätter att gå. Tryck igen för att jämföra. **Apply** sparar inställningarna i frasen. Bypass är tillfälligt. **Cancel** tar tillbaka tidigare inställningar.
 
 ## Välj vilka noter som får förändras
 
@@ -26,7 +39,7 @@ Velocity styr hur stor skillnaden kan bli. **Softest** visar lägsta mål avrund
 | 75 % | 10 % | 100 % |
 | 100 % | 1 % | 100 % |
 
-Dra Velocity till 0 och tryck **Apply off** för att ta bort Evolve. En ny inställning börjar på 50 %, 4 Bars och 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
+Dra Velocity och Timing till 0 och tryck **Apply off** för att ta bort Evolve. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
 ## Hur förändringen rör sig
 
@@ -43,4 +56,4 @@ Inställningarna hör till frasen. Tiden är separat på varje spår för varje 
 
 Kontrollera antalet träffar i panelen. Prova korta engångsljud eller chops med egna instrumentnummer och angiven volym över noll. Låt en vald not återkomma flera gånger innan du bedömer effekten. En ensam not på frasens första steg med en återgång lika lång som halva frasen kan alltid träffa precis när förloppet är tillbaka på noll. Öka i så fall Duration eller välj Recovery Off.
 
-Rader med egna FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. Provlyssning av en enskild cell använder ursprunglig styrka. En redan klingande ton behåller sin styrka tills nästa anslag.
+Rader med egna FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. Provlyssning av en enskild cell använder ursprunglig styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.

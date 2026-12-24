@@ -212,13 +212,13 @@ class EvolveMemory {
   void reconcile(const Project& old,const Project& next) {
     invalidateGroups();
     for (int i=0;i<PROJECT_MAX_PHRASES;++i)
-      if (old.phrases[i].evolve.velocity && !next.phrases[i].evolve.velocity)
+      if (old.phrases[i].evolve.enabled() && !next.phrases[i].evolve.enabled())
         for (auto& bank:elapsed) bank[i]=0;
   }
   void tick(Project& p,const PlaybackState& playback) {
     for (int t=0;t<p.tracksCount;++t) {
       auto& display=active[t];
-      if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.velocity)
+      if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.enabled())
         ++elapsed[t][display.phrasePlusOne-1];
       display={};
       const auto& track=playback.tracks[t];
@@ -227,11 +227,19 @@ class EvolveMemory {
       const auto id=playbackResolvePhraseAt(&p,track.songRow,t,track.chainRow);
       if (id>=PROJECT_MAX_PHRASES) continue;
       const auto& e=p.phrases[id].evolve;
-      if (!e.velocity) continue;
+      if (!e.enabled()) continue;
       display.phrasePlusOne=id+1;
       const float value=evolveProgress(e,elapsed[t][id],display.returning);
       display.percent=uint8_t(value*100.f+.5f);
     }
+  }
+  float timingMs(Project& p,int t,int id,int row,int lookahead) {
+    auto& group=groups[t];
+    if (group.phrase!=id) group.prepare(p,id);
+    // tick() runs after playbackNextFrame. A newly entered phrase resumes
+    // its stored time, whereas the old phrase owns the just elapsed tick.
+    const auto at=elapsed[t][id]+(active[t].phrasePlusOne==id+1 ? 1+lookahead:0);
+    return evolveTimingMs(p.phrases[id].evolve,group,row,at);
   }
   float attack(Project& p,int t,const PlaybackTrackState& track) {
     const int id=soundingPhrase(p,track,t);
@@ -2922,6 +2930,13 @@ static void resetPlaybackAudio(ChipNomadState* state) {
 
 static void stopStandalonePreview(ChipNomadState* state) {
   state->monkPreview->kill();state->sidPreview->kill();state->fourOpPreview->kill();state->dx7Preview->kill();state->opllPreview->kill(); state->oplPreview->kill();state->simpleChipPreview->kill(); state->opllPreviewTrack = -1;
+}
+
+int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead) {
+  auto* commands=state->audioCommands;
+  if (!commands || commands->listening.track>=0) return 0;
+  float ms=commands->evolve.timingMs(*state->playbackState.p,track,phrase,source,lookahead);
+  return int(std::lround(ms*state->sampleRate/1000.));
 }
 
 static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {

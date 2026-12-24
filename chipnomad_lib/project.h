@@ -455,10 +455,13 @@ struct CyclePhase {
 struct EvolveSettings {
   uint32_t mask[4];
   uint16_t seed;
-  uint8_t velocity; // dynamic contrast, 0 disables, 100 allows a 1% floor
+  uint8_t velocity; // dynamic contrast, 0 keeps the original level, 100 allows a 1% floor
   uint8_t duration; // log2 bars, 0..8
   uint8_t recovery; // 0 holds, 1..9 returns in 1..256 bars
   uint8_t bypass;   // preview only
+  uint8_t timing;   // maximum per-hit displacement, in milliseconds
+  static constexpr int maxTimingMs=30;
+  bool enabled() const { return velocity || timing; }
 
   bool selected(int i) const {
     return unsigned(i)<PHRASE_STEPS && (mask[i/32] & (1u<<(i%32)));

@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 12a · Separat testgren
+Android · 0.3.0 Preview 13 · Separat testgren
+
+## Preview 13 • Evolve Timing
+
+Dynamiken i Preview 12a godkändes i telefonprovet. [Timing i Evolve](docs/AMBR_EVOLVE.md) ger nu valda anslag individuella tidsförskjutningar. Jämför först med fast puls, sedan tillsammans med Velocity, Swing och Drift. Kontrollera särskilt täta chops och hur återgången känns. Invänta telefonprovet och ett nytt beslut före Activity. Freeze och Save as Phrase ligger längre fram.
 
 ## Preview 12a • Tydligare dynamik i Evolve
 

@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 13
+
+EvolveSettings har en separat timing i hela millisekunder. enabled() håller frasens klocka aktiv även när enbart Timing används. CCT 21 lägger till ett fält sist i varje Evolve-rad, med 0–30 för Timing. Läsaren kräver minst en aktiv Timing, ett giltigt urval i varje rad och minst ett aktivt reglage per rad. Om alla förskjutningar är noll används det tidigare formatvalet. Bypass är tillfälligt.
+
+EvolveMemory läser samma spår- och frasklocka för Velocity och Timing. Läsning för en kommande attack förbrukar ingen tid. Den första spelbara källraden får ett positivt mål och den andra ett negativt. De växlar tecken efter en full återgång. Övriga rader får stabil riktning och 25–100 % av maxvärdet per förlopp. Frö, källrad och antal förlopp bestämmer målen. Kurvan är p + k × p × (1 − p) med k mellan −0,75 och 0,75. Inga nya ljudbuffertar eller allokeringar per anslag.
+
+playback.cpp förutser nästa anslag med Cycle, befintlig Microtiming och Swing. Vanlig klocka och Free adderar den lokala rörelsen till anslagets tidsförskjutning i ljudramar. En tidigare attack kan reserveras på föregående tick. Riktad och utökad Drift justerar tidpunkten för aktuell attack i källans tidslinje. Den egna rörelsen ingår inte i Drift Link. Endast ett anslag per spår kan schemaläggas under ett renderingstick. Normalt begränsas vardera sidans förskjutning för berörda anslag till en fjärdedel av avståndet till grannen. Med utökad Drift lämnas rörelse mot en granne närmare än tre källtick bort. De ursprungliga noterna, effekterna och deras positioner skrivs aldrig om av uppspelningen.
+
 # AMBR 0.3.0 Preview 12a
 
 Evolve ersätter Preview 12:s ökningar och minskningar med en relativ förstärkning på 0,01–1. Den lägsta nivån interpoleras linjärt mellan fem punkter. Ljudmotorn och texten Softest använder samma funktion. Det finns ingen avrundning till ett heltalsvärde i Volume.

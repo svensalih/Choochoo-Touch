@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 13
+
+Alla 19 riktade Evolve-tester godkändes med 79 483 kontroller. Korta konstanta PCM-buffertar i minnet användes för att mäta ljudets start. Vid 80 BPM och 8 kHz kontrollerades 1, 8, 18 och 30 ms med Swing och Microtiming. Med 20 ms gav den första raden efter en takt 160 ljudramars fördröjning, efter återgång noll och vid nästa mål 160 ramar tidigare. Täta par med en till sex tick mellan anslagen provades med Cycle Continue och flera Drift-lägen i block om 117 och 250 ramar.
+
+Vid 120 BPM med Swing och Cycle jämfördes WAV och separata spår mot uppspelning vid 44,1 och 48 kHz. Alla 32 anslag stämde inom en ljudram. Övriga prov omfattar Drift Link, Bypass, liveändringar, Cancel, enbart Timing, Velocity i kombination, simulerad panel och äldre samt felaktiga projektfiler. Pektester och Java-prov för inspelning, ljudimport, projektbyte och återställning godkändes med simulerade enheter och filhanterare.
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Följ [telefonprovet för Timing](docs/AMBR_EVOLVE.md) och jämför med Bypass. Prova egna chops, spara en kopia, öppna på nytt och kontrollera att inställningarna är kvar.
+
 # AMBR 0.3.0 Preview 12a
 
 Tolv riktade Evolve-tester godkändes med 40 319 kontroller. Ett prov mätte toppvärdet i stereobufferten från chipnomadRender med Bypass som referens. Testsignalen var konstanta PCM-värden i minnet. Vid både Volume 100 och 127 gav Velocity 0, 25, 50, 75 och 100 % ett svagaste anslag på 100, 70, 35, 10 respektive 1 % av referensen. Det starkaste var oförändrat vid alla fem lägena. Testet avser amplitud i en ren signalväg.

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 13
+
+- Timing 0–30 ms är önskad maximal förskjutning. Motorn begränsar den till mindre än ett tick i vardera riktningen, cirka 31,25 ms vid 80 BPM och 20,83 ms vid 120 BPM. Free delar samma utrymme. Täta slag, stark Drift och redan förskjutna noter kan ge mindre rörelse. Befintliga kollisioner i grundmönstret repareras inte.
+- Timing gäller de enkla engångsljud och chops som kan tidsförskjutas med vanlig spårhastighet och sex tick per steg. Vid köade hopp, gränser i markerad uppspelning eller export av en markering kan en förskjutning utebli. En attack som redan är schemalagd kan höras även om Bypass eller Cancel trycks alldeles före slaget.
+- CCT 21 kräver Preview 13 eller senare. Använd Save As innan ett äldre projekt sparas med Timing. Fysisk telefon, belastning och lyssning med egna samplingar återstår.
+
 # AMBR 0.3.0 Preview 12a
 
 - Projekt från Preview 12 behåller reglage och urval. Frasernas ljudbalans ändras där Evolve används. Behåll originalprojektet och Preview 12 för att kunna jämföra.

@@ -14,6 +14,9 @@ uint8_t playbackResolveTransposeAt(Project* p, int songRow, int trackIdx, int ch
 // Active row/bar count of the song cell (16 for classic chains).
 int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
+// Read the Evolve clock at the nominal attack, without consuming it.
+int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead);
+
 // Nominal transport length of the selected Drift reference (24 ticks/beat).
 int playbackDriftSpan(Project* p,int song,int track,int row,int end);
 

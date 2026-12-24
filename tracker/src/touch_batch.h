@@ -13,7 +13,7 @@ struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
   static constexpr int defaultVelocity=50,defaultDuration=2,defaultRecovery=3;
-  int evolveVelocity=defaultVelocity,evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
+  int evolveVelocity=defaultVelocity,evolveTiming=0,evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
   int evolveCount=0,evolveTotal=0;
@@ -22,18 +22,19 @@ struct Batch {
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
     evolveBypass=false;
-    evolveSeed=e.velocity ? e.seed:uint16_t(id+1);
-    evolveVelocity=e.velocity ? e.velocity:defaultVelocity;
-    evolveDuration=e.velocity ? e.duration:defaultDuration;
-    evolveRecovery=e.velocity ? e.recovery:defaultRecovery;
+    evolveSeed=e.enabled() ? e.seed:uint16_t(id+1);
+    evolveVelocity=e.enabled() ? e.velocity:defaultVelocity;
+    evolveTiming=e.timing;
+    evolveDuration=e.enabled() ? e.duration:defaultDuration;
+    evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
     evolveRows=0;
     evolveCount=evolveTotal=0;
     evolveReplacing=false;
     for (int i=0;i<ph.steps();++i) {
       const auto& row=ph.rows[i];
       if (row.note>=p.pitchTable.length) continue;
-      const bool use=selection ? mask.has(i):!e.velocity || e.selected(i);
-      if (selection && e.velocity && e.selected(i)!=use) evolveReplacing=true;
+      const bool use=selection ? mask.has(i):!e.enabled() || e.selected(i);
+      if (selection && e.enabled() && e.selected(i)!=use) evolveReplacing=true;
       if (!use) continue;
       ++evolveTotal;
       if (!evolveEligible(p,row)) {
@@ -45,14 +46,17 @@ struct Batch {
       evolveRows|=StepMask::single(i);
     }
   }
+  bool evolveOn() const { return evolveVelocity || evolveTiming; }
   EvolveSettings evolveValues(bool preview) const {
-    if (!evolveRows || (!preview && !evolveVelocity)) return {};
+    if (!evolveRows || (!preview && !evolveOn())) return {};
     EvolveSettings e{};
     e.seed=evolveSeed;
-    e.velocity=uint8_t(std::max(1,evolveVelocity));
+    // Keep the preview clock alive while both controls pass through Off.
+    e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
+    e.timing=uint8_t(evolveTiming);
     e.duration=uint8_t(evolveDuration);
     e.recovery=uint8_t(evolveRecovery);
-    e.bypass=preview && (evolveBypass || !evolveVelocity);
+    e.bypass=preview && (evolveBypass || !evolveOn());
     for (int i=0;i<PHRASE_STEPS;++i) if (evolveRows.has(i)) e.select(i,true);
     return e;
   }

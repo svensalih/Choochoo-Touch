@@ -51,7 +51,7 @@ static bool originalBatch() {
   if (evolveMenu) {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
-    return !batch.evolveBypass && e.velocity==next.velocity && e.duration==next.duration &&
+    return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
   if (driftMenu) {
@@ -99,7 +99,7 @@ static void openBatch(int op,bool single=false) {
   evolveMenu=batch.op==BatchOp::evolve;
   if (evolveMenu) {
     batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
-    if (!batch.evolveCount && !p.phrases[batchPhrase].evolve.velocity) {
+    if (!batch.evolveCount && !p.phrases[batchPhrase].evolve.enabled()) {
       screenMessage(MESSAGE_TIME,"Select one-shots or chops");
       evolveMenu=false;
       return;
@@ -211,7 +211,8 @@ static int driftReference(int end) {
 static RhythmControl rhythmControl(int r) {
   if (evolveMenu) {
     if (r==4) return {&batch.evolveVelocity,0,100};
-    if (r==6) return {&batch.evolveDuration,0,8};
+    if (r==6) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
+    if (r==7) return {&batch.evolveDuration,0,8};
     if (r==8) return {&batch.evolveRecovery,0,9};
     return {};
   }
@@ -265,25 +266,25 @@ static const char* batchText(int r,int c) {
       return buf;
     case 3: return "Velocity";
     case 4: return batch.evolveVelocity ? number("%d %%",batch.evolveVelocity):"Off";
-    case 5: return "Duration";
-    case 6: return batch.evolveDuration ? number("%d Bars",1<<batch.evolveDuration):"1 Bar";
-    case 7: return "Recovery";
-    case 8: return !batch.evolveRecovery ? "Off - hold":batch.evolveRecovery==1 ? "1 Bar":
-      number("%d Bars",1<<(batch.evolveRecovery-1));
+    case 5: return "Timing";
+    case 6: return batch.evolveTiming ? number("+/- %d ms",batch.evolveTiming):"Off";
+    case 7: return batch.evolveDuration ? number("Duration  %d Bars",1<<batch.evolveDuration):"Duration  1 Bar";
+    case 8: return !batch.evolveRecovery ? "Recovery  Off - hold":batch.evolveRecovery==1 ? "Recovery  1 Bar":
+      number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
     case 9: {
-      if (!batch.evolveVelocity || !batch.evolveCount) return "Evolve off";
+      if (!batch.evolveOn() || !batch.evolveCount) return "Evolve off";
       const auto& now=chipnomadGetPlaybackStatus(chipnomadState)->evolve[batchTrack];
       if (now.phrasePlusOne!=batchPhrase+1) return "Waiting for phrase";
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
     }
     case 10:
       if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
-      if (!batch.evolveVelocity) return "One-shots and chops";
+      if (!batch.evolveVelocity) return batch.evolveTiming ? "Timing only":"One-shots and chops";
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
     case 11: return batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveShared ? "All uses of this phrase":"";
     case 12: return batch.evolveBypass ? "Bypassed - hear Evolve":"Bypass";
-    case 13: return batch.evolveVelocity ? "Apply":"Apply off";
+    case 13: return batch.evolveOn() ? "Apply":"Apply off";
     case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
     default: return "";
     }
@@ -502,7 +503,7 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
-    if (evolveMenu && batch.evolveVelocity && !batch.evolveCount) {
+    if (evolveMenu && batch.evolveOn() && !batch.evolveCount) {
       screenMessage(MESSAGE_TIME,"No playable selection"); return;
     }
     if (driftMenu && followMenu &&

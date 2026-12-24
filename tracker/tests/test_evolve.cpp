@@ -437,3 +437,244 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve identical WAV stems retain selection and per
   }
 }
 }
+
+namespace {
+// Use short isolated constant PCM buffers to measure the actual onset frame,
+// independently of the sequencer cursor, UI progress and sample voice state.
+std::vector<int> evolveOnsets(const std::vector<float>& audio) {
+  std::vector<int> hits;
+  for (int i=0;i<int(audio.size()/2);++i)
+    if (audio[2*i]>.00125f && (hits.empty() || i-hits.back()>96)) hits.push_back(i);
+  return hits;
+}
+
+TEST_CASE("Evolve Timing moves individual attacks in both directions and protects the grid") {
+  auto render=[](int ms,int block,bool bypass=false,int timing=0,int swing=0) {
+    EvolveRig x;
+    x.p.instruments[0].chip.sample.frameCount=32;
+    x.hit(0,0); x.hit(0,1); x.hit(0,2,false);
+    auto& ph=x.p.phrases[0];
+    ph.evolve.velocity=0; ph.evolve.timing=ms; ph.evolve.bypass=bypass;
+    x.p.grooveSettings.global=swing;
+    for (int i=0;i<3;i++) ph.rows[i].timing=timing;
+    x.begin();
+    return evolveOnsets(x.ticks(125,block));
+  };
+  for (int micro:{-3,-1,0,1,2}) for (int swing:{0,60}) {
+    CAPTURE(micro); CAPTURE(swing);
+    const auto fixed=render(0,250,false,micro,swing);
+    REQUIRE(fixed.size()==6);
+    CHECK(render(30,117,true,micro,swing)==fixed);
+    for (int ms:{1,8,18,30}) {
+      CAPTURE(ms);
+      const auto hits=render(ms,117,false,micro,swing);
+      REQUIRE(hits.size()==fixed.size());
+      CHECK(hits==render(ms,250,false,micro,swing));
+      CHECK(hits[0]>=fixed[0]);
+      CHECK(hits[1]<=fixed[1]);
+      CHECK(hits[2]==fixed[2]);
+      CHECK(hits[5]==fixed[5]);
+      if (micro>=0) CHECK(hits[3]==fixed[3]+8*ms);
+      else CHECK(hits[3]>fixed[3]);
+      CHECK(hits[4]==fixed[4]-8*ms);
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing returns to zero and rotates without changing saved microtiming") {
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0); hit(0,4);
+  auto& ph=p.phrases[0];
+  ph.evolve.timing=20; ph.evolve.recovery=1; ph.evolve.velocity=0;
+  begin();
+  const auto hits=evolveOnsets(ticks(312,149));
+  REQUIRE(hits.size()==7);
+  CHECK(hits[2]-hits[0]==24000+160);
+  CHECK(hits[4]-hits[0]==48000);
+  CHECK(hits[6]-hits[0]==72000-160);
+  CHECK(ph.rows[0].timing==0);
+  CHECK(ph.rows[4].timing==0);
+  CHECK(gain()==1.f);
+}
+
+TEST_CASE("Evolve Timing handles opposing adjacent hits, Cycle, Free and directed Drift") {
+  auto render=[](int block,DriftSettings d,int ms,int gap) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    x.p.instruments[0].chip.sample.frameCount=16;
+    x.hit(0,0); x.hit(0,1); x.hit(0,2,false);
+    ph.cycle=5; ph.continueCycle=true;
+    ph.evolve.timing=ms; ph.evolve.velocity=0;
+    ph.rows[0].timing=3;
+    ph.rows[1].timing=gap-3;
+    x.p.grooveSettings.drift[0]=d;
+    x.begin();
+    return evolveOnsets(x.ticks(224,block));
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{12,0,35},
+       DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold},
+       DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold}}) {
+    CAPTURE(int(drift.direction)); CAPTURE(drift.amount);
+    for (int gap:{1,2,4,6}) {
+      CAPTURE(gap);
+      const auto dry=render(250,drift,0,gap);
+      const auto wet=render(117,drift,30,gap);
+      REQUIRE(dry.size()==24);
+      REQUIRE(wet.size()==dry.size());
+      CHECK(wet==render(250,drift,30,gap));
+      for (size_t i=2;i<wet.size();i+=3) CHECK(wet[i]==dry[i]);
+      if (gap>=4) {
+        CHECK(wet[12]>dry[12]);
+        CHECK(wet[13]<dry[13]);
+      }
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing CCT 21 supports mixed phrases, rejects invalid timing and downgrades") {
+  hit(0,0); hit(1,2);
+  auto& e=p.phrases[1].evolve;
+  e.velocity=0; e.timing=30;
+  const char* path="build/tests/evolve21.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  auto& r=other.p.phrases[1].evolve;
+  CHECK(r.velocity==0);
+  CHECK(r.timing==30);
+  CHECK(r.selected(2));
+  CHECK(other.p.phrases[0].evolve.timing==0);
+  CHECK(other.p.phrases[0].evolve.velocity==70);
+  std::ifstream in(path);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(text.find("Module 21.0")!=std::string::npos);
+  const auto pos=text.find("## AMBR evolve 1 ");
+  REQUIRE(pos!=std::string::npos);
+  const auto end=text.find('\n',pos);
+  for (auto bad:{""," 0"," 31"," -1"," 0100"," 4 extra"}) {
+    std::ofstream(path)<<std::string(text).replace(end-3,3,bad);
+    CHECK(projectLoad(&other.p,path)!=0);
+  }
+  e.velocity=45;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(r.velocity==45);
+  CHECK(r.timing==30);
+  e.timing=0;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(r.timing==0);
+  std::ifstream legacy(path);
+  std::string header;
+  std::getline(legacy,header);
+  CHECK(header.find("Module 20.0")!=std::string::npos);
+  legacy.close(); std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing live preview, bypass, cancel and velocity share one clock") {
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0,false); hit(0,4,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  e.select(0,true); e.select(4,true); e.timing=20;
+  begin();
+  const auto initial=evolveOnsets(ticks(96));
+  REQUIRE(initial.size()==2);
+  auto audition=[&]() {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return evolveOnsets(ticks(96,117));
+  };
+  audition();
+  CHECK(read().percent>=98);
+  auto shifted=audition();
+  REQUIRE(shifted.size()==2);
+  CHECK(shifted[0]==initial[0]+160);
+  CHECK(shifted[1]==initial[1]-160);
+  CHECK(gain()==1);
+  e.bypass=1;
+  CHECK(audition()==initial);
+  e.bypass=0;
+  e.velocity=50;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  const auto first=evolveOnsets(ticks(12,117));
+  REQUIRE(first.size()==1);
+  // The quieter transient can cross the fixed detection threshold one frame later.
+  CHECK(std::abs(first[0]-shifted[0])<=1);
+  CHECK(gain()==doctest::Approx(.35));
+  ticks(84);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96))==initial);
+  CHECK(!p.phrases[0].evolve.enabled());
+  CHECK(gain()==1);
+}
+
+TEST_CASE("Evolve Timing WAV and stem onsets agree with live playback at non-integral tick sizes") {
+  for (int rate:{44100,48000}) {
+    EvolveRig x;
+    x.p.tracksCount=1;
+    x.p.tickRate=48; // 120 BPM
+    x.p.grooveSettings.global=60;
+    x.p.instruments[0].chip.sample.frameCount=32;
+    auto& ph=x.p.phrases[0];
+    ph.length=32;
+    ph.cycle=16;
+    for (int i=0;i<32;++i) x.hit(0,i);
+    ph.evolve.velocity=0;
+    ph.evolve.timing=14;
+    chipnomadInitChips(x.s.get(),rate,nullptr);
+    REQUIRE(chipnomadQueuePlaybackStartSong(x.s.get(),0,0,0));
+    std::vector<int> reference;
+    float buffer[514];
+    for (int pos=0;pos<rate*5;pos+=257) {
+      const int n=chipnomadRender(x.s.get(),buffer,257);
+      for (int i=0;i<n;++i)
+        if (buffer[2*i]>.00125f && (reference.empty() || pos+i-reference.back()>rate/25))
+          reference.push_back(pos+i);
+      if (n<257) break;
+    }
+    REQUIRE(reference.size()==32);
+    CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
+    for (bool stems:{false,true}) {
+      const char* base=stems ? "build/tests/timing-stem":"build/tests/timing.wav";
+      const char* path=stems ? "build/tests/timing-stem-01.wav":base;
+      ExporterWAV out(base,&x.p,0,rate,16,1.f,stems);
+      int guard=0;
+      while (out.next()!=-1) REQUIRE(++guard<12);
+      REQUIRE(out.finish()==0);
+      InstrumentSample wav{};
+      char error[128]{};
+      REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+      std::remove(path);
+      std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+      std::vector<int> hits;
+      for (unsigned j=0;j<wav.frameCount;++j)
+        if (pcm.get()[2*j]>40 && (hits.empty() || int(j)>hits.back()+rate/25)) hits.push_back(j);
+      REQUIRE(hits.size()==reference.size());
+      for (size_t j=0;j<hits.size();++j) CHECK(std::abs(reference[j]-hits[j])<=1);
+    }
+  }
+}
+
+TEST_CASE("Evolve Timing on a Drift leader stays local to that phrase") {
+  auto follower=[](DriftSettings d,int ms) {
+    EvolveRig x;
+    x.p.tracksCount=2;
+    x.p.instruments[0].chip.sample.frameCount=32;
+    x.p.trackVolume[0]=0;
+    x.p.grooveSettings.drift[0]=d;
+    x.p.grooveSettings.links[1]={1,100};
+    for (int i=0;i<16;++i) { x.hit(0,i); x.hit(1,i,false); }
+    x.p.phrases[0].evolve.timing=ms;
+    x.begin();
+    return evolveOnsets(x.ticks(253,117));
+  };
+  for (auto drift:{DriftSettings{12,0,40},DriftSettings{75,1,0,DriftSettings::Ahead,0,DriftSettings::Bounce}}) {
+    const auto reference=follower(drift,0);
+    REQUIRE(reference.size()>38);
+    CHECK(follower(drift,24)==reference);
+  }
+}
+}
