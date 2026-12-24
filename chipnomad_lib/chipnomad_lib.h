@@ -84,6 +84,7 @@ struct EvolveReading {
   uint8_t percent;
   bool returning;
   uint32_t ticks; // published by the transport, never inferred from the rounded display
+  uint16_t lastStartPlusOne; // tenths of a source millisecond. Zero means no eligible hit yet.
 };
 
 struct PlaybackStatus {

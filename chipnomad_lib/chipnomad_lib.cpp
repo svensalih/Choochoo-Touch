@@ -198,12 +198,20 @@ struct LiveSendRamp {
 // consumed by wide Drift. Reading it never advances a second time.
 class EvolveMemory {
   EvolveGroup groups[PROJECT_MAX_TRACKS]{};
+  // Separate from the outgoing voice, which may end before a Drift hit is due.
+  struct PendingStart {
+    SampleStart start;
+    uint32_t rate;
+    int phrase;
+  };
+  PendingStart pendingStart[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
   int draftFreeze=-1;
  public:
   EvolveReading active[PROJECT_MAX_TRACKS]{};
   void invalidateGroups() {
     for (auto& group:groups) group.phrase=-1;
+    for (auto& start:pendingStart) start={};
   }
   void begin() {
     invalidateGroups();
@@ -231,6 +239,7 @@ class EvolveMemory {
       auto& display=active[t];
       if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.enabled())
         ++elapsed[t][display.phrasePlusOne-1];
+      const auto previous=display;
       display={};
       const auto& track=playback.tracks[t];
       if (track.mode==PlaybackMode::none || track.mode==PlaybackMode::stopped ||
@@ -240,6 +249,8 @@ class EvolveMemory {
       const auto& e=p.phrases[id].evolve;
       if (!e.enabled()) continue;
       display.phrasePlusOne=id+1;
+      if (e.previewStartMs && !e.bypass && previous.phrasePlusOne==display.phrasePlusOne)
+        display.lastStartPlusOne=previous.lastStartPlusOne;
       display.ticks=e.timeAt(elapsed[t][id]);
       const float value=evolveProgress(e,display.ticks,display.returning);
       display.percent=uint8_t(value*100.f+.5f);
@@ -263,6 +274,20 @@ class EvolveMemory {
     if (group.phrase!=id) group.prepare(p,id);
     return group.rests(p.phrases[id].evolve,row,atAttack(t,id,lookahead));
   }
+  void cancelStart(int t) {
+    if (t<PROJECT_MAX_TRACKS) pendingStart[t]={};
+  }
+  void trigger(SampleVoice& voice,int t) {
+    if (t>=PROJECT_MAX_TRACKS || !pendingStart[t].rate) {
+      voice.noteOn();
+      return;
+    }
+    const auto request=pendingStart[t];
+    cancelStart(t);
+    const auto frames=voice.noteOn(request.start);
+    if (active[t].phrasePlusOne==request.phrase+1)
+      active[t].lastStartPlusOne=uint16_t(1+(uint64_t(frames)*10000+request.rate/2)/request.rate);
+  }
   float attack(Project& p,int t,const PlaybackTrackState& track) {
     const int id=soundingPhrase(p,track,t);
     if (id<0) return 1.f;
@@ -271,11 +296,29 @@ class EvolveMemory {
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return 1.f;
     const float trim=row.trim();
-    if (!e.velocity || e.bypass || !e.selected(track.liveStep)) return trim;
+    if ((!e.velocity && !e.previewStartMs) || e.bypass || !e.selected(track.liveStep)) return trim;
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
       if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return trim;
+    if (e.previewStartMs && group.startPosition[track.liveStep] &&
+        track.chordVoiceCount==1 && !track.note.layerGainActive && !track.midiPending &&
+        track.mode!=PlaybackMode::none && track.note.volume) {
+      // A clean row can still inherit active FX from an earlier event.
+      bool clean=true;
+      for (int i=0;i<fxTotalCount;++i) if (track.note.fx[i].isOn && i!=fxSLI) {
+        clean=false;
+        break;
+      }
+      const auto& sli=track.note.fx[fxSLI];
+      if (sli.isOn && sli.fxValue) {
+        bool explicitSlice=false;
+        for (auto cell:row.fx) if (cell.command==fxSLI && cell.value==sli.fxValue) explicitSlice=true;
+        if (!explicitSlice) clean=false;
+      }
+      if (clean) pendingStart[t]={evolveSampleStart(e,group,track.liveStep,elapsed[t][id]),
+                                 p.instruments[row.instrument].chip.sample.sampleRate,id};
+    }
     return trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
   }
 };
@@ -3362,7 +3405,7 @@ static void renderStereoVoiceTracks(ChipNomadState* state, Voice* const voices[]
           delay-=prefix;
           if (!delay) {
             updateSampleVoices(state,owner);
-            voice->noteOn();
+            state->audioCommands->evolve.trigger(*voice,owner);
           }
         }
       }
@@ -3923,7 +3966,11 @@ static void applyVoiceEvents(ChipNomadState* state, uint64_t dueMicros) {
       for (int slot = 0; slot < CHORD_MAX_VOICES; ++slot) {
         if (track->note.noteKilled || (track->note.noteTriggered && slot >= track->chordVoiceCount))
           voices[slot]->kill();
-        else if (track->note.noteTriggered) voices[slot]->noteOn();
+        else if (track->note.noteTriggered) {
+          if constexpr (std::is_same_v<decltype(voices),SampleVoice**>) {
+            state->audioCommands->evolve.trigger(*voices[slot],trackIdx);
+          } else voices[slot]->noteOn();
+        }
         else voices[slot]->noteOff();
       }
     };
@@ -4230,6 +4277,8 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
     if (!voiceOwnerValid(state, trackIdx)) continue;
     PlaybackTrackState* track = voiceOwnerState(state, trackIdx);
     SampleVoice** voices = state->sampleVoices[trackIdx];
+    if (scheduledOwner<0 && (transportTick || !track->drift.delay))
+      state->audioCommands->evolve.cancelStart(trackIdx);
     if (!voices[0]) continue;
     if (track->note.instrument == EMPTY_VALUE_8 ||
         project->instruments[track->note.instrument].type != InstrumentType::Sample) {

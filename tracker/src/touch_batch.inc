@@ -51,6 +51,7 @@ static void cancelBatch() {
 
 static bool originalBatch() {
   if (evolveMenu) {
+    if (batch.evolveStartMs) return false;
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
     return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing &&
@@ -107,7 +108,7 @@ static void openBatch(int op,bool single=false) {
     evolveHintRow=0;
     batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
     evolveOrderVisible=batch.canFollowVelocity();
-    if (!batch.evolveCount && !p.phrases[batchPhrase].evolve.enabled()) {
+    if (!batch.evolveCount && !batch.evolveStarts && !p.phrases[batchPhrase].evolve.enabled()) {
       screenMessage(MESSAGE_TIME,"Select one-shots or chops");
       evolveMenu=false;
       return;
@@ -222,6 +223,8 @@ static int driftReference(int end) {
 }
 static RhythmControl rhythmControl(int r) {
   if (evolveMenu) {
+    if (r==1 && batch.evolveStarts) return {&batch.evolveStartMs,0,SampleStart::maxMs};
+    if (r>=3 && r<=5 && !batch.evolveCount && batch.evolveStarts) return {};
     if (r==3) return {&batch.evolveVelocity,0,100};
     if (r==4) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
     if (r==5) return {&batch.evolveActivity,0,100};
@@ -267,10 +270,11 @@ static RhythmControl rhythmControl(int r) {
   return {};
 }
 static bool canSaveEvolvedPhrase() {
-  return batch.evolveFrozen && batch.evolveOn() && !batch.evolveBypass && batch.evolveReachable;
+  return !batch.evolveStartMs && batch.evolveFrozen && batch.evolveOn() && !batch.evolveBypass && batch.evolveReachable;
 }
 static const char* evolveHint(int row) {
   switch (row) {
+  case 1: return batch.evolveStarts ? "Skip part of each attack":"Use forward hits at 100%";
   case 3: return "Soften individual hits";
   case 4: return "Shift hits early or late";
   case 5: return "Activity = % that rest";
@@ -289,14 +293,20 @@ static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
   if (evolveMenu) {
+    if (!batch.evolveCount && batch.evolveStarts && r>=3 && r<=5)
+      return r==4 ? "Start preview only":"";
     switch (r) {
-    case 0: return "< Cancel Evolve";
-    case 1:
-      snprintf(buf,sizeof(buf),"T%d  Phrase %d%s",batchTrack+1,batchPhrase,batch.evolveShared ? "  Shared":"");
+    case 0:
+      snprintf(buf,sizeof(buf),"< Evolve  T%d  Ph %d%s",batchTrack+1,batchPhrase,batch.evolveShared ? " Shared":"");
       return buf;
+    case 1:
+      if (!batch.evolveStarts) return "Sample Start  N/A";
+      return batch.evolveStartMs ? number("Sample Start  %d ms",batch.evolveStartMs):"Sample Start  Off";
     case 2:
       if (auto* hint=evolveHint(evolveHintRow)) return hint;
-      if (evolveOrderVisible && batch.evolveCount<batch.evolveTotal)
+      if (batch.evolveStartMs || (!batch.evolveCount && batch.evolveStarts))
+        snprintf(buf,sizeof(buf),"Start  %d of %d",batch.evolveStarts,batch.evolveTotal);
+      else if (evolveOrderVisible && batch.evolveCount<batch.evolveTotal)
         snprintf(buf,sizeof(buf),"%d/%d  No FX/loops/Tables",batch.evolveCount,batch.evolveTotal);
       else if (evolveOrderVisible && batch.evolveReachable<batch.evolveCount)
         snprintf(buf,sizeof(buf),"Cycle  %d of %d hits",batch.evolveReachable,batch.evolveCount);
@@ -309,6 +319,15 @@ static const char* batchText(int r,int c) {
     case 5: return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
     case 6: {
       const int n=batch.evolveReachable;
+      if (batch.evolveStartMs && !batch.evolveActivity) {
+        const auto& status=chipnomadState->uiPlaybackStatus;
+        if (batch.evolveBypass) return "Start bypassed";
+        if (!evolveLive(status,batchTrack,batchPhrase)) return "";
+        const int value=int(status.evolve[batchTrack].lastStartPlusOne)-1;
+        if (value<0) return "Waiting for a hit";
+        snprintf(buf,sizeof(buf),"Last start  %d.%d ms",value/10,value%10);
+        return buf;
+      }
       if (batch.evolveActivity && n<2) return "Select 2 or more hits";
       const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
       const int peak=n-evolveRestCount(n,batch.evolveActivity);
@@ -324,10 +343,10 @@ static const char* batchText(int r,int c) {
       number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
     case 9: {
       if (!batch.evolveOn()) return "Evolve off";
-      if (!batch.evolveReachable) return "No reachable hits";
+      if (!batch.hasEvolveTarget()) return "No reachable hits";
       if (batch.evolveFrozen) {
         bool returning;
-        const auto e=batch.evolveValues(false);
+        const auto e=batch.evolveValues(true);
         const float progress=evolveProgress(e,e.frozenTick,returning);
         return number(returning ? "Frozen  %d %%  Return":"Frozen  %d %%",int(progress*100.f+.5f));
       }
@@ -338,12 +357,15 @@ static const char* batchText(int r,int c) {
     }
     case 10:
       if (evolveOrderVisible) return c ? "Follow Velocity":"Original";
+      if (batch.evolveStartMs) return "Short chops move less";
+      if (!batch.evolveCount && batch.evolveStarts) return "Drag Sample Start";
       if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
       if (batch.evolveActivity && batch.evolveReachable<batch.evolveCount) return "Cycle limits selection";
       if (!batch.evolveVelocity) return batch.evolveActivity ? "Weak hits rest first":
         batch.evolveTiming ? "Timing only":"One-shots and chops";
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
-    case 11: return canSaveEvolvedPhrase() ? "Save as Phrase (copy)":
+    case 11: return batch.evolveStartMs ? "Preview only - not saved":
+      canSaveEvolvedPhrase() ? "Save as Phrase (copy)":
       batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveBypass ? "Bypass is temporary":
       batch.evolveOn() && batch.evolveReachable &&
@@ -353,6 +375,8 @@ static const char* batchText(int r,int c) {
       if (c) return batch.evolveFrozen ? "Unfreeze":"Freeze";
       return batch.evolveBypass ? "Bypassed":"Bypass";
     case 13:
+      if (batch.evolveStartMs) return "Turn Sample Start off";
+      if (!batch.evolveCount && batch.evolveStarts) return "Close preview";
       if (!batch.evolveOn()) return "Apply off";
       if (batch.evolveReplacing) return "Apply new selection";
       if (batch.evolveShared) return "Apply to shared phrase";
@@ -571,9 +595,10 @@ static const char* batchText(int r,int c) {
 // A tap on the printed parameter name is read-only. Keep the entire rail
 // draggable and allow a drag to cross the name on the way back to zero.
 static bool evolveNameGesture(int row,int startX,int x,int w,int h,bool finish,bool dragging) {
+  if (!batch.evolveCount && batch.evolveStarts && row>=3 && row<=5) return false;
   if (dragging || !evolveHint(row) || std::abs(x-startX)>=std::max(6,w/40)) return false;
   const char* text=batchText(row,0);
-  const auto* space=std::strchr(text,' ');
+  const auto* space=std::strstr(text,"  ");
   if (!space) return false;
   const int gap=std::max(1,w/320), n=int(std::strlen(text));
   const Surface grid{w,h,Page::batch};
@@ -594,6 +619,11 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (evolveMenu && batch.evolveStartMs) {
+      rhythmControl(1).set(0);
+      return;
+    }
+    if (evolveMenu && !batch.evolveCount && batch.evolveStarts) { cancelBatch(); return; }
     if (evolveMenu && batch.evolveOn() && !batch.evolveCount) {
       screenMessage(MESSAGE_TIME,"No playable selection"); return;
     }
@@ -641,11 +671,11 @@ static void batchTap(int r,int c) {
         batch.evolveFrozenTick=0;
         batch.evolveBypass=false;
       } else {
-        if (!batch.evolveOn() || !batch.evolveCount || batch.evolveBypass) {
+        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveStartMs) || batch.evolveBypass) {
           screenMessage(MESSAGE_TIME,"Enable Evolve first");
           return;
         }
-        if (!batch.evolveReachable) {
+        if (!batch.hasEvolveTarget()) {
           screenMessage(MESSAGE_TIME,"Select hits inside Cycle");
           return;
         }

@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 19
+
+Bygg och kör `make -C tracker -f Makefile.test -j4` och `bash tools/ambr_sample_start/run.sh`. Riktade prov finns i `test_evolve.cpp` och `test_touch_rhythm.cpp` under `Evolve Sample Start*`. Testa även pekvägen och Androids Java-kontroller enligt arbetsflödet AMBR APK.
+
+### Telefonprov
+
+1. Använd en egen kort sampling med tydlig attack och minst 80 ms ljud. Välj två slag med eget instrument och volym, utan FX, loop, stretch, Drift eller Age. Öppna **Phrase → Menu → Evolve**.
+2. Stäng av Velocity, Timing och Activity. Välj **Sample Start 20 ms**, **Duration 1 Bar** och **Recovery Off**. Stop och Play. Efter en takt ska Last start visa cirka 20 respektive 5 ms vid de två slagen. Jämför med Bypass och lyssna efter klick och uteblivna slag.
+3. Prova **Duration 4 Bars** och **Recovery 4 Bars**. Starta från noll med Stop och Play. Kontrollera återgången, Freeze och Bypass. Prova ett annat spår med samma instrument.
+4. Prova en lång och en kort chop, gärna även chop 128. Bekräfta att fel region aldrig hörs. Jämför med och utan Drift på vanliga noter.
+5. Kontrollera att Cancel återställer det tidigare läget. Stäng av Start med **Turn Sample Start off**. Kontrollera den tidigare Apply- och kopieringsfunktionen med Velocity och Freeze. Spara en separat testkopia med Save As och öppna igen.
+
 # AMBR 0.3.0 Preview 18
 
 Bygg rent enligt Preview 15 och kör samma urval som i Preview 17. Prova även hela sviten. De nya testerna i `test_touch_rhythm.cpp` kontrollerar namntryck och drag, skillnaden mellan utkast och kopia, exakt tick vid oförändrad procent, fel spår och fras, Bypass, Freeze, Recovery, statisk Rest, Cycle och steg 128. De jämför radmarkeringarna med frysta kopior vid nio tidpunkter.

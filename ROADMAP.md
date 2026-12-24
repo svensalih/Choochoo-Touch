@@ -1,10 +1,16 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 18 · Separat testgren
+Android · 0.3.0 Preview 19 · Separat testgren
+
+## Preview 19 • Lyssningsprov av Evolve Sample Start
+
+[Guiden](docs/AMBR_EVOLVE.md) beskriver hur två slag kan börja olika långt in i samma ljud och gradvis återfå attacken. Prova med egna ljud. Utvärdera om 5–20 ms ger användbar förändring, om skyddet för korta chops räcker och om anslagen förblir rena under Drift.
+
+**Beslut efter telefonprov.** Om provet godkänns, planera sparade värden per not, exakt fryst kopia vid transponering, ångra, återställning, export och versionshantering. Inget nytt projektformat ingår i Preview 19.
 
 ## Förstudie • Evolve Sample Start
 
-[Studien](docs/AMBR_EVOLVE_SAMPLE_START.md) och en [tyst modell](tools/ambr_sample_start/model.html) visar hur valda anslag skulle kunna börja längre in i sin chop. Bevara den nuvarande placeringen i Phrase och använd en säker gräns per ljud. Ett särskilt urval behövs för höga chopnummer som använder Slice FX. Nästa föreslagna steg är ett avgränsat lyssningsprov efter klartecken. Preview 18 är fortfarande aktuell appversion. Telefonprovet återstår.
+[Studien](docs/AMBR_EVOLVE_SAMPLE_START.md) och en [tyst modell](tools/ambr_sample_start/model.html) visar hur valda anslag skulle kunna börja längre in i sin chop. Bevara den nuvarande placeringen i Phrase och använd en säker gräns per ljud. Ett särskilt urval behövs för höga chopnummer som använder Slice FX. Förstudien utgick från Preview 18.
 
 ## Preview 18 • Se och förstå Evolve
 

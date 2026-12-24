@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 19
+
+Separat testversion för Android 8 eller senare på ARM64. Paket `se.svensalih.choochootouch.touch030p19`, version `0.3.0-preview19`, lokal versionskod 91. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview19-arm64`.
+
+Packa upp ZIP och öppna APK-filen. Preview 18 kan ligga kvar. Välj din vanliga mapp med samplingar. Använd samma installationskälla vid ominstallation av Preview 19 eftersom testcertifikaten kan skilja sig. Sample Start kan bara provlyssnas i Evolve i den här versionen.
+
 # AMBR 0.3.0 Preview 18
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p18`, version `0.3.0-preview18`, lokal versionskod 90. Följ stegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview18-arm64`.

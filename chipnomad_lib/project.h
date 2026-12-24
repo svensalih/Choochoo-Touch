@@ -484,9 +484,10 @@ struct EvolveSettings {
   uint8_t activity; // percent of selected hits resting at peak, 0..100
   uint8_t followVelocity; // rank Activity by this cycle's velocity targets
   uint8_t frozen;
+  uint8_t previewStartMs; // Audition snapshot only. Never written to the editor project or CCT.
   uint32_t frozenTick; // exact Evolve time, including completed cycles and direction
   static constexpr int maxTimingMs=30;
-  bool enabled() const { return velocity || timing || activity; }
+  bool enabled() const { return velocity || timing || activity || previewStartMs; }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 

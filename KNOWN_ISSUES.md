@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 19
+
+- **Sample Start** gäller under provlyssning i Evolve. Om du stänger menyn försvinner förflyttningen. Den sparas inte i projekt, en fraskopia eller WAV-export. Använd Cancel för att återställa utkastet eller Turn Sample Start off för att arbeta vidare med övriga reglage.
+- Provet gäller framåtriktade engångsljud och chops med Speed 100 %, egen not, instrument och positiv volym. Loop, stretch, modulation, ackord, lager, MIDI, Tables och andra FX än ett giltigt Slice-val undantas. Ärvda aktiva FX kan göra att ytterligare anslag lämnas orörda. Last start visar det senaste berörda anslaget på aktuellt spår. Vid aktiverad Activity visas i stället Now och Peak.
+- Ett kort slag kan förlora sin tydligaste transient. Inledande tystnad kan göra att slaget upplevs tidigare. Lyssning, klick, svarstid, fysisk skärm och belastning med åtta spår återstår att kontrollera på telefon.
+
 # AMBR 0.3.0 Preview 18
 
 - **Now** och symbolerna i Phrase visar Evolves aktuella urval av nåbara anslag. Ett steg som Cycle upprepar räknas en gång. Redan klingande ljud, mute och solo påverkar inte siffran. Spelmotorn kan skydda ett anslag som nästa not behöver för att ärva instrument eller volym. Täta anslag, spårhastighet och aktiva Tables kan begränsa utfallet.

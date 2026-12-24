@@ -1,5 +1,5 @@
-// Standalone Preview 18 study. Observe real cursors and exercise a separate
-// model. No render calls, PCM output, project writes or player modifications.
+// Compare Preview 19 with the independent Preview 18 study, without
+// rendering PCM, writing projects or changing the player.
 #include "phrase_evolve.h"
 #include "pitch_table_utils.h"
 #include "touch_note.h"
@@ -41,6 +41,7 @@ void selection(InstrumentSample& s) {
       assert(touch::writeChop(r,index,0,length));
       assert(touch::chosenChop(r,128)==index);
       legacy+=evolveEligible(project,r);
+      assert(evolveStartEligible(project,r)==startCandidate(r,s));
       proposed+=startCandidate(r,s);
       r.fx[1]={fxSST,12};
       assert(!startCandidate(r,s));
@@ -78,12 +79,28 @@ void selection(InstrumentSample& s) {
 double cursor(SampleVoice& voice,const InstrumentSample& s,int index,bool reverse,int marker=-1) {
   voice.configure(&s,0,1,100,marker<0 ? s.start:marker,s.end,0,10000,0,
                   -1,-1,-1,-1,-1,sampleDecodeSliceCount(s.slice),index,0,32,0,reverse);
-  voice.noteOn();
-  return voice.playbackFrame();
+  assert(voice.noteOn()==0);
+  const auto original=voice.playbackFrame();
+  if (reverse) {
+    assert(voice.noteOn({50,1.f})==0);
+    assert(voice.playbackFrame()==original);
+  }
+  return original;
 }
 
 // A normal forward start reads the first frame. Force-reverse on the same
 // valid region tells us its last included frame without reading any PCM.
+void checkStart(SampleVoice& voice,const InstrumentSample& s,int index,U first,U end) {
+  cursor(voice,s,index,false);
+  const U n=end-first;
+  const U limit=n>221 ? std::min({n/4,n-221,2205u}):0;
+  assert(voice.noteOn({50,1.f})==limit);
+  assert(voice.playbackFrame()==first+limit && voice.playbackFrame()<end);
+  assert(voice.noteOn({50,.5f})==(limit+1)/2);
+  assert(voice.playbackFrame()==first+(limit+1)/2);
+  assert(voice.noteOn()==0 && voice.playbackFrame()==first);
+}
+
 void windows(InstrumentSample& s) {
   SampleVoice voice{};
   voice.init(48000);
@@ -92,6 +109,7 @@ void windows(InstrumentSample& s) {
   s.trimLast=s.frameCount-421;
   const U first=sampleFirst(s),end=sampleLast(s);
   assert(cursor(voice,s,0,false)==first && cursor(voice,s,0,true)==end-1);
+  checkStart(voice,s,0,first,end);
   int checked=0;
   for (int n:{4,8,16,32,64,128}) {
     for (auto mode:{sliceModeEqual,sliceModeAuto,sliceModeLazy}) {
@@ -103,6 +121,7 @@ void windows(InstrumentSample& s) {
         const U a=s.sliceBounds[i], b=i+1<n ? s.sliceBounds[i+1]:end;
         assert(cursor(voice,s,i,false)==a && cursor(voice,s,i,true)==b-1);
         assert(cursor(voice,s,i,false,1)==a); // SST cannot trim a stored slice
+        checkStart(voice,s,i,a,b);
         ++checked;
       }
     }
@@ -111,6 +130,7 @@ void windows(InstrumentSample& s) {
     for (int i=0;i<n;++i) {
       assert(cursor(voice,s,i,false)==first+(end-first)*i/n);
       assert(cursor(voice,s,i,true)==first+(end-first)*(i+1)/n-1);
+      checkStart(voice,s,i,first+(end-first)*i/n,first+(end-first)*(i+1)/n);
       ++checked;
     }
   }
@@ -145,6 +165,10 @@ void sweep() {
           e.frozen=false;
           const float p=evolveProgress(e,t,returning);
           const U d=move(n,rate,base,amount,weight,p);
+          if (!base) {
+            const SampleStart actual{uint8_t(amount),float(weight*p)};
+            assert(actual.offset(n,rate)==d);
+          }
           assert(d>=last && d<=cap(n,rate) && (!n || d<n));
           assert(d==move(n,rate,base,amount,weight,evolveProgress(e,2*up-t,returning)));
           e.frozen=true; e.frozenTick=t;

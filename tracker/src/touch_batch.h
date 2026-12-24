@@ -20,7 +20,8 @@ struct Batch {
   bool evolveFrozen=false;
   uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
-  StepMask evolveRows;
+  int evolveStartMs=0,evolveStarts=0;
+  StepMask evolveRows,evolveStartRows;
   void prepareEvolve(Project& p,int id,bool selection) {
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
@@ -34,6 +35,8 @@ struct Batch {
     evolveFrozenTick=e.frozenTick;
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
+    evolveStartMs=evolveStarts=0;
+    evolveStartRows=0;
     evolveRows=0;
     evolveCount=evolveTotal=evolveReachable=0;
     evolveReplacing=false;
@@ -44,6 +47,10 @@ struct Batch {
       if (selection && e.enabled() && e.selected(i)!=use) evolveReplacing=true;
       if (!use) continue;
       ++evolveTotal;
+      if ((!ph.cycle || i<ph.cycle) && evolveStartEligible(p,row)) {
+        ++evolveStarts;
+        evolveStartRows|=StepMask::single(i);
+      }
       if (!evolveEligible(p,row)) {
         // Preserve previously chosen temporarily ineligible rows when reopening.
         if (e.selected(i)) evolveRows|=StepMask::single(i);
@@ -53,13 +60,21 @@ struct Batch {
       if (!ph.cycle || i<ph.cycle) ++evolveReachable;
       evolveRows|=StepMask::single(i);
     }
+    if (!evolveCount && !e.enabled()) evolveVelocity=0;
   }
-  bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity; }
+  bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity || evolveStartMs; }
+  bool hasEvolveTarget() const { return evolveReachable || (evolveStartMs && evolveStarts); }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
-    if (!evolveRows || (!preview && !evolveOn())) return {};
+    // The listening trial never expands the saved selection or commits a
+    // partial version of a sound that the current project format cannot store.
+    if (!preview && (evolveStartMs || !evolveOn())) return {};
+    StepMask rows=evolveRows;
+    if (preview && evolveStartMs) rows|=evolveStartRows;
+    if (!rows) return {};
     EvolveSettings e{};
     e.seed=evolveSeed;
+    e.previewStartMs=uint8_t(evolveStartMs);
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
     e.timing=uint8_t(evolveTiming);
@@ -70,7 +85,7 @@ struct Batch {
     e.duration=uint8_t(evolveDuration);
     e.recovery=uint8_t(evolveRecovery);
     e.bypass=preview && (evolveBypass || !evolveOn());
-    for (int i=0;i<PHRASE_STEPS;++i) if (evolveRows.has(i)) e.select(i,true);
+    for (int i=0;i<PHRASE_STEPS;++i) if (rows.has(i)) e.select(i,true);
     return e;
   }
   int driftAmount=0,driftSpeed=1,driftReturn=35;

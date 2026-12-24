@@ -655,8 +655,8 @@ void SampleVoice::moveAge(float wear) {
   ageDSP_.move(*sample_,wear);
 }
 
-void SampleVoice::noteOn() {
-  if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return; }
+uint32_t SampleVoice::noteOn(SampleStart start) {
+  if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return 0; }
   evolveGain_=pendingEvolve_;
   pendingEvolve_=1.f;
   ageWear_=pendingAge_;
@@ -683,11 +683,16 @@ void SampleVoice::noteOn() {
     stretch_.noteOn();
     active_ = true;
     post_.noteOn(true);
-    return;
+    return 0;
   }
   // A new note must not resume a fade armed for the previous one.
   xfade_.reset();
   position_ = reverse_ ? (double)endFrame_ - 1.0 : startFrame_;
+  uint32_t skipped=0;
+  if (start.amountMs && !reverse_ && !loopMode_ && !granular_ && timeStretch_==1.f) {
+    skipped=start.offset(endFrame_-startFrame_,sample_->sampleRate);
+    position_+=skipped;
+  }
   direction_ = reverse_ ? -1 : 1;
   grainExhausted_ = false;
   grainPosition_[0] = reverse_ ? endFrame_ - 1 : startFrame_;
@@ -697,6 +702,7 @@ void SampleVoice::noteOn() {
   nextGrainPosition_ = grainPosition_[1] + direction_ * step_ * grainHop_ * timeStretch_;
   active_ = true;
   post_.noteOn(true);
+  return skipped;
 }
 
 float SampleVoice::sampleAt(double position, int channel) const {

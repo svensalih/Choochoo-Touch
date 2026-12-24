@@ -1,6 +1,19 @@
-# Evolve i AMBR 0.3.0 Preview 18
+# Evolve i AMBR 0.3.0 Preview 19
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Prova Sample Start
+
+**Sample Start** låter ett slag börja en liten bit in i ljudet. Det kan ge en mjukare attack eller plocka fram en annan detalj. Tidpunkten i Phrase och tonhöjden är kvar. Om det finns tystnad i början kan slaget upplevas tidigare.
+
+1. Använd två slag med samma sampling och minst 80 ms ljud per slag. Ange instrument och volym på båda. Välj ett framåtriktat engångsljud med Speed 100 %. Dra över radnumren för att markera slagen och tryck **Evolve**. För en hel ny fras går det också att välja **Phrase → Menu → Evolve**.
+2. Ställ Velocity, Timing och Activity på **Off**. Välj **Duration 1 Bar** och **Recovery Off**. Dra på **Sample Start** till 20 ms. Ett kort tryck på namnet visar hjälp.
+3. Tryck Stop och Play. Efter en takt börjar första valda slaget 20 ms in i ljudet och andra 5 ms in. **Last start** visar vad det senaste berörda slaget faktiskt fick. Vid Activity visas Now och Peak i stället. Lyssna även vid 5 och 10 ms. Växla **Bypass** för att höra originalet.
+4. Välj fyra takter för både Duration och Recovery. Förändringen ökar, vänder och återgår till utgångsläget. Tryck **Freeze** när du hittar ett läge du vill jämföra. Justera mängden även i fryst läge. Ett ljud som redan spelar fortsätter tills nästa anslag.
+
+**Korta chops** får högst en fjärdedels förflyttning och behåller minst 5 ms om så mycket finns. För ett ljud på 20 ms blir högsta värdet därför 5 ms. Även höga chopnummer som använder Slice fungerar. Övriga rad-FX, Tables, modulation, loopar och stretch är undantagna i provet.
+
+**Preview only - not saved** gäller medan Sample Start är på. **Cancel** tar bort hela utkastet. **Turn Sample Start off** tar bara bort startförflyttningen. Därefter kan du använda Apply eller Save as Phrase med de övriga Evolve-inställningarna som tidigare. Sample Start påverkar inga sparade ljudfiler.
 
 ## Se vad som händer
 

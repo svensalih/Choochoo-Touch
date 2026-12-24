@@ -1540,3 +1540,222 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase switches live from a draft an
   CHECK(muted==6);
 }
 }
+
+namespace {
+TEST_CASE("Evolve Sample Start limits the target in source frames before the rise") {
+  for (uint32_t rate:{8000,22050,44100,48000,96000,192000}) {
+    const auto keep=(rate+199)/200;
+    for (uint32_t n:{0u,keep-1,keep,keep+1,rate/50,rate/5,rate,UINT32_MAX}) {
+      uint32_t previous=0;
+      for (uint8_t ms=0;ms<=50;++ms) {
+        const SampleStart start{ms,1};
+        const auto end=start.offset(n,rate);
+        CHECK(end>=previous);
+        CHECK(end<=rate/20);
+        CHECK(end<=n/4);
+        CHECK(n-end>=std::min(n,keep));
+        for (float f:{0.f,.25f,.5f,.75f,1.f}) {
+          const SampleStart partial{ms,f};
+          CHECK(partial.offset(n,rate)==uint32_t(std::lround(end*double(f))));
+        }
+        previous=end;
+      }
+    }
+  }
+  SampleStart full{50,1};
+  CHECK(full.offset(100000,22050)==1102);
+  CHECK(full.offset(100000,0)==0);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start independently selects all 128 chops without reordering Activity") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  for (int length:{108,48}) {
+    p.pitchTable.length=length;
+    auto& e=ph.evolve;
+    e.activity=65; e.velocity=75; e.followVelocity=1;
+    for (int i=0;i<128;i++) {
+      REQUIRE(touch::writeChop(ph.rows[i],i,0,length));
+      e.select(i,true);
+    }
+    EvolveGroup old,trial;
+    e.previewStartMs=0;
+    old.prepare(p,0);
+    e.previewStartMs=20;
+    trial.prepare(p,0);
+    REQUIRE(old.count==length);
+    REQUIRE(trial.count==old.count);
+    for (int i=0;i<128;i++) {
+      CHECK(trial.startPosition[i]==i+1);
+      CHECK(old.position[i]==trial.position[i]);
+      CHECK(old.rests(e,i,96)==trial.rests(e,i,96));
+      CHECK(evolveMultiplier(e,trial,i,96)==evolveMultiplier(e,old,i,96));
+      const auto shift=evolveSampleStart(e,trial,i,96);
+      CHECK(shift.amountMs==20);
+      CHECK(shift.fraction>=.25f); CHECK(shift.fraction<=1.f);
+    }
+    ph.cycle=3;
+    trial.prepare(p,0);
+    CHECK(trial.startPosition[2]==3);
+    CHECK_FALSE(trial.startPosition[3]);
+    ph.cycle=0;
+    auto r=ph.rows[127];
+    REQUIRE(touch::writeChop(r,1,0,length));
+    CHECK(evolveStartEligible(p,r)); // SLI 0
+    r.fx[1]={fxSLI,2};
+    CHECK_FALSE(evolveStartEligible(p,r));
+    r.fx[1]={fxSST,20};
+    CHECK_FALSE(evolveStartEligible(p,r));
+    r.fx[1]={fxRNS,0};
+    CHECK_FALSE(evolveStartEligible(p,r));
+  }
+  auto& row=ph.rows[0];
+  for (auto v:{0,99,101,500}) {
+    a.speedPercent=v;
+    CHECK_FALSE(evolveStartEligible(p,row));
+  }
+  a.speedPercent=100;
+  a.loopMode=1; CHECK_FALSE(evolveStartEligible(p,row));
+  a.loopMode=0; a.stretchMode=1; CHECK_FALSE(evolveStartEligible(p,row));
+  a.stretchMode=0; a.start=254; a.end=0; CHECK_FALSE(evolveStartEligible(p,row));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start follows a live draft, returns, freezes, bypasses and cancels") {
+  hit(0,0,false); hit(0,8,false); hit(1,0,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  e.select(0,true); e.select(8,true);
+  e.previewStartMs=20; e.recovery=1;
+  begin(); ticks(96);
+  auto send=[&] { REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings)); };
+  auto cursor=[&](int t=0) { return s->sampleVoices[t][0]->playbackFrame(); };
+  send();
+  ticks(1);
+  CHECK(cursor()==250);
+  ticks(48);
+  CHECK(read().lastStartPlusOne==26);
+  CHECK(cursor()==270); // second hit, half rise at 25% depth
+  ticks(48,117);
+  CHECK(read().ticks==96);
+  CHECK(read().lastStartPlusOne==201);
+  CHECK(cursor()==410); // full 20 ms at 8 kHz
+  CHECK(cursor(1)==250);
+  CHECK(gain()==1.f);
+  ticks(48); CHECK(cursor()==270);
+  ticks(48); CHECK(cursor()==250);
+  e.frozen=1; e.frozenTick=144;
+  send(); ticks(96,83);
+  CHECK(read().ticks==144); CHECK(read().returning);
+  CHECK(cursor()==330);
+  CHECK(read().lastStartPlusOne==101);
+  e.previewStartMs=10;
+  send(); ticks(1);
+  CHECK(cursor()==580); // dragging while a voice plays cannot seek it
+  ticks(95);
+  CHECK(cursor()==290);
+  e.bypass=1;
+  send(); ticks(96);
+  CHECK(cursor()==250);
+  CHECK_FALSE(read().lastStartPlusOne);
+  e.bypass=0;
+  send(); ticks(96);
+  CHECK(cursor()==290);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
+  CHECK(touch::saveEvolvedPhrase(p,0,0,0,0,e)==touch::UniqueResult::unchanged);
+  CHECK(p.chains[0].rows[0].phrase==0);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(cursor()==250);
+  CHECK_FALSE(read().phrasePlusOne);
+}
+
+TEST_CASE("Evolve Sample Start respects the final transposed slice, SLI 128 and trim in the engine") {
+  for (int kind:{0,1,2,3}) {
+    CAPTURE(kind);
+    EvolveRig x;
+    x.hit(0,0,false);
+    auto& sample=x.p.instruments[0].chip.sample;
+    sample.trimFirst=17; sample.trimLast=705;
+    auto& ph=x.p.phrases[0];
+    auto& row=ph.rows[0];
+    auto& e=ph.evolve;
+    e.select(0,true);
+    e.previewStartMs=50; e.frozen=1; e.frozenTick=96;
+    int first=17,length=688;
+    if (kind==1 || kind==2) {
+      sample.slice=sampleEncodeSlice(sliceModeLazy,128);
+      for (int i=0;i<128;++i) sample.sliceBounds[i]=17+i*3;
+      first=398; length=307;
+      REQUIRE(touch::writeChop(row,127,0,x.p.pitchTable.length));
+      if (kind==2) { // SLI 0 on the first, very short chop
+        REQUIRE(touch::writeChop(row,0,0,x.p.pitchTable.length));
+        first=17; length=3;
+      }
+    } else if (kind==3) {
+      sample.slice=sampleEncodeSlice(sliceModeAuto,2);
+      sample.sliceBounds[0]=17; sample.sliceBounds[1]=241;
+      x.p.instruments[0].transposeEnabled=1;
+      x.p.chains[0].rows[0].transpose=1;
+      row.note=0;
+      first=241; length=464;
+    }
+    x.begin();
+    float stereo[2]{};
+    REQUIRE(chipnomadRender(x.s.get(),stereo,1)==1);
+    const auto* v=x.s->sampleVoices[0][0];
+    CHECK(v->playbackFrame()==first+(length<40 ? 0:length/4)+1);
+    CHECK(v->playbackFrame()<first+length);
+    CHECK(sample.trimFirst==17); CHECK(sample.trimLast==705);
+  }
+}
+
+TEST_CASE("Evolve Sample Start preserves attack times across delayed Drift, Age, Cycle and different blocks") {
+  auto run=[](int ms,int block,DriftSettings drift) {
+    EvolveRig x;
+    x.hit(0,0,false); x.hit(0,1,false); x.hit(0,2,false);
+    auto& a=x.p.instruments[0].chip.sample;
+    a.age={70,0,0};
+    auto& ph=x.p.phrases[0];
+    ph.cycle=5; ph.continueCycle=true;
+    auto& e=ph.evolve;
+    e.select(0,true); e.select(1,true);
+    e.previewStartMs=ms; e.frozen=1; e.frozenTick=96;
+    x.p.grooveSettings.drift[0]=drift;
+    x.begin();
+    return x.ticks(226,block); // include the tail of the hit at tick 222
+  };
+  for (auto d:{DriftSettings{},DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold},
+              DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold}}) {
+    auto dry=run(0,250,d);
+    auto live=run(20,250,d);
+    auto split=run(20,117,d);
+    // These test hits last up to 720 frames. The short-impulse helper
+    // above counts sustained energy every 97 frames, so detect rising edges.
+    auto edges=[](const std::vector<float>& audio) {
+      std::vector<int> hits;
+      int quiet=250;
+      for (size_t i=0;i<audio.size();i+=2) {
+        if (std::abs(audio[i])<=.00125f) { ++quiet; continue; }
+        if (quiet>=250) hits.push_back(int(i/2));
+        quiet=0;
+      }
+      return hits;
+    };
+    const auto onsets=edges(live);
+    REQUIRE(onsets.size()==24);
+    CHECK(onsets==edges(dry));
+    CHECK(bool(live!=dry));
+    CHECK(bool(live==split));
+    for (int i=0;i<24;i++) {
+      // Only selected hits end earlier. Verify even the delayed triggers.
+      // At 8 kHz the second hit ends at 680 plus a 24-frame de-click tail.
+      int frame=onsets[i]+(i%3==0 ? 640:712);
+      REQUIRE(2*size_t(frame)<dry.size());
+      CHECK(std::abs(dry[2*frame])>.00125f);
+      CHECK((std::abs(live[2*frame])>.00125f)==(i%3==2));
+    }
+  }
+}
+}

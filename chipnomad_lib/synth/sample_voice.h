@@ -8,6 +8,7 @@
 #include "stretch_processor.h"
 #include "loop_xfade.h"
 #include "sample_age_dsp.h"
+#include "sample_start.h"
 
 struct InstrumentSample;
 
@@ -36,7 +37,8 @@ class SampleVoice {
     return active_ && sample_==source && configuredPCM_==source->data ? ageRegion_:-1;
   }
   void moveAge(float wear);
-  void noteOn();
+  // Returns the number of source frames skipped by the Start preview.
+  uint32_t noteOn(SampleStart start={});
   float ageAtAttack() const { return ageWear_; }
   void noteOff();
   void kill();

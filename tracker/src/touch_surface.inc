@@ -668,12 +668,14 @@ void pollImport() {
     if (changed) touchInvalidate();
   }
   if (evolveMenu && batchTrack>=0 && chipnomadState) {
-    static int previous=-1,previousCount=-1;
+    static int previous=-1,previousCount=-1,previousStart=-1;
     const auto& status=*chipnomadGetPlaybackStatus(chipnomadState);
     const auto& now=status.evolve[batchTrack];
     const int shown=!evolveLive(status,batchTrack,batchPhrase) ? -1:now.percent+(now.returning ? 101:0);
     const int playing=evolvePlaying(status);
-    if (shown!=previous || playing!=previousCount) touchInvalidate();
+    const int start=batch.evolveStartMs && !batch.evolveActivity ? now.lastStartPlusOne:0;
+    if (shown!=previous || playing!=previousCount || start!=previousStart) touchInvalidate();
+    previousStart=start;
     previous=shown;
     previousCount=playing;
   }

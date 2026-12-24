@@ -890,3 +890,105 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve row marks match frozen copies and preserv
   CHECK_FALSE(view.legend());
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Sample Start supports a high chop alone and prevents partial commits") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=48000;
+  a.frameCount=128*1024;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  auto& ph=p.phrases[0];
+  REQUIRE(writeChop(ph.rows[0],127,0,p.pitchTable.length));
+  batch.mask=1;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  REQUIRE(batch.evolveStarts==1);
+  REQUIRE(batch.evolveCount==0);
+  REQUIRE(rhythmControl(1).field!=nullptr);
+  CHECK(std::string(batchText(1,0))=="Sample Start  Off");
+  CHECK_FALSE(hear().phrase.evolve.enabled());
+  for (int w:{320,412,591,1080}) {
+    int x=w*48/100;
+    CHECK(evolveNameGesture(1,x,x,w,w*2,true,false));
+    CHECK(std::string(batchText(2,0))=="Skip part of each attack");
+    CHECK_FALSE(evolveNameGesture(1,x,x+w/4,w,w*2,false,false));
+    CHECK(evolveNameGesture(1,x,x,w,w*2,true,false));
+    CHECK(rhythmControl(1).at(0,w)==0);
+    CHECK(rhythmControl(1).at(w-1,w)==50);
+  }
+  rhythmControl(1).set(22);
+  REQUIRE_FALSE(originalBatch());
+  const auto sound=hear().phrase.evolve;
+  CHECK(sound.velocity==0);
+  CHECK(sound.previewStartMs==22);
+  CHECK(sound.selected(0));
+  CHECK(std::string(batchText(2,0))=="Start  1 of 1");
+  CHECK(std::string(batchText(11,0))=="Preview only - not saved");
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,50,false,192,51};
+  CHECK(std::string(batchText(6,0))=="Last start  5.0 ms");
+  CHECK_FALSE(rhythmControl(3).field);
+  batchTap(12,1);
+  REQUIRE(batch.evolveFrozen);
+  CHECK(hear().phrase.evolve.frozenTick==192);
+  CHECK(std::string(batchText(9,0))=="Frozen  50 %");
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  batchTap(11,0);
+  CHECK(commits==0); CHECK(batchOpen);
+  batchTap(12,0);
+  CHECK(hear().phrase.evolve.bypass==1);
+  batchTap(13,0);
+  CHECK(commits==0); CHECK(batchOpen);
+  CHECK_FALSE(hear().phrase.evolve.enabled());
+  batchTap(13,0);
+  CHECK_FALSE(batchOpen); CHECK(commits==0);
+  CHECK_FALSE(ph.evolve.enabled());
+}
+
+TEST_CASE_FIXTURE(Editor,"Evolve Sample Start off restores the original mask, Apply and Save as Phrase") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=44100; a.frameCount=128*1024;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  auto& ph=p.phrases[0];
+  REQUIRE(writeChop(ph.rows[0],1,0,p.pitchTable.length));
+  REQUIRE(writeChop(ph.rows[2],127,0,p.pitchTable.length));
+  batch.mask=5;
+  openBatch(int(BatchOp::evolve));
+  CHECK(batch.evolveCount==1); CHECK(batch.evolveStarts==2);
+  CHECK_FALSE(hear().phrase.evolve.selected(2));
+  rhythmControl(1).set(10);
+  CHECK(hear().phrase.evolve.selected(2));
+  batch.evolveFrozen=true; batch.evolveFrozenTick=96;
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  batchTap(13,0);
+  CHECK(commits==0);
+  CHECK(canSaveEvolvedPhrase());
+  const auto sound=hear().phrase.evolve;
+  CHECK_FALSE(sound.previewStartMs);
+  CHECK_FALSE(sound.selected(2));
+  CHECK(sound.selected(0));
+  batchTap(13,0);
+  CHECK(commits==1);
+  CHECK_FALSE(ph.evolve.previewStartMs);
+  CHECK_FALSE(ph.evolve.selected(2));
+  CHECK(ph.evolve.frozenTick==96);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  rhythmControl(1).set(15);
+  CHECK_FALSE(originalBatch());
+  CHECK(hear().phrase.evolve.previewStartMs==15);
+  batchTap(14,2);
+  CHECK(commits==1); CHECK_FALSE(batchOpen);
+  CHECK_FALSE(ph.evolve.previewStartMs);
+  CHECK_FALSE(ph.evolve.selected(2));
+}
+}

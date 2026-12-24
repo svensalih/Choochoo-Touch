@@ -1664,7 +1664,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       auto& phrase=p.phrases[index];
       EvolveSettings settings{{words[0],words[1],words[2],words[3]},uint16_t(seed),
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
-                              uint8_t(frozen),frozenTick};
+                              uint8_t(frozen),0,frozenTick};
       bool valid=settings.any();
       for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
       if (!valid) break;

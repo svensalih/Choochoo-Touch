@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "synth/sample_voice.h"
 #include <algorithm>
 #include <cmath>
 
@@ -15,6 +16,26 @@ inline bool evolveEligible(Project& project,const PhraseRow& row) {
   for (const auto& cell:row.fx) if (cell.command!=FX_ID_EMPTY) return false;
   for (const auto& mod:inst.modulation) if (mod.amount) return false;
   return tableIsEmpty(&project,row.instrument);
+}
+
+// Only Start accepts a single explicit slice selector. High chops need SLI
+// above the pitch table, and returning to a lower chop may leave SLI 0.
+// Keep these rows out of the legacy velocity, timing and rest ordinals.
+inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
+  if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
+  const auto& inst=project.instruments[row.instrument];
+  if (inst.type!=InstrumentType::Sample) return false;
+  const auto& s=inst.chip.sample;
+  if (!s.sampleRate || s.speedPercent!=100 || s.start>=s.end) return false;
+  auto plain=row;
+  bool seen=false;
+  for (auto& fx:plain.fx) if (fx.command==fxSLI) {
+    const auto count=sampleDecodeSliceCount(s.slice);
+    if (!count || fx.value>count || seen) return false;
+    seen=true;
+    fx={FX_ID_EMPTY,0};
+  }
+  return evolveEligible(project,plain);
 }
 
 inline unsigned evolveRise(const EvolveSettings& e) { return 96u<<std::min<int>(8,e.duration); }
@@ -96,6 +117,7 @@ struct EvolveGroup {
   int phrase=-1;
   int count=0;
   uint8_t position[PHRASE_STEPS]{};
+  uint8_t startPosition[PHRASE_STEPS]{};
   uint8_t restOrder[PHRASE_STEPS]{};
   uint8_t volume[PHRASE_STEPS]{};
   unsigned rankedCycle=~0u;
@@ -106,10 +128,13 @@ struct EvolveGroup {
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
+    int starts=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
-      position[i]=i<limit && settings.selected(i) && evolveEligible(project,ph.rows[i])
-          ? ++count:0;
+      const bool selected=i<limit && settings.selected(i);
+      position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
+      startPosition[i]=settings.previewStartMs && selected && evolveStartEligible(project,ph.rows[i])
+          ? ++starts:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
     }
   }
@@ -167,6 +192,17 @@ inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int
   return (early ? -size:size)*e.timing*(p+rate*p*(1.f-p));
 }
 
+// Stable per source row, including Cycle repeats. No sequencer RNG draw or
+// rotation on recovery. Give the first two hits distinct, predictable depths.
+inline SampleStart evolveSampleStart(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+  if (!e.previewStartMs || e.bypass || !e.selected(row) || !group.startPosition[row]) return {};
+  const unsigned n=group.startPosition[row];
+  const auto key=evolveHash((uint32_t(row)+1u)*0x165667b1u+e.seed);
+  const float weight=n==1 ? 1.f:n==2 ? .25f:.25f+(key&0xffffu)*(.75f/65535.f);
+  bool returning;
+  return {e.previewStartMs,weight*evolveProgress(e,ticks,returning)};
+}
+
 inline float noteTimingMs(const PhraseRow& row,float offset) {
   return std::clamp(row.dynamics.micros*.001f+offset,-30.f,30.f);
 }
@@ -174,7 +210,7 @@ inline float noteTimingMs(const PhraseRow& row,float offset) {
 // Evaluate the editor draft, which may have a different selection and settings
 // from the committed phrase. Only the reachable source rows are materialized.
 inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result) {
-  if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
+  if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || e.previewStartMs || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e);
   if (!group.count) return false;

@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 19
+
+Lyssningsprovet använder Evolve-klockan per spår och fras. `previewStartMs` i EvolveSettings bor i det tidigare utfyllnadsutrymmet före frozenTick. Det sätts bara på en tillfällig ljudkopia i RhythmPreview. Fältet får noll vid inläsning. Pekvyn, writeBatch och renderFrozenPhrase förhindrar att ett delresultat sparas. CCT är oförändrat. På testvärden är EvolveSettings fortfarande 32 byte, PhraseRow 38 och Phrase 4 916.
+
+`evolveStartEligible` och `EvolveGroup::startPosition` väljer nåbara källrader med normal läshastighet och tillåter en giltig SLI, inklusive noll på ett choppat instrument. Det ursprungliga urvalet för styrka, timing och vila har kvar sina ordningsnummer. Första valda anslaget får hela rörelsen, det andra en fjärdedel. Övriga får stabila vikter mellan 25 och 100 procent via rad och seed. Recovery går tillbaka samma väg. Ingen slumpgenerator i sequencern anropas.
+
+`EvolveMemory` förbereder rörelsen per spår vid anslaget, efter kontroll av den aktuella rösten och kvarvarande FX. Det gäller även en fördröjd Drift-start. Den gamla rösten kan klinga ut. Både direkta och fördröjda händelser förbrukar värdet en gång via trigger. Nya anslag, transportåterställning och bytta utkast rensar gamla värden. SampleVoice använder det slutliga halvöppna fönstret även efter transponering, precis trimning eller explicit Slice. Varken gränser eller Age-region flyttas.
+
+`SampleStart::offset` begränsar målet till minsta värdet av önskat antal källramar, 50 ms avrundat nedåt, en fjärdedel av fönstret och utrymmet utöver 5 ms. Sedan tillämpas vikt och förlopp. noteOn rapporterar antalet överhoppade källramar till transportens vanliga status. Last start visar tiondels millisekunder på aktuellt spår. Beräkningen sker vid anslag, utan nya lås, allokering eller extra arbete per renderad ljudram.
+
 # AMBR 0.3.0 Preview 18
 
 `evolveRestingAt` delar beräkningen av vilande slag mellan ljudmotorn och pekvyn. Evolve använder urvalet i utkastet, Cycle och det aktuella spårets publicerade tick för rätt fras. Ett fryst utkast använder frozenTick. Även när procenten ser oförändrad ut kan antalet ändras. Båda värdena kan utlösa omritning.

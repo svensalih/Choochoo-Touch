@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 19
+
+- **Phrase → Menu → Evolve → Sample Start** provar en gradvis förflyttning in i ljudet vid varje nytt anslag. Off är utgångsläget. Dra upp till 50 ms och jämför med Bypass. Freeze håller förloppet på plats under provet.
+- **Last start** visar den faktiskt överhoppade tiden i källjudet när Activity är av. Korta chops har lägre tak. Även chop 109–128 kan väljas i provet.
+- **Preview only - not saved** anger att testläget är tillfälligt. Stäng av Sample Start för att använda Apply och Save as Phrase för de tidigare parametrarna. Projektformatet och originalsamplingarna är oförändrade.
+
 # Förstudie efter Preview 18
 
 - [Evolve Sample Start](docs/AMBR_EVOLVE_SAMPLE_START.md) dokumenterar gränser för korta samplingar, hantering av 128 chops, Freeze och sparade variationer. Ett fristående beräkningsprov och en tyst, interaktiv modell har tillkommit. Appen och projektformatet är oförändrade.
