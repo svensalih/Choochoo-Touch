@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 15
+
+- När Velocity och Activity är aktiva i Evolve kan du trycka direkt på **Original** eller **Follow Velocity**. Valet hör till frasen och går att provlyssna på direkt. Cancel återställer och Apply bekräftar.
+- Follow Velocity låter de anslag som blir svagast vid full effekt vila först. Återhämtningen följer samma ordning baklänges. Nästa förlopp kan prioritera andra slag. Mixervolym och ljudeffekter lämnar ordningen ifred.
+- Original behåller tidigare prioritering efter sparad Volume. Äldre projekt öppnas i det läget. Bara projekt med aktiv Follow Velocity behöver CCT 23.
+
 # AMBR 0.3.0 Preview 14
 
 - **Phrase → Menu → Evolve → Activity** låter en andel av de valda anslagen vila. Panelen visar hur många som är tänkta att spela vid full effekt. Minst ett valbart slag blir kvar.

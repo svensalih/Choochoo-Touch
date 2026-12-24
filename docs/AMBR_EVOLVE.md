@@ -1,6 +1,15 @@
-# Evolve i AMBR 0.3.0 Preview 14
+# Evolve i AMBR 0.3.0 Preview 15
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Hör Follow Velocity på telefonen
+
+1. Använd en 16-stegsloop med bara två korta engångsljud på ett spår. Lägg samma instrument på **01 med Volume 100** och **09 med Volume 60**. Sätt ett instrumentnummer på båda raderna. Börja med normal hastighet utan FX, Age, Swing, Cycle och Drift.
+2. Öppna **Phrase → Menu → Evolve** med båda anslagen valda. Sätt **Velocity 75 %**, **Activity 50 %**, **Timing Off**, **Duration 1 Bar** och **Recovery Off**. När både Velocity och Activity är på visas **Original** och **Follow Velocity** under förloppsindikatorn.
+3. Välj **Original**, tryck Stop och Play. Efter en takt hörs bara rad 01 i varje varv. Den kan låta mycket svagt. Vid 80 BPM tar en takt tre sekunder.
+4. Tryck **Follow Velocity** medan loopen går. Nu ska rad 09 höras i stället, mitt i takten. Växla tillbaka och jämför utan att starta om. **Original** behåller Velocity-effekten. **Bypass** låter dig höra båda slagen utan Evolve.
+5. Välj **Follow Velocity** igen och prova **Duration 4 Bars** och **Recovery 4 Bars**. Tryck Stop och Play. Efter fyra takter prioriteras 09. Efter åtta är båda tillbaka. Vid nästa topp, efter tolv takter, prioriteras 01. Varje slag påverkas först när det blir dess tur att spela.
+6. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar valet för frasen. Spara med **Save As** och öppna kopian igen. Projekt som använder Follow Velocity kräver Preview 15 eller senare. För att spara i tidigare format, välj Original och Apply i alla berörda fraser.
 
 ## Hör Activity på telefonen
 
@@ -12,7 +21,11 @@
 
 ### Vilka slag vilar först?
 
-Activity räknar bara valda slag som Cycle kan nå. Ange minst två. Slaget med lägst Volume i frasen vilar först. Om du bekräftar nya volymer med Humanize räknas de med. Tillfällig Evolve Velocity, instrumentvolym, mixern och ljudeffekter påverkar inte ordningen. Därför kan ett slag med Volume 60 vila före ett slag med 100 även om slaget med 100 just då låter svagare. Vid lika styrka sparas första slaget och resten sprids över urvalet.
+Activity räknar bara valda slag som Cycle kan nå. Ange minst två. **Original** är standard. Slaget med lägst sparad Volume vilar först. Volymer du bekräftat med Humanize räknas med i båda lägena.
+
+**Follow Velocity** räknar ut vilken styrka varje slag får vid full effekt. De svagaste får vila först. Under återhämtningen kommer de tillbaka i omvänd ordning. Nya mål väljs efter en hel återgång. Recovery Off håller samma mål. Om du själv ändrar Velocity eller urvalet under uppspelning kan ordningen ändras direkt.
+
+I exemplet ovan blir de två styrkorna vid första toppen ungefär 10 och 60 före vila. Original låter 01 spela, medan Follow Velocity behåller 09. Vid nästa topp blir de 100 och 6. Då behåller båda lägena 01. Det är anslagsstyrkor. Instrumentvolym, effekter, Age och mixern kan ändra hur starkt det låter utan att påverka valet. Vid lika styrka prioriteras första slaget och resten sprids över urvalet.
 
 Omarkerade slag spelar vidare. En vilande rad låter föregående ljud klinga ut. Age i Hits får vila om inga andra anslag använder samma ljud på samma spår. Behövs raden för att ge nästa not ärvd volym eller instrument kan den få spela ändå.
 

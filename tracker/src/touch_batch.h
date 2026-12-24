@@ -16,7 +16,7 @@ struct Batch {
   int evolveVelocity=defaultVelocity,evolveTiming=0,evolveActivity=0;
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
-  bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
+  bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
   StepMask evolveRows;
   void prepareEvolve(Project& p,int id,bool selection) {
@@ -27,6 +27,7 @@ struct Batch {
     evolveVelocity=e.enabled() ? e.velocity:defaultVelocity;
     evolveTiming=e.timing;
     evolveActivity=e.activity;
+    evolveFollow=e.followsVelocity();
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
     evolveRows=0;
@@ -50,6 +51,7 @@ struct Batch {
     }
   }
   bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity; }
+  bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
     if (!evolveRows || (!preview && !evolveOn())) return {};
     EvolveSettings e{};
@@ -58,6 +60,7 @@ struct Batch {
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
     e.timing=uint8_t(evolveTiming);
     e.activity=uint8_t(evolveActivity);
+    e.followVelocity=evolveFollow && canFollowVelocity();
     e.duration=uint8_t(evolveDuration);
     e.recovery=uint8_t(evolveRecovery);
     e.bypass=preview && (evolveBypass || !evolveOn());

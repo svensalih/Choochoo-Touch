@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 15
+
+Bygg rent med `make -C tracker -f Makefile.test -j4` och kör `bash scripts/test-touch-input.sh`. Kör vid behov det riktade provet från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Evolve*'`.
+
+Evolve-proven omfattar bland annat prioritering enligt sparad och tillfällig styrka, återgång, valbara steg, Cycle, livebyte, Bypass, Cancel, Apply och återöppning. Kontrollera CCT 23 med olika lägen i samma projekt, avvisning av ogiltiga värden och återgång till CCT 22. Vid 44,1 och 48 kHz jämförs anslagens placering vid uppspelning, WAV-export och export av separata spår.
+
+I ett lokalt jämförelseprov under ASan och UBSan med tomma Tables gav Original 24 966 144 identiska kombinationer av vilobeslut, anslagsstyrka och timing mot Preview 14. Provet omfattade fraser från 1 till 128 steg, urval, Cycle och flera värden för Velocity, Activity, Duration och Recovery. För Follow Velocity kontrollerades 15 618 120 beräknade styrkor mot förra versionens kurva vid full effekt. Inget vilande slag hade högre målstyrka än ett kvarvarande valbart slag i samma grupp.
+
+Pektester och Java-prov med simulerade enheter och filkällor godkändes. I ett lokalt prov med Surface och panelText med simulerade SDL-anrop rymdes 990 texter på 45 stående skärmstorlekar och träffytornas mittpunkter gav avsett val.
+
+**Återstår på telefon** Följ [telefonprovet för Follow Velocity](docs/AMBR_EVOLVE.md). Jämför framför allt 01 och 09, återgång med Recovery, spelning under redigering och Save As i en kopia. Kontrollera läsbarhet och lyssna efter klick. Ingen fysisk enhet eller emulator har använts i dessa prov.
+
 # AMBR 0.3.0 Preview 14
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Riktat prov från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Evolve*'`.

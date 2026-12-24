@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 15
+
+- Follow Velocity utgår från varje anslags beräknade styrka vid full effekt. Den upplevda volymen kan variera mellan samplingar och med instrumentinställningar, Age och effekter. Även vid olika prioritering kan samma slag bli kvar i båda lägena.
+- Valet syns när både Velocity och Activity är på. Om något av reglagen är av vid Apply sparas Original. Recovery Off håller första omgångens prioritering. Ett snabbt förlopp och en lång fras kan göra att vissa steg aldrig spelas exakt vid toppen.
+- Begränsningarna för valbara anslag och skydd för ärvda inställningar från Preview 14 gäller också här. Projekt som använder Follow Velocity kräver Preview 15 eller senare. Telefonprov återstår.
+
 # AMBR 0.3.0 Preview 14
 
 - Activity kräver minst två valda och nåbara engångsljud eller chops med egna instrumentnummer och positiva volymer. Använd normal spårhastighet och sex tick per steg. Loopade och stretchade samplingar, rader med egna FX samt aktiva Tables och modulation undantas.

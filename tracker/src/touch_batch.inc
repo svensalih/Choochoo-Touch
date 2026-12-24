@@ -52,7 +52,7 @@ static bool originalBatch() {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
     return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing &&
-      e.activity==next.activity && e.duration==next.duration &&
+      e.activity==next.activity && e.followVelocity==next.followVelocity && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
   if (driftMenu) {
@@ -100,6 +100,7 @@ static void openBatch(int op,bool single=false) {
   evolveMenu=batch.op==BatchOp::evolve;
   if (evolveMenu) {
     batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
+    evolveOrderVisible=batch.canFollowVelocity();
     if (!batch.evolveCount && !p.phrases[batchPhrase].evolve.enabled()) {
       screenMessage(MESSAGE_TIME,"Select one-shots or chops");
       evolveMenu=false;
@@ -198,7 +199,10 @@ struct RhythmControl {
     if (field==&batch.driftAmount && *field!=v) batch.driftAlternate=-1;
     *field=v;
     if (driftMenu) batch.driftBypass=false;
-    if (evolveMenu) batch.evolveBypass=false;
+    if (evolveMenu) {
+      batch.evolveBypass=false;
+      evolveOrderVisible=batch.canFollowVelocity();
+    }
     if (humanMenu) choices.adjust(batch);
     rhythmDirty=true;
     touchInvalidate();
@@ -264,7 +268,13 @@ static const char* batchText(int r,int c) {
       snprintf(buf,sizeof(buf),"T%d  Phrase %d%s",batchTrack+1,batchPhrase,batch.evolveShared ? "  Shared":"");
       return buf;
     case 2:
-      snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
+      if (evolveOrderVisible && batch.evolveCount<batch.evolveTotal)
+        snprintf(buf,sizeof(buf),"%d/%d  No FX/loops/Tables",batch.evolveCount,batch.evolveTotal);
+      else if (evolveOrderVisible && batch.evolveReachable<batch.evolveCount)
+        snprintf(buf,sizeof(buf),"Cycle  %d of %d hits",batch.evolveReachable,batch.evolveCount);
+      else if (evolveOrderVisible)
+        snprintf(buf,sizeof(buf),"%d hits  Softest %d %%",batch.evolveCount,int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
+      else snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
       return buf;
     case 3: return batch.evolveVelocity ? number("Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
     case 4: return batch.evolveTiming ? number("Timing  +/- %d ms",batch.evolveTiming):"Timing  Off";
@@ -286,6 +296,7 @@ static const char* batchText(int r,int c) {
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
     }
     case 10:
+      if (evolveOrderVisible) return c ? "Follow Velocity":"Original";
       if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
       if (batch.evolveActivity && batch.evolveReachable<batch.evolveCount) return "Cycle limits selection";
       if (!batch.evolveVelocity) return batch.evolveActivity ? "Weak hits rest first":
@@ -535,7 +546,12 @@ static void batchTap(int r,int c) {
     return;
   }
   if (evolveMenu) {
-    if (r==12) {
+    if (r==10 && evolveOrderVisible) {
+      batch.evolveFollow=c!=0;
+      batch.evolveBypass=false;
+      rhythmDirty=true;
+      touchInvalidate();
+    } else if (r==12) {
       batch.evolveBypass=!batch.evolveBypass;
       rhythmDirty=true;
     }

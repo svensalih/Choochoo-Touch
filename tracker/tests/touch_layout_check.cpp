@@ -235,6 +235,12 @@ int main() {
       assert(evolve.hit(l.width-1,evolve.y(r)+1)==100+r*8);
     }
     assert(evolve.columnsAt(14)==3);
+    assert(evolve.columnsAt(10)==1);
+    touch::evolveOrderVisible=true;
+    assert(evolve.columnsAt(10)==2);
+    assert(evolve.hit(l.width/4,evolve.y(10)+1)==180);
+    assert(evolve.hit(3*l.width/4,evolve.y(10)+1)==181);
+    touch::evolveOrderVisible=false;
     touch::evolveMenu=false;
     assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==3);
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));

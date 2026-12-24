@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 15
+
+Follow Velocity är ett val per fras i EvolveSettings. EvolveGroup använder samma källrader, Activity-mål och klocka per spår som tidigare. Den sparar en byte per källrad för Volume. Funktionen evolveVelocityAt beräknar både anslagets verkliga kurva och dess mål vid fullt förlopp. Rangordningen för Follow Velocity använder Volume multiplicerad med det målet. Alla valbara rader ingår i beräkningen, även de som redan vilar. Anslagets egen tystnad kan därför aldrig styra dess framtida prioritet.
+
+Sorteringen sker först när ett slag kan vila. Den använder högst 128 nycklar i en lokal buffert. Ordningen återanvänds vid oförändrade parametrar under uppgång och återhämtning. Vid en ny omgång, ett frasbyte eller en publicerad ändring beräknas ordningen på nytt. Original bortser från Velocity och omgång. För identiska styrkor används samma spridning som i Preview 14. Ett slag som vilar går inte vidare till röstens Age i Hits. Klockan för Time fortsätter.
+
+I CCT 23 avslutas varje Evolve-rad med en flagga för Follow Velocity. Minst en rad ska ha värdet 1 och på den raden måste både Activity och Velocity vara aktiva. CCT 20–22 ger Original. När ingen fras längre följer Velocity används tidigare lägsta nödvändiga format. Ingen tillfällig ordning eller ljudnivå skrivs till fil.
+
 # AMBR 0.3.0 Preview 14
 
 EvolveGroup förbereder högst 128 källrader för aktuell fras per spår. Endast valda, spelbara rader inom Cycle räknas. När Activity används sorteras nycklar i en fast buffert på 512 byte. Högst sparad Volume skyddas först. Vid lika värden ger omvänd bitordning för anslagets ordningsnummer en spridd rytm med första anslaget kvar. Ordningen för Velocity och Timing är oförändrad. Gruppens rangordning byggs om vid frasbyte, förhandsändring eller projektändring.

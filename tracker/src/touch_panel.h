@@ -139,6 +139,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
+inline bool evolveOrderVisible=false;
 // -1 for Free/Pendulum, otherwise the selected directed Drift mode.
 inline int driftLayout=-1;
 inline bool eqMenu=false;
@@ -247,7 +248,7 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
-    if (mode==Page::batch && evolveMenu) return r==14 ? 3:1;
+    if (mode==Page::batch && evolveMenu) return r==14 ? 3:r==10 && evolveOrderVisible ? 2:1;
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;
       if (followMenu) return r==14 ? 3 : r==2 || r==3 ? 4:r==6 ? 5:1;

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 15
+
+Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p15`, version `0.3.0-preview15`, lokal versionskod 87. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview15-arm64`.
+
+Packa upp ZIP och öppna APK-filen. Preview 14 kan ligga kvar. Välj samma mapp med samplingar. Använd Save As för testkopian, eftersom Follow Velocity kräver CCT 23 och Preview 15 eller senare. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
+
 # AMBR 0.3.0 Preview 14
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p14`, version `0.3.0-preview14`, lokal versionskod 86. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview14-arm64`.

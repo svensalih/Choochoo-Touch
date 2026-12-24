@@ -588,4 +588,55 @@ TEST_CASE_FIXTURE(Editor,"Evolve Activity slider works alone, reflects Cycle, pr
   rhythmControl(5).set(100);
   CHECK(std::string(batchText(6,0))=="Select 2 or more hits");
 }
+
+TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audition, cancel, bypass and apply") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=ph.rows[2].instrument=0;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  CHECK_FALSE(evolveOrderVisible);
+  rhythmControl(5).set(50);
+  REQUIRE(evolveOrderVisible);
+  CHECK(std::string(batchText(10,0))=="Original");
+  CHECK(std::string(batchText(10,1))=="Follow Velocity");
+  CHECK_FALSE(batch.evolveFollow);
+  batchTap(12,0);
+  batchTap(10,1);
+  auto preview=hear().phrase.evolve;
+  CHECK(preview.followsVelocity());
+  CHECK_FALSE(preview.bypass);
+  batchTap(14,2);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==0);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(5).set(50);
+  batchTap(10,1);
+  batchTap(13,0);
+  CHECK(commits==1);
+  CHECK(ph.evolve.followsVelocity());
+  openBatch(int(BatchOp::evolve));
+  CHECK(batch.evolveFollow);
+  CHECK(originalBatch());
+  batchTap(10,0);
+  CHECK_FALSE(originalBatch());
+  CHECK_FALSE(hear().phrase.evolve.followVelocity);
+  batchTap(10,1);
+  rhythmControl(3).set(0);
+  CHECK_FALSE(evolveOrderVisible);
+  CHECK_FALSE(hear().phrase.evolve.followVelocity);
+  rhythmControl(3).set(50);
+  CHECK(hear().phrase.evolve.followsVelocity());
+  rhythmControl(5).set(0);
+  CHECK_FALSE(evolveOrderVisible);
+  batchTap(13,0);
+  CHECK_FALSE(ph.evolve.followVelocity);
+  CHECK(ph.evolve.velocity==50);
+  CHECK(commits==2);
+}
 }

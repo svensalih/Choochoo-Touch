@@ -53,41 +53,9 @@ inline unsigned evolveBeatPriority(unsigned ordinal) {
   return key;
 }
 
-// Rank only eligible source rows that Cycle can reach. Rebuild once per
-// track on a phrase change or edit, never on every sample or every attack.
-struct EvolveGroup {
-  int phrase=-1;
-  int count=0;
-  uint8_t position[PHRASE_STEPS]{};
-  uint8_t restOrder[PHRASE_STEPS]{};
-  void prepare(Project& project,int id) {
-    const auto& ph=project.phrases[id];
-    const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
-    phrase=id;
-    count=0;
-    for (int i=0;i<PHRASE_STEPS;++i) {
-      position[i]=i<limit && ph.evolve.selected(i) && evolveEligible(project,ph.rows[i])
-          ? ++count:0;
-    }
-    if (!ph.evolve.activity || count<2) return;
-    // Fixed storage, strongest first. Velocity and Timing still use
-    // position[] in source order, independent of how many hits are resting.
-    unsigned keys[PHRASE_STEPS];
-    for (int i=0;i<limit;++i) if (position[i]) {
-      const auto priority=(PHRASE_VOLUME_MAX-ph.rows[i].volume)*PHRASE_STEPS+
-                          evolveBeatPriority(position[i]-1);
-      keys[position[i]-1]=priority*PHRASE_STEPS+i;
-    }
-    std::sort(keys,keys+count);
-    for (int i=0;i<count;++i) restOrder[keys[i]%PHRASE_STEPS]=count-i;
-  }
-  bool rests(const EvolveSettings& e,int row,unsigned ticks) const {
-    if (!e.activity || e.bypass || count<2 || !e.selected(row) || !position[row]) return false;
-    bool returning;
-    const float progress=evolveProgress(e,ticks,returning);
-    return restOrder[row]<=int(evolveRestCount(count,e.activity)*progress+.5f);
-  }
-};
+inline unsigned evolveCycle(const EvolveSettings& e,unsigned ticks) {
+  return e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
+}
 
 inline uint32_t evolveHash(uint32_t x) {
   x=(x^(x>>16))*0x7feb352du;
@@ -95,27 +63,82 @@ inline uint32_t evolveHash(uint32_t x) {
   return x^(x>>16);
 }
 
-inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
-  if (!e.velocity || e.bypass || !e.selected(row) || !group.position[row]) return 1.f;
-  bool returning;
-  const float p=evolveProgress(e,ticks,returning);
-  if (!p) return 1.f;
-  const unsigned cycle=e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
-  // Rotate the deepest and untouched hits after a complete recovery. With
-  // one row, always reach the floor. Off holds the first set of targets.
-  const unsigned n=group.count;
-  const unsigned slot=(group.position[row]-1u+n-cycle%n)%n;
+// Use the very same curve for playback and for Activity's peak prediction.
+// The ordinal is one-based, and includes the hits that are currently resting.
+inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
+                              unsigned n,unsigned cycle,float p) {
+  const unsigned slot=(ordinal-1u+n-cycle%n)%n;
   if (slot==1) return 1.f;
   const uint32_t key=uint32_t(row+1)*0x9e3779b9u+e.seed+cycle*0x85ebca6bu;
   const uint32_t hash=evolveHash(key);
   const float spread=.06f+(hash&0xffffu)*(.30f/65535.f);
   const float depth=slot==0 ? 1.f : (slot&1) ? spread:1.f-spread;
-  // Monotone ease with a distinct speed per row and cycle. Both directions
-  // meet exactly at the target, and new targets start at unity.
   const float speed=(hash>>16)*(1.7f/65535.f)-.85f;
   const float phase=p+speed*p*(1.f-p);
   const float floor=evolveFloor(e.velocity);
   return std::max(floor,1.f-(1.f-floor)*depth*phase);
+}
+
+// Only eligible source rows that Cycle can reach. Each track keeps its own
+// snapshot, including the original volumes needed when the targets rotate.
+struct EvolveGroup {
+  int phrase=-1;
+  int count=0;
+  uint8_t position[PHRASE_STEPS]{};
+  uint8_t restOrder[PHRASE_STEPS]{};
+  uint8_t volume[PHRASE_STEPS]{};
+  unsigned rankedCycle=~0u;
+  uint16_t rankedSeed=0;
+  uint8_t rankedVelocity=0;
+  void prepare(Project& project,int id) {
+    const auto& ph=project.phrases[id];
+    const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
+    phrase=id;
+    count=0;
+    rankedCycle=~0u;
+    for (int i=0;i<PHRASE_STEPS;++i) {
+      position[i]=i<limit && ph.evolve.selected(i) && evolveEligible(project,ph.rows[i])
+          ? ++count:0;
+      if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
+    }
+  }
+  void rank(const EvolveSettings& e,unsigned ticks) {
+    const uint8_t velocity=e.followsVelocity() ? e.velocity:0;
+    const unsigned cycle=velocity ? evolveCycle(e,ticks):0;
+    if (rankedCycle==cycle && rankedVelocity==velocity && rankedSeed==e.seed) return;
+    rankedCycle=cycle;
+    rankedVelocity=velocity;
+    rankedSeed=e.seed;
+    // Rank once for both the rise and recovery. No sampling of the current
+    // output level, which would let resting notes change their own priority.
+    struct Key { float level; unsigned tie; };
+    Key keys[PHRASE_STEPS];
+    for (int i=0;i<PHRASE_STEPS;++i) if (position[i]) {
+      const auto gain=velocity ? evolveVelocityAt(e,i,position[i],count,cycle,1.f):1.f;
+      keys[position[i]-1]={volume[i]*gain,evolveBeatPriority(position[i]-1)*PHRASE_STEPS+unsigned(i)};
+    }
+    std::sort(keys,keys+count,[](Key a,Key b) {
+      return a.level==b.level ? a.tie<b.tie : a.level>b.level;
+    });
+    for (int i=0;i<count;++i) restOrder[keys[i].tie%PHRASE_STEPS]=count-i;
+  }
+  bool rests(const EvolveSettings& e,int row,unsigned ticks) {
+    if (!e.activity || e.bypass || count<2 || !e.selected(row) || !position[row]) return false;
+    bool returning;
+    const float progress=evolveProgress(e,ticks,returning);
+    const int resting=int(evolveRestCount(count,e.activity)*progress+.5f);
+    if (!resting) return false;
+    rank(e,ticks);
+    return restOrder[row]<=resting;
+  }
+};
+
+inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+  if (!e.velocity || e.bypass || !e.selected(row) || !group.position[row]) return 1.f;
+  bool returning;
+  const float p=evolveProgress(e,ticks,returning);
+  if (!p) return 1.f;
+  return evolveVelocityAt(e,row,group.position[row],group.count,evolveCycle(e,ticks),p);
 }
 
 // Hit targets are stable for a whole rise and return. Give the first pair
@@ -125,7 +148,7 @@ inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int
   if (!e.timing || e.bypass || !e.selected(row) || !group.position[row]) return 0.f;
   bool returning;
   const float p=evolveProgress(e,ticks,returning);
-  const unsigned cycle=e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
+  const unsigned cycle=evolveCycle(e,ticks);
   const unsigned slot=group.position[row]-1u;
   const uint32_t hash=evolveHash((uint32_t(row)+1u)*0x27d4eb2du+e.seed+cycle*0x85ebca6bu);
   const bool early=slot<2 ? ((slot+cycle)&1u) : (hash&1u);
