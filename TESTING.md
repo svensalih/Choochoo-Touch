@@ -4,6 +4,14 @@ Alla 19 riktade Evolve-tester godkändes med 79 483 kontroller. Korta konstanta 
 
 Vid 120 BPM med Swing och Cycle jämfördes WAV och separata spår mot uppspelning vid 44,1 och 48 kHz. Alla 32 anslag stämde inom en ljudram. Övriga prov omfattar Drift Link, Bypass, liveändringar, Cancel, enbart Timing, Velocity i kombination, simulerad panel och äldre samt felaktiga projektfiler. Pektester och Java-prov för inspelning, ljudimport, projektbyte och återställning godkändes med simulerade enheter och filhanterare.
 
+I ett separat lokalt prov prövades alla 106 kombinationer av två grannraders Microtiming från −5 till +5 tick där första anslaget kommer före det andra. Vid 80 BPM användes Timing 30 ms och en kontroll med Timing avstängt. Samtliga 424 par gav två detekterbara anslag med Timing på, liksom de 424 kontrollerna. Lägena var Drift av, Free, Ahead och Behind. Detta räknar anslag i den renderade signalen och bedömer inte den upplevda rytmen.
+
+Ett separat prov med ASan, UBSan och läckagekontroll körde förloppsberäkningen för åtta spår och 16 gemensamma fraser under 8 192 takter. 6 291 456 avläsningar av spårens klockor, riktningar och styrvärden för Timing och Velocity klarade kontrollerna. Ingen ljudbelastning på telefon mättes. Den interaktiva svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, återställning, anteckningar, lagring och tidsberäkning fungerar där.
+
+Alla 26 riktade Age-tester godkändes med 10 150 kontroller. Ett separat prov i SampleAgeMemory med åtta jämna anslag per takt, Volume 100 och Recovery 4 Bars gav i Hits ett stabilt Wear på 92,639 % (visas som 93 %). Efter fyra takter utan anslag visade nästa anslag 47 %. I Time med Duration 4 Bars och Recovery 4 Bars gick Wear från 0 till 100 % på fyra takter och tillbaka till 0 % efter ytterligare fyra trots samma anslagstäthet.
+
+Samtliga 1 570 lokala tester godkändes med 143 439 768 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads godkändes. [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51564050554) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51564050528) godkändes för `84f77049`. Varken Androidemulator eller fysisk telefon har använts i dessa prov.
+
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Följ [telefonprovet för Timing](docs/AMBR_EVOLVE.md) och jämför med Bypass. Prova egna chops, spara en kopia, öppna på nytt och kontrollera att inställningarna är kvar.
 
 # AMBR 0.3.0 Preview 12a
