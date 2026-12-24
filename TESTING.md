@@ -4,6 +4,12 @@ Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.s
 
 De 31 riktade Age-testerna godkändes med 11 427 kontroller. De omfattar återhämtning under vila, två spår, sena anslag, Off och återaktivering, Print, Freeze för åtta spår med 128 regioner, full vila och formatet för tiondels procent. Pektester och Java-tester för bland annat inspelning, import och filhantering med simulerade enheter godkändes.
 
+Utöver sviten jämfördes SampleAgeMemory med Preview 13 vid konstanta inställningar under ASan och UBSan. Över åtta spår, 128 regioner och samtliga tio Recovery-val i Hits gav 1 966 080 anrop samma ingående slitage och fasnyckel som tidigare. Samma antal nya mätvärden höll sig inom intervallet. Time gav 4 423 770 identiska avläsningar för alla 90 kombinationer av Duration och Recovery. Provet jämför värden i motorn, inte inspelat ljud.
+
+I ett lokalt layoutprov av Surface och panelText med simulerade SDL-anrop rymdes 315 texter på 45 stående skärmstorlekar. Radmitterna träffade rätt. Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, återställning, anteckningar, lagring och tidsberäkning godkändes.
+
+Hela den lokala sviten godkändes med 1 575 tester, 143 441 045 kontroller och inga överhoppade fall. Minnestesterna för Stretch och Beads godkändes. [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51567269282) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51567269222) godkändes för `f568978e`. Varken Androidemulator eller fysisk telefon har använts i dessa prov.
+
 Följ [telefonprovet för Hits](docs/AMBR_AGE.md). Jämför en gles fras med åtta jämna anslag per takt. Prova Recovery Off och återaktivering under vila. Kontrollera två spår, växla mellan chops, välj Freeze och Print under vila och återuppta med Unfreeze. Kontrollera att Time med Duration 4 Bars och Recovery 4 Bars fortfarande går till fullt slitage och tillbaka på 24 sekunder vid 80 BPM.
 
 # AMBR 0.3.0 Preview 13
