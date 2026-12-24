@@ -2,6 +2,10 @@
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Åtta riktade Evolve-tester godkändes lokalt med 3 017 kontroller. De omfattar 90 tidskombinationer, urval, steg 128, nivågränser, upprepade fraser på olika spår, befintlig Age, återgång, skyddade och ärvda nivåer, Cycle, varierande buffertstorlek, liveändringar och två WAV-stems. Även CCT 20 med och utan Drift, äldre format, ogiltiga värden samt simulerad panel med Apply, Bypass och Cancel ingår. Pekgeometri och Java-kontroller är godkända.
 
+Alla 1 559 lokala tester godkändes med 143 363 302 kontroller och inga överhoppade fall. Även minnestesterna för Stretch och Beads gick igenom. Både [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51547659381) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51547659370) godkändes för `9fe03ef2`. Ingen Androidemulator eller fysisk telefon har använts i dessa prov.
+
+Ett separat lokalt prov med motorns EvolveMemory lät åtta spår dela 16 frasnummer över 8 192 takter med olika intervall mellan frasbyten. Alla 6 291 456 avläsningar av tid, fras och riktning stämde mot en oberoende heltalsberäkning. ASan och UBSan rapporterade inga fel. Provet avser klockorna. Uppspelning med åtta samtidiga ljud på telefon behöver provas separat. I Chromium vid 320 pixlars bredd verifierades den svenska testlistans kryss, räknare, nollställning, anteckningar, lokala lagring samt tidsberäkning med och utan återgång.
+
 På telefon återstår [lyssningsprovet](docs/AMBR_EVOLVE.md), Undo efter Apply, Save As, återöppning, aktiva FX, kombination med Drift och långvarig uppspelning av åtta spår.
 
 # AMBR 0.3.0 Preview 11
