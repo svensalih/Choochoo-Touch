@@ -1,3 +1,8 @@
+# Teknisk förstudie av Interaction
+
+- [Beslutsunderlag](docs/AMBR_INTERACTION.md), [tyst jämförelse](tools/ambr_interaction/model.html) och fristående kontrollprogram för samspel mellan spår. Provade anslagsminne, återhämtning och ordning vid fördröjda starter.
+- Preview 22, Android-appen och projektformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 22
 
 - Evolve visar endast aktiva parametrar. **+ Parameter** öppnar en lista över möjliga tillägg för de valda anslagen. **Close list** stänger listan utan att ändra ljudet.
