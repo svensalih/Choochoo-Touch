@@ -4,6 +4,10 @@ Kör `make -C tracker -f Makefile.test -j4`. Det nya testet `Android Phrase keep
 
 Ett separat lokalt prov med Androids redigeringskod och den gemensamma omritningen reproducerade felet på steg 17 i en Phrase med 32 steg i Preview 10. Efter rättningen gick samtliga 1 953 kontroller igenom för längderna 32, 128, 64, 17, 16, 15, 1, 7 och 127.
 
+En utökad lokal körning med samma omritning kontrollerade varje rad i alla längder från 1 till 128 steg, inklusive övergång från lång till kort Phrase. För längder över 16 provades också instrumentbyte, FX, kopiering och inklistring med oförändrat innehåll på steg 16. Båda proven tillsammans klarade 35 650 kontroller. Pektesterna och Java-proven för ingångar, WAV och ljudimport godkändes. Den svenska testlistans sex kryssrutor, anteckningar, nollställning och lokal lagring provades i Chromium med 320 pixlars bredd.
+
+För `966437f7` godkändes samtliga 1 544 lokala tester med 143 357 398 kontroller och livscykelproven för Stretch och Beads. Även [ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51491735788) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51491735833) godkändes.
+
 **Telefonprov återstår**. Öppna en kopia av ett eget projekt med ett choppat instrument. Välj Phrase → Menu → Length → 2 Bars → Apply. Lägg olika chops på steg 16 och 17, ändra volym på steg 17 och kontrollera att steg 16 är orört. Testa även steg 32 och förläng sedan till 8 Bars. Välj en chop på steg 128 och prova Undo, Redo, uppspelning, Save As och återöppning. Stäng av Cycle vid lyssningsprovet.
 
 # AMBR 0.3.0 Preview 10
