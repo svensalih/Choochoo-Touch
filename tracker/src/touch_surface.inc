@@ -559,7 +559,7 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu)
     return (r==10 && evolveOrderVisible && c==int(batch.evolveFollow)) ||
-      (r==12 && batch.evolveBypass) || (r==14 && !c && selected(30));
+      (r==12 && (c ? batch.evolveFrozen:batch.evolveBypass)) || (r==14 && !c && selected(30));
   if (v==Page::batch && driftMenu && r==1) return c==int(followMenu);
   if (v==Page::batch && driftMenu && followMenu)
     return ((r==2 || r==3) && batch.followSource==(r-2)*4+c+1) ||

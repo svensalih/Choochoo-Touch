@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 16
+
+- **Freeze** kräver att den valda frasen spelar med Evolve aktivt och Bypass av. Vid **Waiting for phrase** behöver du vänta på rätt fras. Ändringen gäller kommande anslag. Ett redan påbörjat ljud spelar vidare.
+- **Frozen** visar en avrundad procent. Två lägen med samma procent kan skilja sig åt beroende på omgång och riktning. **At peak** visar målet vid full effekt. Duration och Recovery är låsta fram till Unfreeze.
+- Alla spår som använder samma fras får samma frysta tidpunkt. Spårens Drift, Age och effekter kan ge olika ljud ändå. Välj **Make unique** i Chain före Freeze om bara en förekomst ska ändras.
+- Projekt med fryst Evolve kräver CCT 24. Använd Save As. Installation, lyssning och fördröjning på telefon återstår.
+
 # AMBR 0.3.0 Preview 15
 
 - Follow Velocity utgår från varje anslags beräknade styrka vid full effekt. Den upplevda volymen kan variera mellan samplingar och med instrumentinställningar, Age och effekter. Även vid olika prioritering kan samma slag bli kvar i båda lägena.

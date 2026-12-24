@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 16
+
+Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p16`, version `0.3.0-preview16`, lokal versionskod 88. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview16-arm64`.
+
+Packa upp ZIP och öppna APK-filen. Preview 15 kan ligga kvar. Välj samma mapp med samplingar. Spara med **Save As** så att du behåller en kopia som går att öppna i äldre versioner. Fryst Evolve kräver Preview 16 eller senare. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
+
 # AMBR 0.3.0 Preview 15
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p15`, version `0.3.0-preview15`, lokal versionskod 87. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview15-arm64`.

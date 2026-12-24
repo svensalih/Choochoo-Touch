@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 16
+
+- I **Phrase → Menu → Evolve** kan du trycka **Freeze** när du hör en variation du vill behålla. Låten fortsätter spela medan Evolve håller kvar styrka, timing och vilka slag som vilar.
+- **Unfreeze** under uppspelning fortsätter i samma riktning. **Cancel** tar tillbaka frasens tidigare inställningar. **Apply** bekräftar läget för alla förekomster av frasen.
+- Sparade projekt med fryst Evolve använder CCT 24. Äldre projekt öppnas med Evolve i rörligt läge. Använd **Save As** för att behålla originalet.
+
 # AMBR 0.3.0 Preview 15
 
 - När Velocity och Activity är aktiva i Evolve kan du trycka direkt på **Original** eller **Follow Velocity**. Valet hör till frasen och går att provlyssna på direkt. Cancel återställer och Apply bekräftar.

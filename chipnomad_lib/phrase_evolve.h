@@ -21,6 +21,7 @@ inline unsigned evolveFall(const EvolveSettings& e) {
   return e.recovery ? 96u<<std::min<int>(8,e.recovery-1):0u;
 }
 inline float evolveProgress(const EvolveSettings& e,unsigned ticks,bool& returning) {
+  ticks=e.timeAt(ticks);
   const unsigned up=evolveRise(e),down=evolveFall(e);
   const unsigned pos=down ? ticks%(up+down):std::min(ticks,up);
   returning=pos>up;
@@ -54,7 +55,7 @@ inline unsigned evolveBeatPriority(unsigned ordinal) {
 }
 
 inline unsigned evolveCycle(const EvolveSettings& e,unsigned ticks) {
-  return e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
+  return e.recovery ? e.timeAt(ticks)/(evolveRise(e)+evolveFall(e)):0;
 }
 
 inline uint32_t evolveHash(uint32_t x) {

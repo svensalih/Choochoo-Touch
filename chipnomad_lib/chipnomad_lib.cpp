@@ -199,6 +199,7 @@ struct LiveSendRamp {
 class EvolveMemory {
   EvolveGroup groups[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
+  int draftFreeze=-1;
  public:
   EvolveReading active[PROJECT_MAX_TRACKS]{};
   void invalidateGroups() {
@@ -209,11 +210,21 @@ class EvolveMemory {
     memset(elapsed,0,sizeof(elapsed));
     memset(active,0,sizeof(active));
   }
-  void reconcile(const Project& old,const Project& next) {
+  // A frozen draft overrides the audible time while each track's original
+  // clock keeps running for Cancel. Unfreeze explicitly resumes the held time.
+  void change(int id,const EvolveSettings& old,const EvolveSettings& next,bool preview) {
+    if (preview && next.frozen && !old.frozen) draftFreeze=id;
+    if (old.enabled() && !next.enabled()) {
+      for (auto& bank:elapsed) bank[id]=0;
+    } else if (old.frozen && !next.frozen && (preview || draftFreeze!=id)) {
+      for (auto& bank:elapsed) bank[id]=old.frozenTick;
+    }
+    if (draftFreeze==id && (!preview || !next.frozen)) draftFreeze=-1;
+  }
+  void reconcile(const Project& old,const Project& next,int audition) {
     invalidateGroups();
     for (int i=0;i<PROJECT_MAX_PHRASES;++i)
-      if (old.phrases[i].evolve.enabled() && !next.phrases[i].evolve.enabled())
-        for (auto& bank:elapsed) bank[i]=0;
+      change(i,old.phrases[i].evolve,next.phrases[i].evolve,i==audition);
   }
   void tick(Project& p,const PlaybackState& playback) {
     for (int t=0;t<p.tracksCount;++t) {
@@ -229,7 +240,8 @@ class EvolveMemory {
       const auto& e=p.phrases[id].evolve;
       if (!e.enabled()) continue;
       display.phrasePlusOne=id+1;
-      const float value=evolveProgress(e,elapsed[t][id],display.returning);
+      display.ticks=e.timeAt(elapsed[t][id]);
+      const float value=evolveProgress(e,display.ticks,display.returning);
       display.percent=uint8_t(value*100.f+.5f);
     }
   }
@@ -474,6 +486,7 @@ class AudioCommandQueue {
     int slot=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (slot<0) return;
     const auto& edit=rhythmSlots_[slot].value;
+    evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
     evolve.invalidateGroups();
     audio.grooveSettings=edit.groove;
@@ -609,7 +622,7 @@ class AudioCommandQueue {
     }
 #endif
     sampleAge.reconcile(state->audioProject,snapshot.project);
-    evolve.reconcile(state->audioProject,snapshot.project);
+    evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
     publishRows(state->audioProject,snapshot.project);
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
@@ -1009,6 +1022,7 @@ class AudioCommandQueue {
   struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; };
   struct ProjectSnapshot {
     Project project{};
+    int auditionIndex=-1;
     PreparedBlends blends;
     BeadsPool::Handle beads[BeadsPool::capacity];
     SpatialInsertPool::Handle spatial[SpatialInsertPool::slots];
@@ -1062,6 +1076,7 @@ class AudioCommandQueue {
       if (slot < 0) return 0;
     }
     publishRows(projectSlots_[slot].value.project,project);
+    projectSlots_[slot].value.auditionIndex=audition ? index:-1;
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
     if (groove) snapshot.grooveSettings=*groove;

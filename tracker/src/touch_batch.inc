@@ -52,6 +52,7 @@ static bool originalBatch() {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
     return !batch.evolveBypass && e.velocity==next.velocity && e.timing==next.timing &&
+      e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
       e.activity==next.activity && e.followVelocity==next.followVelocity && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
@@ -218,6 +219,7 @@ static RhythmControl rhythmControl(int r) {
     if (r==3) return {&batch.evolveVelocity,0,100};
     if (r==4) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
     if (r==5) return {&batch.evolveActivity,0,100};
+    if (batch.evolveFrozen) return {}; // keep cycle number and direction intact
     if (r==7) return {&batch.evolveDuration,0,8};
     if (r==8) return {&batch.evolveRecovery,0,9};
     return {};
@@ -291,6 +293,12 @@ static const char* batchText(int r,int c) {
       number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
     case 9: {
       if (!batch.evolveOn() || !batch.evolveCount) return "Evolve off";
+      if (batch.evolveFrozen) {
+        bool returning;
+        const auto e=batch.evolveValues(false);
+        const float progress=evolveProgress(e,e.frozenTick,returning);
+        return number(returning ? "Frozen  %d %%  Return":"Frozen  %d %%",int(progress*100.f+.5f));
+      }
       const auto& now=chipnomadGetPlaybackStatus(chipnomadState)->evolve[batchTrack];
       if (now.phrasePlusOne!=batchPhrase+1) return "Waiting for phrase";
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
@@ -304,7 +312,9 @@ static const char* batchText(int r,int c) {
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
     case 11: return batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveShared ? "All uses of this phrase":"";
-    case 12: return batch.evolveBypass ? "Bypassed - hear Evolve":"Bypass";
+    case 12:
+      if (c) return batch.evolveFrozen ? "Unfreeze":"Freeze";
+      return batch.evolveBypass ? "Bypassed":"Bypass";
     case 13: return batch.evolveOn() ? "Apply":"Apply off";
     case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
     default: return "";
@@ -552,8 +562,29 @@ static void batchTap(int r,int c) {
       rhythmDirty=true;
       touchInvalidate();
     } else if (r==12) {
-      batch.evolveBypass=!batch.evolveBypass;
+      if (!c) batch.evolveBypass=!batch.evolveBypass;
+      else if (batch.evolveFrozen) {
+        batch.evolveFrozen=false;
+        batch.evolveFrozenTick=0;
+        batch.evolveBypass=false;
+      } else {
+        if (!batch.evolveOn() || !batch.evolveCount || batch.evolveBypass) {
+          screenMessage(MESSAGE_TIME,"Enable Evolve first");
+          return;
+        }
+        const auto* status=chipnomadGetPlaybackStatus(chipnomadState);
+        const auto& now=status->evolve[batchTrack];
+        if (!status->transportPlaying || now.phrasePlusOne!=batchPhrase+1) {
+          screenMessage(MESSAGE_TIME,"Play this phrase first");
+          return;
+        }
+        batch.evolveFrozenTick=now.ticks;
+        batch.evolveFrozen=true;
+      }
       rhythmDirty=true;
+      touchInvalidate();
+    } else if (batch.evolveFrozen && (r==7 || r==8)) {
+      screenMessage(MESSAGE_TIME,"Unfreeze to change time");
     }
     return;
   }

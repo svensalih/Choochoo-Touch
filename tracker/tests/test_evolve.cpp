@@ -612,7 +612,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing live preview, bypass, cancel and velo
 }
 
 TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playback at non-integral tick sizes") {
-  for (int rate:{44100,48000}) for (int mode:{0,1,2}) {
+  for (int rate:{44100,48000}) for (int mode:{0,1,2,3}) {
     EvolveRig x;
     x.p.tracksCount=1;
     x.p.tickRate=48; // 120 BPM
@@ -622,10 +622,15 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
     ph.length=32;
     ph.cycle=16;
     for (int i=0;i<32;++i) x.hit(0,i);
-    ph.evolve.velocity=mode==2 ? 75:0;
+    ph.evolve.velocity=mode>=2 ? 75:0;
     ph.evolve.timing=14;
     ph.evolve.activity=mode ? 75:0;
-    ph.evolve.followVelocity=mode==2;
+    ph.evolve.followVelocity=mode>=2;
+    if (mode==3) {
+      ph.evolve.recovery=1;
+      ph.evolve.frozen=1;
+      ph.evolve.frozenTick=96;
+    }
     chipnomadInitChips(x.s.get(),rate,nullptr);
     REQUIRE(chipnomadQueuePlaybackStartSong(x.s.get(),0,0,0));
     std::vector<int> reference;
@@ -642,6 +647,7 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
       CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
     } else {
       REQUIRE(reference.size()<32);
+      if (mode==3) CHECK(reference.size()==8);
       CHECK(std::count_if(reference.begin(),reference.end(),[&](int i){ return i>=rate*2; })==4);
     }
     for (bool stems:{false,true}) {
@@ -1137,6 +1143,174 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve CCT 23 keeps mixed Follow Velocity settings 
   std::string header;
   std::getline(legacy,header);
   CHECK(header.find("Module 22.0")!=std::string::npos);
+  legacy.close(); std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze uses the exact tick, direction and cycle on every eligible row") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i=0;i<128;++i) hit(0,i,i%5!=1);
+  ph.rows[12].fx[0]={fxPAN,42};
+  auto& e=ph.evolve;
+  e.activity=65; e.followVelocity=1; e.velocity=80; e.timing=30;
+  e.duration=3; e.recovery=4;
+  EvolveGroup live,held;
+  live.prepare(p,0); held.prepare(p,0);
+  for (unsigned capture:{0u,1u,386u,768u,1150u,1536u,2671u,UINT32_MAX}) {
+    auto freeze=e;
+    freeze.frozen=1; freeze.frozenTick=capture;
+    for (unsigned t:{0u,41u,768u,3072u,9876543u}) {
+      bool a=false,b=false;
+      CHECK(evolveCycle(freeze,t)==evolveCycle(e,capture));
+      CHECK(evolveProgress(freeze,t,a)==evolveProgress(e,capture,b));
+      CHECK(a==b);
+      for (int i=0;i<128;++i) {
+        CHECK(evolveMultiplier(freeze,held,i,t)==evolveMultiplier(e,live,i,capture));
+        CHECK(evolveTimingMs(freeze,held,i,t)==evolveTimingMs(e,live,i,capture));
+        CHECK(held.rests(freeze,i,t)==live.rests(e,i,capture));
+      }
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze holds Follow Velocity, survives transport restart and resumes from return") {
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0); hit(0,8);
+  auto& ph=p.phrases[0];
+  ph.rows[8].volume=60;
+  auto& e=ph.evolve;
+  e.velocity=75; e.activity=50; e.followVelocity=1; e.recovery=1;
+  begin(); ticks(121);
+  const auto point=read();
+  REQUIRE(point.ticks==120);
+  REQUIRE(point.returning);
+  REQUIRE(point.percent==75);
+  auto draft=ph;
+  draft.evolve.frozen=1; draft.evolve.frozenTick=point.ticks;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(71);
+  for (int block:{250,117}) {
+    const auto heard=evolveOnsets(ticks(96,block));
+    REQUIRE(heard.size()==1);
+    CHECK(heard[0]>=48*250);
+    CHECK(heard[0]<49*250);
+    CHECK(read().ticks==120);
+    CHECK(read().returning);
+    CHECK(read().percent==75);
+  }
+  CHECK_FALSE(e.frozen);
+  draft.evolve.bypass=1;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  CHECK(evolveOnsets(ticks(96)).size()==2);
+  CHECK(read().ticks==120);
+  draft.evolve.bypass=0;
+  ph=draft;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(read().ticks==120);
+  chipnomadQueuePlaybackStop(s.get());
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  ticks(1);
+  CHECK(read().ticks==120);
+  CHECK(read().returning);
+  draft.evolve.frozen=0; draft.evolve.frozenTick=0;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(1);
+  CHECK(read().ticks==121);
+  CHECK(read().returning);
+  ph=draft;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(71);
+  CHECK(read().ticks==192);
+  CHECK(read().percent==0);
+  CHECK_FALSE(read().returning);
+  ticks(96);
+  CHECK(read().percent==100);
+  CHECK(read().ticks==288);
+  CHECK(ph.rows[0].volume==100);
+  CHECK(ph.rows[8].volume==60);
+}
+
+TEST_CASE("Evolve Freeze cancel preserves independent clocks for shared phrases with either preview path") {
+  for (bool full:{false,true}) {
+    EvolveRig x;
+    x.hit(0,0); x.hit(0,8); x.hit(1,0);
+    auto& p=x.p;
+    p.chains[0].rows[1].phrase=0;
+    p.chains[1].rows[1].phrase=0;
+    p.phrases[0].evolve.duration=2;
+    x.begin(); x.ticks(121);
+    REQUIRE(x.read().ticks==120);
+    REQUIRE(x.read(1).ticks==24);
+    auto draft=p.phrases[0];
+    draft.evolve.frozen=1; draft.evolve.frozenTick=x.read(1).ticks;
+    auto preview=[&] {
+      return full ? chipnomadAuditionPhrase(x.s.get(),0,draft,&p.grooveSettings)
+                  : chipnomadQueueRhythmPreview(x.s.get(),0,draft,p.grooveSettings);
+    };
+    REQUIRE(preview());
+    x.ticks(12);
+    CHECK(x.read().ticks==24); CHECK(x.read(1).ticks==24);
+    REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+    x.ticks(1);
+    CHECK(x.read().ticks==133); CHECK(x.read(1).ticks==37);
+    REQUIRE(preview());
+    x.ticks(10);
+    p.phrases[0]=draft;
+    REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+    x.ticks(10);
+    CHECK(x.read().ticks==24); CHECK(x.read(1).ticks==24);
+    p.phrases[0].evolve.frozen=0; p.phrases[0].evolve.frozenTick=0;
+    REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+    x.ticks(1);
+    CHECK(x.read().ticks==25); CHECK(x.read(1).ticks==25);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze CCT 24 preserves zero and late captures and rejects malformed snapshots") {
+  const char* path="build/tests/freeze24.cct";
+  hit(0,0); hit(0,8); hit(1,0); hit(1,8);
+  auto& e=p.phrases[1].evolve;
+  e.frozen=1;
+  EvolveRig other;
+  const auto& loaded=other.p.phrases[1].evolve;
+  for (unsigned t:{0u,143u,3228765u,UINT32_MAX}) {
+    e.frozenTick=t;
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    CHECK(loaded.frozen);
+    CHECK(loaded.frozenTick==t);
+    CHECK_FALSE(other.p.phrases[0].evolve.frozen);
+  }
+  std::ifstream in(path);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(text.find("Module 24.0")!=std::string::npos);
+  const auto pos=text.find("## AMBR evolve 1 ");
+  REQUIRE(pos!=std::string::npos);
+  const auto end=text.find('\n',pos);
+  REQUIRE(text.substr(end-11,11)==" 4294967295");
+  for (auto bad:{""," -"," -1"," +1"," 4294967296"," 01000000000"," 1 1"," x"," - 0"}) {
+    std::ofstream(path)<<std::string(text).replace(end-11,11,bad);
+    CHECK(projectLoad(&other.p,path)!=0);
+  }
+  e.velocity=0; e.timing=25; e.frozenTick=115;
+  auto& mixed=p.phrases[0].evolve;
+  mixed.activity=50; mixed.followVelocity=1;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(loaded.frozenTick==115);
+  CHECK(other.p.phrases[0].evolve.followsVelocity());
+  e.frozen=0; e.frozenTick=0;
+  REQUIRE(projectSave(&p,path)==0);
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK_FALSE(loaded.frozen);
+  std::ifstream legacy(path);
+  std::string header;
+  std::getline(legacy,header);
+  CHECK(header.find("Module 23.0")!=std::string::npos);
   legacy.close(); std::remove(path);
 }
 }

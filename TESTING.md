@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 16
+
+Bygg rent enligt instruktionerna för Preview 15. Kör även `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*'` från tracker. Prova fryst tid över 128 rader och flera omgångar, återgång, Bypass, Apply, omstart, Unfreeze och Cancel med två spår vid olika tidpunkter. Jämför anslag i WAV, separata spår och uppspelning vid 44,1 och 48 kHz. Kontrollera CCT 24 med blandade fraser, tidpunkt noll, högsta tillåtna tick, ogiltiga värden och återgång till CCT 23.
+
+På telefon, följ [Freeze i Evolve](docs/AMBR_EVOLVE.md). Lyssna även efter klick och uteblivna eller dubbla slag vid växling. Testa en delad fras på två spår och kontrollera att Cancel släpper en tillfällig frysning och att Apply håller kvar samma läge på båda spåren. Kontrollera Save As efter omstart. Emulator och fysisk telefon återstår.
+
 # AMBR 0.3.0 Preview 15
 
 Bygg rent med `make -C tracker -f Makefile.test -j4` och kör `bash scripts/test-touch-input.sh`. Kör vid behov det riktade provet från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Evolve*'`.

@@ -235,6 +235,9 @@ int main() {
       assert(evolve.hit(l.width-1,evolve.y(r)+1)==100+r*8);
     }
     assert(evolve.columnsAt(14)==3);
+    assert(evolve.columnsAt(12)==2);
+    assert(evolve.hit(l.width/4,evolve.y(12)+1)==196);
+    assert(evolve.hit(3*l.width/4,evolve.y(12)+1)==197);
     assert(evolve.columnsAt(10)==1);
     touch::evolveOrderVisible=true;
     assert(evolve.columnsAt(10)==2);

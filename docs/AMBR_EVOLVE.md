@@ -1,6 +1,23 @@
-# Evolve i AMBR 0.3.0 Preview 15
+# Evolve i AMBR 0.3.0 Preview 16
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Behåll ett läge med Freeze
+
+1. Spela frasen och öppna **Phrase → Menu → Evolve**. Slå på minst en av Velocity, Timing eller Activity. Låt Bypass vara av. Vid **Waiting for phrase** väntar du tills just den här frasen spelar.
+2. Tryck **Freeze** bredvid Bypass när du hör en variation du gillar. **Frozen** visar hur långt Evolve hade kommit. **Return** betyder att du frös på väg tillbaka. Lyssna på ett helt varv. Tryck **Bypass** två gånger för att jämföra med originalet och sedan höra det frysta läget igen.
+3. Välj **Apply** för att behålla läget i frasen. **Cancel** tar tillbaka tidigare inställningar. Spara sedan projektet med **Save As**. Den sparade kopian behåller läget även efter att appen stängts.
+4. För att fortsätta, öppna Evolve och tryck **Unfreeze** medan frasen spelar. Förloppet fortsätter från samma tidpunkt och i samma riktning. Tryck **Apply** om du vill att frasen ska förbli rörlig.
+
+Alla förekomster av frasen delar den frysta tidpunkten. För att bara frysa en förekomst, använd **Make unique** i Chain först. Duration och Recovery låses vid Freeze. Du kan fortfarande justera Velocity, Timing och Activity. Drift, Age och effekter fortsätter som vanligt. Freeze i Evolve ändrar varken ljudfilen eller de sparade noterna.
+
+Projekt som innehåller minst en fryst fras använder CCT 24 och kräver Preview 16 eller senare. Efter **Unfreeze → Apply** på alla frysta fraser används åter det format övriga inställningar kräver.
+
+### Lyssningsprov
+
+Använd ett kort engångsljud på 01, 03, 05, 07, 09, 11, 13 och 15 i en 16-stegsloop vid 80 BPM. Ange samma instrumentnummer och Volume 100 på varje rad. Använd normal hastighet utan FX, Age, Swing, Cycle eller Drift. Välj alla åtta anslag, ställ Velocity och Timing på Off och välj **Activity 75 %, Duration 4 Bars och Recovery 4 Bars**.
+
+Tryck Stop och Play. Efter cirka sex sekunder, när Progress visar 45–55 %, tryck **Freeze**. Samma fem av åtta slag ska höras varje helt varv. **At peak** visar målet vid full effekt, två slag. Bypass ger åtta. Tryck igen för fem. Prova Apply, Stop, Play och Save As. Öppna kopian och lyssna igen. Släpp med Unfreeze under uppspelning. Frys igen vid Returning och kontrollera att Unfreeze fortsätter nedåt. Prova sedan med Velocity 75 %, Timing 20 ms och Follow Velocity.
 
 ## Hör Follow Velocity på telefonen
 
@@ -9,7 +26,7 @@
 3. Välj **Original**, tryck Stop och Play. Efter en takt hörs bara rad 01 i varje varv. Den kan låta mycket svagt. Vid 80 BPM tar en takt tre sekunder.
 4. Tryck **Follow Velocity** medan loopen går. Nu ska rad 09 höras i stället, mitt i takten. Växla tillbaka och jämför utan att starta om. **Original** behåller Velocity-effekten. **Bypass** låter dig höra båda slagen utan Evolve.
 5. Välj **Follow Velocity** igen och prova **Duration 4 Bars** och **Recovery 4 Bars**. Tryck Stop och Play. Efter fyra takter prioriteras 09. Efter åtta är båda tillbaka. Vid nästa topp, efter tolv takter, prioriteras 01. Varje slag påverkas först när det blir dess tur att spela.
-6. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar valet för frasen. Spara med **Save As** och öppna kopian igen. Projekt som använder Follow Velocity kräver Preview 15 eller senare. För att spara i tidigare format, välj Original och Apply i alla berörda fraser.
+6. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar valet för frasen. Spara med **Save As** och öppna kopian igen. Follow Velocity kräver minst Preview 15. För att spara i tidigare format, släpp alla frysta lägen och välj Original och Apply i alla berörda fraser.
 
 ## Hör Activity på telefonen
 
@@ -46,7 +63,7 @@ För att bearbeta ljudet i två led, gå till **Mixer → Track FX** och välj s
 
 Timing är ett högsta önskat värde. Vid tät rytm och högre tempo minskar rörelsen för att ge anslagen plats. Ett tick är cirka 31 ms vid 80 BPM och 21 ms vid 120 BPM. Det är gränsen för den lokala rörelsen. Timing kräver normal spårhastighet och sex tick per steg. Drift Link följer fortfarande spårets Drift. Den lokala variationen hör till frasen.
 
-Projekt före Preview 13 öppnas med Timing avstängt. När Timing används utan Activity sparas projektet i CCT 21, som kräver Preview 13 eller senare.
+Projekt före Preview 13 öppnas med Timing avstängt. När Timing används utan Activity och Freeze sparas projektet i CCT 21, som kräver Preview 13 eller senare.
 
 ## Hör Velocity efter en takt
 
@@ -72,7 +89,7 @@ Velocity styr hur stor skillnaden kan bli. **Softest** visar lägsta mål avrund
 | 75 % | 10 % | 100 % |
 | 100 % | 1 % | 100 % |
 
-Dra Velocity och Timing till 0 och tryck **Apply off** för att ta bort Evolve. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
+Dra Velocity, Timing och Activity till 0 och tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
 ## Hur förändringen rör sig
 
@@ -83,7 +100,7 @@ Anslagen rör sig i olika takt mot sina mål. Efter en hel återgång får de ny
 
 ## När en fras återkommer
 
-Inställningarna hör till frasen. Tiden är separat på varje spår för varje fras. Vid följden 20, 20, 21, 20 fortsätter 20 där den stannade före 21. Tomma rader och Mute räknas medan frasen är aktiv. Cycle upprepar samma urval av källrader. Med Stop följt av Play börjar förloppet om. Spara med **Save As** för att behålla det äldre projektet.
+Inställningarna hör till frasen. I rörligt läge är tiden separat på varje spår för varje fras. Vid följden 20, 20, 21, 20 fortsätter 20 där den stannade före 21. Tomma rader och Mute räknas medan frasen är aktiv. Cycle upprepar samma urval av källrader. Med Stop följt av Play börjar rörliga förlopp om. Frysta lägen ligger kvar. Spara med **Save As** för att behålla det äldre projektet.
 
 ## Om du inte hör någon skillnad
 

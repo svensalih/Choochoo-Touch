@@ -462,9 +462,12 @@ struct EvolveSettings {
   uint8_t timing;   // maximum per-hit displacement, in milliseconds
   uint8_t activity; // percent of selected hits resting at peak, 0..100
   uint8_t followVelocity; // rank Activity by this cycle's velocity targets
+  uint8_t frozen;
+  uint32_t frozenTick; // exact Evolve time, including completed cycles and direction
   static constexpr int maxTimingMs=30;
   bool enabled() const { return velocity || timing || activity; }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
+  uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 
   bool selected(int i) const {
     return unsigned(i)<PHRASE_STEPS && (mask[i/32] & (1u<<(i%32)));

@@ -1,10 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 15 · Separat testgren
+Android · 0.3.0 Preview 16 · Separat testgren
+
+## Preview 16 • Freeze i Evolve
+
+[Freeze](docs/AMBR_EVOLVE.md) håller kvar en vald tidpunkt i Evolve. Apply sparar den i frasen. Prova att frysa både på väg upp och på väg tillbaka, lyssna på flera varv och öppna en sparad kopia. Kontrollera även delade fraser och Unfreeze under uppspelning. Telefonprovet för Preview 15 är uppskjutet. Invänta beslut om nästa uppdatering innan arbete med Save as Phrase.
 
 ## Preview 15 • Follow Velocity
 
-[Evolve](docs/AMBR_EVOLVE.md) kan nu prioritera anslagen efter deras styrka vid full effekt. Original är standard. Prova att växla under pågående uppspelning och lyssna efter en hel återgång. Kontrollera även att valet följer med vid Save As och att äldre projekt behåller sin rytm. Telefonprov och utvärdering återstår. Invänta beslut om nästa uppdatering.
+[Evolve](docs/AMBR_EVOLVE.md) kan nu prioritera anslagen efter deras styrka vid full effekt. Original är standard. Prova att växla under pågående uppspelning och lyssna efter en hel återgång. Kontrollera även att valet följer med vid Save As och att äldre projekt behåller sin rytm. Telefonprov och utvärdering återstår.
 
 ## Preview 14 • Evolve Activity
 

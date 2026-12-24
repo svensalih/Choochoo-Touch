@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 23.0") == 0) {
+    if (strcmp(version, " 24.0") == 0) {
+      projectFileVersion = 24;
+    } else if (strcmp(version, " 23.0") == 0) {
       projectFileVersion = 23;
     } else if (strcmp(version, " 22.0") == 0) {
       projectFileVersion = 22;
@@ -1599,9 +1601,11 @@ static int projectLoadInternal(FILE* file, Project* project) {
     }
   }
   if (projectFileVersion>=20) {
-    bool found=false,hasTiming=false,hasActivity=false,hasFollow=false;
+    bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
       unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0;
+      bool frozen=false;
+      uint32_t frozenTick=0;
       int consumed=0;
       char extra;
       if (sscanf(line+15,"%4u %3u %2u %2u %5u %8X %8X %8X %8X%n",
@@ -1614,9 +1618,25 @@ static int projectLoadInternal(FILE* file, Project* project) {
             timing>EvolveSettings::maxTimingMs || tail[consumed]!=' ') break;
         tail+=consumed;
         if (projectFileVersion>=23) {
-          if (sscanf(tail," %3u%n",&activity,&consumed)!=1 || activity>100 ||
-              tail[consumed]!=' ' || sscanf(tail+consumed," %1u %c",&follow,&extra)!=1 ||
+          if (sscanf(tail," %3u%n",&activity,&consumed)!=1 || activity>100 || tail[consumed]!=' ') break;
+          tail+=consumed;
+          if (sscanf(tail," %1u%n",&follow,&consumed)!=1 ||
               follow>1 || (follow && (!v || !activity))) break;
+          tail+=consumed;
+          if (projectFileVersion>=24) {
+            // A dash marks an unfrozen phrase. Tick zero is a valid capture.
+            if (*tail!=' ' || !tail[1]) break;
+            ++tail;
+            if (strcmp(tail,"-")) {
+              const size_t n=strlen(tail);
+              if (n>10 || strspn(tail,"0123456789")!=n) break;
+              uint64_t value=0;
+              for (;*tail;++tail) value=value*10+(*tail-'0');
+              if (value>UINT32_MAX) break;
+              frozenTick=uint32_t(value);
+              hasFreeze=frozen=true;
+            }
+          } else if (*tail) break;
           hasFollow|=follow!=0;
         } else if (sscanf(tail," %3u %c",&activity,&extra)!=1 || activity>100) break;
       } else if (projectFileVersion>=21) {
@@ -1628,7 +1648,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
       hasActivity|=activity!=0;
       auto& phrase=p.phrases[index];
       EvolveSettings settings{{words[0],words[1],words[2],words[3]},uint16_t(seed),
-                              uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow)};
+                              uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
+                              uint8_t(frozen),frozenTick};
       bool valid=settings.any();
       for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
       if (!valid) break;
@@ -1636,8 +1657,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
       found=true;
       consumeLine(file);
     }
-    if (!found || (projectFileVersion==21 && !hasTiming) || (projectFileVersion>=22 && !hasActivity) ||
-        (projectFileVersion>=23 && !hasFollow) ||
+    if (!found || (projectFileVersion==21 && !hasTiming) || (projectFileVersion==22 && !hasActivity) ||
+        (projectFileVersion==23 && !hasFollow) || (projectFileVersion>=24 && !hasFreeze) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -2248,8 +2269,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
   for (auto link:project->grooveSettings.links) if (link.source) format=18;
   for (auto d:project->grooveSettings.drift) if (d.amount && d.mode) format=19;
   for (const auto& ph:project->phrases) if (ph.evolve.enabled() && ph.evolve.any()) {
-    if (ph.evolve.followsVelocity()) { format=23; break; }
-    if (ph.evolve.activity) format=22;
+    if (ph.evolve.frozen) { format=24; break; }
+    if (ph.evolve.followsVelocity()) format=23;
+    else if (ph.evolve.activity && format<22) format=22;
     else if (ph.evolve.timing && format<21) format=21;
     else if (format<20) format=20;
   }
@@ -2397,6 +2419,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (format>=21) fprintf(file," %u",unsigned(e.timing));
       if (format>=22) fprintf(file," %u",unsigned(e.activity));
       if (format>=23) fprintf(file," %d",int(e.followsVelocity()));
+      if (format>=24) {
+        if (e.frozen) fprintf(file," %u",unsigned(e.frozenTick));
+        else fputs(" -",file);
+      }
       fputc('\n',file);
     }
   }

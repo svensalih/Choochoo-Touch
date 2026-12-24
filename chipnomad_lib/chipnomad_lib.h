@@ -83,6 +83,7 @@ struct EvolveReading {
   uint16_t phrasePlusOne;
   uint8_t percent;
   bool returning;
+  uint32_t ticks; // published by the transport, never inferred from the rounded display
 };
 
 struct PlaybackStatus {

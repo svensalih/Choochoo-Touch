@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 16
+
+Transporten publicerar aktuell tid för varje aktiv fras i `EvolveReading.ticks`. Vid Freeze hämtar pekpanelen det valda spårets senaste tick för just den frasen. `EvolveSettings` lagrar en flagga och ett 32-bitars tickvärde. Noll är en giltig tidpunkt. `timeAt` ger samma tid för förloppet och omgången, även vid beräkning av tidiga anslag. Det bevarar återgångens riktning och den individuella variationen i Velocity, Timing, Activity och Follow Velocity. Val av tidpunkt kräver ingen kopia av ljuddata.
+
+Vid tillfällig Freeze fortsätter de ursprungliga klockorna per spår i bakgrunden. `EvolveMemory` skiljer på förhandslyssning och bekräftad fras i båda köerna för redigering. Cancel kan därmed släppa en provfrysning utan att synkronisera spåren. Apply lägger samma frysta tid i den delade frasen. Vid Unfreeze fortsätter spårens klockor var för sig från den tiden. Övrig transport, Cycle, Drift och Age arbetar vidare som tidigare.
+
+CCT 24 avslutar varje Evolve-rad med fryst tick i decimalform eller `-` för en rörlig fras. Läsaren kräver minst en fryst fras och kontrollerar intervallet 0–4294967295. När sista frasen har släppts med Unfreeze och Apply väljer nästa sparning åter lägsta format som övriga funktioner kräver.
+
 # AMBR 0.3.0 Preview 15
 
 Follow Velocity är ett val per fras i EvolveSettings. EvolveGroup använder samma källrader, Activity-mål och klocka per spår som tidigare. Den sparar en byte per källrad för Volume. Funktionen evolveVelocityAt beräknar både anslagets verkliga kurva och dess mål vid fullt förlopp. Rangordningen för Follow Velocity använder Volume multiplicerad med det målet. Alla valbara rader ingår i beräkningen, även de som redan vilar. Anslagets egen tystnad kan därför aldrig styra dess framtida prioritet.

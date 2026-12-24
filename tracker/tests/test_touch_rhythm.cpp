@@ -640,3 +640,67 @@ TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audi
   CHECK(commits==2);
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Freeze requires the playing phrase and restores an exact tick after Apply") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=ph.rows[2].instrument=0;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  CHECK(std::string(batchText(12,1))=="Freeze");
+  batchTap(12,1);
+  CHECK_FALSE(batch.evolveFrozen);
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={2,75,true,481};
+  batchTap(12,1);
+  CHECK_FALSE(batch.evolveFrozen);
+  status.evolve[0].phrasePlusOne=1;
+  batchTap(12,0);
+  batchTap(12,1);
+  CHECK_FALSE(batch.evolveFrozen);
+  batchTap(12,0);
+  batchTap(12,1);
+  REQUIRE(batch.evolveFrozen);
+  CHECK(batch.evolveFrozenTick==481);
+  CHECK(std::string(batchText(12,1))=="Unfreeze");
+  CHECK(std::string(batchText(9,0))=="Frozen  75 %  Return");
+  CHECK_FALSE(rhythmControl(7).field);
+  CHECK_FALSE(rhythmControl(8).field);
+  CHECK(hear().phrase.evolve.frozenTick==481);
+  CHECK_FALSE(ph.evolve.frozen);
+  batchTap(14,2);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==0);
+  openBatch(int(BatchOp::evolve));
+  batchTap(12,1);
+  batchTap(13,0);
+  REQUIRE(ph.evolve.frozen);
+  CHECK(ph.evolve.frozenTick==481);
+  CHECK(commits==1);
+  status.transportPlaying=0;
+  status.evolve[0]={};
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(std::string(batchText(9,0))=="Frozen  75 %  Return");
+  batchTap(12,1);
+  CHECK_FALSE(originalBatch());
+  CHECK(rhythmControl(7).field!=nullptr);
+  CHECK(rhythmControl(8).field!=nullptr);
+  CHECK_FALSE(hear().phrase.evolve.frozen);
+  batchTap(14,2);
+  CHECK(ph.evolve.frozen);
+  openBatch(int(BatchOp::evolve));
+  batchTap(12,1);
+  batchTap(13,0);
+  CHECK_FALSE(ph.evolve.frozen);
+  CHECK(ph.evolve.frozenTick==0);
+  CHECK(commits==2);
+}
+}

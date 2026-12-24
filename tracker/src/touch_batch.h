@@ -17,6 +17,8 @@ struct Batch {
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
+  bool evolveFrozen=false;
+  uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
   StepMask evolveRows;
   void prepareEvolve(Project& p,int id,bool selection) {
@@ -28,6 +30,8 @@ struct Batch {
     evolveTiming=e.timing;
     evolveActivity=e.activity;
     evolveFollow=e.followsVelocity();
+    evolveFrozen=e.frozen;
+    evolveFrozenTick=e.frozenTick;
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
     evolveRows=0;
@@ -61,6 +65,8 @@ struct Batch {
     e.timing=uint8_t(evolveTiming);
     e.activity=uint8_t(evolveActivity);
     e.followVelocity=evolveFollow && canFollowVelocity();
+    e.frozen=evolveFrozen && evolveOn();
+    e.frozenTick=e.frozen ? evolveFrozenTick:0;
     e.duration=uint8_t(evolveDuration);
     e.recovery=uint8_t(evolveRecovery);
     e.bypass=preview && (evolveBypass || !evolveOn());
