@@ -2,6 +2,16 @@
 
 Bygg rent enligt Preview 15 och kör samma urval som i Preview 17. Prova även hela sviten. De nya testerna i `test_touch_rhythm.cpp` kontrollerar namntryck och drag, skillnaden mellan utkast och kopia, exakt tick vid oförändrad procent, fel spår och fras, Bypass, Freeze, Recovery, statisk Rest, Cycle och steg 128. De jämför radmarkeringarna med frysta kopior vid nio tidpunkter.
 
+### Automatiska kontroller
+
+De 56 riktade proven godkändes med 376 649 kontroller. Även pektesterna och Androids Java-prov med simulerade enheter och filkällor godkändes.
+
+Lokalt, i [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51616403695) och i [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51616403573) godkändes 1 606 tester med 143 565 946 kontroller per körning, utan överhoppade tester i sviten. Minnesproven för Stretch och Beads godkändes. Bygget avser `b0dc615b`. Ingen Androidemulator eller fysisk telefon har använts för Preview 18.
+
+I en separat jämförelse med Preview 17 under ASan och UBSan kontrollerades 221 184 lägen för 1–128 steg, sammanlagt 14 266 368 rader med tomma Tables. Resultaten för levande och frysta radmarkeringar stämde med de tidigare beräkningarna av vila, styrka och förskjutning. Antalet vilande steg stämde även med räknaren. Detta är ett beräkningsprov med givna tickvärden.
+
+Med simulerade SDL-anrop rymdes 1 980 etiketter på 45 stående skärmstorlekar och träffytornas mittpunkter gav avsett val. Alla fem storlekar av standardteckensnittet innehåller olika tecken för `x`, `~`, `>`, `+` och `-`. Telefonlistan provades i Chromium med 320 pixlars bredd. Kryss, återställning, anteckningar och lokal lagring fungerade. Antalet aktiva slag och de visade raderna stämde med motorns urval vid alla 101 visade procentvärden för det angivna exemplet.
+
 ### Telefonprov
 
 1. Välj åtta korta slag i en fras med normal hastighet. Ange instrument och volym på varje not. Välj **Phrase → Menu → Evolve** och tryck på namnen. Se att kort hjälp visas utan att värden ändras. Dra ett reglage genom namnet hela vägen till Off.
