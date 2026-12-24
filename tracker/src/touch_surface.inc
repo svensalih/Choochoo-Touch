@@ -557,6 +557,8 @@ bool focus(int r,int c) {
   auto v=page();
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
+  if (v==Page::batch && evolveMenu)
+    return (r==12 && batch.evolveBypass) || (r==14 && !c && selected(30));
   if (v==Page::batch && driftMenu && r==1) return c==int(followMenu);
   if (v==Page::batch && driftMenu && followMenu)
     return ((r==2 || r==3) && batch.followSource==(r-2)*4+c+1) ||
@@ -645,6 +647,12 @@ void pollImport() {
       memcpy(previous,reading->lastAge,sizeof(previous));
       touchInvalidate();
     }
+  }
+  if (evolveMenu && batchTrack>=0 && chipnomadState) {
+    static int previous=-1;
+    const auto& now=chipnomadGetPlaybackStatus(chipnomadState)->evolve[batchTrack];
+    int shown=now.phrasePlusOne!=batchPhrase+1 ? -1 : now.percent+(now.returning ? 101:0);
+    if (shown!=previous) { previous=shown; touchInvalidate(); }
   }
   if (driftMenu && batchTrack>=0 && chipnomadState) {
     static int previousMs=0,previousSource=0;
@@ -1010,7 +1018,7 @@ int slider(int r,int c) {
     if (r==11) return c ? scale(band.gain+30,61,255):int(EQGraph::normalized(band.frequency)*255);
     return -1;
   }
-  if (v==Page::batch && c==(driftMenu ? 0:1)) {
+  if (v==Page::batch && c==((driftMenu || evolveMenu) ? 0:1)) {
     auto field=rhythmControl(r);
     if (field.field) return field.thumb();
   }
@@ -1061,13 +1069,13 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   }
   if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
-  if (inlineTiming || (v==Page::batch && (id-100)%8==(driftMenu ? 0:1))) {
+  if (inlineTiming || (v==Page::batch && (id-100)%8==((driftMenu || evolveMenu) ? 0:1))) {
     int row=(id-100)/8;
     auto field=rhythmControl(row);
     if (!inlineTiming && !field.field) return false;
-    if (!driftMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
+    if (!driftMenu && !evolveMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
     rhythmDragging=!finish;
-    const auto b=Surface{w,h,v,tools}.bounds(row,driftMenu ? 0:1);
+    const auto b=Surface{w,h,v,tools}.bounds(row,(driftMenu || evolveMenu) ? 0:1);
     if (inlineTiming) setTiming(scale(x-b.left,b.right-b.left,10)-5);
     else field.set(field.at(x-b.left,b.right-b.left));
     return true;

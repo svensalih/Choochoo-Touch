@@ -223,7 +223,19 @@ int main() {
       assert(!touch::trackRow(Page::phrase,Dock::selection,r));
     }
     touch::Surface selection{l.width,l.height,Page::phrase,Dock::selection};
-    assert(selection.columnsAt(1)==2 && selection.columnsAt(11)==4+touch::effectColumns);
+    assert(selection.columnsAt(1)==3 && selection.columnsAt(11)==4+touch::effectColumns);
+    touch::Surface menu{l.width,l.height,Page::phrase,Dock::menu};
+    assert(menu.columnsAt(1)==2);
+    assert(menu.hit(l.width-1,menu.y(1)+1)==109);
+    assert(selection.hit(l.width-1,selection.y(1)+1)==110);
+    touch::evolveMenu=true;
+    touch::Surface evolve{l.width,l.height,Page::batch};
+    for (int r : {4,6,8}) {
+      assert(evolve.columnsAt(r)==1);
+      assert(evolve.hit(l.width-1,evolve.y(r)+1)==100+r*8);
+    }
+    assert(evolve.columnsAt(14)==3);
+    touch::evolveMenu=false;
     assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==3);
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));
     for (int i=0;i<8;i++) {

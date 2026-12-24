@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "phrase_evolve.h"
 #include "swing_ticks.h"
 #include "synth/instrument_eq.h"
 #include <algorithm>
@@ -7,10 +8,53 @@
 #include <cmath>
 
 namespace touch {
-enum class BatchOp { timing, humanize, swing, fill, eq, drift };
+enum class BatchOp { timing, humanize, swing, fill, eq, drift, evolve };
 struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
+  int evolveVelocity=20,evolveDuration=4,evolveRecovery=5;
+  uint16_t evolveSeed=0;
+  bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
+  int evolveCount=0,evolveTotal=0;
+  StepMask evolveRows;
+  void prepareEvolve(Project& p,int id,bool selection) {
+    const auto& ph=p.phrases[id];
+    const auto& e=ph.evolve;
+    evolveBypass=false;
+    evolveSeed=e.velocity ? e.seed:uint16_t(id+1);
+    evolveVelocity=e.velocity ? e.velocity:20;
+    evolveDuration=e.velocity ? e.duration:4;
+    evolveRecovery=e.velocity ? e.recovery:5;
+    evolveRows=0;
+    evolveCount=evolveTotal=0;
+    evolveReplacing=false;
+    for (int i=0;i<ph.steps();++i) {
+      const auto& row=ph.rows[i];
+      if (row.note>=p.pitchTable.length) continue;
+      const bool use=selection ? mask.has(i):!e.velocity || e.selected(i);
+      if (selection && e.velocity && e.selected(i)!=use) evolveReplacing=true;
+      if (!use) continue;
+      ++evolveTotal;
+      if (!evolveEligible(p,row)) {
+        // Preserve previously chosen temporarily ineligible rows when reopening.
+        if (e.selected(i)) evolveRows|=StepMask::single(i);
+        continue;
+      }
+      ++evolveCount;
+      evolveRows|=StepMask::single(i);
+    }
+  }
+  EvolveSettings evolveValues(bool preview) const {
+    if (!evolveRows || (!preview && !evolveVelocity)) return {};
+    EvolveSettings e{};
+    e.seed=evolveSeed;
+    e.velocity=uint8_t(std::max(1,evolveVelocity));
+    e.duration=uint8_t(evolveDuration);
+    e.recovery=uint8_t(evolveRecovery);
+    e.bypass=preview && (evolveBypass || !evolveVelocity);
+    for (int i=0;i<PHRASE_STEPS;++i) if (evolveRows.has(i)) e.select(i,true);
+    return e;
+  }
   int driftAmount=0,driftSpeed=1,driftReturn=35;
   int driftDirection=0,driftBeats=0,driftLimit=0,driftAlternate=-1;
   int driftMode=0, rateEnd=DriftSettings::Milliseconds, cycleEnd=DriftSettings::Phrase;
@@ -65,7 +109,7 @@ struct Batch {
     return low+int((uint64_t(draw(row,stream))*unsigned(high-low+1))>>32);
   }
   bool rhythm() const {
-    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::swing || op==BatchOp::drift;
+    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::evolve || op==BatchOp::swing || op==BatchOp::drift;
   }
   // An absolute editor for one note and a relative shift for a selection.
   int timingAt(const PhraseRow* rows,int i,int steps=DEFAULT_STEPS) const {
@@ -185,7 +229,8 @@ struct RhythmPreview {
   RhythmPreview(const Project& p,int index,int track,const Batch& b,bool original=false)
     : phrase(p.phrases[index]),groove(p.grooveSettings) {
     if (original || !b.rhythm()) return;
-    if (b.editsGroove()) b.setGroove(groove,track);
+    if (b.op==BatchOp::evolve) phrase.evolve=b.evolveValues(true);
+    else if (b.editsGroove()) b.setGroove(groove,track);
     else b.apply(phrase.rows,p.pitchTable.length,phrase.steps());
   }
 };

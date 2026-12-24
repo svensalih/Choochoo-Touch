@@ -2231,7 +2231,11 @@ bool writeBatch(touch::Batch& b,int instrument) {
     for (int i=0;i<16;++i) any|=b.fillTarget(i,phraseRows[i]);
     if (!any || !prepareTouchPhrase()) return false;
   }
-  if (b.editsGroove()) {
+  if (b.op==touch::BatchOp::evolve) {
+    // All references use the same settings, even in the canonical bar editor.
+    if (!editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
+    p.phrases[phraseIdx].evolve=b.evolveValues(false);
+  } else if (b.editsGroove()) {
     if (!editHistoryCapture(EditObject::groove)) return false;
     b.setGroove(p.grooveSettings,*pSongTrack);
   } else if (b.op==touch::BatchOp::eq && b.scope==2) {
@@ -2324,6 +2328,8 @@ void touchEditStep(int action,int value) {
     lastInstrument=step.instrument;
   }
   if (action==7) touch::clearNote(step);
+  if (step.note>=chipnomadState->project.pitchTable.length || action==1)
+    chipnomadState->project.phrases[phraseIdx].evolve.remove(row);
   if (action==8) step.timing=std::clamp(value,-5,5);
   projectModified=1;
   canonicalFinishEdit();

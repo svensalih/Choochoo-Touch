@@ -252,6 +252,10 @@ static bool canMakeUnique(const Project& p) {
 static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && lengthPanel(tools) && r>=7 && r<14) return lengthLabel(r,c);
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
+  if (v==Page::phrase && tools==Dock::menu && r==1) {
+    if (c) return "Evolve";
+    return touchPhraseIndex()<0 ? "Empty phrase":number("Phrase %d",touchPhraseIndex());
+  }
   if (v==Page::phrase && tools==Dock::menu && c==4) {
     if (r==11) return "Cycle";
     if (r==12) return "Drift";
@@ -295,7 +299,7 @@ static const char* trackerCell(Page v,int r,int c) {
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
   if (v==Page::phrase && tools==Dock::selection) {
-    if (r==1) return c ? "All":number("Deselect %d",batch.count());
+    if (r==1) return c==2 ? "Evolve":c ? "All":number("Deselect %d",batch.count());
     if (r==12 || r==13) {
       static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Cancel"};
       if (r==12 && c==1) return number("Humanize %d",batch.count());
@@ -555,6 +559,15 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return;
+  if (v==Page::phrase && r==1 &&
+      ((tools==Dock::menu && c==1) || (tools==Dock::selection && c==2))) {
+    if (tools==Dock::menu) batch.range(0,activeSteps-1);
+    if (!batch.mask) { screenMessage(MESSAGE_TIME,"Select steps first"); return; }
+    int id=touchPhraseIndex();
+    batch.evolveShared=id>=0 && sharedPhrase(chipnomadState->project,chainId(),id);
+    openBatch(int(BatchOp::evolve));
+    return;
+  }
   if (v==Page::phrase && tools==Dock::menu && r==12 && c==4) {
     batch.range(0,activeSteps-1);
     openBatch(int(BatchOp::drift));

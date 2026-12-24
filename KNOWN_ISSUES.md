@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 12
+
+- Evolve gäller nya anslag på enkla samplade instrument och chops med angivna värden. Se [guiden](docs/AMBR_EVOLVE.md) för undantag. Långa ljud behåller anslagets styrka. Ändringar av tidsreglagen kan flytta det aktuella procentvärdet.
+- Använd Save As. Projekt med Evolve kräver Preview 12 eller senare. Rörlig tid sparas inte. Kontrollera uppspelning i AMBR eller exportera ljud för att bevara variationer, eftersom främmande trackerformat saknar Evolve.
+- Hörbar balans, långa körningar, beröring på telefon samt samtidiga förlopp på åtta spår återstår att utvärdera på Android.
+
 # AMBR 0.3.0 Preview 11
 
 - Äldre projekt öppnas i Hits. Aktiva Soft, Digital och Unstable kan låta annorlunda. Använd Save As för att behålla en äldre kopia. Äldre appar kan sakna stöd för Time och långa återhämtningstider.

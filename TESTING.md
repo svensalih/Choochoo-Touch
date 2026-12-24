@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 12
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Åtta riktade Evolve-tester godkändes lokalt med 3 017 kontroller. De omfattar 90 tidskombinationer, urval, steg 128, nivågränser, upprepade fraser på olika spår, befintlig Age, återgång, skyddade och ärvda nivåer, Cycle, varierande buffertstorlek, liveändringar och två WAV-stems. Även CCT 20 med och utan Drift, äldre format, ogiltiga värden samt simulerad panel med Apply, Bypass och Cancel ingår. Pekgeometri och Java-kontroller är godkända.
+
+På telefon återstår [lyssningsprovet](docs/AMBR_EVOLVE.md), Undo efter Apply, Save As, återöppning, aktiva FX, kombination med Drift och långvarig uppspelning av åtta spår.
+
 # AMBR 0.3.0 Preview 11
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Samtliga 26 riktade Age-tester med 10 150 kontroller godkändes lokalt. De omfattar ett 64-taktersförlopp med två olika anslagstätheter, en uthållen röst, chop 128, förlängd halveringstid i Hits, återgång, Freeze, Reset, Print, ljudkurvor och CCT/CNI. Pektester med simulerat gränssnitt gick igenom. Ett separat lokalt stresstest av åtta DSP-röster vid 44,1, 48, 96 och 192 kHz slutfördes utan rapporterade minnesfel eller odefinierat beteende med ASan och UBSan.

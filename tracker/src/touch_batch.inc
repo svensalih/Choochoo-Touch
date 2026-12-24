@@ -42,12 +42,18 @@ static bool validBatch() {
 static void cancelBatch() {
   if (!batchOpen) return;
   if (eqMenu) { closeEQ(); eqMenu=false; }
-  batchOpen=rhythmDirty=humanMenu=driftMenu=followMenu=batch.single=false;
+  batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
   touchInvalidate();
 }
 
 static bool originalBatch() {
+  if (evolveMenu) {
+    const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
+    const auto next=batch.evolveValues(false);
+    return !batch.evolveBypass && e.velocity==next.velocity && e.duration==next.duration &&
+      e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
+  }
   if (driftMenu) {
     const auto& d=chipnomadState->project.grooveSettings.drift[batchTrack];
     const auto link=chipnomadState->project.grooveSettings.links[batchTrack];
@@ -90,6 +96,16 @@ static void openBatch(int op,bool single=false) {
   batch.op=BatchOp(op);
   eqMenu=batch.op==BatchOp::eq;
   driftMenu=batch.op==BatchOp::drift;
+  evolveMenu=batch.op==BatchOp::evolve;
+  if (evolveMenu) {
+    batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
+    if (!batch.evolveCount && !p.phrases[batchPhrase].evolve.velocity) {
+      screenMessage(MESSAGE_TIME,"Select one-shots or chops");
+      evolveMenu=false;
+      return;
+    }
+    rhythmDirty=true;
+  }
   if (driftMenu) {
     const auto d=p.grooveSettings.drift[batchTrack];
     const auto link=p.grooveSettings.links[batchTrack];
@@ -181,6 +197,7 @@ struct RhythmControl {
     if (field==&batch.driftAmount && *field!=v) batch.driftAlternate=-1;
     *field=v;
     if (driftMenu) batch.driftBypass=false;
+    if (evolveMenu) batch.evolveBypass=false;
     if (humanMenu) choices.adjust(batch);
     rhythmDirty=true;
     touchInvalidate();
@@ -192,6 +209,12 @@ static int driftReference(int end) {
   return playbackDriftSpan(&chipnomadState->project,*pSongRow,batchTrack,*pChainRow,end);
 }
 static RhythmControl rhythmControl(int r) {
+  if (evolveMenu) {
+    if (r==4) return {&batch.evolveVelocity,0,100};
+    if (r==6) return {&batch.evolveDuration,0,8};
+    if (r==8) return {&batch.evolveRecovery,0,9};
+    return {};
+  }
   if (driftMenu) {
     if (followMenu) {
       if (r==5 && batch.followSource) return {&batch.followAmount,-100,100};
@@ -231,6 +254,37 @@ static RhythmControl rhythmControl(int r) {
 static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
+  if (evolveMenu) {
+    switch (r) {
+    case 0: return "< Cancel Evolve";
+    case 1:
+      snprintf(buf,sizeof(buf),"T%d  Phrase %d%s",batchTrack+1,batchPhrase,batch.evolveShared ? "  Shared":"");
+      return buf;
+    case 2:
+      snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
+      return buf;
+    case 3: return "Velocity";
+    case 4: return batch.evolveVelocity ? number("+/- %d %%",batch.evolveVelocity):"Off";
+    case 5: return "Duration";
+    case 6: return batch.evolveDuration ? number("%d Bars",1<<batch.evolveDuration):"1 Bar";
+    case 7: return "Recovery";
+    case 8: return !batch.evolveRecovery ? "Off - hold":batch.evolveRecovery==1 ? "1 Bar":
+      number("%d Bars",1<<(batch.evolveRecovery-1));
+    case 9: {
+      if (!batch.evolveVelocity || !batch.evolveCount) return "Evolve off";
+      const auto& now=chipnomadGetPlaybackStatus(chipnomadState)->evolve[batchTrack];
+      if (now.phrasePlusOne!=batchPhrase+1) return "Waiting for phrase";
+      return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
+    }
+    case 10: return batch.evolveCount<batch.evolveTotal ? "No FX, loops or Tables":"One-shots and chops";
+    case 11: return batch.evolveReplacing ? "Replaces prior selection":
+      batch.evolveShared ? "All uses of this phrase":"";
+    case 12: return batch.evolveBypass ? "Bypassed - hear Evolve":"Bypass";
+    case 13: return batch.evolveVelocity ? "Apply":"Apply off";
+    case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
+    default: return "";
+    }
+  }
   if (driftMenu) {
     if (r==1) {
       if (!c) return followMenu ? number("Own T%d",batchTrack+1):number("Track %d",batchTrack+1);
@@ -445,6 +499,9 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (evolveMenu && batch.evolveVelocity && !batch.evolveCount) {
+      screenMessage(MESSAGE_TIME,"No playable selection"); return;
+    }
     if (driftMenu && followMenu &&
         !p.grooveSettings.canFollow(batchTrack,batch.followSource,p.tracksCount)) {
       screenMessage(MESSAGE_TIME,"Choose source track"); return;
@@ -458,9 +515,16 @@ static void batchTap(int r,int c) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
-    batchOpen=rhythmDirty=humanMenu=driftMenu=followMenu=batch.single=false;
+    batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
+    return;
+  }
+  if (evolveMenu) {
+    if (r==12) {
+      batch.evolveBypass=!batch.evolveBypass;
+      rhythmDirty=true;
+    }
     return;
   }
   if (driftMenu) {

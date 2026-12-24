@@ -1,3 +1,8 @@
+# AMBR 0.3.0 Preview 12
+
+- **Phrase → Menu → Evolve** ger individuella styrkeförändringar på one-shots och chops. Öppna även direkt från en markering. Velocity, Duration och Recovery kan förhandslyssnas med Bypass, Apply och Cancel.
+- Minnet är separat för varje kombination av spår och fras. Samma fras kan återanvändas i en Chain. Inställningar och urval sparas i CCT 20 när funktionen används.
+
 # Förstudie efter Preview 11
 
 - [Phrase Aging](docs/AMBR_PHRASE_AGING.md) undersöker återanvända fraser, skyddade noter och samspel med Cycle, Drift, Humanize och Age. Ett fristående prov i `tools/ambr_phrase_aging` kontrollerar styrvärden och möjliga timingkonflikter. Appen och filformatet är oförändrade.

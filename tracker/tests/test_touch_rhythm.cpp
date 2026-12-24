@@ -38,6 +38,7 @@ static const char* number(const char* fmt,int n) {
 static bool writeBatch(Batch& b,int) {
   ++commits;
   auto& p=chipnomadState->project;
+  if (b.op==BatchOp::evolve) { p.phrases[0].evolve=b.evolveValues(false); return true; }
   if (b.editsGroove()) b.setGroove(p.grooveSettings,track);
   else b.apply(p.phrases[0].rows,p.pitchTable.length);
   return true;
@@ -458,5 +459,52 @@ TEST_CASE_FIXTURE(Editor,"Drift Rate and Full Cycle panel keeps targets and spee
   batchTap(14,2);
   CHECK(commits==1);
   CHECK(p.grooveSettings.drift[0].target==16);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and reopens saved settings") {
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  auto& phrase=p.phrases[0];
+  for (int i=0;i<4;i++) phrase.rows[i].instrument=0;
+  REQUIRE(evolveEligible(p,phrase.rows[0]));
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  CHECK(batch.evolveCount==2);
+  CHECK(hear().phrase.evolve.velocity==20);
+  CHECK(phrase.evolve.velocity==0);
+  rhythmControl(4).set(70);
+  rhythmControl(6).set(8);
+  rhythmControl(8).set(0);
+  auto first=hear().phrase.evolve;
+  CHECK(first.velocity==70); CHECK(first.duration==8); CHECK(first.recovery==0);
+  CHECK(first.selected(0)); CHECK_FALSE(first.selected(1)); CHECK(first.selected(2));
+  batchTap(14,2);
+  CHECK(!batchOpen);
+  CHECK(phrase.evolve.velocity==0);
+  CHECK(commits==0);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(4).set(50);
+  batchTap(13,0);
+  REQUIRE(commits==1);
+  CHECK(phrase.evolve.velocity==50);
+  tools=Dock::menu;
+  batch.range(0,15);
+  openBatch(int(BatchOp::evolve));
+  CHECK(batch.evolveCount==2);
+  CHECK(batch.evolveVelocity==50);
+  batchTap(12,0);
+  CHECK(hear().phrase.evolve.bypass==1);
+  CHECK(phrase.evolve.bypass==0);
+  rhythmControl(4).set(0);
+  CHECK(std::string(batchText(13,0))=="Apply off");
+  batchTap(13,0);
+  CHECK(phrase.evolve.velocity==0);
+  CHECK(commits==2);
 }
 }

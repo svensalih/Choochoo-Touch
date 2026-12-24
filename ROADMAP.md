@@ -1,8 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 11 · Separat testgren
+Android · 0.3.0 Preview 12 · Separat testgren
 
-## Förstudie • Phrase Aging
+## Preview 12 • Evolve i Phrase
+
+[Velocity, Duration och Recovery](docs/AMBR_EVOLVE.md) är införda för samplade engångsljud och chops. Utvärdera den gradvisa förändringen mot ett fast Humanize-förslag på telefon. Kontrollera att markerade anslag förändras, skyddade anslag låter som tidigare och att återgången känns användbar. Timing och Activity väntar på nytt beslut.
+
+## Tidigare förstudie • Phrase Aging
 
 [Studien och beslutsunderlaget](docs/AMBR_PHRASE_AGING.md) är klara. Utvärdera Preview 11 på telefon. Förslag för nästa lyssningsprov är Evolve med gradvis Velocity på valda källrader, separat aktiv tid per spår och fras samt återgång. Jämför med en fast Humanize-variation. Pröva Timing och Activity separat efter utvärdering. Ingen ny appfunktion är beslutad.
 
