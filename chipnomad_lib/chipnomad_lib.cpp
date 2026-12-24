@@ -10,6 +10,7 @@
 #include "synth/braids_voice.h"
 #include "synth/sample_voice.h"
 #include "synth/sample_age.h"
+#include "phrase_evolve.h"
 #include "synth/soundbank_voice.h"
 #include "synth/scwf_voice.h"
 #undef LUT_FM_FREQUENCY_QUANTIZER
@@ -192,11 +193,61 @@ struct LiveSendRamp {
   }
 };
 
+// One active transport clock per (track, phrase). The clock is independent
+// of chord size, Cycle phase, lookahead and the number of source ticks
+// consumed by wide Drift. Reading it never advances a second time.
+class EvolveMemory {
+  uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
+ public:
+  EvolveReading active[PROJECT_MAX_TRACKS]{};
+  void begin() {
+    memset(elapsed,0,sizeof(elapsed));
+    memset(active,0,sizeof(active));
+  }
+  void reconcile(const Project& old,const Project& next) {
+    for (int i=0;i<PROJECT_MAX_PHRASES;++i)
+      if (old.phrases[i].evolve.velocity && !next.phrases[i].evolve.velocity)
+        for (auto& bank:elapsed) bank[i]=0;
+  }
+  void tick(Project& p,const PlaybackState& playback) {
+    for (int t=0;t<p.tracksCount;++t) {
+      auto& display=active[t];
+      if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.velocity)
+        ++elapsed[t][display.phrasePlusOne-1];
+      display={};
+      const auto& track=playback.tracks[t];
+      if (track.mode==PlaybackMode::none || track.mode==PlaybackMode::stopped ||
+          track.mode==PlaybackMode::phraseRow) continue;
+      const auto id=playbackResolvePhraseAt(&p,track.songRow,t,track.chainRow);
+      if (id>=PROJECT_MAX_PHRASES) continue;
+      const auto& e=p.phrases[id].evolve;
+      if (!e.velocity) continue;
+      display.phrasePlusOne=id+1;
+      const float value=evolveProgress(e,elapsed[t][id],display.returning);
+      display.percent=uint8_t(value*100.f+.5f);
+    }
+  }
+  float attack(Project& p,int t,const PlaybackTrackState& track) const {
+    const int id=soundingPhrase(p,track,t);
+    if (id<0) return 1.f;
+    const auto& ph=p.phrases[id];
+    const auto& e=ph.evolve;
+    if (!e.velocity || e.bypass || !e.selected(track.liveStep)) return 1.f;
+    const auto& row=ph.rows[track.liveStep];
+    if (row.instrument!=track.note.instrument || !evolveEligible(p,row)) return 1.f;
+    for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
+      if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return 1.f;
+    bool returning;
+    return evolveMultiplier(e,track.liveStep,row.volume,evolveProgress(e,elapsed[t][id],returning));
+  }
+};
+
 class AudioCommandQueue {
   using VocoderPool = TrackAudioVocoderPool<VOICE_OWNER_COUNT * 4>;
  public:
   MidiRecording midiRecording;
   SampleAgeMemory sampleAge;
+  EvolveMemory evolve;
   struct SendRamps { LiveSendRamp reverb, delay; };
   SendRamps sends[PROJECT_MAX_TRACKS]{};
 
@@ -535,6 +586,7 @@ class AudioCommandQueue {
     }
 #endif
     sampleAge.reconcile(state->audioProject,snapshot.project);
+    evolve.reconcile(state->audioProject,snapshot.project);
     publishRows(state->audioProject,snapshot.project);
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
@@ -894,6 +946,7 @@ class AudioCommandQueue {
     if (slot < 0) return;
     PlaybackStatus& status = statusSlots_[slot].value;
     memcpy(status.tracks, playback->tracks, sizeof(status.tracks));
+    memcpy(status.evolve,evolve.active,sizeof(status.evolve));
     memcpy(status.lastAge, sampleAge.last, sizeof(status.lastAge));
     for (int track = 0; track < PROJECT_MAX_TRACKS; ++track)
       for (int lane = 0; lane < INSTRUMENT_LAYER_COUNT; ++lane) {
@@ -2883,6 +2936,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     chipnomadMidiPanic(state);
     playbackStop(&state->playbackState);
     state->audioCommands->sampleAge.begin();
+    state->audioCommands->evolve.begin();
     state->monkPreview->kill();state->sidPreview->kill();state->fourOpPreview->kill();state->dx7Preview->kill();state->opllPreview->kill(); state->oplPreview->kill();state->simpleChipPreview->kill(); state->opllPreviewTrack = -1;
   }
   state->audioCommands->servicePendingStart(&state->playbackState, dueMicros);
@@ -2968,6 +3022,8 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     if (!transportWasPlaying) state->audioCommands->sampleAge.begin();
     else state->audioCommands->sampleAge.advance();
     state->audioCommands->sampleAge.updateReadings(state->audioProject);
+    if (!transportWasPlaying) state->audioCommands->evolve.begin();
+    state->audioCommands->evolve.tick(state->audioProject,state->playbackState);
   }
   updateInstrumentVoices(state, dueMicros,transportPlaying && state->audioCommands->listening.track<0);
   retireLayerTracks(state);
@@ -4126,8 +4182,17 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
       ? sampleDecodeSliceCount(sample->slice):0;
     // Stage once on the sequencer tick, before the optional delayed render.
     // Mid-tick MIDI, project refreshes and previews never consume the history.
-    if (track->note.noteTriggered && scheduledOwner<0 && (transportTick || !track->drift.delay))
-      for (int slot=0;slot<track->chordVoiceCount;++slot) voices[slot]->stageAge(0.f);
+    if (track->note.noteTriggered && scheduledOwner<0 && (transportTick || !track->drift.delay)) {
+      const bool sequenced=transportTick && trackIdx<PROJECT_MAX_TRACKS &&
+        !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
+        track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
+      const float multiplier=sequenced ?
+        state->audioCommands->evolve.attack(*project,trackIdx,*track):1.f;
+      for (int slot=0;slot<track->chordVoiceCount;++slot) {
+        voices[slot]->stageAge(0.f);
+        voices[slot]->stageEvolve(multiplier);
+      }
+    }
     if (transportTick && trackIdx<PROJECT_MAX_TRACKS &&
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped &&

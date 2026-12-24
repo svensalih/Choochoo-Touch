@@ -547,6 +547,7 @@ static int conversionShiftedContentEqual(Project* p, int src, int transpose,
   const Phrase* b = &p->phrases[target];
   const uint8_t maxNote = conversionMaxNote(p);
   if (a->steps()!=b->steps()) return 0;
+  if (memcmp(&a->evolve,&b->evolve,sizeof(EvolveSettings))) return 0;
   for (int n = 0; n < a->steps(); n++) {
     const uint8_t* aRow = reinterpret_cast<const uint8_t*>(&a->rows[n]);
     const uint8_t* bRow = reinterpret_cast<const uint8_t*>(&b->rows[n]);
@@ -580,6 +581,7 @@ static int conversionShiftedPairEqual(Project* p, int a, int aTranspose,
   const Phrase* pb = &p->phrases[b];
   const uint8_t maxNote = conversionMaxNote(p);
   if (pa->steps()!=pb->steps()) return 0;
+  if (memcmp(&pa->evolve,&pb->evolve,sizeof(EvolveSettings))) return 0;
   for (int n = 0; n < pa->steps(); n++) {
     uint8_t aNote = pa->rows[n].note;
     uint8_t bNote = pb->rows[n].note;

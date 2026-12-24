@@ -56,8 +56,12 @@ struct LengthEdit {
     if (value<1 || value>PHRASE_STEPS || (!confirm && losesData(ph))) return false;
     Phrase blank;
     phraseClear(&blank);
-    for (int i=std::min(value,original);i<std::max(value,original);++i)
-      ph.rows[i]=(repeat && value>original) ? ph.rows[i%original]:blank.rows[0];
+    for (int i=std::min(value,original);i<std::max(value,original);++i) {
+      const bool copy=repeat && value>original;
+      ph.rows[i]=copy ? ph.rows[i%original]:blank.rows[0];
+      ph.evolve.select(i,copy && ph.evolve.selected(i%original));
+    }
+    if (!ph.evolve.any()) ph.evolve={};
     if (ph.cycle>value) {
       ph.cycle=0;
       ph.continueCycle=false;

@@ -657,6 +657,8 @@ void SampleVoice::moveAge(float wear) {
 
 void SampleVoice::noteOn() {
   if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return; }
+  evolveGain_=pendingEvolve_;
+  pendingEvolve_=1.f;
   ageWear_=pendingAge_;
   pendingAge_=0.f;
   ageRegion_=pendingRegion_;
@@ -850,6 +852,11 @@ inline void SampleVoice::processFrame(float* stereo) {
 
 void SampleVoice::finishFrame(float* stereo) {
   if (runningAge_) ageDSP_.process(stereo);
+  // Keep the modulation local to the hit, after Age and before the de-click fade.
+  if (evolveGain_!=1.f) {
+    stereo[0]*=evolveGain_;
+    stereo[1]*=evolveGain_;
+  }
   if (rampRemaining_) {
     float blend = (float)(rampFrames_ - rampRemaining_ + 1) / rampFrames_;
     for (int channel = 0; channel < 2; ++channel)

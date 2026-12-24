@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 12
+
+EvolveSettings ligger före radfältet i Phrase så att publiceringen av aktiva rader, Undo, kopior och Make unique tar med urval, startvärde och parametrar. CCT 20 används när en fras har Evolve. Tillägget AMBR evolve följer efter eventuella Drift- och Follow-inställningar och kontrolleras vid läsning. Saknade eller ogiltiga värden för den nya sektionen avvisas. Äldre projekt behåller sitt befintliga val av format.
+
+AudioCommandQueue äger 32 KiB för 8 × 1 024 aktiva tidsräknare. Vid en transporttick uppdateras föregående aktiva fras en gång per spår. Räknaren följer transporten oberoende av förläsning, antal anslag, Cycle och antalet källtick i bred Drift. EvolveReading publicerar aktuell fras, riktning och procent. En ny transport nollställer klockorna. Förhandsvisning använder befintlig RhythmPreview och Bypass är tillfälligt.
+
+Målets storlek är 60–100 % av valt utslag utifrån ett sparat startvärde och källraden. Riktningen växlar i urvalets ordning, med första anslaget nedåt och nivå 127 alltid nedåt. Styrkan begränsas till intervallet 1–127. Ljudmotorn använder den klingande radens ursprung. SampleVoice tar över den förberedda faktorn vid noteOn, även vid fördröjning. Faktorn tillämpas efter Age och före övergången mellan röster. Därmed ändras varken ärvd volym, accent, Age-minne eller sequencerns slumptillstånd. Ingen allokering krävs per anslag.
+
 # AMBR 0.3.0 Preview 11
 
 Age använder transportens klocka på 24 tick per beat och 96 tick per fyrslagstakt. Hits använder föregående beräkning av anslag och halveringstid. Time lagrar en starttick per spår, instrument och region i samma minne. Efter första anslaget räknas tiden även mellan anslag. Utan återhämtning begränsas förloppet till Duration. Annars ger resten vid division med summan av Duration och Recovery positionen längs en linjär upp- och nedgång. Tempoändringar följer transporten. En ändrad längd förankras i befintlig nivå och riktning.

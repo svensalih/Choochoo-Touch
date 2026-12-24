@@ -450,11 +450,37 @@ struct CyclePhase {
   uint8_t period, offset;
 };
 
+// Shared by every reference to this phrase. Runtime time belongs to the player.
+// Keep a fixed-width, trivially copyable mask for Undo and audio snapshots.
+struct EvolveSettings {
+  uint32_t mask[4];
+  uint16_t seed;
+  uint8_t velocity; // +/- percent, zero disables
+  uint8_t duration; // log2 bars, 0..8
+  uint8_t recovery; // 0 holds, 1..9 returns in 1..256 bars
+  uint8_t bypass;   // preview only
+
+  bool selected(int i) const {
+    return unsigned(i)<PHRASE_STEPS && (mask[i/32] & (1u<<(i%32)));
+  }
+  bool any() const { return mask[0] || mask[1] || mask[2] || mask[3]; }
+  void select(int i,bool on) {
+    if (unsigned(i)>=PHRASE_STEPS) return;
+    if (on) mask[i/32]|=1u<<(i%32);
+    else mask[i/32]&=~(1u<<(i%32));
+  }
+  void remove(int i) {
+    select(i,false);
+    if (!any()) *this={};
+  }
+};
+
 struct Phrase {
   char name[ARRANGEMENT_NAME_SIZE];
   uint8_t length;
   uint8_t cycle; // 0 = full, otherwise repeat the first N rows
   bool continueCycle;
+  EvolveSettings evolve;
   PhraseRow rows[PHRASE_STEPS];
   int steps() const { return length && length<=PHRASE_STEPS ? length : DEFAULT_STEPS; }
   int sourceStep(int step, CyclePhase incoming) const {

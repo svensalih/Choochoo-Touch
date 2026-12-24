@@ -79,7 +79,14 @@ struct SampleAgeReading {
   uint32_t reset;
 };
 
+struct EvolveReading {
+  uint16_t phrasePlusOne;
+  uint8_t percent;
+  bool returning;
+};
+
 struct PlaybackStatus {
+  EvolveReading evolve[PROJECT_MAX_TRACKS];
   SampleAgeReading lastAge[PROJECT_MAX_TRACKS];
   PlaybackTrackState tracks[PROJECT_MAX_TRACKS];
   PlaybackLayerStatus layerTracks[PROJECT_MAX_TRACKS][INSTRUMENT_LAYER_COUNT];

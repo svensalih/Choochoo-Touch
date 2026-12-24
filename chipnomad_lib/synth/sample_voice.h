@@ -27,6 +27,8 @@ class SampleVoice {
   // sample replacement only its de-click tail may be read.
   void prepareDelay(const InstrumentSample* incoming);
   // Staging is independent of the outgoing voice during sub-tick Drift.
+  void stageEvolve(float gain) { pendingEvolve_=gain; }
+  float evolveAtAttack() const { return evolveGain_; }
   void stageAge(float wear,uint32_t key=0,int region=-1) {
     pendingAge_=wear; pendingKey_=key; pendingRegion_=region;
   }
@@ -61,6 +63,7 @@ class SampleVoice {
   const int16_t* configuredPCM_=nullptr;
   float outputSampleRate_;
   float pendingAge_ = 0, ageWear_ = 0;
+  float pendingEvolve_ = 1.f, evolveGain_ = 1.f;
   uint32_t pendingKey_=0;
   int pendingRegion_=-1,ageRegion_=-1;
   bool runningAge_=false;
