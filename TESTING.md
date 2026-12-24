@@ -6,6 +6,12 @@ Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `
 - En jämförelse med Soft-formeln från Preview 8 vid 44,1 och 48 kHz gav exakt samma värden för tre slitagegrader och två styrkor på testvektorn. Liveändringar, övergång till bypass och återstart utan kvarvarande ljud i fördröjningsbufferten ingår.
 - Nivåer och inaktiva typer kontrollerades i CCT och CNI, inklusive äldre instrument, ogiltiga värden och saknade fält. Ändringar av blandningen behåller slitaget under pågående uppspelning.
 
+På `535cbc16` godkändes samtliga 1 537 lokala värdtester med 143 354 625 kontroller samt livscykelproven för Stretch och Beads. [Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51481337999) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51481338018) godkändes på GitHub för samma kod.
+
+**Extra belastningsprov på värddatorn.** Åtta samtidiga instanser av SampleAgeDSP kördes med varierande styrkor, omstarter, bypass, växlande blockstorlek och 3 145 728 stereoramar per samplingsfrekvens vid 44,1, 48, 96 och 192 kHz. Samtliga numeriska testvärden höll sig inom ±1 per röst. AddressSanitizer, LeakSanitizer och UndefinedBehaviorSanitizer rapporterade inga fel i det avslutade provet. Varje instans upptog 2 212 byte på värddatorn. Provet omfattade enbart Age och säger inget om maximal sammanlagd mixnivå eller ljudlatens på Android.
+
+Det lokala paketet för ARM64 klarade ZIP-kontroll, APK-signatur v2/v3 och zipalign med 16 KiB sidstorlek. Biblioteket i APK-filen och de båda filerna i den lokala ZIP-filen verifierades byte för byte. I Chromium vid 320 pixlars bredd kontrollerades testlistans kryss, räknare, återläsning, anteckningar och beräknade styrkor med ett lokalt simulerat webbsvar. Lagring av lokalt öppnade filer kan bero på telefonens webbläsare.
+
 **Telefonprov återstår.** Följ [Age-guiden](docs/AMBR_AGE.md) med egna samplingar. Lyssna efter ändringarnas styrka, klick under dragning och nivåskillnader när alla typer används samtidigt. Kontrollera återöppning, flera spår och ett äldre projekt. Ingen fysisk enhet eller emulator har använts för dessa prov.
 
 # AMBR 0.3.0 Preview 8
