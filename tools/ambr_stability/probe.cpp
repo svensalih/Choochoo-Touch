@@ -84,8 +84,10 @@ struct Fixture {
   std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> s{chipnomadCreate(),chipnomadDestroy};
   Project& p=s->project;
   int hz, bpm, mode;
+  const bool withPitch;
 
-  Fixture(int rate,int tempo,int flags,Edge edge=Edge::None):hz(rate),bpm(tempo),mode(flags) {
+  Fixture(int rate,int tempo,int flags,Edge edge=Edge::None,bool pitch=true)
+      :hz(rate),bpm(tempo),mode(flags),withPitch(pitch) {
     projectFree(&p);
     projectInitTouchSong(&p);
     p.tickRate=bpm*.4f;
@@ -128,7 +130,7 @@ struct Fixture {
       if (mode&Evolve) {
         auto& e=ph.evolve;
         e.velocity=75;
-        if (edge==Edge::None || edge==Edge::Dense) {
+        if (withPitch && (edge==Edge::None || edge==Edge::Dense)) {
           e.pitchCents=700;
           e.pitchDirection=t%3;
           e.semitones=t%2;
@@ -188,7 +190,7 @@ struct Fixture {
     } else {
       auto draft=p.phrases[1];
       draft.evolve.startMs=(second%5+1)*10;
-      draft.evolve.pitchCents=(1+second%12)*100;
+      if (withPitch) draft.evolve.pitchCents=(1+second%12)*100;
       require(chipnomadQueueRhythmPreview(s.get(),1,draft,p.grooveSettings),"preview");
     }
   }
@@ -230,8 +232,8 @@ struct Stats {
 };
 constexpr int warmup=4;
 long clockError(int hz,int bpm,long ticks);
-void measure(int hz,int bpm,int mode,int block,int seconds) {
-  Fixture f(hz,bpm,mode);
+void measure(int hz,int bpm,int mode,int block,int seconds,bool pitch=true) {
+  Fixture f(hz,bpm,mode,Edge::None,pitch);
   float out[2048]{};
   Stats stats;
   const double budget=block*1e6/hz;
@@ -487,6 +489,22 @@ void recallStudy() {
     auto& dest=loaded.phrases[8];
     const auto& sample=loaded.instruments[1].chip.sample;
     require(sample.sampleRate==rate && dest.steps()==128 && !dest.evolve.enabled(),"loaded format");
+    // Run the saved copy in a new player at a fixed output rate. With
+    // 48 ticks per second each source row occupies exactly 6,000 frames.
+    loaded.chains[1].rows[0].phrase=8;
+    for (int t=0;t<8;++t) if (t!=1) loaded.song[0][t]=EMPTY_VALUE_16;
+    constexpr int output=48000;
+    chipnomadInitChips(s.get(),output,nullptr);
+    require(chipnomadQueuePlaybackStartSong(s.get(),0,0,1),"restart fixed copy");
+    float buffer[512]{};
+    auto play=[&](int frames) {
+      while (frames>0) {
+        const int n=std::min(frames,256);
+        require(chipnomadRender(s.get(),buffer,n)==n,"render copy");
+        frames-=n;
+      }
+    };
+    double worst=0;
     for (int i=0;i<128;++i) {
       const auto& row=dest.rows[i];
       require(touch::chosenChop(row,128)==i && row.instrument==1,"saved selector");
@@ -498,8 +516,17 @@ void recallStudy() {
       const SampleStart fixed{0,0,row.dynamics.startMicros};
       require(expected && evolveStartFrames(loaded,row,0,fixed)==expected,"saved source frame");
       require(fixed.offset(rate/200,rate)==0,"cap after trim");
+      play(8);
+      const auto cursor=s->sampleVoices[1][0]->playbackFrame();
+      const auto goal=sample.sliceBounds[i]+expected+8.*rate/output*std::exp2(pitch/1200.);
+      const auto error=std::abs(cursor-goal);
+      if (!(error<.0001))
+        std::printf("rate=%d chop=%d cursor=%.8f expected=%.8f pitch=%d\n",rate,i+1,cursor,goal,pitch);
+      require(error<.0001,"reloaded chop cursor");
+      worst=std::max(worst,error);
+      play(6000-8);
     }
-    std::printf("CCT27 hz=%d selectors=128 offsets=128 pitch=128 trim=128\n",rate);
+    std::printf("CCT27 hz=%d selectors=128 offsets=128 pitch=128 trim=128 cursors=128 maxError=%.9g\n",rate,worst);
   }
 }
 
@@ -603,6 +630,14 @@ int main(int argc,char** argv) {
   bool ok=true;
   const bool full=argc==2 && !std::strcmp(argv[1],"full");
   std::printf("project_bytes=%zu age_bytes=%zu\n",sizeof(Project),sizeof(SampleAgeMemory));
+  if (argc==2 && !std::strcmp(argv[1],"pitch")) {
+    // Reverse the order in each pair to reduce bias from host load.
+    for (bool enabled:{false,true,true,false,false,true,true,false}) {
+      std::printf("pitch=%s\n",enabled ? "on":"off");
+      measure(48000,123,Live,256,180,enabled);
+    }
+    return 0;
+  }
   if (argc==2 && !std::strcmp(argv[1],"edges")) {
     chopStudy();
     dragStudy();

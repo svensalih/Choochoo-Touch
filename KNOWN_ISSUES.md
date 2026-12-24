@@ -4,6 +4,7 @@
 - Pitch ändrar uppspelningshastigheten. Ett sänkt ljud kan bli längre än mellanrummet till nästa anslag på samma spår. Den vanliga monofona uppspelningen gäller.
 - Använd framåtriktade engångsljud och chops, Speed 100 %, eget instrument och positiv volym på varje vald rad. Loop, stretch, modulation, Tables, ackord, lager och andra rad-FX än ett Slice och ett Pitch är utanför stödet. Effekter som ärvts från ett tidigare anslag kan också hindra förändringen. Sample Start har kvar sina egna gränser och utesluter Pitch FX.
 - Testa med **Play**. Provlyssning direkt på en cell återger grundljudet. Ett anslag som redan klingar behåller sin tonhöjd när Evolve ändras.
+- I det [simulerade halvtimmesprovet](tools/ambr_stability/preview21.txt) på Linux tog 67 av 336 600 buffertar längre än 5,33 ms. Kortare jämförelser visade enstaka tidsöverskridanden både med Pitch på och av. Orsaken och eventuell hörbar påverkan på telefon är fortfarande okända.
 - Installation, hörbarhet och prestanda på telefon återstår att kontrollera.
 
 # AMBR 0.3.0 Preview 20

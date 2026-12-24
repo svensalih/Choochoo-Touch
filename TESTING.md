@@ -15,6 +15,22 @@ Börja med **Save As** och behåll originalet i Preview 20. Använd två anslag 
 
 Kör `make -C tracker -f Makefile.test -j4` på Linux. Kör `bash tools/ambr_stability/run.sh edges` för särskilda prov med höga chopnummer eller `bash tools/ambr_stability/run.sh full` för hela belastningsprovet.
 
+På Linux godkändes samtliga **1 628 tester** med **143 617 003 kontroller** såväl lokalt som i [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51680317585) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51680317583) för appkoden i `9f8607c5`. GitHub verifierade v2- och v3-signaturerna för versionskod 94. De 70 riktade Evolve-testerna med 240 954 kontroller ingår i totalsiffran. Vid den första kompileringen använde kopieringen av en fryst fras en odefinierad variabel. Koden använder nu fryspositionen. Efter ombyggnad kördes hela sviten.
+
+- Uppspelning med Both, Up och Down kontrollerades genom att mäta ljudpositionen, inklusive ett oförändrat följande anslag. Tester av riktning och kvantisering täcker uppgång, återgång, frysning och växling av mål.
+- Testerna omfattar bland annat Slice 128, transponering i Chain, Pitch FX, finstämning, Sample Start, Drift, Cycle, Age, uppspelning i olika buffertstorlekar samt export av både WAV och enskilda spår.
+- Evolve-utkast, Bypass, Cancel, Freeze, fraskopia, Undo, Redo, CCT 27, felaktiga fält och automatiskt val av äldre filformat provades. Androids beröringslogik testades i en C++-fixtur. JVM-prov för ljudimport, WAV och projektbyte samt tester av simulerade Android-ingångar godkändes.
+- Krysslistan provades i Chromium vid 320, 360, 412 och 768 pixlar. Kryss och anteckningar överlevde omladdning. Nollställning bevarade anteckningarna.
+
+### Mätningar på delad Linux-värd
+
+- [Fullständiga mätvärden](tools/ambr_stability/preview21.txt) för Preview 21. Sex prov med olika buffertindelning gav samma resultat för 17 683 200 kanalvärden. Ett separat tätt prov omfattade 8 × 128 steg vid 180 BPM.
+- **Återläsning av fraskopior.** För varje källfrekvens (8, 22,05, 44,1, 48, 96 och 192 kHz) fick 128 olika chops individuella startpunkter och tonhöjdsförskjutningar. Efter sparning och öppning i en ny spelare kontrollerades chopval, förskjutning och faktisk läsposition efter åtta utgående ramar vid 48 kHz. Alla 768 läspositioner avvek mindre än 0,0001 källram från förväntat läge.
+- **30 minuters simulerad uppspelning.** Åtta spår, 48 kHz, 123 BPM, 256 ramar, 1 575 ändringar av Pitch och Sample Start samt 225 projektuppdateringar. Genomsnittlig CPU-tid för ljudtråden var 5,236 % av en kärna. Inga minnesallokeringar eller frigöringar registrerades i renderingen. Den 99:e percentilen låg på 0,785 ms, maxvärdet på 58,30 ms. 67 av 336 600 buffertar överskred 5,33 ms. Motsvarande antal i [Preview 20](tools/ambr_stability/preview20.txt) var 31. Körningarna har olika last och gjordes vid olika tidpunkter.
+- **Parvis kontroll.** Kör `bash tools/ambr_stability/run.sh pitch`. Fyra par om tre simulerade minuter per läge växlade ordning. Båda lägena innehöll Sample Start, Drift, Cycle, Age och övriga Evolve-reglage. Andelen av en kärna låg i snitt på 5,003 % med Pitch och 5,114 % utan. I grupper om 134 640 buffertar registrerades 17 respektive 20 tidsöverskridanden. Spridningen inom varje läge var stor. Det går inte att tillskriva skillnaden i halvtimmesprovet specifikt till Pitch.
+
+**Telefon och emulator.** Inga prov på fysisk Androidtelefon, extern USB-ingång eller Android-emulator har genomförts för denna version. Lyssningsproven ovan återstår.
+
 # AMBR 0.3.0 Preview 20
 
 ## Telefonprov med eget projekt
