@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 12 · Separat testgren
+Android · 0.3.0 Preview 12a · Separat testgren
+
+## Preview 12a • Tydligare dynamik i Evolve
+
+[Den nya kurvan](docs/AMBR_EVOLVE.md) håller kvar starka anslag, dämpar andra i olika takt och byter mål efter återgång. Jämför på telefon med Bypass i samma fras vid 25, 50 och 75 %. Utvärdera om de nya startvärdena ger en användbar kontrast och om de svaga slagen försvinner för tidigt. Invänta lyssningsprovet före nästa utbyggnad.
 
 ## Preview 12 • Evolve i Phrase
 

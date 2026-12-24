@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 12a
+
+Evolve ersätter Preview 12:s ökningar och minskningar med en relativ förstärkning på 0,01–1. Den lägsta nivån interpoleras linjärt mellan fem punkter. Ljudmotorn och texten Softest använder samma funktion. Det finns ingen avrundning till ett heltalsvärde i Volume.
+
+Varje spår håller ett index över valda, spelbara källrader inom aktuell Cycle. Indexet byggs vid första berörda anslaget efter frasbyte, förhandsredigering, projektuppdatering eller omstart. Inga allokeringar per anslag. Två positioner ger lägsta respektive oförändrad nivå och flyttas ett steg i urvalet efter varje hel återgång. Övriga får olika djup. En ensam rad når alltid lägsta nivån. Rad, sparat startvärde och antal fullbordade förlopp ger samma fördelning vid omspelning och export.
+
+Förloppet p ligger mellan 0 och 1. Varje rad följer p + k × p × (1 − p) med k mellan −0,85 och 0,85. Kurvan är monoton, återgår utefter samma bana och når ursprunglig styrka före målbytet. Recovery Off låser det första förloppet vid full effekt. Transport, SampleVoice, Age och CCT 20 är oförändrade.
+
 # AMBR 0.3.0 Preview 12
 
 EvolveSettings ligger före radfältet i Phrase så att publiceringen av aktiva rader, Undo, kopior och Make unique tar med urval, startvärde och parametrar. CCT 20 används när en fras har Evolve. Tillägget AMBR evolve följer efter eventuella Drift- och Follow-inställningar och kontrolleras vid läsning. Saknade eller ogiltiga värden för den nya sektionen avvisas. Äldre projekt behåller sitt befintliga val av format.

@@ -27,19 +27,58 @@ inline float evolveProgress(const EvolveSettings& e,unsigned ticks,bool& returni
   return returning ? float(up+down-pos)/down : float(pos)/up;
 }
 
-// Use a fixed strength per source row and alternate directions in selection
-// order. No random calls on the sequencer, even when a row is read early.
-inline float evolveMultiplier(const EvolveSettings& e,int row,int base,float progress) {
-  if (!e.velocity || e.bypass || !e.selected(row) || base<=0 ||
-      base>PHRASE_VOLUME_MAX || progress<=0.f) return 1.f;
-  uint32_t x=uint32_t(row+1)*0x9e3779b9u+e.seed;
+// The floor is relative to each hit's original amplitude, even at Volume 1
+// and 127. Interpolate the five anchors without quantizing back to row units.
+inline float evolveFloor(int velocity) {
+  constexpr int levels[]={100,70,35,10,1};
+  const int amount=std::clamp(velocity,0,100);
+  const int i=std::min(amount/25,3), part=amount-i*25;
+  return (levels[i]*(25-part)+levels[i+1]*part)/2500.f;
+}
+
+// Rank only eligible source rows that Cycle can reach. Rebuild once per
+// track on a phrase change or edit, never on every sample or every attack.
+struct EvolveGroup {
+  int phrase=-1;
+  int count=0;
+  uint8_t position[PHRASE_STEPS]{};
+  void prepare(Project& project,int id) {
+    const auto& ph=project.phrases[id];
+    const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
+    phrase=id;
+    count=0;
+    for (int i=0;i<PHRASE_STEPS;++i) {
+      position[i]=i<limit && ph.evolve.selected(i) && evolveEligible(project,ph.rows[i])
+          ? ++count:0;
+    }
+  }
+};
+
+inline uint32_t evolveHash(uint32_t x) {
   x=(x^(x>>16))*0x7feb352du;
   x=(x^(x>>15))*0x846ca68bu;
-  x^=x>>16;
-  const float strength=(60+(x%41))*.01f;
-  bool up=false;
-  for (int i=0;i<row;++i) up^=e.selected(i);
-  const float delta=strength*e.velocity*.01f*progress;
-  const float factor=(up && base<PHRASE_VOLUME_MAX) ? 1.f+delta:1.f-delta;
-  return std::clamp(factor,1.f/base,float(PHRASE_VOLUME_MAX)/base);
+  return x^(x>>16);
+}
+
+inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+  if (!e.velocity || e.bypass || !e.selected(row) || !group.position[row]) return 1.f;
+  bool returning;
+  const float p=evolveProgress(e,ticks,returning);
+  if (!p) return 1.f;
+  const unsigned cycle=e.recovery ? ticks/(evolveRise(e)+evolveFall(e)):0;
+  // Rotate the deepest and untouched hits after a complete recovery. With
+  // one row, always reach the floor. Off holds the first set of targets.
+  const unsigned n=group.count;
+  const unsigned slot=(group.position[row]-1u+n-cycle%n)%n;
+  if (slot==1) return 1.f;
+  const uint32_t key=uint32_t(row+1)*0x9e3779b9u+e.seed+cycle*0x85ebca6bu;
+  const uint32_t hash=evolveHash(key);
+  const float spread=.06f+(hash&0xffffu)*(.30f/65535.f);
+  const float depth=slot==0 ? 1.f : (slot&1) ? spread:1.f-spread;
+  // Monotone ease with a distinct speed per row and cycle. Both directions
+  // meet exactly at the target, and new targets start at unity.
+  const float speed=(hash>>16)*(1.7f/65535.f)-.85f;
+  const float phase=p+speed*p*(1.f-p);
+  const float floor=evolveFloor(e.velocity);
+  return std::max(floor,1.f-(1.f-floor)*depth*phase);
 }

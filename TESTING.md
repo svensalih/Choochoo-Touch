@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 12a
+
+Tolv riktade Evolve-tester godkändes med 40 319 kontroller. Ett prov mätte toppvärdet i stereobufferten från chipnomadRender med Bypass som referens. Testsignalen var konstanta PCM-värden i minnet. Vid både Volume 100 och 127 gav Velocity 0, 25, 50, 75 och 100 % ett svagaste anslag på 100, 70, 35, 10 respektive 1 % av referensen. Det starkaste var oförändrat vid alla fem lägena. Testet avser amplitud i en ren signalväg.
+
+Testerna täcker även alla 101 lägen på Velocity, gränsfall för markeringar, Cycle, full återgång, nya mål över 128 förlopp, ny hastighet för en ensam rad, byte av spelbara rader under förhandslyssning, sparande, export och panelens startvärden. Lokala pek- och Java-tester godkändes. Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, anteckningar, nollställning, lagring och tidsberäkning fungerar där.
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Jämför också [Evolve på telefon](docs/AMBR_EVOLVE.md) med och utan Bypass. Prova sparad fras från Preview 12 med Save As, omstart, en ensam vald rad och flera valda rader. Kontrollera hur kontrasten uppfattas vid låg och hög Volume samt med övriga spår påslagna.
+
 # AMBR 0.3.0 Preview 12
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Åtta riktade Evolve-tester godkändes lokalt med 3 017 kontroller. De omfattar 90 tidskombinationer, urval, steg 128, nivågränser, upprepade fraser på olika spår, befintlig Age, återgång, skyddade och ärvda nivåer, Cycle, varierande buffertstorlek, liveändringar och två WAV-stems. Även CCT 20 med och utan Drift, äldre format, ogiltiga värden samt simulerad panel med Apply, Bypass och Cancel ingår. Pekgeometri och Java-kontroller är godkända.

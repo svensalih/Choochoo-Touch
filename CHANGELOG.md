@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 12a
+
+- Evolve kan nu dämpa enskilda anslag till 70, 35, 10 eller 1 % av den ursprungliga amplituden vid Velocity 25, 50, 75 respektive 100 %. Det starkaste målet ligger kvar på ursprungsnivån. En ensam vald not går mot den lägsta nivån.
+- Anslagen utvecklas i olika takt. Efter hel återgång får de nya mål. Recovery Off håller samma mål. Inga nya reglage. Softest visar lägsta målnivå när alla valda noter kan påverkas.
+- Ett nytt urval i en fras utan Evolve börjar på 50 % och 4 Bars i vardera riktningen. CCT 20, sparade värden, urval, noternas Volume och tidpunkter är oförändrade. Även tidigare fraser med aktiv Evolve använder den nya dynamiken.
+
 # AMBR 0.3.0 Preview 12
 
 - **Phrase → Menu → Evolve** ger individuella styrkeförändringar på one-shots och chops. Öppna även direkt från en markering. Velocity, Duration och Recovery kan förhandslyssnas med Bypass, Apply och Cancel.

@@ -264,7 +264,7 @@ static const char* batchText(int r,int c) {
       snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
       return buf;
     case 3: return "Velocity";
-    case 4: return batch.evolveVelocity ? number("+/- %d %%",batch.evolveVelocity):"Off";
+    case 4: return batch.evolveVelocity ? number("%d %%",batch.evolveVelocity):"Off";
     case 5: return "Duration";
     case 6: return batch.evolveDuration ? number("%d Bars",1<<batch.evolveDuration):"1 Bar";
     case 7: return "Recovery";
@@ -276,7 +276,10 @@ static const char* batchText(int r,int c) {
       if (now.phrasePlusOne!=batchPhrase+1) return "Waiting for phrase";
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
     }
-    case 10: return batch.evolveCount<batch.evolveTotal ? "No FX, loops or Tables":"One-shots and chops";
+    case 10:
+      if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
+      if (!batch.evolveVelocity) return "One-shots and chops";
+      return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
     case 11: return batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveShared ? "All uses of this phrase":"";
     case 12: return batch.evolveBypass ? "Bypassed - hear Evolve":"Bypass";

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 12a
+
+- Projekt från Preview 12 behåller reglage och urval. Frasernas ljudbalans ändras där Evolve används. Behåll originalprojektet och Preview 12 för att kunna jämföra.
+- En återkommande not kan träffa samma fas varje gång. Prova Recovery Off och vänta tills samma fras spelas igen. Vid en enda spelbar källrad varierar hastigheten efter varje återgång medan målet är detsamma. Långa ljud behåller anslagets nivå.
+- Softest visar lägsta mål i hela procent före eventuella effekter på spår och master. Lyssning i en mix på telefon återstår.
+
 # AMBR 0.3.0 Preview 12
 
 - Evolve gäller nya anslag på enkla samplade instrument och chops med angivna värden. Se [guiden](docs/AMBR_EVOLVE.md) för undantag. Långa ljud behåller anslagets styrka. Ändringar av tidsreglagen kan flytta det aktuella procentvärdet.

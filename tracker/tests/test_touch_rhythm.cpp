@@ -476,7 +476,12 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   openBatch(int(BatchOp::evolve));
   REQUIRE(evolveMenu);
   CHECK(batch.evolveCount==2);
-  CHECK(hear().phrase.evolve.velocity==20);
+  const auto initial=hear().phrase.evolve;
+  CHECK(initial.velocity==50);
+  CHECK(initial.duration==2);
+  CHECK(initial.recovery==3);
+  CHECK(std::string(batchText(4,0))=="50 %");
+  CHECK(std::string(batchText(10,0))=="Softest  35 %");
   CHECK(phrase.evolve.velocity==0);
   rhythmControl(4).set(70);
   rhythmControl(6).set(8);

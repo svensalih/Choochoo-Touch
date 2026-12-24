@@ -12,7 +12,8 @@ enum class BatchOp { timing, humanize, swing, fill, eq, drift, evolve };
 struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
-  int evolveVelocity=20,evolveDuration=4,evolveRecovery=5;
+  static constexpr int defaultVelocity=50,defaultDuration=2,defaultRecovery=3;
+  int evolveVelocity=defaultVelocity,evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
   int evolveCount=0,evolveTotal=0;
@@ -22,9 +23,9 @@ struct Batch {
     const auto& e=ph.evolve;
     evolveBypass=false;
     evolveSeed=e.velocity ? e.seed:uint16_t(id+1);
-    evolveVelocity=e.velocity ? e.velocity:20;
-    evolveDuration=e.velocity ? e.duration:4;
-    evolveRecovery=e.velocity ? e.recovery:5;
+    evolveVelocity=e.velocity ? e.velocity:defaultVelocity;
+    evolveDuration=e.velocity ? e.duration:defaultDuration;
+    evolveRecovery=e.velocity ? e.recovery:defaultRecovery;
     evolveRows=0;
     evolveCount=evolveTotal=0;
     evolveReplacing=false;

@@ -455,7 +455,7 @@ struct CyclePhase {
 struct EvolveSettings {
   uint32_t mask[4];
   uint16_t seed;
-  uint8_t velocity; // +/- percent, zero disables
+  uint8_t velocity; // dynamic contrast, 0 disables, 100 allows a 1% floor
   uint8_t duration; // log2 bars, 0..8
   uint8_t recovery; // 0 holds, 1..9 returns in 1..256 bars
   uint8_t bypass;   // preview only

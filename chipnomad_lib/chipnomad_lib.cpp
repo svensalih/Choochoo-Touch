@@ -197,14 +197,20 @@ struct LiveSendRamp {
 // of chord size, Cycle phase, lookahead and the number of source ticks
 // consumed by wide Drift. Reading it never advances a second time.
 class EvolveMemory {
+  EvolveGroup groups[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
  public:
   EvolveReading active[PROJECT_MAX_TRACKS]{};
+  void invalidateGroups() {
+    for (auto& group:groups) group.phrase=-1;
+  }
   void begin() {
+    invalidateGroups();
     memset(elapsed,0,sizeof(elapsed));
     memset(active,0,sizeof(active));
   }
   void reconcile(const Project& old,const Project& next) {
+    invalidateGroups();
     for (int i=0;i<PROJECT_MAX_PHRASES;++i)
       if (old.phrases[i].evolve.velocity && !next.phrases[i].evolve.velocity)
         for (auto& bank:elapsed) bank[i]=0;
@@ -227,18 +233,19 @@ class EvolveMemory {
       display.percent=uint8_t(value*100.f+.5f);
     }
   }
-  float attack(Project& p,int t,const PlaybackTrackState& track) const {
+  float attack(Project& p,int t,const PlaybackTrackState& track) {
     const int id=soundingPhrase(p,track,t);
     if (id<0) return 1.f;
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
     if (!e.velocity || e.bypass || !e.selected(track.liveStep)) return 1.f;
     const auto& row=ph.rows[track.liveStep];
-    if (row.instrument!=track.note.instrument || !evolveEligible(p,row)) return 1.f;
+    if (row.instrument!=track.note.instrument) return 1.f;
+    auto& group=groups[t];
+    if (group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
       if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return 1.f;
-    bool returning;
-    return evolveMultiplier(e,track.liveStep,row.volume,evolveProgress(e,elapsed[t][id],returning));
+    return evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
   }
 };
 
@@ -453,6 +460,7 @@ class AudioCommandQueue {
     if (slot<0) return;
     const auto& edit=rhythmSlots_[slot].value;
     audio.phrases[edit.index]=edit.phrase;
+    evolve.invalidateGroups();
     audio.grooveSettings=edit.groove;
     rhythmSlots_[slot].state.store(kFree,std::memory_order_release);
   }

@@ -82,12 +82,6 @@ TEST_CASE("Evolve bounded targets, independent recovery and mask resizing") {
     CHECK(falling==bool(back));
     CHECK(evolveProgress(e,up+down,falling)==(back ? 0.f:1.f));
   }
-  CHECK(evolveMultiplier(e,0,100,1)<1);
-  CHECK(evolveMultiplier(e,15,100,1)==doctest::Approx(1.27));
-  CHECK(evolveMultiplier(e,0,1,1)==1);
-  CHECK(evolveMultiplier(e,1,100,1)==1);
-  CHECK(evolveMultiplier(e,0,EMPTY_VALUE_16,1)==1);
-  CHECK(evolveMultiplier(e,0,0,1)==1);
   touch::LengthEdit edit{16,128,0};
   edit.repeat=true;
   REQUIRE(edit.apply(ph));
@@ -99,6 +93,146 @@ TEST_CASE("Evolve bounded targets, independent recovery and mask resizing") {
   CHECK(e.selected(15));
   e.remove(0); e.remove(15);
   CHECK(!e.velocity);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve floor follows all five anchors without boosting or quantizing quiet hits") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i:{0,1,2,31,32,63,64,100,127}) hit(0,i);
+  ph.rows[0].volume=0;
+  ph.rows[1].volume=EMPTY_VALUE_16;
+  ph.rows[2].volume=1;
+  ph.rows[31].volume=127;
+  ph.rows[32].fx[1]={fxPRO,100};
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(group.count==6);
+  auto& e=ph.evolve;
+  CHECK(evolveFloor(0)==1.f);
+  CHECK(evolveFloor(25)==.70f);
+  CHECK(evolveFloor(50)==.35f);
+  CHECK(evolveFloor(75)==.10f);
+  CHECK(evolveFloor(100)==.01f);
+  CHECK(evolveFloor(80)==doctest::Approx(.082));
+  for (int v=0;v<=100;++v) {
+    e.velocity=v;
+    if (v) CHECK(evolveFloor(v)<evolveFloor(v-1));
+    for (int i:{-1,0,1,3,32,128})
+      CHECK(evolveMultiplier(e,group,i,96)==1.f);
+    CHECK(evolveMultiplier(e,group,2,96)==doctest::Approx(evolveFloor(v)));
+    CHECK(evolveMultiplier(e,group,31,96)==1.f);
+    for (int i:{2,31,63,64,100,127}) {
+      float prior=1.f;
+      for (unsigned tick=0;tick<=96;tick+=4) {
+        const float gain=evolveMultiplier(e,group,i,tick);
+        CHECK(gain<=prior);
+        CHECK(gain>=evolveFloor(v));
+        prior=gain;
+      }
+      CHECK(evolveMultiplier(e,group,i,1000000)==prior);
+    }
+  }
+  e.bypass=1;
+  CHECK(evolveMultiplier(e,group,2,96)==1.f);
+  e.bypass=0;
+  ph.cycle=3;
+  group.prepare(p,0);
+  CHECK(group.count==1);
+  CHECK(evolveMultiplier(e,group,2,96)==doctest::Approx(.01));
+  CHECK(evolveMultiplier(e,group,127,96)==1.f);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve rotates accents only after recovery with independent speeds and stable targets") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i=0;i<128;++i) hit(0,i);
+  auto& e=ph.evolve;
+  e.velocity=75;
+  e.recovery=2;
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(group.count==128);
+  for (unsigned cycle=0;cycle<128;++cycle) {
+    const unsigned start=cycle*288;
+    auto at=[&](int row,unsigned tick){return evolveMultiplier(e,group,row,start+tick);};
+    CHECK(at(cycle,0)==1);
+    CHECK(at(cycle,96)==doctest::Approx(.10));
+    CHECK(at((cycle+1)%128,96)==1);
+    CHECK(at(cycle,48)==at(cycle,192));
+    CHECK(at(cycle,288)==1);
+    CHECK(at(cycle,384)>at(cycle,96));
+  }
+  auto rate=[&](int i) {
+    return (1-evolveMultiplier(e,group,i,48))/(1-evolveMultiplier(e,group,i,96));
+  };
+  CHECK(rate(0)!=doctest::Approx(rate(2)));
+  for (int i=0;i<128;++i) {
+    const float prior=evolveMultiplier(e,group,i,96);
+    CHECK(evolveMultiplier(e,group,i,384)!=prior);
+    CHECK(evolveMultiplier(e,group,i,96)==prior);
+  }
+  ph.cycle=1;
+  group.prepare(p,0);
+  CHECK(evolveMultiplier(e,group,0,48)!=evolveMultiplier(e,group,0,288+48));
+  CHECK(evolveMultiplier(e,group,0,96)==evolveMultiplier(e,group,0,288+96));
+}
+
+TEST_CASE("Evolve rendered peaks match the curve at default and maximum Volume") {
+  for (const int volume:{100,127}) {
+    auto render=[&](int velocity,bool bypass) {
+      EvolveRig x;
+      x.hit(0,0); x.hit(0,8);
+      auto& ph=x.p.phrases[0];
+      ph.rows[0].volume=ph.rows[8].volume=volume;
+      ph.evolve.velocity=velocity;
+      ph.evolve.bypass=bypass;
+      x.begin();
+      const auto audio=x.ticks(150,117);
+      auto peak=[&](int tick) {
+        const auto start=audio.begin()+tick*500;
+        return *std::max_element(start,start+1000);
+      };
+      return std::vector<float>{peak(0),peak(96),peak(144)};
+    };
+    const auto dry=render(100,true);
+    REQUIRE(dry[1]>0);
+    REQUIRE(dry[2]>0);
+    for (int v:{0,25,50,75,100}) {
+      CAPTURE(volume);
+      CAPTURE(v);
+      const auto wet=render(v,false);
+      CHECK(wet[0]==dry[0]);
+      CHECK(wet[1]/dry[1]==doctest::Approx(evolveFloor(v)).epsilon(.0001));
+      CHECK(wet[2]==dry[2]);
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve changes roles after Recovery and updates eligible rows in live preview") {
+  hit(0,0); hit(0,8);
+  auto& ph=p.phrases[0];
+  ph.evolve.velocity=75;
+  ph.evolve.recovery=1;
+  begin(); ticks(97);
+  CHECK(gain()==doctest::Approx(.10));
+  ticks(96);
+  CHECK(gain()==1);
+  ticks(96);
+  CHECK(gain()==1);
+  ticks(48);
+  CHECK(gain()<1);
+  auto draft=ph;
+  draft.evolve.recovery=0;
+  draft.rows[0].volume=EMPTY_VALUE_16;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(48);
+  CHECK(gain()==1);
+  ticks(48);
+  CHECK(gain()==doctest::Approx(.10));
+  ph.evolve.recovery=0;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(gain()==1);
 }
 
 TEST_CASE_FIXTURE(EvolveRig,"Evolve four bars pause and resume across a different phrase and track") {
@@ -263,8 +397,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve live draft bypass and cancel do not edit the
   draft.evolve.bypass=0; draft.evolve.velocity=30;
   REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
   ticks(96);
-  CHECK(gain()>=.69f);
-  CHECK(gain()<.85f);
+  CHECK(gain()==doctest::Approx(.63));
   REQUIRE(chipnomadQueueProjectRefresh(s.get()));
   ticks(96);
   CHECK(gain()==1);
