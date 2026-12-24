@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 18
+
+- **Now** och symbolerna i Phrase visar Evolves aktuella urval av nåbara anslag. Ett steg som Cycle upprepar räknas en gång. Redan klingande ljud, mute och solo påverkar inte siffran. Spelmotorn kan skydda ett anslag som nästa not behöver för att ärva instrument eller volym. Täta anslag, spårhastighet och aktiva Tables kan begränsa utfallet.
+- Radmarkeringarna visas i den vanliga Phrase-vyn. När en markering eller ett redigeringsverktyg är öppet har dess information företräde. En sparad kopia använder fortfarande **Rest** i notcellen.
+- Tydlighet på fysisk skärm, dragkänsla, installation, ljud och latens behöver provas på Android. Telefonproven för Preview 16 och 17 är uppskjutna.
+
 # AMBR 0.3.0 Preview 17
 
 - Save as Phrase sparar en variation vid en tidpunkt. Drift, Age, spåreffekter och instrumentinställningar fortsätter att påverka ljudet. Alla kopior använder samma instrument och ljudfiler.

@@ -11,6 +11,8 @@
 #include "touch_wave_edit.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
+#include "touch_evolve_view.h"
+#include <cstring>
 #include "touch_eq.h"
 bool writeBatch(touch::Batch&,int);
 #include "touch_chain.h"
@@ -95,6 +97,7 @@ static uint64_t rowRevision;
 static PhraseCopy phraseCopy;
 static const Project* usageOwner;
 static PhraseContext phraseContext;
+static EvolveMarks evolveMarks;
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 static TrackNameEdit trackNameEdit;
@@ -109,6 +112,7 @@ void resetSounds() {
   chainCopy.ready=phraseCopy.ready=false;
   usageOwner=nullptr;
   phraseContext={};
+  evolveMarks={};
   actionSong=actionPhrase=-1;
   slotDestination={};
   slotRow=sampleReturn.row=instrumentReturn.row=-1;
@@ -664,10 +668,23 @@ void pollImport() {
     if (changed) touchInvalidate();
   }
   if (evolveMenu && batchTrack>=0 && chipnomadState) {
-    static int previous=-1;
-    const auto& now=chipnomadGetPlaybackStatus(chipnomadState)->evolve[batchTrack];
-    int shown=now.phrasePlusOne!=batchPhrase+1 ? -1 : now.percent+(now.returning ? 101:0);
-    if (shown!=previous) { previous=shown; touchInvalidate(); }
+    static int previous=-1,previousCount=-1;
+    const auto& status=*chipnomadGetPlaybackStatus(chipnomadState);
+    const auto& now=status.evolve[batchTrack];
+    const int shown=!evolveLive(status,batchTrack,batchPhrase) ? -1:now.percent+(now.returning ? 101:0);
+    const int playing=evolvePlaying(status);
+    if (shown!=previous || playing!=previousCount) touchInvalidate();
+    previous=shown;
+    previousCount=playing;
+  }
+  const int phrase=currentScreen==&screenPhrase && !batchOpen && tools==Dock::closed ? touchPhraseIndex():-1;
+  if (chipnomadState && phrase>=0 && phrase<PROJECT_MAX_PHRASES && pSongTrack &&
+      chipnomadState->project.phrases[phrase].evolve.enabled()) {
+    if (evolveMarks.update(chipnomadState->project,phrase,*pSongTrack,
+                           *chipnomadGetPlaybackStatus(chipnomadState),editHistoryRevision())) touchInvalidate();
+  } else if (evolveMarks.group.phrase>=0) {
+    evolveMarks={};
+    touchInvalidate();
   }
   if (driftMenu && batchTrack>=0 && chipnomadState) {
     static int previousMs=0,previousSource=0;
@@ -1086,6 +1103,7 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
   if (inlineTiming || (v==Page::batch && (id-100)%8==((driftMenu || evolveMenu) ? 0:1))) {
     int row=(id-100)/8;
+    if (evolveMenu && evolveNameGesture(row,startX,x,w,h,finish,rhythmDragging)) return true;
     auto field=rhythmControl(row);
     if (!inlineTiming && !field.field) return false;
     if (!driftMenu && !evolveMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;

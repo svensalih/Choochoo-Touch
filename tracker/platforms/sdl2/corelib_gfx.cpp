@@ -1973,7 +1973,7 @@ void touchInvalidate() { isDirty=1; }
 static void panelText(SDL_Rect box,const char* text,int color,bool left=false,bool compact=false) {
   const int n=(int)strlen(text);
   if (!n || box.w<1 || box.h<1) return;
-  const int cw=std::max(1,std::min({physicalW/26,(box.w-physicalW/(left ? 12:55))/n,box.h/(compact ? 2:3)}));
+  const int cw=touch::panelAdvance(physicalW,box.w,box.h,n,left,compact);
   const int ch=cw*3/2;
   SDL_SetTextureColorMod(fontTexture,color>>16,(color>>8)&255,color&255);
   for (int j=0;j<n;++j) {

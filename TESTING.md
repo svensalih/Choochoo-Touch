@@ -1,3 +1,16 @@
+# AMBR 0.3.0 Preview 18
+
+Bygg rent enligt Preview 15 och kör samma urval som i Preview 17. Prova även hela sviten. De nya testerna i `test_touch_rhythm.cpp` kontrollerar namntryck och drag, skillnaden mellan utkast och kopia, exakt tick vid oförändrad procent, fel spår och fras, Bypass, Freeze, Recovery, statisk Rest, Cycle och steg 128. De jämför radmarkeringarna med frysta kopior vid nio tidpunkter.
+
+### Telefonprov
+
+1. Välj åtta korta slag i en fras med normal hastighet. Ange instrument och volym på varje not. Välj **Phrase → Menu → Evolve** och tryck på namnen. Se att kort hjälp visas utan att värden ändras. Dra ett reglage genom namnet hela vägen till Off.
+2. Sätt Velocity och Timing på Off, Activity på 75 %, Duration och Recovery på 4 Bars. Tryck Stop och Play. Kontrollera att **Now** går från 8/8 till 2/8 och tillbaka. **Peak** ska stå kvar på 2/8.
+3. Frys vid 5/8. Jämför med Bypass och gå tillbaka. Tryck Apply. Kontrollera tre `x` vid radnumren i Phrase. Stop ska behålla det frysta läget.
+4. Välj Save as Phrase i Evolve. Kontrollera ett nytt frasnummer med tre Rest, originalet i Chain och att Undo återställer bytet.
+5. Prova Velocity och Timing med Activity av. Tryck Apply. Kontrollera `~`, särskilt vid egna timingtecken. Bekräfta att tonnamn och chopnummer går att redigera.
+6. Spara med Save As, öppna igen och jämför. Prova en annan fras och ett annat spår samt Cancel. Anteckna problem med tryckytor, läsbarhet eller ljud.
+
 # AMBR 0.3.0 Preview 17
 
 Bygg rent enligt instruktionerna för Preview 15. Kör de riktade proven med `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*,Make unique*'` från tracker. De omfattar ett fryst utkast före Apply, uppspelning vid bytet, redigering, upprepad användning av Evolve, Cycle i en fras på 128 steg, ärvda nivåer, delade föräldrar, fulla listor, Undo, Redo och inläsning av CCT 25 med och utan kvarvarande Evolve. Exportprovet jämför anslagsplacering i uppspelning, WAV och separata spår vid 44,1 och 48 kHz.

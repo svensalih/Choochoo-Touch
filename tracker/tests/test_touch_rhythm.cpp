@@ -7,6 +7,7 @@
 #include "touch_eq.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
+#include "touch_evolve_view.h"
 #include "touch_note.h"
 #include <cstdio>
 #include <cstring>
@@ -519,7 +520,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   openBatch(int(BatchOp::evolve));
   rhythmControl(4).set(99);
   rhythmControl(3).set(0);
-  CHECK(std::string(batchText(13,0))=="Apply");
+  CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
   CHECK(hear().phrase.evolve.velocity==0);
   batchTap(13,0);
   CHECK(phrase.evolve.timing==30);
@@ -727,7 +728,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Save as Phrase is offered only for a frozen aud
   status.transportPlaying=1;
   status.evolve[0]={1,100,false,384};
   batchTap(12,1);
-  CHECK(std::string(batchText(11,0))=="Save as Phrase");
+  CHECK(std::string(batchText(11,0))=="Save as Phrase (copy)");
   batchTap(12,0);
   CHECK_FALSE(canSaveEvolvedPhrase());
   batchTap(11,0);
@@ -743,5 +744,149 @@ TEST_CASE_FIXTURE(Editor,"Evolve Save as Phrase is offered only for a frozen aud
   REQUIRE(id>0); REQUIRE(id<PROJECT_MAX_PHRASES);
   CHECK_FALSE(p.phrases[id].evolve.enabled());
   CHECK(p.phrases[id].rows[0].volume==8);
+}
+}
+
+namespace touch::rhythm_test {
+struct EvolveEditor : Editor {
+  EvolveEditor() {
+    auto& p=chipnomadState->project;
+    auto& inst=p.instruments[0];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    auto& sample=inst.chip.sample;
+    sample.frameCount=64;
+    sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+    batch.mask=0;
+    for (int i=0;i<16;i+=2) {
+      p.phrases[0].rows[i].instrument=0;
+      batch.mask|=StepMask::single(i);
+    }
+    openBatch(int(BatchOp::evolve));
+    rhythmControl(5).set(75);
+  }
+};
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve names explain on release without editing or stealing slider drags") {
+  REQUIRE(evolveMenu);
+  hear();
+  CHECK(std::string(batchText(11,0))=="Tap a name for help");
+  for (int w:{320,412,591,1080}) for (int h:{w*16/10,w*21/10}) {
+    for (int row:{3,4,5,7,8}) {
+      const auto label=std::string(batchText(row,0));
+      const int x=w*36/100;
+      CHECK(evolveNameGesture(row,x,x+1,w,h,false,false));
+      CHECK(evolveHintRow==0);
+      CHECK(evolveNameGesture(row,x,x+1,w,h,true,false));
+      CHECK(std::string(batchText(2,0))==evolveHint(row));
+      CHECK(std::string(batchText(row,0))==label);
+      CHECK_FALSE(evolveNameGesture(row,x,x+w/8,w,h,false,false));
+      CHECK_FALSE(evolveNameGesture(row,x,x,w,h,true,true));
+      CHECK_FALSE(evolveNameGesture(row,0,0,w,h,true,false));
+      CHECK_FALSE(evolveNameGesture(row,w-1,w-1,w,h,true,false));
+      CHECK(evolveNameGesture(row,x,x,w,h,true,false));
+      CHECK(evolveHintRow==0);
+    }
+  }
+  CHECK_FALSE(rhythmDirty);
+  CHECK(commits==0);
+  CHECK(evolveNameGesture(5,140,140,400,800,true,false));
+  CHECK(std::string(batchText(2,0))=="Activity = % that rest");
+  rhythmControl(5).set(0);
+  CHECK(evolveHintRow==0);
+  batch.evolveShared=true;
+  CHECK(std::string(batchText(13,0))=="Apply to shared phrase");
+  batchTap(14,2);
+  CHECK_FALSE(chipnomadState->project.phrases[0].evolve.enabled());
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve counter follows exact ticks, track, bypass, recovery and stopped Freeze") {
+  auto& status=chipnomadState->uiPlaybackStatus;
+  rhythmControl(3).set(0);
+  status.transportPlaying=1;
+  status.evolve[1]={1,100,false,384};
+  status.evolve[0]={2,100,false,384};
+  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
+  CHECK(std::string(batchText(9,0))=="Waiting for phrase");
+  status.evolve[0]={1,8,false,31};
+  CHECK(std::string(batchText(11,0))=="Freeze to save a copy");
+  CHECK(std::string(batchText(6,0))=="Now 8/8  Peak 2/8");
+  status.evolve[0].ticks=32; // same displayed 8%, first rest
+  CHECK(std::string(batchText(6,0))=="Now 7/8  Peak 2/8");
+  status.evolve[0]={1,100,false,384};
+  CHECK(std::string(batchText(6,0))=="Now 2/8  Peak 2/8");
+  status.evolve[0]={1,50,true,576};
+  CHECK(std::string(batchText(6,0))=="Now 5/8  Peak 2/8");
+  status.transportPlaying=0;
+  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
+  status.transportPlaying=1;
+  batchTap(12,1);
+  status.transportPlaying=0;
+  status.evolve[0]={};
+  CHECK(std::string(batchText(6,0))=="Now 5/8  Peak 2/8");
+  CHECK(std::string(batchText(9,0))=="Frozen  50 %  Return");
+  CHECK(std::string(batchText(11,0))=="Save as Phrase (copy)");
+  CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
+  batchTap(12,0);
+  CHECK(std::string(batchText(6,0))=="Bypass  8/8 play");
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  batchTap(12,0);
+  batchTap(13,0);
+  CHECK(chipnomadState->project.phrases[0].evolve.frozenTick==576);
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve row marks match frozen copies and preserve playhead, offsets and rests") {
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  auto& status=chipnomadState->uiPlaybackStatus;
+  rhythmControl(4).set(20);
+  batchTap(10,1);
+  batchTap(13,0);
+  EvolveMarks view;
+  CHECK_FALSE(view.update(p,0,0,status,1));
+  CHECK_FALSE(view.legend());
+  status.transportPlaying=1;
+  for (unsigned tick:{0,31,32,192,384,576,768,960,1152}) {
+    status.evolve[0]={1,0,false,tick};
+    view.update(p,0,0,status,1);
+    auto draft=ph.evolve;
+    draft.frozen=true;
+    draft.frozenTick=tick;
+    Phrase copy;
+    REQUIRE(renderFrozenPhrase(p,0,draft,copy));
+    for (int i=0;i<16;++i) {
+      const auto& d=copy.rows[i].dynamics;
+      CHECK(view.resting.has(i)==bool(d.rest));
+      CHECK(view.changed.has(i)==(!d.rest && (d.micros || copy.rows[i].hasTrim())));
+      CHECK_FALSE(ph.rows[i].dynamics.rest);
+    }
+  }
+  CHECK(std::string(view.legend())=="Evolve  x Rest  ~ Changed");
+  CHECK(view.update(p,0,1,status,1));
+  CHECK_FALSE(view.legend());
+  ph.evolve.frozen=true;
+  ph.evolve.frozenTick=192;
+  status.transportPlaying=0;
+  CHECK(view.update(p,0,0,status,2));
+  CHECK_FALSE(view.update(p,0,0,status,2));
+  ph.cycle=1;
+  CHECK(view.update(p,0,0,status,3));
+  CHECK(std::string(view.rowLabel(0,true,-1))==">01-~");
+  CHECK_FALSE(view.rowLabel(2,false,0));
+  ph.rows[0].dynamics.rest=1;
+  CHECK(view.update(p,0,0,status,4));
+  CHECK_FALSE(view.legend());
+  ph.length=128;
+  ph.cycle=0;
+  ph.rows[127]=ph.rows[2];
+  ph.evolve.select(127,true);
+  ph.evolve.velocity=ph.evolve.timing=0;
+  ph.evolve.activity=100;
+  ph.evolve.frozenTick=384;
+  ph.rows[127].volume=1;
+  CHECK(view.update(p,0,0,status,5));
+  CHECK(std::string(view.rowLabel(127,true,1))==">128+x");
+  CHECK(std::string(view.legend())=="Evolve  x Rest");
+  CHECK(view.update(p,-1,0,status,6));
+  CHECK_FALSE(view.legend());
 }
 }

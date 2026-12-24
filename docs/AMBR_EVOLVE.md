@@ -1,6 +1,31 @@
-# Evolve i AMBR 0.3.0 Preview 17
+# Evolve i AMBR 0.3.0 Preview 18
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Se vad som händer
+
+Öppna **Phrase → Menu → Evolve**. Tryck kort på **Activity** för att läsa vad reglaget gör. Ett nytt tryck stänger hjälpen. Du kan göra samma sak med Velocity, Timing, Duration och Recovery. Dra vågrätt för att ändra ett värde.
+
+**Now 5/8  Peak 2/8** betyder att fem av åtta valda slag är aktiva just nu. Vid full effekt kommer två att vara aktiva. Högre Activity ger fler vilande slag. **Progress** visar vägen mot full effekt och **Returning** visar vägen tillbaka. Före uppspelning visas målet vid full effekt. En fryst variation visar antalet även efter Stop.
+
+Efter **Apply** syns följande tecken vid radnumren i vanliga Phrase.
+
+| Tecken | Betydelse |
+| --- | --- |
+| `x` | Slaget vilar i Evolve. Noten finns kvar. |
+| `~` | Evolve ändrar anslagsstyrka eller timing på det här slaget. |
+| **Rest** i notcellen | Slaget vilar i en sparad kopia. Tryck på Rest för att väcka det. |
+
+Räknaren gäller de valda slag som Evolve kan nå. Cycle kan upprepa samma slag flera gånger i takten. Nästa not kan behöva ärva ett instruments nummer eller volym. Då kan motorn låta ett markerat slag spela ändå.
+
+## Välj vad du vill behålla
+
+| Jag vill | Gör så här |
+| --- | --- |
+| Lyssna på samma variation flera varv | **Freeze** håller läget. **Unfreeze** fortsätter rörelsen. |
+| Behålla inställningarna i den här frasen | **Apply to Phrase** ändrar frasen överallt där den används. **Shared** betyder att den används flera gånger. |
+| Redigera variationen som nya noter | **Freeze → Save as Phrase (copy)** skapar en ny fras på aktuell Chain-rad. |
+| Gå tillbaka till de gamla inställningarna | **Cancel** stänger utkastet. |
 
 ## Spara variationen som en egen fras
 

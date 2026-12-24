@@ -43,6 +43,15 @@ inline int evolveRestCount(int count,int activity) {
   return count<2 ? 0:std::min(count-1,(count*activity+50)/100);
 }
 
+// Keep the panel and the per-hit decision on the same side of each
+// rounding boundary, even when the displayed percentage hasn't changed.
+inline int evolveRestingAt(int count,const EvolveSettings& e,unsigned ticks) {
+  if (!e.activity || e.bypass || count<2) return 0;
+  bool returning;
+  const float progress=evolveProgress(e,ticks,returning);
+  return int(evolveRestCount(count,e.activity)*progress+.5f);
+}
+
 // Equal volumes keep the first hit, then every other subdivision in turn.
 // Reverse the ordinal's bits so a regular pattern thins across the whole
 // selection instead of losing one continuous block at the end.
@@ -126,10 +135,8 @@ struct EvolveGroup {
     for (int i=0;i<count;++i) restOrder[keys[i].tie%PHRASE_STEPS]=count-i;
   }
   bool rests(const EvolveSettings& e,int row,unsigned ticks) {
-    if (!e.activity || e.bypass || count<2 || !e.selected(row) || !position[row]) return false;
-    bool returning;
-    const float progress=evolveProgress(e,ticks,returning);
-    const int resting=int(evolveRestCount(count,e.activity)*progress+.5f);
+    if (!e.selected(row) || !position[row]) return false;
+    const int resting=evolveRestingAt(count,e,ticks);
     if (!resting) return false;
     rank(e,ticks);
     return restOrder[row]<=resting;

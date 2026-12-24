@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 17 · Separat testgren
+Android · 0.3.0 Preview 18 · Separat testgren
+
+## Preview 18 • Se och förstå Evolve
+
+Evolve visar hur många valda slag som är aktiva nu och vid full effekt. Tryck på parameternamnen för kort hjälp. I Phrase syns vilka slag som vilar och vilka som ändrar styrka eller timing. Freeze, Apply och Save as Phrase har förtydligats inom den befintliga menyn. [Läs guiden](docs/AMBR_EVOLVE.md).
+
+Telefonproven för Freeze och Save as Phrase kan göras samtidigt med Preview 18. Utvärdera tydligheten och känslan i reglagen före nästa beslut.
 
 ## Preview 17 • Save as Phrase
 

@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 18
+
+`evolveRestingAt` delar beräkningen av vilande slag mellan ljudmotorn och pekvyn. Evolve använder urvalet i utkastet, Cycle och det aktuella spårets publicerade tick för rätt fras. Ett fryst utkast använder frozenTick. Även när procenten ser oförändrad ut kan antalet ändras. Båda värdena kan utlösa omritning.
+
+`EvolveMarks` i `touch_evolve_view.h` beräknar två radmasker på gränssnittstråden för den öppna frasen. Den återanvänder EvolveGroup och dess rangordning. Ett frasbyte, en ny redigering eller en ny visning efter att menyn stängts bygger om urvalet. Vila har företräde framför styrka och timing. Grundvärden, statiska Rest, spelhuvud och pekytor bevaras. En fryst fras kan visas i stoppat läge. Ingen ny data skickas till ljudtråden.
+
+Kort tryck på reglagets namn visar en förklaring i den befintliga informationsraden. `panelAdvance` ger etiketten och träffytan samma teckenbredd. Hjälpen växlas på släpp, och en påbörjad dragning har företräde även om fingret återvänder till namnet.
+
 # AMBR 0.3.0 Preview 17
 
 `renderFrozenPhrase` läser det frysta utkastet direkt, inklusive ett ändrat urval före Apply. Samma EvolveGroup, prioritering, riktning, omgång och kurvor används som vid uppspelning. Varje nåbar källrad beräknas en gång. Cycle, Continue, längd, effekter, EQ och övriga rader kopieras. Den nya frasens Evolve töms. `saveEvolvedPhrase` använder samma reservering och historik som Make unique, med en ny fras även när originalet bara används en gång. Endast en delad förälder kopieras. Alla platser reserveras före första skrivningen.

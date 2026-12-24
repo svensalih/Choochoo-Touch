@@ -343,8 +343,14 @@ static const char* trackerCell(Page v,int r,int c) {
       } else {
         const bool closed=tools==Dock::closed;
         const int sample=closed && p.instruments[cInstrument].type==InstrumentType::Sample ? cInstrument:-1;
-        return phraseContext.label(track,ref,phrase,sample,sharedPhrase(p,ref,phrase),
-                                   closed && !selected(30),PhraseContext::Clock::now(),p.phrases[phrase].cycle);
+        const auto* title=phraseContext.label(track,ref,phrase,sample,sharedPhrase(p,ref,phrase),
+                                  closed && !selected(30),PhraseContext::Clock::now(),p.phrases[phrase].cycle);
+        if (closed && !phraseContext.hint && evolveMarks.legend()) {
+          static char marked[144];
+          snprintf(marked,sizeof(marked),"%s\n%s",title,evolveMarks.legend());
+          return marked;
+        }
+        return title;
       }
     }
     return line;
@@ -416,6 +422,8 @@ static const char* trackerCell(Page v,int r,int c) {
     auto offset=stepTiming(row);
     if (!offset && !(batchOpen && batch.single && row==batch.first()))
       offset=p.phrases[touchPhraseIndex()].rows[row].dynamics.micros;
+    if (tools==Dock::closed)
+      if (const char* label=evolveMarks.rowLabel(row,active,offset)) return label;
     if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
     if (offset>0) return number(active ? ">%02d+":"%02d+",row+1);
   }

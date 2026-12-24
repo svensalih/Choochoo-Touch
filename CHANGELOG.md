@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 18
+
+- **Now** och **Peak** visar hur många slag som är aktiva just nu och vid full effekt i Evolve. Ett fryst läge visas även när du har tryckt Stop.
+- **Phrase** visar ett litet `x` vid vilande slag och `~` vid ändrad styrka eller timing. Notnamn, chops, uppspelningsmarkör och tidigare timingtecken finns kvar.
+- Tryck på namnet Velocity, Timing, Activity, Duration eller Recovery för att få en kort förklaring. Dragning över namnet fungerar fortfarande.
+- **Freeze** gör det möjligt att spara en kopia. **Apply** visar vilken fras som ändras och **Save as Phrase (copy)** skapar en ny fras. Inga nya permanenta knappar eller projektfält har tillkommit.
+
 # AMBR 0.3.0 Preview 17
 
 - **Phrase → Menu → Evolve → Freeze → Save as Phrase** skapar en självständig, redigerbar variation. Du kan fånga det du hör direkt, även innan du har tryckt Apply.

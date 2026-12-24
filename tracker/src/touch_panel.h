@@ -5,6 +5,11 @@
 #include <cstdlib>
 
 namespace touch {
+// Android's monospaced panel. Hit testing on a text label needs the same
+// glyph advance as the renderer, including on short screens.
+inline int panelAdvance(int width,int boxW,int boxH,int n,bool left=false,bool compact=false) {
+  return std::max(1,std::min({width/26,(boxW-width/(left ? 12:55))/n,boxH/(compact ? 2:3)}));
+}
 constexpr int rows = 7;
 constexpr int columns(int row) { return row == 0 ? 5 : 4; }
 struct Layout {
