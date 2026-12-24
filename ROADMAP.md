@@ -2,6 +2,10 @@
 
 Android · 0.3.0 Preview 11 · Separat testgren
 
+## Förstudie • Phrase Aging
+
+[Studien och beslutsunderlaget](docs/AMBR_PHRASE_AGING.md) är klara. Utvärdera Preview 11 på telefon. Förslag för nästa lyssningsprov är Evolve med gradvis Velocity på valda källrader, separat aktiv tid per spår och fras samt återgång. Jämför med en fast Humanize-variation. Pröva Timing och Activity separat efter utvärdering. Ingen ny appfunktion är beslutad.
+
 ## Preview 11 • Age över tid
 
 - Infört Time och längre Recovery per samplat instrument med minne per spår och chop. Hits är förvalt. Soft, Digital och Unstable är justerade.

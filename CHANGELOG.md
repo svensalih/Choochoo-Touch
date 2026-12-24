@@ -1,3 +1,7 @@
+# Förstudie efter Preview 11
+
+- [Phrase Aging](docs/AMBR_PHRASE_AGING.md) undersöker återanvända fraser, skyddade noter och samspel med Cycle, Drift, Humanize och Age. Ett fristående prov i `tools/ambr_phrase_aging` kontrollerar styrvärden och möjliga timingkonflikter. Appen och filformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 11
 
 - **Instr → Sound → Age** får två lägen. Hits bevarar anslagsstyrt slitage. Time går från 0 till 100 % på 1–256 takter från varje chops första anslag, även under ett långt ljud. Recovery är valfri.
