@@ -2,6 +2,10 @@
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Age*'` från tracker. Åtta Age-tester med 2 695 kontroller har godkänts lokalt. De omfattar separata instrument, spår och regioner, alla 128 regioner, SLI, volym, återhämtning, Mute, loop, omstart, ändrad indelning, CCT/CNI, statusvärden, Drift, WAV-spår, bypass samt rendering vid 44,1 och 48 kHz med olika blockstorlekar. Peklogik och Java-kontroller av simulerade ingångar, WAV och import godkändes.
 
+På `c4716a02` godkändes samtliga 1 532 lokala värdtester med 143 351 259 kontroller, däribland 83 riktade tester, samt livscykelproven för Stretch och Beads. Det lokala ARM64-paketet klarade ZIP-kontroll, APK-signatur v2/v3 och zipalign med 16 KiB sidstorlek. Det inbyggda biblioteket jämfördes byte för byte med det kompilerade biblioteket. ZIP-paketets båda filer verifierades mot originalen. Den svenska testlistan provades med ett simulerat lokalt webbsvar i Chromium vid 320 pixlars bredd. Kryss, räknare, återläsning, anteckningar och beräknat slitage kontrollerades. Lagring av lokalt öppnade filer kan bero på telefonens webbläsare.
+
+[Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51475724906) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51475724893) godkändes på GitHub för `c4716a02`.
+
 **Telefonprov återstår.** Följ [Age-guiden](docs/AMBR_AGE.md) med eget ljud. Kontrollera även att ett annat chop är rent, att ljudet återhämtar sig efter paus, att reglagen finns kvar efter sparning och att snabb justering under uppspelning fungerar utan knäppar. Prova att öppna ett projekt från Preview 7 och lyssna med Age av. Ingen fysisk enhet eller emulator har använts för dessa prov.
 
 # AMBR 0.3.0 Preview 7 • Rate och Full Cycle
