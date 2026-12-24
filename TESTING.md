@@ -2,6 +2,14 @@
 
 Bygg rent enligt instruktionerna för Preview 15. Kör de riktade proven med `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*,Make unique*'` från tracker. De omfattar ett fryst utkast före Apply, uppspelning vid bytet, redigering, upprepad användning av Evolve, Cycle i en fras på 128 steg, ärvda nivåer, delade föräldrar, fulla listor, Undo, Redo och inläsning av CCT 25 med och utan kvarvarande Evolve. Exportprovet jämför anslagsplacering i uppspelning, WAV och separata spår vid 44,1 och 48 kHz.
 
+Samtliga 53 riktade tester godkändes med 375 726 kontroller. Vid sparning under uppspelning behöll kopian anslagspositionerna i det testade förloppet. Även en andra generation kunde sparas. Pektester och Java-prov med simulerade enheter och filkällor godkändes. I ett lokalt prov med simulerade SDL-anrop rymdes 1 305 texter på 45 stående skärmstorlekar och träffytornas mittpunkter gav avsett val.
+
+Ett lokalt jämförelseprov med ASan och UBSan kontrollerade 221 184 frysta variationer mot beräkningarna i Preview 16 med tomma Tables. Urvalet av vilande slag stämde på alla 14 266 368 jämförda rader. Största uppmätta avvikelse var 0,000007644 i linjär förstärkningsfaktor och 0,000502 ms i önskad tidsförskjutning före motorns avrundning till ljudramar. Provet omfattade fraser från 1 till 128 steg, Cycle, delurval, återgång, Original och Follow Velocity. Det avser beräkningar i koden. Det mäter ingen ljudlatens på Android.
+
+Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, återställning, anteckningar och lagring fungerade. Räknaren stämde med motorns urval för samtliga 101 visade procentvärden vid Activity 75 % och fyra takters uppgång och återhämtning.
+
+Den lokala sviten, [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51612004800) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51612004808) för `25fcd253` gav samma slutresultat. Alla 1 603 tester och 143 565 023 kontroller godkändes utan överhoppade fall. Minnestesterna för Stretch och Beads godkändes också.
+
 På telefon, följ [Save as Phrase](docs/AMBR_EVOLVE.md). Prova särskilt fem slag och tre Rest i exemplet med åtta slag. Kontrollera återaktivering, delade Chains, Save As, omstart och att originalet går att välja i Chain. Lyssna efter klick, dubbla eller uteblivna anslag och prova även ett kort choppat ljud. Ingen fysisk enhet eller emulator har använts.
 
 # AMBR 0.3.0 Preview 16
