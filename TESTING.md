@@ -6,6 +6,12 @@ Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Drift, kör
 - Full Cycle mäts i den renderade stereosignalen vid 48 kHz. En förskjutning om 16 steg under fyra takter gav högst en ljudrams avvikelse för samtliga testanslag över två varv i båda riktningarna. Klocktestet provar även en sjutakters referens över 32 takter och följare på båda sidor om en vändning.
 - Simulerad panel 320 × 640, Apply, Cancel, länkning, olika fraslängder, CCT 19 med och utan länkar, ogiltiga värden och nedgradering till CCT 18 ingår.
 
+På `f148b3cf` godkändes samtliga 1 524 lokala värdtester med 143 348 564 kontroller samt livscykelproven för Stretch och Beads. Det lokala ARM64-paketet klarade ZIP-kontroll, signatur v2/v3 och zipalign med 16 KB. Det packade ljudbiblioteket var identiskt med det byggda. Den lokala ZIP-filen klarade arkivkontroll och jämförelse av APK:n. Kryss, räknare, nollställning, anteckningar, Repeat, Bounce och beräkningen av vändtid i testlistan kontrollerades i Chromium med 320 pixlars bredd.
+
+**Kompletterande klockprov på värddatorn.** En separat beräkning av alla fraslängder 1–128 med en eller sexton upprepningar, båda riktningarna, alla fyra slutbeteenden samt 1, 4, 32 och 4 096 önskade takter gav 8 192 kombinationer. Vid kontrollpunkterna 0, 0,5, 1, 2 och 3 gånger den effektiva restiden var avvikelsen noll ticks. Ett separat prov i sequencern körde en källa och sju följare med olika fraslängder och procenttal under 96 takter per riktning och slutbeteende. Alla klockor följde referensberäkningen inom 0,000001 tick. Dessa prov gäller timing i mjukvaran.
+
+[Ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51470688655) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51470688625) godkändes på GitHub.
+
 **Telefonprov återstår.** Följ [Drift-guiden](docs/AMBR_DRIFT.md) med ett eget projekt. Bekräfta installation bredvid Preview 6, läsbarhet, jämna övergångar, stabilitet vid flera följare, upprepade varv utan hack samt Save As och öppning. Ingen färdig testlåt behövs.
 
 # AMBR 0.3.0 Preview 6 • Drift Link

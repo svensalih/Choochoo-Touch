@@ -4,6 +4,8 @@ Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p7`
 
 Samma byggsteg som för Preview 6. Den lokala filen och Actions använder olika testcertifikat. Håll dig till en källa för samma förhandsversion.
 
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51470688625) har laddat upp [Preview 7 för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51470688625/artifacts/17721107507) från `f148b3cf`. GitHub kan kräva inloggning. Den lokalt byggda filen `AMBR-0.3.0-Preview-7.apk` har SHA-256 `746c3b5f14d64098980e1394209ef27877345e1bf22c7a997ac0b2e1d0844e7e`. Den lokala ZIP-filen innehåller samma APK och en interaktiv testlista på svenska.
+
 # AMBR 0.3.0 Preview 6
 
 Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p6`, kod 75, version `0.3.0-preview6`. Installera den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview6-arm64` och öppna APK-filen i Androids filhanterare. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 5 och använd en ny mapp med en kopia av projektet och dess ljudfiler.
