@@ -72,6 +72,11 @@ struct SampleAgeReading {
   uint8_t instrumentPlusOne; // 0 when there has been no attack
   uint8_t chop; // 1..128, zero for an unsliced instrument
   uint8_t percent;
+  float wear;
+  uint32_t phaseKey;
+  const int16_t* pcm; // identity only, never dereferenced by the UI
+  uint32_t layout;
+  uint32_t reset;
 };
 
 struct PlaybackStatus {
@@ -336,6 +341,8 @@ int chipnomadQueuePlaybackClearTrackFX(ChipNomadState* state, int trackIdx);
 void chipnomadQueueLoopRange(ChipNomadState* state, LoopRange range);
 void chipnomadQueueClearLoopRange(ChipNomadState* state);
 const PlaybackStatus* chipnomadGetPlaybackStatus(ChipNomadState* state);
+// Caller excludes the audio callback while copying a single instrument.
+bool chipnomadCaptureAge(ChipNomadState* state,int index,SampleAgeFreeze& result);
 int chipnomadGetCommandOverflow(ChipNomadState* state);
 int chipnomadGetRenderBufferOverflow(ChipNomadState* state);
 void chipnomadSetRenderBufferOverflow(ChipNomadState* state);

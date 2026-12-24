@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 10
+
+Varje anslag lagrar sitt ingående slitage och sin tidpunkt i SampleAgeMemory. Freeze läser senaste anslag för det valda instrumentets åtta spår och högst 128 regioner per spår under ljudlåset. Det kräver en fast kopia på cirka 4 KiB. För varje region innehåller ett 32-bitarsord åtta bitar för slitage och 24 bitar för transporttick. Tillsammans med spår, instrumentplats och region ger detta samma startfas för Unstable vid upprepning. Ändringar av mix och bypass fungerar även i fryst läge. Minnet kostar cirka 0,5 MiB extra per projektkopia och lika mycket i ljudmotorns historik.
+
+De valfria raderna `AMBR hold` och `AMBR hit` i CCT och CNI sparar regionindelningens kontrollvärde, anslag och senaste region per spår. Kontrollvärdet bygger på samplingsformat och regiongränser. Vid ändrade gränser ignoreras fryst läge. En lokal räknare skiljer Reset från Unfreeze vid publicering till ljudtråden. Unfreeze utgår från lagrat slitage och aktuell tid. Reset tömmer instrumentets historik. Undo lagrar bara fältet ageFreeze för dessa kommandon. En separat kopia av det hörda läget inför Reset gör att Undo kan återskapa det även efter fortsatt uppspelning.
+
+Print tar en ägd kopia av vald region i gränssnittstråden. En arbetstråd kör SampleAgeDSP vid källans frekvens och skriver en 16-bitars WAV. Den läser aldrig projektet. Gränssnittet kontrollerar session, källa, indelning, inspelning och ledig orefererad plats igen innan resultatet kopplas till instrumentlistan via instrumenthistoriken. Den nya samplingen har Age av och volym 100. Ångra tar bort det nya instrumentet ur projektet och lämnar filen kvar.
+
 # AMBR 0.3.0 Preview 9 • Fyra typer av Age
 
 SampleAgeMemory uppdateras fortfarande en gång per unikt anslag på respektive spår, instrument och chop. Reglageändringar återanvänder minnet. En typ avstängd med ett tryck sparas som ett negativt tal med bibehållen styrka. Noll innebär avstängd utan tidigare nivå. Instrumentets valfria rad `- AMBR age mix: S W D U` sparas i CCT och CNI med heltal mellan −100 och 100. Om raden saknas eller ligger utanför intervallet används Soft 100 % med övriga typer av. Standardblandningen utelämnas vid sparning.

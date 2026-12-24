@@ -616,6 +616,25 @@ inline void SampleAgeDSP::process(float* stereo) {
   attack_=attack_>1e-10f ? attack_*decay_:0.f;
 }
 
+bool samplePrintAge(InstrumentSample& owned,float wear,uint32_t phaseKey) {
+  if (!owned.data || !owned.frameCount || !owned.sampleRate ||
+      (owned.channels!=1 && owned.channels!=2) || !(wear>0.f && wear<=1.f) ||
+      !owned.age.amount || owned.age.bypass) return false;
+  bool any=false;
+  for (auto v:owned.ageMix.level) any|=v>0;
+  if (!any) return false;
+  SampleAgeDSP fx;
+  fx.start(owned,wear,float(owned.sampleRate),phaseKey);
+  for (uint32_t i=0;i<owned.frameCount;++i) {
+    auto* p=owned.data+size_t(i)*owned.channels;
+    float frame[]={p[0]/32768.f,p[owned.channels-1]/32768.f};
+    fx.process(frame);
+    for (int c=0;c<owned.channels;++c)
+      p[c]=int16_t(fmaxf(-32768.f,fminf(32767.f,roundf(frame[c]*32768.f))));
+  }
+  return true;
+}
+
 void SampleVoice::noteOn() {
   if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return; }
   ageWear_=pendingAge_;

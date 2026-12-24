@@ -392,6 +392,8 @@ static int loadInstrumentSoundFont(FILE* file, Instrument* instrument) {
 static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   sample->ambrResonance = 0;
+  auto& held=instrument->ageFreeze;
+  held={};
   sample->age = {};
   sample->ageMix = SampleAgeMix::original();
   while (1) {
@@ -399,6 +401,20 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
     else if (strncmp(line, "- AMBR resonance: ", 18) == 0) sample->ambrResonance = line[18] == '1';
+    else if (strncmp(line, "- AMBR hold: ", 13)==0) {
+      unsigned layout;
+      char extra;
+      if (sscanf(line+13,"%10u %c",&layout,&extra)==1) held.layout=layout;
+    }
+    else if (strncmp(line, "- AMBR hit: ", 12)==0) {
+      unsigned track,region,packed,recent;
+      char extra;
+      if (sscanf(line+12,"%3u %3u %10u %1u %c",&track,&region,&packed,&recent,&extra)==4 &&
+          track<PROJECT_MAX_TRACKS && region<PROJECT_SAMPLE_MAX_SLICES && recent<=1) {
+        held.hit[track][region]=packed;
+        if (recent) held.last[track]=uint8_t(region+1);
+      }
+    }
     else if (strncmp(line, "- AMBR age mix: ", 16) == 0) {
       int a,b,c,d;
       char extra;
@@ -1170,6 +1186,15 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   if (sample->age.amount || sample->age.recovery)
     fprintf(file, "- AMBR age: %u %u %u\n", unsigned(sample->age.amount),
             unsigned(sample->age.recovery), unsigned(sample->age.bypass));
+  const auto& held=instrument->ageFreeze;
+  if (held.active(*sample)) {
+    fprintf(file,"- AMBR hold: %u\n",unsigned(held.layout));
+    for (unsigned t=0;t<PROJECT_MAX_TRACKS;t++) for (unsigned r=0;r<PROJECT_SAMPLE_MAX_SLICES;r++) {
+      const bool last=held.last[t]==r+1;
+      if (held.hit[t][r] || last)
+        fprintf(file,"- AMBR hit: %u %u %u %u\n",t,r,unsigned(held.hit[t][r]),unsigned(last));
+    }
+  }
   if (!sample->ageMix.originalSound()) {
     const auto& m=sample->ageMix.level;
     fprintf(file,"- AMBR age mix: %d %d %d %d\n",m[0],m[1],m[2],m[3]);

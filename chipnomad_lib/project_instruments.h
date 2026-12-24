@@ -737,6 +737,34 @@ struct InstrumentEQ {
   InstrumentEQBand bands[INSTRUMENT_EQ_BANDS];
 };
 
+// A frozen hit retains the transport phase used by Unstable and the
+// pre-attack wear. Only nonzero entries are written to the project file.
+struct SampleAgeFreeze {
+  uint32_t layout;
+  uint32_t hit[PROJECT_MAX_TRACKS][PROJECT_SAMPLE_MAX_SLICES];
+  uint8_t last[PROJECT_MAX_TRACKS]; // one based, zero if never triggered
+  uint32_t reset; // local edit serial, never serialized
+
+  static float wear(uint32_t value) { return float(value>>24)/255.f; }
+  static uint32_t pack(uint32_t tick,float value) {
+    return (tick&0xffffffu) | (uint32_t(value*255.f+.5f)<<24);
+  }
+  static uint32_t key(uint32_t tick,unsigned track,unsigned instrument,unsigned region) {
+    return (tick&0xffffffu)*2654435761u+track*17449337u+instrument*47719u+region*4093u;
+  }
+  static uint32_t identify(const InstrumentSample& s) {
+    uint32_t id=1;
+    auto add=[&](uint32_t v){ id=id*16777619u+v; };
+    add(s.frameCount); add(s.sampleRate); add(s.channels);
+    add(s.start); add(s.end); add(s.trimFirst); add(s.trimLast); add(s.slice);
+    if (s.slice) for (auto v:s.sliceBounds) add(v);
+    return id ? id:1;
+  }
+  bool active(const InstrumentSample& s) const {
+    return layout && s.age.amount && layout==identify(s);
+  }
+};
+
 struct Instrument {
   InstrumentType type;
   char name[PROJECT_INSTRUMENT_NAME_LENGTH + 1];
@@ -750,6 +778,7 @@ struct Instrument {
   // Audio Input only: 0 = external live input, 1..8 = internal track 1..8.
   InstrumentAudioInputSource audioInputSource;
   InstrumentChipData chip;
+  SampleAgeFreeze ageFreeze;
 };
 
 struct InstrumentFunctions {

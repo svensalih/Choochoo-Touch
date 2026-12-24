@@ -2719,6 +2719,22 @@ void chipnomadQueueLoopRange(ChipNomadState* state, LoopRange range) {
 void chipnomadQueueClearLoopRange(ChipNomadState* state) {
   if (state && state->audioCommands) state->audioCommands->clearLoopRange();
 }
+bool chipnomadCaptureAge(ChipNomadState* state,int index,SampleAgeFreeze& result) {
+  if (!state || !state->audioCommands || unsigned(index)>=PROJECT_MAX_INSTRUMENTS) return false;
+  const auto& from=state->audioProject.instruments[index];
+  const auto& to=state->project.instruments[index];
+  if (from.type!=InstrumentType::Sample || to.type!=InstrumentType::Sample ||
+      from.chip.sample.data!=to.chip.sample.data || !to.chip.sample.data ||
+      from.ageFreeze.reset!=to.ageFreeze.reset || !to.chip.sample.age.amount) return false;
+  const auto layout=SampleAgeFreeze::identify(to.chip.sample);
+  if (SampleAgeFreeze::identify(from.chip.sample)!=layout) return false;
+  result={};
+  if (!state->audioCommands->sampleAge.capture(index,result)) return false;
+  result.layout=layout;
+  result.reset=to.ageFreeze.reset;
+  return true;
+}
+
 const PlaybackStatus* chipnomadGetPlaybackStatus(ChipNomadState* state) {
   if (!state) return NULL;
   state->audioCommands->collectBeads();
@@ -4115,21 +4131,28 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped &&
         sample->age.amount && sample->data && sample->frameCount) {
+      const auto& held=project->instruments[track->note.instrument].ageFreeze;
+      const uint32_t layout=SampleAgeFreeze::identify(*sample);
+      const bool frozen=held.layout==layout;
       uint8_t regions[CHORD_MAX_VOICES]{};
       float wear[CHORD_MAX_VOICES]{};
       for (int slot=0;slot<track->chordVoiceCount;++slot) {
         regions[slot]=sampleRegion(*track,slot,sliceCount);
         int first=0;
         while (first<slot && regions[first]!=regions[slot]) ++first;
-        wear[slot]=first<slot ? wear[first]:state->audioCommands->sampleAge.hit(
+        const auto saved=regions[slot]<PROJECT_SAMPLE_MAX_SLICES ? held.hit[trackIdx][regions[slot]]:0u;
+        wear[slot]=frozen ? SampleAgeFreeze::wear(saved):
+          first<slot ? wear[first]:state->audioCommands->sampleAge.hit(
           trackIdx,track->note.instrument,regions[slot],track->note.volume,
           sample->age.recovery,track->drift.delay,track->drift.tickFrames);
-        voices[slot]->stageAge(wear[slot],state->audioCommands->sampleAge.phaseKey(
-          trackIdx,track->note.instrument,regions[slot]));
+        const uint32_t key=frozen ?
+          SampleAgeFreeze::key(saved,trackIdx,track->note.instrument,regions[slot]):
+          state->audioCommands->sampleAge.phaseKey(trackIdx,track->note.instrument,regions[slot]);
+        voices[slot]->stageAge(wear[slot],key);
         if (!slot && track->note.volume)
           state->audioCommands->sampleAge.last[trackIdx]={
             uint8_t(track->note.instrument+1),uint8_t(sliceCount ? regions[slot]+1:0),
-            uint8_t(wear[slot]*100.f+.5f)};
+            uint8_t(wear[slot]*100.f+.5f),wear[slot],key,sample->data,layout,held.reset};
       }
     }
     if (trackIdx<PROJECT_MAX_TRACKS && track->drift.delay>0 && scheduledOwner<0) {

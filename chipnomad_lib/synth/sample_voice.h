@@ -117,6 +117,9 @@ class SampleVoice {
   bool transitionPending_ = false;
 };
 
+// Render Age into an owned, finite region at the source rate (offline).
+bool samplePrintAge(InstrumentSample& owned,float wear,uint32_t phaseKey);
+
 uint8_t sampleNormalizeSlice(uint8_t slice);
 void sampleSliceFrames(uint32_t frameCount, uint8_t sliceCount, uint8_t sliceIndex,
                        uint32_t* startFrame, uint32_t* endFrame);
