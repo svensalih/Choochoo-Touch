@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 9
+
+- Äldre versioner förstår inte blandningen och kan spela enbart Soft eller förlora de nya inställningarna vid omsparning. Behåll en separat projektkopia.
+- Unstable får mest tid att höras på längre ljud. Vid stort slitage ingår korta nivåfall avsiktligt. Modulationens fas beror på spår och startpunkt. Två spår med Unstable kan därför låta olika vid samma slitage.
+- Vid mycket höga samplingsfrekvenser begränsas svajets fördröjning till 254 ramar. Lyssning, pekytor och ljudprestanda på fysisk Androidtelefon återstår att kontrollera. Begränsningarna för ljudkällor och startpunkt i Preview 8 gäller fortsatt.
+
 # AMBR 0.3.0 Preview 8
 
 - Age gäller sequencerns vanliga samplade instrument. MIDI-spel, separata lager, syntar och förhandslyssning bygger ingen egen Age-historik i denna version.

@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 8 · Separat testgren
+Android · 0.3.0 Preview 9 · Separat testgren
+
+## Preview 9 • Kombinera fyra typer av Age
+
+[Prova Soft, Warm, Digital och Unstable](docs/AMBR_AGE.md) var för sig och tillsammans på korta och långa ljud. Kontrollera hur tydligt styrkorna hörs, hur snabbt det går att blanda två typer och om samtliga åtta spår kan spelas stabilt. Utvärdera på telefon före nästa uppdatering.
 
 ## Preview 8 • Age i Instrument
 

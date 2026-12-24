@@ -1,4 +1,9 @@
 #include "project_instruments.h"
+#include "touch_panel.h"
+using touch::SoundGroup;
+using touch::soundGroup;
+using touch::ageTypeAt;
+using touch::AgeDrag;
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -117,18 +122,46 @@ int main() {
   openSound();
   assert(strstr(soundText(11,1),"Age"));
   soundTap(11,1);
-  assert(soundGroup==SoundGroup::age && strstr(soundText(3,0),"Off"));
-  changeSound(3,78);
-  changeSound(5,2);
+  assert(soundGroup==SoundGroup::age && strstr(soundText(5,0),"Off"));
+  s.ageMix=SampleAgeMix::original();
+  assert(strstr(soundText(3,0),"Soft 100%"));
+  assert(strstr(soundText(4,1),"Unstable Off"));
+  changeSound(5,78);
+  changeSound(6,2);
   assert(s.age.amount==78 && !s.age.bypass && s.age.recovery==2);
-  assert(strstr(soundText(5,0),"4 Bars"));
-  soundTap(4,0);
+  assert(strstr(soundText(6,0),"4 Bars"));
+  for (int i=0;i<4;i++) {
+    int r=3+i/2,c=i%2;
+    touch::Surface grid{320,640,touch::Page::sound};
+    assert(grid.columnsAt(r)==2);
+    assert(grid.bounds(13,0).right==320);
+    assert(grid.bounds(14,3).right==320);
+    auto b=grid.bounds(r,c);
+    const int w=b.right-b.left,x=b.left+w/2;
+    assert(grid.hit(x,(b.top+b.bottom)/2)==100+8*r+c);
+    assert(ageDrag.level(x,x+2,b.left,w,true)==-1);
+    changeAgeType(i,ageDrag.level(b.left,x,b.left,w,false));
+    assert(s.ageMix.level[i]==50);
+    assert(ageDrag.level(b.left,b.left,b.left,w,true)==0 && !ageDrag.active);
+    soundTap(r,c);
+    assert(s.ageMix.level[i]==-50 && strstr(soundText(r,c),"Off"));
+    soundTap(r,c);
+    assert(s.ageMix.level[i]==50 && strstr(soundText(r,c),"50%"));
+    changeAgeType(i,ageDrag.level(x,b.right+20,b.left,w,true));
+    assert(s.ageMix.level[i]==100);
+  }
+  for (int8_t level:s.ageMix.level) assert(level==100);
+  soundTap(7,0);
   assert(s.age.bypass && s.age.amount==78);
+  changeAgeType(1,63);
+  assert(s.age.bypass && s.ageMix.level[1]==63);
+  soundTap(13,0);
+  assert(s.age.amount==78);
   soundTap(14,1);
   assert(playing && strstr(soundText(14,1),"Stop"));
   soundTap(14,1);
   assert(!playing);
-  changeSound(3,0);
+  changeSound(5,0);
   assert(!s.age.amount && !s.age.bypass);
   soundTap(11,1);
   assert(soundGroup==SoundGroup::basic);

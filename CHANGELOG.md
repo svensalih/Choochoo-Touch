@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 9
+
+- I [Instr → Sound → Age](docs/AMBR_AGE.md) kan Soft, Warm, Digital och Unstable kombineras. Tryck på en typ för att slå av eller på. Dra i sidled för att ställa in 0–100 %.
+- Age och Recovery styr helheten. Blandningen kan ändras under uppspelning utan att återställa slitaget. Varje spår och chop har fortfarande eget minne.
+- Varje typ sparar sin styrka i projektet och instrumentet, även när typen stängts av med ett tryck. Preview 8:s inställningar motsvarar Soft 100 % med övriga typer av.
+
 # AMBR 0.3.0 Preview 8
 
 - Samplade instrument har fått [Age](docs/AMBR_AGE.md) under Instr → Sound. Första anslaget är rent, upprepning mjukar upp ljudet och vila låter det återhämta sig.

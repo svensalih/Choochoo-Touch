@@ -1,31 +1,33 @@
-# Age i AMBR 0.3.0 Preview 8
+# Age i AMBR 0.3.0 Preview 9
 
-Age låter ett ljud bli mjukare när det återkommer tätt. Under pauser återhämtar det sig. Originalfilen finns kvar precis som den var.
+Under **Instr → välj ett samplat instrument → Sound → + Age** finns fyra sätt att låta upprepningar förändra ljudet. Originalsamplet är orört. Du kan blanda typerna under uppspelning.
 
-## Hör skillnaden
+## Hör en typ i taget
 
-1. Välj ett samplat instrument i **Instr**. Ett kort och ljust ljud med tydlig attack gör skillnaden lätt att höra. Lägg flera anslag med samma ljud i en Phrase. Använd samma chop för alla anslagen om ljudet är uppdelat.
-2. Öppna **Instr → Sound → + Age** för instrumentet. Dra **Age** till 100 % och välj **Recovery 1 Bar**.
-3. Tryck på **Play** här i Age. Det första anslaget låter som vanligt. Lyssna på diskanten och anslagets skärpa när fler anslag följer.
-4. Tryck på **Bypass** under uppspelningen för att jämföra. Tryck på samma rad igen för att höra effekten med den historik som hunnit byggas upp.
-5. Prova samma instrument och chop mer sällan på ett annat spår. Jämför de två procentsiffrorna under **Wear at last hit**. Värdena gäller senaste anslaget och uppdateras vid nästa träff. Under en paus står siffran still även när ljudet återhämtar sig.
+1. Välj ett kort, tydligt ljud som redan återkommer tätt i låten. Använd samma chop för flera anslag. Stoppa och tryck **Play** i Age.
+2. Dra **Age** till 100 % och **Recovery** till 1 Bar. I ett äldre projekt är Soft förvald och övriga typer avstängda.
+3. Tryck kort på **Soft** för att stänga av den. Tryck på **Warm** för att aktivera den. Den första gången är nivån 100 %. Dra i sidled på texten för att ändra nivån. Dra hela vägen åt vänster för att sätta nivån till noll.
+4. Växla mellan typerna under uppspelning. Ett kort tryck stänger av typen och bevarar styrkan tills du slår på den igen. En typ som dragits till noll startar på 100 % nästa gång.
+5. Aktivera flera samtidigt. Prova exempelvis Soft 60 %, Warm 40 % och Unstable 15 %. Tryck på **Bypass** för att jämföra. Tryck på samma rad för att återgå.
 
-## Vad styr jag?
-
-| Inställning | Verkan |
+| Typ | Lyssna efter |
 | --- | --- |
-| Age | Hur mycket av förändringen du hör. 0 % stänger av och rensar minnet för instrumentet. |
-| Recovery | Vila i 1, 2, 4 eller 8 takter halverar slitaget, beroende på vald tid. En takt motsvarar fyra beats. |
-| Bypass | Du hör originalklangen medan historiken fortsätter utvecklas. |
-| Stop följt av Play | Alla spår börjar om med rena anslag. |
+| Soft | Mindre diskant och mjukare anslag. Vid 100 % följer Soft samma kurva som i Preview 8. |
+| Warm | Mjuk mättnad och rundare toppar. Nivån anpassas efter ljudet. |
+| Digital | Grövre upplösning och en allt mer kornig klang. Ljudets längd och sequencerns tempo är oförändrade. |
+| Unstable | Långsamt svaj, snabbare fladder och små nivåvariationer. Kortare nivåfall kan höras vid stort slitage. Prova även med ett längre ljud. |
 
-## Var sitter minnet?
+## Styrka och återhämtning
 
-Samma inställningar gäller för hela instrumentet. Varje kombination av instrument, spår och chop har däremot sitt eget minne. Om du ofta spelar Chop 2 på T1 kan både Chop 3 på T1 och Chop 2 på T2 fortfarande låta helt fräscha. Ett instrument utan chops har ett gemensamt minne för alla sina tonhöjder på respektive spår.
+**Age** styr den sammanlagda styrkan. 0 % stänger av effekten och rensar minnet för instrumentet. Nivåerna för de fyra typerna finns kvar. Bypass och avstängning av enskilda typer låter historiken fortsätta medan Age är över noll.
 
-- En ny Phrase eller Chain på samma spår fortsätter historiken. Täta, starka anslag sliter mer än glesa, svaga anslag. Mute påverkar lyssningen och låter sekvensen fortsätta.
-- Använd låtens uppspelning när du testar. Enstaka provlyssningar bygger ingen historik.
-- När samplet eller dess indelning byts börjar historiken om. När du sparar följer reglagen med. Slitaget hör till den pågående uppspelningen. Exportera ljudet från samma startpunkt om du vill få med utvecklingen.
-- Två spår kan visas samtidigt. Välj ett annat spår i Phrase om du använder fler och vill se det först.
+**Recovery** väljer hur lång vila som halverar slitaget. Välj 1, 2, 4 eller 8 takter om fyra beats. Täta och starka anslag sliter mer än glesa och svaga anslag.
 
-Spara en kopia av projektet om du även använder äldre versioner av AMBR.
+**Wear** visar slitaget vid senaste anslaget. Under pauser står siffran kvar tills nästa anslag visar hur mycket ljudet hunnit återhämta sig. Två spår kan visas samtidigt. Välj ett spår i Phrase för att se det först.
+
+## Vad sparas?
+
+- Instrumentets inställningar gäller på alla spår. Varje kombination av instrument, spår och chop har eget minne. De fyra typerna läser samma slitage. En hel sampling utan chops delar minne mellan tonhöjderna på respektive spår.
+- En ny Phrase eller Chain på samma spår fortsätter historiken. Mute låter sekvensen fortsätta. Fristående provlyssning bygger ingen historik.
+- Stop följt av Play återställer alla minnen. Att byta sampling eller chopgränser återställer instrumentets minnen.
+- Spara med **Save As** om du vill fortsätta använda äldre versioner. Reglagen och avstängda nivåer följer med instrumentet och projektet i Preview 9. Slitaget hör till uppspelningen. Exportera från samma startpunkt om du vill få med utvecklingen.

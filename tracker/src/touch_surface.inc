@@ -464,8 +464,8 @@ static const char* ageReading(int index) {
     if (index>0) { --index; continue; }
     static char line[2][48];
     auto& text=line[row];
-    if (hit.chop) snprintf(text,sizeof(text),"T%d   Chop %d   %d %%",t+1,hit.chop,hit.percent);
-    else snprintf(text,sizeof(text),"T%d   Sample   %d %%",t+1,hit.percent);
+    if (hit.chop) snprintf(text,sizeof(text),"T%d Chop %d  Wear %d%%",t+1,hit.chop,hit.percent);
+    else snprintf(text,sizeof(text),"T%d Sample  Wear %d%%",t+1,hit.percent);
     return text;
   }
   return row ? "":"Waiting for a hit";
@@ -598,7 +598,7 @@ bool focus(int r,int c) {
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
   if (v==Page::sound && soundGroup==SoundGroup::age)
     return (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
-      (r==4 && chipnomadState->project.instruments[cInstrument].chip.sample.age.bypass);
+      (r==7 && chipnomadState->project.instruments[cInstrument].chip.sample.age.bypass);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
@@ -1029,6 +1029,11 @@ int slider(int r,int c) {
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
   if (v==Page::fxValue && r==4) return fxEditor.sliderPosition();
   if (v==Page::sound && soundGroup==SoundGroup::age) {
+    const int type=ageTypeAt(r,c);
+    if (type>=0) {
+      int amount=p.instruments[cInstrument].chip.sample.ageMix.level[type];
+      return amount>0 ? scale(amount,101,255):-1;
+    }
     const auto field=soundValue(r);
     return field.label ? scale(field.value-field.low,field.high-field.low+1,255):-1;
   }
@@ -1091,11 +1096,19 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     touchInvalidate();
     return true;
   }
-  if (v==Page::sound && soundGroup==SoundGroup::age && (r==3 || r==5)) {
+  if (v==Page::sound && soundGroup==SoundGroup::age) {
+    const int type=ageTypeAt(r,c);
     const auto field=soundValue(r);
-    if (!field.label) return false;
+    if (type<0 && !field.label) return false;
+    const auto b=grid.bounds(r,c);
+    const int value=type>=0 ? ageDrag.level(startX,x,b.left,b.right-b.left,finish)
+      :field.low+scale(x,w,field.high-field.low);
+    // Keep motion within the touch handler even before horizontal intent
+    // is clear. Only a short release is handed back as a toggle.
+    if (value<0) return !finish;
     editHistoryGesture(!finish);
-    changeSound(r,field.low+scale(x,w,field.high-field.low));
+    if (type>=0) changeAgeType(type,value);
+    else changeSound(r,value);
     if (finish) editHistoryGesture(false);
     return true;
   }

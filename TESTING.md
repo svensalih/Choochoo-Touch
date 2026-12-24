@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 9
+
+Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Age*'` från tracker. Alla 13 Age-tester med 6 061 kontroller och totalt 88 riktade tester godkändes lokalt. Separata pektester täcker de fyra träffytorna, draggränser, av och på med bibehållen nivå samt styrning av uppspelningen. Java-proven för simulerade ingångar, WAV och ljudimport godkändes.
+
+- Vid 44,1, 48 och 96 kHz gav alla 16 kombinationerna olika utsignaler för testvektorn. Varje aktiv typ provades också på 42 %. Bypass gav samma signal som alla typer av. Testet kontrollerar ändlighet, stereosymmetri och toppnivå för den angivna testsignalen.
+- En jämförelse med Soft-formeln från Preview 8 vid 44,1 och 48 kHz gav exakt samma värden för tre slitagegrader och två styrkor på testvektorn. Liveändringar, övergång till bypass och återstart utan kvarvarande ljud i fördröjningsbufferten ingår.
+- Nivåer och inaktiva typer kontrollerades i CCT och CNI, inklusive äldre instrument, ogiltiga värden och saknade fält. Ändringar av blandningen behåller slitaget under pågående uppspelning.
+
+**Telefonprov återstår.** Följ [Age-guiden](docs/AMBR_AGE.md) med egna samplingar. Lyssna efter ändringarnas styrka, klick under dragning och nivåskillnader när alla typer används samtidigt. Kontrollera återöppning, flera spår och ett äldre projekt. Ingen fysisk enhet eller emulator har använts för dessa prov.
+
 # AMBR 0.3.0 Preview 8
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Age*'` från tracker. Åtta Age-tester med 2 695 kontroller har godkänts lokalt. De omfattar separata instrument, spår och regioner, alla 128 regioner, SLI, volym, återhämtning, Mute, loop, omstart, ändrad indelning, CCT/CNI, statusvärden, Drift, WAV-spår, bypass samt rendering vid 44,1 och 48 kHz med olika blockstorlekar. Peklogik och Java-kontroller av simulerade ingångar, WAV och import godkändes.

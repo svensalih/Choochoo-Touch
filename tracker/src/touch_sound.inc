@@ -1,7 +1,7 @@
 #include "touch_volume_scale.h"
 // The instrument list owns selection. This view only edits the selected slot.
-enum class SoundGroup { basic, envelope, filter, stretch, age, replace };
-static SoundGroup soundGroup;
+static AgeDrag ageDrag;
+static constexpr const char* ageNames[]={"Soft","Warm","Digital","Unstable"};
 // Preserve the original file code 6 for eight bars.
 static constexpr uint8_t stretchCodes[]={1,2,3,4,5,7,6};
 static const char* const stretchNames[]={"1 beat","2 beats","1 bar","2 bars","4 bars","6 bars","8 bars"};
@@ -13,6 +13,7 @@ static int soundSlot=-1, soundRow=3;
 
 static void openSound() {
   soundSlot=cInstrument;
+  ageDrag={};
   soundGroup=SoundGroup::basic;
   soundRow=3;
 }
@@ -27,8 +28,8 @@ static SoundValue soundValue(int row) {
   auto* post=touchFilter();
   if (soundGroup==SoundGroup::age && inst.type==InstrumentType::Sample) {
     const auto& age=inst.chip.sample.age;
-    if (row==3) return {"Age",age.amount,0,100};
-    if (row==5) return {"Recovery",age.recovery,0,3};
+    if (row==5) return {"Age",age.amount,0,100};
+    if (row==6) return {"Recovery",age.recovery,0,3};
   } else if (soundGroup==SoundGroup::stretch && inst.type==InstrumentType::Sample) {
     auto& s=inst.chip.sample;
     if (row==3 && !s.stretchMode) return {"Speed",s.speedPercent,1,500};
@@ -103,12 +104,17 @@ static const char* soundText(int r,int c) {
   if (r==12) return number("Table   %02d  >",cInstrument);
   if (sample && soundGroup==SoundGroup::age) {
     const auto& a=inst.chip.sample.age;
-    if (r==3) return a.amount ? number("Age   %d %%",a.amount):"Age   Off";
-    if (r==4) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
-    if (r==5) return !a.recovery ? "Recovery   1 Bar":number("Recovery   %d Bars",1<<a.recovery);
-    if (r==6) return "Time to halve wear";
-    if (r==7) return a.amount ? "Wear at last hit":"";
-    if (r==13) return "";
+    const int type=ageTypeAt(r,c);
+    if (type>=0) {
+      int level=inst.chip.sample.ageMix.level[type];
+      if (level>0) snprintf(text,sizeof(text),"%s %d%%",ageNames[type],level);
+      else snprintf(text,sizeof(text),"%s Off",ageNames[type]);
+      return text;
+    }
+    if (r==5) return a.amount ? number("Age   %d %%",a.amount):"Age   Off";
+    if (r==6) return !a.recovery ? "Recovery   1 Bar":number("Recovery   %d Bars",1<<a.recovery);
+    if (r==7) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
+    if (r==13) return "Tap on/off, drag level";
     if (r==14 && c==1) return selected(30) ? "Stop":"Play";
     if (r<10) return "";
   }
@@ -175,6 +181,21 @@ static const char* soundText(int r,int c) {
   return text;
 }
 
+static void changeAgeType(int type,int level) {
+  auto& inst=chipnomadState->project.instruments[cInstrument];
+  if (inst.type!=InstrumentType::Sample || type<0 || type>=SampleAgeMix::Count) return;
+  auto& current=inst.chip.sample.ageMix.level[type];
+  // A tap toggles the remembered amount. Dragging to zero sets Off.
+  int next=level<0 ? (current ? -current:100):std::min(level,100);
+  if (next==current) return;
+  EditHistoryScope edit("Age");
+  if (!editHistoryCaptureModel(cInstrument)) return;
+  current=int8_t(next);
+  projectModified=1;
+  appPublishProjectEdit();
+  touchInvalidate();
+}
+
 static void changeSound(int r,int value) {
   auto& inst=chipnomadState->project.instruments[cInstrument];
   auto* post=touchFilter();
@@ -187,11 +208,11 @@ static void changeSound(int r,int value) {
   if (!editHistoryCaptureModel(cInstrument)) return;
   if (soundGroup==SoundGroup::age && inst.type==InstrumentType::Sample) {
     auto& a=inst.chip.sample.age;
-    if (r==3) {
+    if (r==5) {
       a.amount=value;
       a.bypass=0;
-    } else if (r==4 && a.amount) a.bypass=!a.bypass;
-    else if (r==5) a.recovery=value;
+    } else if (r==7 && a.amount) a.bypass=!a.bypass;
+    else if (r==6) a.recovery=value;
     else return;
   } else if (soundGroup==SoundGroup::basic) {
     if (r==3) inst.volume=volumeRaw(value);
@@ -269,14 +290,18 @@ static void soundTap(int r,int c) {
     if (chipnomadState->project.instruments[cInstrument].type!=InstrumentType::Sample) return;
     if (audition) silence();
     soundGroup=soundGroup==SoundGroup::age ? SoundGroup::basic:SoundGroup::age;
-    soundRow=3;
+    ageDrag={};
+    soundRow=soundGroup==SoundGroup::age ? 5:3;
     touchInvalidate();
     return;
   }
   if (soundGroup==SoundGroup::age) {
     if (r==14 && c==1) { transport(selected(30) ? 1:0); return; }
+    if (r==13) return;
     if (r>=3 && r<=9) {
-      if (r==4 && chipnomadState->project.instruments[cInstrument].chip.sample.age.amount)
+      const int type=ageTypeAt(r,c);
+      if (type>=0) changeAgeType(type,-1);
+      else if (r==7 && chipnomadState->project.instruments[cInstrument].chip.sample.age.amount)
         changeSound(r,0);
       return;
     }

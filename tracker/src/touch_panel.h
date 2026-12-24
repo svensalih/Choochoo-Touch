@@ -55,6 +55,11 @@ void press(int id);
 namespace touch {
 enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
 inline int effectColumns=0;
+enum class SoundGroup { basic, envelope, filter, stretch, age, replace };
+inline SoundGroup soundGroup=SoundGroup::basic;
+constexpr int ageTypeAt(int r,int c) {
+  return r>=3 && r<=4 && c>=0 && c<2 ? (r-3)*2+c:-1;
+}
 enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length, cycle };
 constexpr bool lengthPanel(Dock d) { return d==Dock::length || d==Dock::cycle; }
 constexpr int restChoice(int row,int col) {
@@ -290,6 +295,10 @@ struct Surface {
     }
     if (mode==Page::slots) return r==1 ? 3:r==2 ? 2:1;
     if (mode==Page::types || mode==Page::sources) return 1;
+    if (mode==Page::sound && soundGroup==SoundGroup::age) {
+      if (ageTypeAt(r,0)>=0) return 2;
+      if (r==13) return 1;
+    }
     if (mode==Page::sound) return r==10 || r==11 ? 2:r>=13 ? 3:1;
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
     if (mode==Page::sampler && r==1) return 4;
@@ -323,7 +332,7 @@ struct Surface {
     }
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
-    if (mode==Page::sound && r==13 && (c==1 || c==2)) return c==1?width/6:width-width/6;
+    if (mode==Page::sound && r==13 && columnsAt(r)==3 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))
       return c==1 ? width/6:width-width/6;
     return width*c/columnsAt(r);
@@ -422,6 +431,17 @@ constexpr int pianoKey(int r,int c) {
 constexpr int scale(int pos,int length,int maxValue) {
   return length<=1 ? 0 : (std::clamp(pos,0,length-1)*maxValue+(length-1)/2)/(length-1);
 }
+// Own the initial type until release. A small motion remains a tap.
+// Inset the end points so full range is reachable clear of Android edges.
+struct AgeDrag {
+  bool active=false;
+  int level(int startX,int x,int left,int width,bool finish) {
+    const int inset=std::max(4,width/16);
+    if (!active && std::abs(x-startX)<std::max(6,width/22)) return -1;
+    active=!finish;
+    return scale(x-left-inset,width-2*inset,100);
+  }
+};
 void beginEQContact(int id,int x,int y,int w,int h);
 bool adjust(int id,int startX,int x,int y,int w,int h,bool finish);
 int slider(int r,int c);
