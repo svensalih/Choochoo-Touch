@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 10
+
+- Print bearbetar ett enda anslag i originalhastighet. Tonhöjd, stretch, loopar, andra effekter, omslag och mix ingår inte. Använd spårinspelning för hela signalkedjan. Regionen får innehålla högst 8 MiB okomprimerat 16-bitarsljud för att rymmas i Undo. Korta den vid behov.
+- Freeze sparar slitage i 256 nivåer. En tidigare ospelad chop förblir på noll tills Unfreeze. Unstable kan få en annan startfas om instrumentet flyttas till ett annat nummer. Använd Print för att bevara själva ljudet.
+- Äldre versioner kan tappa fryst läge vid omsparning. Behåll originalprojektet. Test av Androids mapprättigheter, uppspelning under Print och lyssning på telefon återstår.
+
 # AMBR 0.3.0 Preview 9
 
 - Äldre versioner förstår inte blandningen och kan spela enbart Soft eller förlora de nya inställningarna vid omsparning. Behåll en separat projektkopia.

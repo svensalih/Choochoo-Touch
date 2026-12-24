@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 10
+
+Kör samma testkommandon som för Preview 9. Alla 19 Age-tester med 7 263 kontroller gick igenom lokalt. De omfattar separata frysta värden för åtta spår och 128 chops, återupptagning, CCT och CNI, startfas, val av mål, manuell och jämn indelning, trim, stereo, WAV och skydd av upptagen plats. Ett test med appens Undo-historik fångade att Reset tappade tidigare slitage. Efter rättningen klarar det både Undo och Redo. Pektestet och Java-tester för ingångar, WAV och ljudimport godkändes.
+
+**Telefonprov återstår**. Följ [Age-guiden](docs/AMBR_AGE.md). Kontrollera Freeze över Stop och Play, flera chops och spår, Unfreeze, Reset följt av Undo, Print till ledig plats under spelning och återöppning efter Save As. Jämför originalet med det nya instrumentet på C4 utan ytterligare effekter. Prova även nekad skrivåtkomst på en testkopia och kontrollera att original och noter förblir oförändrade.
+
 # AMBR 0.3.0 Preview 9
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Age*'` från tracker. Alla 13 Age-tester med 6 061 kontroller och totalt 88 riktade tester godkändes lokalt. Separata pektester täcker de fyra träffytorna, draggränser, av och på med bibehållen nivå samt styrning av uppspelningen. Java-proven för simulerade ingångar, WAV och ljudimport godkändes.

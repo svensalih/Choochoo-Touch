@@ -1,3 +1,4 @@
+#include "touch_age_print.h"
 #include "touch_fx_values.h"
 #include "touch_note.h"
 #include "touch_length.h"
@@ -96,7 +97,9 @@ static PhraseContext phraseContext;
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 static TrackNameEdit trackNameEdit;
+static uint64_t ageSession=0;
 void resetSounds() {
+  ++ageSession;
   trackNameEdit={};
   if (arrangement.active) closeArrangement();
   cancelBatch();
@@ -205,6 +208,8 @@ static const char* number(const char*,int);
 static const char* caption(const char*);
 void chooseType();
 static void transport(int);
+static bool recording();
+#include "touch_age_actions.inc"
 #include "touch_sound.inc"
 #include "touch_track_fx.inc"
 static TrackFXEditor trackFX;
@@ -235,7 +240,6 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
   previewEnd=std::chrono::steady_clock::now()+std::chrono::seconds(3);
 }
 #include "touch_fx.inc"
-static bool recording();
 #include "touch_stems.inc"
 #include "touch_chop.inc"
 #include "touch_batch.inc"
@@ -450,27 +454,6 @@ static const char* captureStatus() {
   return text;
 }
 
-// Prefer the current Phrase track. Show a second independent history
-// when this instrument is playing on more than one track.
-static const char* ageReading(int index) {
-  const int row=index;
-  const auto* status=chipnomadGetPlaybackStatus(chipnomadState);
-  if (!status->transportPlaying) return index ? "":"Press Play to hear";
-  for (int n=0;n<PROJECT_MAX_TRACKS;++n) {
-    const int t=(std::clamp(int(*pSongTrack),0,PROJECT_MAX_TRACKS-1)+n)%PROJECT_MAX_TRACKS;
-    const auto& hit=status->lastAge[t];
-    if (hit.instrumentPlusOne!=cInstrument+1 || status->tracks[t].mode==PlaybackMode::stopped)
-      continue;
-    if (index>0) { --index; continue; }
-    static char line[2][48];
-    auto& text=line[row];
-    if (hit.chop) snprintf(text,sizeof(text),"T%d Chop %d  Wear %d%%",t+1,hit.chop,hit.percent);
-    else snprintf(text,sizeof(text),"T%d Sample  Wear %d%%",t+1,hit.percent);
-    return text;
-  }
-  return row ? "":"Waiting for a hit";
-}
-
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
@@ -597,7 +580,8 @@ bool focus(int r,int c) {
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
   if (v==Page::sound && soundGroup==SoundGroup::age)
-    return (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
+    return (r==13 && c==0 && chipnomadState->project.instruments[cInstrument].ageFreeze.active(chipnomadState->project.instruments[cInstrument].chip.sample)) ||
+      (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
       (r==7 && chipnomadState->project.instruments[cInstrument].chip.sample.age.bypass);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
@@ -648,6 +632,7 @@ static void returnToStep(const InstrumentReturn&,int);
 
 static int storageSlot=-1;
 void pollImport() {
+  pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
     static SampleAgeReading previous[PROJECT_MAX_TRACKS]{};
     static int playing=-1;

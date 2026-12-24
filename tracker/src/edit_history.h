@@ -17,6 +17,7 @@ class EditHistoryScope {
 bool editHistoryCapture(EditObject object, int index = 0);
 bool editHistoryCapture(Project* project, EditObject object, int index = 0);
 bool editHistoryCaptureInstrument(int index);
+bool editHistoryCaptureAge(int index);
 bool editHistoryCaptureModel(int index);
 bool editHistoryCloneInstrument(int source, int destination);
 void editHistoryClear();

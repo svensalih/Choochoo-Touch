@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "edit_history.h"
 #include "track_saturation.h"
+#include "touch_age_print.h"
 #include "app.h"
 #include "project_utils.h"
 #include "touch_song.h"
@@ -1189,4 +1190,33 @@ TEST_CASE_FIXTURE(HistoryFixture,"Phrase length exact Rest with mixed and irregu
   CHECK(p.song[0][2]==EMPTY_VALUE_16);
   REQUIRE(editHistoryRedo());
   CHECK(touch::Arrangement::restDuration(p,p.song[0][2])==15);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Age Reset undo restores a live capture as frozen and redo clears it again") {
+  engine(2,InstrumentType::Sample);
+  auto& i=project().instruments[2];
+  auto& s=i.chip.sample;
+  s.age={75,1,0};
+  SampleAgeFreeze capture{};
+  capture.layout=SampleAgeFreeze::identify(s);
+  capture.hit[3][0]=SampleAgeFreeze::pack(100,.65f);
+  capture.last[3]=1;
+  CHECK_FALSE(touch::applyAgeHold(i,2,true,{}));
+  REQUIRE(touch::applyAgeHold(i,2,true,capture));
+  CHECK(i.ageFreeze.reset==1);
+  CHECK_FALSE(i.ageFreeze.active(s));
+  REQUIRE(editHistoryUndo());
+  CHECK(i.ageFreeze.active(s));
+  CHECK(i.ageFreeze.hit[3][0]==capture.hit[3][0]);
+  REQUIRE(editHistoryRedo());
+  CHECK_FALSE(i.ageFreeze.active(s));
+  CHECK(i.ageFreeze.reset==1);
+  CHECK(s.age.amount==75);
+  capture.reset=1;
+  REQUIRE(touch::applyAgeHold(i,2,false,capture));
+  CHECK(i.ageFreeze.active(s));
+  REQUIRE(touch::applyAgeHold(i,2,false,{}));
+  CHECK_FALSE(i.ageFreeze.active(s));
+  REQUIRE(editHistoryUndo());
+  CHECK(i.ageFreeze.active(s));
 }

@@ -2970,6 +2970,7 @@ bool touchProcessWave(int op,InstrumentSample& swap) {
   if (!swap.data) return false;
   audioManager.pause();
   std::swap(*s,swap);
+  chipnomadState->project.instruments[cInstrument].ageFreeze={};
   chipnomadQueueProjectRefresh(chipnomadState);
   audioManager.resume();
   if (recordState==RecordState::complete && recordInstrument==cInstrument) {

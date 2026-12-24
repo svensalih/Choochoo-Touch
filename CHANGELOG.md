@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 10
+
+- **Freeze** bevarar senaste slitaget och fasen för Unstable separat för varje spår och chop på instrumentet. **Unfreeze** låter ljuden utvecklas vidare. Fryst läge följer med vid sparning av projekt och instrument.
+- **Reset** nollställer instrumentets slitage under uppspelning. Alla styrkor bevaras. **Undo** tar tillbaka det gamla läget som fryst.
+- **Print** skapar en ny WAV och ett nytt instrument av det valda ljudet med Age. Välj spår och fryst chop direkt på Wear-raderna. [Så fungerar det](docs/AMBR_AGE.md).
+
 # AMBR 0.3.0 Preview 9
 
 - I [Instr → Sound → Age](docs/AMBR_AGE.md) kan Soft, Warm, Digital och Unstable kombineras. Tryck på en typ för att slå av eller på. Dra i sidled för att ställa in 0–100 %.

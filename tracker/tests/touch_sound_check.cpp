@@ -22,6 +22,7 @@ static const char* number(const char* format,int value) {
 static void appPublishProjectEdit() {}
 static void touchInvalidate() {}
 struct EditHistoryScope { explicit EditHistoryScope(const char*) {} };
+static bool editHistoryCaptureAge(int slot) {return slot==1;}
 static bool editHistoryCaptureModel(int slot) {return slot==1;}
 static void silence() {audition=false;}
 static void listen() {audition=true;}
@@ -32,6 +33,10 @@ static struct Screen {void fullRedraw(){}} screen,*currentScreen=&screen,*detail
 static bool playing;
 static bool selected(int id) {return id==30 && playing;}
 static void transport(int id) {playing=id==0;}
+static int ageTrack=-1,ageChop,action=-1,choice=-1;
+static struct { bool valid() const { return false; } } printing;
+static void ageAction(int c) { action=c; }
+static void ageSelect(int row) { choice=row; }
 #include "touch_sound.inc"
 
 int main() {
@@ -134,7 +139,13 @@ int main() {
     int r=3+i/2,c=i%2;
     touch::Surface grid{320,640,touch::Page::sound};
     assert(grid.columnsAt(r)==2);
-    assert(grid.bounds(13,0).right==320);
+    assert(grid.columnsAt(13)==3);
+    for (int j=0;j<3;j++) {
+      auto box=grid.bounds(13,j);
+      assert(box.right-box.left>=106 && grid.hit((box.left+box.right)/2,box.top)==100+8*13+j);
+      soundTap(13,j);
+      assert(action==j);
+    }
     assert(grid.bounds(14,3).right==320);
     auto b=grid.bounds(r,c);
     const int w=b.right-b.left,x=b.left+w/2;
@@ -155,7 +166,11 @@ int main() {
   assert(s.age.bypass && s.age.amount==78);
   changeAgeType(1,63);
   assert(s.age.bypass && s.ageMix.level[1]==63);
-  soundTap(13,0);
+  assert(!strcmp(soundText(13,0),"Freeze") && !strcmp(soundText(13,1),"Reset") && !strcmp(soundText(13,2),"Print"));
+  inst.ageFreeze.layout=SampleAgeFreeze::identify(s);
+  assert(!strcmp(soundText(13,0),"Unfreeze"));
+  soundTap(8,0); assert(choice==0);
+  soundTap(9,0); assert(choice==1);
   assert(s.age.amount==78);
   soundTap(14,1);
   assert(playing && strstr(soundText(14,1),"Stop"));

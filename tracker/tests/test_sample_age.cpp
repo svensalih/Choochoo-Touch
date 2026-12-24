@@ -2,6 +2,8 @@
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "synth/sample_age.h"
+#include "touch_age_print.h"
+#include <filesystem>
 #include "synth/sample_voice.h"
 #include "export/export.h"
 #include <algorithm>
@@ -419,5 +421,190 @@ TEST_CASE_FIXTURE(AgeRig,"Age mix survives CCT and CNI including disabled amount
   old.close();
   std::remove(cni);
   std::remove(cct);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Freeze pins independent hits and phases across loops, releases and resets") {
+  auto& inst=p.instruments[0];
+  auto& a=inst.chip.sample;
+  a.slice=4;
+  a.ageMix={{100,70,50,80}};
+  trigger(0,0); trigger(0,1); trigger(0,2,1); trigger(0,3,1);
+  trigger(1,3);
+  trigger(0,4); trigger(0,5,1); trigger(0,6); trigger(0,7); trigger(0,8);
+  trigger(1,4);
+  begin();
+  render(3*9000+1500);
+  const auto status=*chipnomadGetPlaybackStatus(s.get());
+  auto current=touch::findAgeTarget(inst,0,status,1,0,0);
+  CHECK(current.track==1); CHECK(current.chop==1); CHECK(current.wear==0);
+  const auto second=touch::findAgeTarget(inst,0,status,1,0,1);
+  CHECK(second.track==0); CHECK(second.chop==2);
+  CHECK(second.wear>0);
+  SampleAgeFreeze held{};
+  REQUIRE(chipnomadCaptureAge(s.get(),0,held));
+  CHECK_FALSE(chipnomadCaptureAge(s.get(),-1,held));
+  CHECK(held.active(a));
+  inst.ageFreeze=held;
+  const auto choice=touch::findAgeTarget(inst,0,status,0,0,0);
+  CHECK(choice.track==0); CHECK(choice.chop==2);
+  CHECK(std::abs(choice.wear-second.wear)<.002f);
+  CHECK(choice.key==second.key);
+  CHECK(touch::nextHeldChop(inst,choice)==1);
+  const auto one=touch::findAgeTarget(inst,0,status,0,1,0);
+  CHECK(one.chop==1);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  CHECK(wear()==one.wear); CHECK(wear(1)==0);
+  render(9000);
+  CHECK(wear()==choice.wear);
+  CHECK(chipnomadGetPlaybackStatus(s.get())->lastAge[0].phaseKey==choice.key);
+  inst.ageFreeze={};
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  CHECK(wear()>0);
+  render(9000);
+  CHECK(wear()>one.wear);
+  inst.ageFreeze.reset++;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  CHECK(wear()==0);
+  inst.ageFreeze=held;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  chipnomadQueuePlaybackStop(s.get());
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  render(1500);
+  CHECK(wear()==one.wear);
+  a.slice=8;
+  CHECK_FALSE(inst.ageFreeze.active(a));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  CHECK(wear()==0);
+}
+
+TEST_CASE("Age Freeze captures the full 8 by 128 grid with no instrument leakage") {
+  auto m=std::make_unique<SampleAgeMemory>();
+  for (int pass=0;pass<2;++pass) {
+    for (int t=0;t<8;++t) for (int c=0;c<128;++c) {
+      m->hit(t,127,c,100,2,0,1500);
+    }
+    m->advance();
+  }
+  SampleAgeFreeze f{};
+  CHECK_FALSE(m->capture(126,f));
+  REQUIRE(m->capture(127,f));
+  for (int t=0;t<8;++t) {
+    CHECK(f.last[t]==128);
+    for (int c=0;c<128;++c)
+      CHECK(std::abs(SampleAgeFreeze::wear(f.hit[t][c])-first*std::exp2(-1./384))<.002);
+  }
+  m->begin();
+  CHECK_FALSE(m->capture(127,f));
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age held state survives CCT and CNI with region 128 and a real WAV") {
+  auto& inst=p.instruments[0];
+  auto& a=inst.chip.sample;
+  const char* wav="build/tests/age-source.wav";
+  const char* song="build/tests/age-held.cct";
+  const char* patch="build/tests/age-held.cni";
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  snprintf(a.path,sizeof(a.path),"%s",wav);
+  char error[128]{};
+  REQUIRE(sampleSaveWav16(&a,wav,error,sizeof(error))==0);
+  trigger(0,0);
+  auto& f=inst.ageFreeze;
+  f.layout=SampleAgeFreeze::identify(a);
+  f.hit[0][0]=SampleAgeFreeze::pack(333,.68f);
+  f.hit[7][127]=SampleAgeFreeze::pack(0xffffffu,1.f);
+  f.last[7]=128;
+  f.last[0]=1;
+  REQUIRE(projectSave(&p,song)==0);
+  REQUIRE(instrumentSave(&p,patch,0)==0);
+  AgeRig copy;
+  for (int mode:{0,1}) {
+    REQUIRE((mode ? instrumentLoad(&copy.p,patch,0):projectLoad(&copy.p,song))==0);
+    auto& other=copy.p.instruments[0];
+    CHECK(other.chip.sample.data!=nullptr);
+    CHECK(other.ageFreeze.active(other.chip.sample));
+    CHECK(other.ageFreeze.hit[7][127]==0xffffffffu);
+    CHECK(other.ageFreeze.hit[0][0]==f.hit[0][0]);
+    CHECK(other.ageFreeze.last[7]==128);
+    CHECK(other.ageFreeze.last[0]==1);
+    auto target=touch::findAgeTarget(other,0,*chipnomadGetPlaybackStatus(copy.s.get()),7,0,0);
+    CHECK(target.chop==128); CHECK(target.wear==1.f);
+    other.ageFreeze={};
+  }
+  std::remove(wav); std::remove(song); std::remove(patch);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Print renders only the selected manual chop and leaves the source intact") {
+  auto& inst=p.instruments[0];
+  auto& a=inst.chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeAuto,3);
+  a.sliceBounds[1]=317;
+  a.sliceBounds[2]=1307;
+  a.ageMix={{64,37,48,57}};
+  std::fill_n(a.data+317,990,12345);
+  const std::vector<int16_t> original(a.data,a.data+a.frameCount);
+  touch::AgePrint print;
+  print.source=0;
+  REQUIRE(print.prepare(a,{0,2,.81f,4321})==nullptr);
+  CHECK(print.audio.frameCount==990);
+  REQUIRE(print.audio.data!=a.data);
+  CHECK(std::all_of(print.audio.data,print.audio.data+990,[](auto x){return x==12345;}));
+  const char* root="build/tests";
+  std::filesystem::create_directories("build/tests/samples/Recordings");
+  REQUIRE(print.write(root));
+  CHECK_FALSE(print.install(inst));
+  auto& dest=p.instruments[7];
+  REQUIRE(dest.type==InstrumentType::none);
+  REQUIRE(print.install(dest));
+  CHECK(dest.type==InstrumentType::Sample);
+  auto& b=dest.chip.sample;
+  REQUIRE(b.frameCount==990);
+  CHECK(b.sampleRate==a.sampleRate); CHECK(b.channels==a.channels);
+  CHECK(b.age.amount==0); CHECK(b.slice==0);
+  CHECK(dest.volume==201);
+  CHECK_FALSE(std::equal(b.data,b.data+b.frameCount,original.begin()+317));
+  CHECK(std::equal(original.begin(),original.end(),a.data));
+  InstrumentSample loaded{};
+  char error[128]{};
+  REQUIRE(sampleLoadWav16(print.path,&loaded,error,sizeof(error))==0);
+  std::unique_ptr<int16_t,decltype(&std::free)> decoded(loaded.data,std::free);
+  CHECK(loaded.frameCount==b.frameCount);
+  CHECK(std::equal(b.data,b.data+b.frameCount,decoded.get()));
+  CHECK(std::string(root)+"/"+b.path==print.path);
+  std::remove(print.path);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Print honors trims, stereo, equal slice 128, guards and phase repeatability") {
+  auto& a=p.instruments[0].chip.sample;
+  a.frameCount/=2; a.channels=2; a.sampleRate=44100;
+  a.trimFirst=64; a.trimLast=1984;
+  a.ageMix={{35,10,5,100}};
+  for (unsigned i=0;i<a.frameCount;i++) a.data[i*2+1]=-2000;
+  touch::AgePrint left,right;
+  touch::AgeTarget hit{7,0,.79f,811};
+  CHECK(left.prepare(a,{7,0,0,811})!=nullptr);
+  a.age.bypass=1;
+  CHECK(left.prepare(a,hit)!=nullptr);
+  a.age.bypass=0;
+  REQUIRE(left.prepare(a,hit)==nullptr);
+  CHECK(left.audio.frameCount==1920);
+  REQUIRE(right.prepare(a,hit)==nullptr);
+  REQUIRE(samplePrintAge(left.audio,hit.wear,hit.key));
+  REQUIRE(samplePrintAge(right.audio,hit.wear,hit.key));
+  CHECK(std::equal(left.audio.data,left.audio.data+3840,right.audio.data));
+  CHECK(left.audio.data[95]!=left.audio.data[94]);
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  CHECK(left.prepare(a,hit)!=nullptr);
+  hit.chop=128;
+  REQUIRE(left.prepare(a,hit)==nullptr);
+  CHECK(left.audio.frameCount==15);
+  a.sliceBounds[127]=3000;
+  a.sliceBounds[1]=32;
+  CHECK(left.prepare(a,hit)!=nullptr);
+  a.ageMix={};
+  CHECK(left.prepare(a,hit)!=nullptr);
 }
 } // namespace

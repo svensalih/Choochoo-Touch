@@ -297,7 +297,6 @@ struct Surface {
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::sound && soundGroup==SoundGroup::age) {
       if (ageTypeAt(r,0)>=0) return 2;
-      if (r==13) return 1;
     }
     if (mode==Page::sound) return r==10 || r==11 ? 2:r>=13 ? 3:1;
     if (mode==Page::instruments) return r==2 ? 2:r<2 || r>=13 ? 3:1;
@@ -332,7 +331,7 @@ struct Surface {
     }
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;
-    if (mode==Page::sound && r==13 && columnsAt(r)==3 && (c==1 || c==2)) return c==1?width/6:width-width/6;
+    if (mode==Page::sound && r==13 && soundGroup!=SoundGroup::age && columnsAt(r)==3 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if ((mode==Page::instruments || mode==Page::slots) && r==1 && (c==1 || c==2))
       return c==1 ? width/6:width-width/6;
     return width*c/columnsAt(r);

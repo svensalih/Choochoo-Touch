@@ -377,6 +377,11 @@ EditHistoryScope::~EditHistoryScope() {
   }
   pending = {};
 }
+bool editHistoryCaptureAge(int index) {
+  if (!depth || !chipnomadState || index < 0 || index >= PROJECT_MAX_INSTRUMENTS) return false;
+  auto& hold = chipnomadState->project.instruments[index].ageFreeze;
+  return capture(&hold, sizeof(hold));
+}
 bool editHistoryCaptureModel(int index) {
   if (!depth || !chipnomadState || index < 0 || index >= PROJECT_MAX_INSTRUMENTS) return true;
   auto& instrument = chipnomadState->project.instruments[index];

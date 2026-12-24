@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 9 · Separat testgren
+Android · 0.3.0 Preview 10 · Separat testgren
+
+## Preview 10 • Fånga Age
+
+[Freeze, Reset och Print](docs/AMBR_AGE.md) finns i instrumentets Age-vy. Prova att frysa flera chops, byta mål och använda en utskriven chop i Phrase. Kontrollera återöppning med både det frysta instrumentet och den nya WAV-filen. Prioritera lyssning och Androids filhantering på telefon före nästa beslut.
 
 ## Preview 9 • Kombinera fyra typer av Age
 
@@ -122,7 +126,7 @@ Gå igenom övriga effekter i katalogen. Markera vilka som mätts, lyssnats på 
 ### Förslag till små försök
 
 1. **Age per chop · High.** Börja med ett instrument på ett spår. Upprepade anslag mjukar upp just den spelade regionen. Oanvända delar återhämtar sig. Provlyssning ska inte förbruka minne. Skydda originalsamplet.
-2. **Freeze, Reset och Print · High.** Lås ett användbart tillstånd, återställ med möjlighet att ångra och spara vald chop på en ledig plats. Prova att samma startbild ger samma förlopp efter sparning och öppning. Visa åtgärderna i den öppna effekten.
+2. **Freeze, Reset och Print · genomfört i Preview 10.** Lås ett användbart tillstånd, återställ med möjlighet att ångra och spara vald chop på en ledig plats. Prova att samma startbild ger samma förlopp efter sparning och öppning. Visa åtgärderna i den öppna effekten.
 3. **Drift eller Loop · välj efter lyssning.** Prova först långsam nivåvariation på hi-hat mot en fast kick. Jämför med Humanize. Alternativt får en femstegsfigur fortsätta över sexton steg. Efter fem takter möts starterna. Prova omstart, fortsatt fas, Chain-byte och export före friare hastighet och riktning.
 4. **Phrase Aging och musikaliskt minne.** Pröva skyddade noter, begränsad förändring av timing, nivå och sample start samt gradvis återgång. Spara användarvalda variationer i nya Phrases. Utvärdera History, Mutation och Healing före Interaction, Inheritance och Generations.
 

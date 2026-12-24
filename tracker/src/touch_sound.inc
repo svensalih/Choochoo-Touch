@@ -13,6 +13,7 @@ static int soundSlot=-1, soundRow=3;
 
 static void openSound() {
   soundSlot=cInstrument;
+  ageTrack=-1; ageChop=0;
   ageDrag={};
   soundGroup=SoundGroup::basic;
   soundRow=3;
@@ -114,7 +115,10 @@ static const char* soundText(int r,int c) {
     if (r==5) return a.amount ? number("Age   %d %%",a.amount):"Age   Off";
     if (r==6) return !a.recovery ? "Recovery   1 Bar":number("Recovery   %d Bars",1<<a.recovery);
     if (r==7) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
-    if (r==13) return "Tap on/off, drag level";
+    if (r==13) {
+      if (!c) return inst.ageFreeze.active(inst.chip.sample) ? "Unfreeze":"Freeze";
+      return c==1 ? "Reset":printing.valid() ? "Printing":"Print";
+    }
     if (r==14 && c==1) return selected(30) ? "Stop":"Play";
     if (r<10) return "";
   }
@@ -210,6 +214,7 @@ static void changeSound(int r,int value) {
     auto& a=inst.chip.sample.age;
     if (r==5) {
       a.amount=value;
+      if (!value) inst.ageFreeze={};
       a.bypass=0;
     } else if (r==7 && a.amount) a.bypass=!a.bypass;
     else if (r==6) a.recovery=value;
@@ -297,7 +302,8 @@ static void soundTap(int r,int c) {
   }
   if (soundGroup==SoundGroup::age) {
     if (r==14 && c==1) { transport(selected(30) ? 1:0); return; }
-    if (r==13) return;
+    if (r==13) { ageAction(c); return; }
+    if (r==8 || r==9) { ageSelect(r-8); return; }
     if (r>=3 && r<=9) {
       const int type=ageTypeAt(r,c);
       if (type>=0) changeAgeType(type,-1);

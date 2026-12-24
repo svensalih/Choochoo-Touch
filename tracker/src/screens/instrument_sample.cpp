@@ -73,6 +73,7 @@ static void onSampleLoaded(const char* path) {
     audioManager.pause();
     std::free(sample.data);
     sample=decoded;
+    instrument->ageFreeze={};
   }
 #else
   audioManager.pause();
