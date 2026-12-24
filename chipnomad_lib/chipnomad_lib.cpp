@@ -9,6 +9,7 @@
 #include "playback_internal.h"
 #include "synth/braids_voice.h"
 #include "synth/sample_voice.h"
+#include "synth/sample_age.h"
 #include "synth/soundbank_voice.h"
 #include "synth/scwf_voice.h"
 #undef LUT_FM_FREQUENCY_QUANTIZER
@@ -66,7 +67,7 @@ static constexpr bool kOptimizeEffectBuses = true;
 
 static void detectAYPitchConflicts(ChipNomadState* state);
 static void updateBraidsVoices(ChipNomadState* state);
-static void updateSampleVoices(ChipNomadState* state, int scheduledOwner=-1);
+static void updateSampleVoices(ChipNomadState* state, int scheduledOwner=-1, bool transportTick=false);
 static void updateAudioInputVoices(ChipNomadState* state);
 static void updateSoundbankVoices(ChipNomadState* state);
 static void updateSCWFVoices(ChipNomadState* state);
@@ -195,6 +196,7 @@ class AudioCommandQueue {
   using VocoderPool = TrackAudioVocoderPool<VOICE_OWNER_COUNT * 4>;
  public:
   MidiRecording midiRecording;
+  SampleAgeMemory sampleAge;
   struct SendRamps { LiveSendRamp reverb, delay; };
   SendRamps sends[PROJECT_MAX_TRACKS]{};
 
@@ -532,6 +534,7 @@ class AudioCommandQueue {
       }
     }
 #endif
+    sampleAge.reconcile(state->audioProject,snapshot.project);
     publishRows(state->audioProject,snapshot.project);
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
@@ -891,6 +894,7 @@ class AudioCommandQueue {
     if (slot < 0) return;
     PlaybackStatus& status = statusSlots_[slot].value;
     memcpy(status.tracks, playback->tracks, sizeof(status.tracks));
+    memcpy(status.lastAge, sampleAge.last, sizeof(status.lastAge));
     for (int track = 0; track < PROJECT_MAX_TRACKS; ++track)
       for (int lane = 0; lane < INSTRUMENT_LAYER_COUNT; ++lane) {
         const PlaybackTrackState& source = playback->layerTracks[track][lane];
@@ -2350,6 +2354,7 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   // reaches the callback. Audio is paused here, so use the same transition.
   AudioCommandQueue::joinNewSongTracks(state->playbackState,state->audioProject,state->project);
 #endif
+  state->audioCommands->sampleAge.reconcile(state->audioProject,state->project);
   state->audioProject = state->project;
   state->playbackState.p = &state->audioProject;
   state->layerVoiceTrackMask = 0;
@@ -2819,9 +2824,9 @@ static void updateAudioRateModulations(ChipNomadState* state, int frames) {
   updateInsertValues(state);
 }
 
-static void updateInstrumentVoices(ChipNomadState* state, uint64_t dueMicros) {
+static void updateInstrumentVoices(ChipNomadState* state, uint64_t dueMicros, bool transportTick=false) {
   updateSoundbankVoices(state);
-  updateSampleVoices(state); updateAudioInputVoices(state); updateSCWFVoices(state); updateBraidsVoices(state);
+  updateSampleVoices(state,-1,transportTick); updateAudioInputVoices(state); updateSCWFVoices(state); updateBraidsVoices(state);
   updatePlaitsVoices(state); updatePlaitsAltVoices(state); updateAChChidVoices(state); updateDrumSynthVoices(state);
   updateMMEVoices(state); updateMonkVoices(state); updateSinteredVoices(state); updateBass808Voices(state);
   updateOPLLVoices(state); updateOPLVoices(state); updateFourOpVoices(state); updateSimpleChipVoices(state);
@@ -2861,6 +2866,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     state->audioCommands->cancelPendingStart();
     chipnomadMidiPanic(state);
     playbackStop(&state->playbackState);
+    state->audioCommands->sampleAge.begin();
     state->monkPreview->kill();state->sidPreview->kill();state->fourOpPreview->kill();state->dx7Preview->kill();state->opllPreview->kill(); state->oplPreview->kill();state->simpleChipPreview->kill(); state->opllPreviewTrack = -1;
   }
   state->audioCommands->servicePendingStart(&state->playbackState, dueMicros);
@@ -2942,7 +2948,11 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   // can retain its instrument number when that instrument changes type.
   for (int t = 0; t < state->audioProject.tracksCount; ++t)
     state->playbackState.tracks[t].liveInstrument = EMPTY_VALUE_8;
-  updateInstrumentVoices(state, dueMicros);
+  if (transportPlaying && state->audioCommands->listening.track<0) {
+    if (!transportWasPlaying) state->audioCommands->sampleAge.begin();
+    else state->audioCommands->sampleAge.advance();
+  }
+  updateInstrumentVoices(state, dueMicros,transportPlaying && state->audioCommands->listening.track<0);
   retireLayerTracks(state);
   for (int t = 0; t < state->audioProject.tracksCount; ++t) {
     PlaybackTrackState& track = state->playbackState.tracks[t];
@@ -4065,7 +4075,20 @@ static void updateAudioInputVoices(ChipNomadState* state) {
   }
 }
 
-static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
+// Both the voice and Age must use the final slice, including SLI/RNS.
+// RNS was picked in readPhraseRowDirect and must never be rolled again.
+static uint8_t sampleRegion(const PlaybackTrackState& track,int slot,uint8_t count) {
+  if (!count) return 0;
+  if (track.note.fx[fxRNS].isOn) return track.rnsSlice;
+  const auto& sli=track.note.fx[fxSLI];
+  if (sli.isOn && sli.fxValue>=1) return (sli.fxValue-1)%count;
+  auto pitch=track.chordPitchFinal[slot];
+  if (pitch==EMPTY_VALUE_8) pitch=track.note.pitchFinal;
+  if (pitch==EMPTY_VALUE_8) pitch=track.chordPitchFinal[0];
+  return pitch==EMPTY_VALUE_8 ? 0:pitch%count;
+}
+
+static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool transportTick) {
   if (!state->sampleVoices[0][0]) return;
   Project* project = &state->audioProject;
   PlaybackState* playback = &state->playbackState;
@@ -4082,6 +4105,32 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
     }
 
     InstrumentSample* sample = &project->instruments[track->note.instrument].chip.sample;
+    const uint8_t sliceCount=!track->sliceBypass && sampleActsAsSliced(sample)
+      ? sampleDecodeSliceCount(sample->slice):0;
+    // Stage once on the sequencer tick, before the optional delayed render.
+    // Mid-tick MIDI, project refreshes and previews never consume the history.
+    if (track->note.noteTriggered && scheduledOwner<0 && (transportTick || !track->drift.delay))
+      for (int slot=0;slot<track->chordVoiceCount;++slot) voices[slot]->stageAge(0.f);
+    if (transportTick && trackIdx<PROJECT_MAX_TRACKS && track->note.noteTriggered &&
+        !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
+        track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped &&
+        sample->age.amount && sample->data && sample->frameCount) {
+      uint8_t regions[CHORD_MAX_VOICES]{};
+      float wear[CHORD_MAX_VOICES]{};
+      for (int slot=0;slot<track->chordVoiceCount;++slot) {
+        regions[slot]=sampleRegion(*track,slot,sliceCount);
+        int first=0;
+        while (first<slot && regions[first]!=regions[slot]) ++first;
+        wear[slot]=first<slot ? wear[first]:state->audioCommands->sampleAge.hit(
+          trackIdx,track->note.instrument,regions[slot],track->note.volume,
+          sample->age.recovery,track->drift.delay,track->drift.tickFrames);
+        voices[slot]->stageAge(wear[slot]);
+        if (!slot && track->note.volume)
+          state->audioCommands->sampleAge.last[trackIdx]={
+            uint8_t(track->note.instrument+1),uint8_t(sliceCount ? regions[slot]+1:0),
+            uint8_t(wear[slot]*100.f+.5f)};
+      }
+    }
     if (trackIdx<PROJECT_MAX_TRACKS && track->drift.delay>0 && scheduledOwner<0) {
       if (!track->midiHeld && !track->note.noteKilled && !track->note.noteReleased) {
         voices[0]->prepareDelay(sample);
@@ -4094,30 +4143,12 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
     int loopMode = sample->loopMode;
     uint8_t start = sample->start;
     uint8_t end = sample->end;
-    // D3 (updated): LAZY slices now map chromatically like EQUAL/AUTO. The
-    // only exception is the one-shot full-sample preview (kStartPhraseRowFull
-    // sets sliceBypass), which plays the whole region at the sample's
-    // original pitch - the row's note is ignored entirely.
-    uint8_t sliceCount = track->sliceBypass ? 0
-      : (sampleActsAsSliced(sample) ? sampleDecodeSliceCount(sample->slice) : 0);
-    uint8_t sliceIndex = 0;
     int cutoff = sample->filterCutoffHz;
     int resonance = sample->filterResonance;
     int attack = sample->attack, decay = sample->decay, sustain = sample->sustain;
     int release = sample->release, shape = sample->envelopeShape;
     int triggerDecay = decay, triggerColor = sustain;
-    if (sliceCount) {
-      uint8_t pitch = track->chordPitchFinal[0] != EMPTY_VALUE_8 ? track->chordPitchFinal[0] : track->note.pitchFinal;
-      if (pitch != EMPTY_VALUE_8) {
-        // Notes map chromatically from C-0 and wrap around: note N selects
-        // slice N % count, so runs past the last slice cycle back to the
-        // first one instead of sticking on the last slice.
-        sliceIndex = pitch % sliceCount;
-      }
-    } else if (track->sliceBypass) {
-      // Full-sample preview: no note transposition - the sample plays at
-      // its original pitch regardless of the row's note.
-    } else if (track->chordPitchFinal[0] != EMPTY_VALUE_8) {
+    if (!sliceCount && !track->sliceBypass && track->chordPitchFinal[0] != EMPTY_VALUE_8) {
       int rootNote = project->pitchTable.octaveSize * 4;
       if (rootNote >= project->pitchTable.length) rootNote = 0;
       int noteCents = project->linearPitch
@@ -4161,20 +4192,6 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
         forceReverse = playbackMode == 1 ? 1 : 0;
         loopMode = 0;
       }
-    }
-    // SLI plays the numbered slice regardless of the note pitch (sliced
-    // instruments only; 00 keeps the normal note mapping).
-    int sliOverride = track->note.fx[fxSLI].isOn && sliceCount &&
-      track->note.fx[fxSLI].fxValue >= 1;
-    uint8_t sliSlice = sliOverride
-      ? (uint8_t)((track->note.fx[fxSLI].fxValue - 1) % sliceCount) : 0;
-    if (sliOverride) sliceIndex = sliSlice;
-    // RNS plays the slice picked at note trigger (see readPhraseRowDirect)
-    // regardless of the note pitch (sliced instruments only). This runs
-    // at audio rate, so it only consumes track->rnsSlice - the pick
-    // itself must never happen here.
-    if (track->note.fx[fxRNS].isOn && sliceCount) {
-      sliceIndex = track->rnsSlice;
     }
     for (int i = 0; i < 4; i++) {
       PlaybackModState* mod = &track->note.modulation[i];
@@ -4231,16 +4248,8 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner) {
                               &shape, &triggerDecay, &triggerColor);
     for (int slot = 0; slot < track->chordVoiceCount; ++slot) {
       int voicePitchCents = pitchCents;
-      uint8_t voiceSliceIndex = sliceIndex;
-      if (sliceCount) {
-        uint8_t pitch = track->chordPitchFinal[slot] != EMPTY_VALUE_8 ? track->chordPitchFinal[slot] : track->note.pitchFinal;
-        if (pitch != EMPTY_VALUE_8) {
-          // Same wrap-around mapping as the main slice index above.
-          voiceSliceIndex = pitch % sliceCount;
-        }
-        if (sliOverride) voiceSliceIndex = sliSlice;
-        if (track->note.fx[fxRNS].isOn) voiceSliceIndex = track->rnsSlice;
-      } else if (track->chordPitchFinal[slot] != EMPTY_VALUE_8) {
+      const auto voiceSliceIndex=sampleRegion(*track,slot,sliceCount);
+      if (!sliceCount && track->chordPitchFinal[slot] != EMPTY_VALUE_8) {
         int noteCents = project->linearPitch ? project->pitchTable.values[track->chordPitchFinal[slot]]
           : track->chordPitchFinal[slot] * 100;
         int rootCents = project->linearPitch ? project->pitchTable.values[track->chordPitchFinal[0]]

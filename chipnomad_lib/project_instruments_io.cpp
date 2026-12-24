@@ -392,11 +392,19 @@ static int loadInstrumentSoundFont(FILE* file, Instrument* instrument) {
 static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   sample->ambrResonance = 0;
+  sample->age = {};
   while (1) {
     char* line = peekLine(file);
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
     else if (strncmp(line, "- AMBR resonance: ", 18) == 0) sample->ambrResonance = line[18] == '1';
+    else if (strncmp(line, "- AMBR age: ", 12) == 0) {
+      unsigned amount, recovery, bypass;
+      char extra;
+      if (sscanf(line+12, "%3u %3u %3u %c", &amount, &recovery, &bypass, &extra)==3 &&
+          amount<=100 && recovery<=3 && bypass<=1)
+        sample->age = {uint8_t(amount),uint8_t(recovery),uint8_t(bypass)};
+    }
     else if (strncmp(line, "- Sample pitch: ", 16) == 0) sscanf(line, "- Sample pitch: %hhd", &sample->pitch);
     else if (strncmp(line, "- Sample fine: ", 15) == 0) {
       int cents;
@@ -1151,6 +1159,9 @@ static int saveInstrumentBraids(FILE* file, Instrument* instrument) {
 static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   fprintf(file, "- Sample path: %s\n", sample->path);
+  if (sample->age.amount || sample->age.recovery)
+    fprintf(file, "- AMBR age: %u %u %u\n", unsigned(sample->age.amount),
+            unsigned(sample->age.recovery), unsigned(sample->age.bypass));
   if (sample->ambrResonance) fprintf(file, "- AMBR resonance: 1\n");
   fprintf(file, "- Sample pitch: %hhd\n", sample->pitch);
   if (sample->fineTune) fprintf(file, "- Sample fine: %d\n", sample->fineTune);

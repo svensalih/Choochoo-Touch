@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 8 • Age
+
+**Instrumentet äger inställningarna.** SampleAgeSettings har tre byte för styrka 0–100, återhämtning 0–3 och bypass 0/1. CCT och CNI använder den valfria raden `- AMBR age: A R B` i ett samplat instrument. Utan raden är Age av. Standardvärden utelämnas. Ingen ny modulversion behövs.
+
+**Uppspelningen äger minnet.** SampleAgeMemory ligger i AudioCommandQueue. Åtta spår × 128 instrument × 128 regioner med åtta byte per post kostar cirka 1 MiB per motor utöver bankernas räknare. Inga nya ljudbuffertar eller lås krävs i ljudtråden. En ny körning byter generation. Den första träffen i en bank nollställer dess poster. Byten av PCM, trim eller chopgränser samt avstängning ogiltigförklarar berörda banker. Statuskopian för pekvyn innehåller senaste anslagets instrument, chop och procent per spår.
+
+**Ett anslag, en uppdatering.** sampleRegion väljer samma region för rösten och historiken, även med SLI eller RNS. Samma region i flera ackordröster på en tick räknas en gång. Fördröjda anslag förbereds före Drift-fördröjningen och aktiveras i noteOn. Klockan mäter transportticks med 1/256 ticks upplösning inom en tick. Vila i H = 96 × 2^R ticks halverar slitaget. Vid ett anslag efter tiden Δ får rösten w = föregående värde × 2^(−Δ/H). Nästa lagrade värde är 1 − (1 − w) × exp(−0,52 × (notvolym/127)²). En tyst not lämnar posten orörd.
+
+**Rösten bearbetar ljudet.** Två lågpass i serie med brytfrekvens 14 000 × 0,026^w Hz och dämpad attack med tidskonstant 49 ms blandas in med vikten w × A/100. Första anslaget har w = 0. Ändringar av mix och bypass på en klingande röst rampas över cirka 5 ms. Bypass håller historiken igång. Ursprungliga PCM-data förblir orörda. Lyssningsprov på fysisk telefon återstår.
+
 # AMBR 0.3.0 Preview 7 • Drift i transporttid
 
 **Tid.** Rate anger ett avstånd per intervall i låtens klocka. Full Cycle anger ett avstånd L och en tid T i samma klocka. En beat är 24 ticks, ett steg vid normal hastighet 6 ticks och en takt 96 ticks. Behind har positivt L och Ahead negativt. För en källtick n och förskjutning D vid transporttid t gäller n = t − D(t). Därför når utresan målet vid källtick T − L. Returen kräver T + L källticks och är klar vid transporttid 2T. DriftTravel beräknar positionen utan ackumulerad avrundning till ljudramar. När en hastighet ändras utgår nästa lutning från den aktuella förskjutningen.

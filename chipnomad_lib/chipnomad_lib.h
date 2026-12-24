@@ -68,7 +68,14 @@ struct PlaybackLayerStatus {
   uint8_t liveControls[liveControlCount];
 };
 
+struct SampleAgeReading {
+  uint8_t instrumentPlusOne; // 0 when there has been no attack
+  uint8_t chop; // 1..128, zero for an unsliced instrument
+  uint8_t percent;
+};
+
 struct PlaybackStatus {
+  SampleAgeReading lastAge[PROJECT_MAX_TRACKS];
   PlaybackTrackState tracks[PROJECT_MAX_TRACKS];
   PlaybackLayerStatus layerTracks[PROJECT_MAX_TRACKS][INSTRUMENT_LAYER_COUNT];
   uint8_t trackEnabled[PROJECT_MAX_TRACKS];

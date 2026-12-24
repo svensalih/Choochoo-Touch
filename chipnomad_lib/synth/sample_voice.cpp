@@ -62,6 +62,7 @@ static float envelopeTime(uint8_t value) {
 void SampleVoice::init(float outputSampleRate) {
   sample_ = nullptr;
   outputSampleRate_ = outputSampleRate;
+  pendingAge_ = ageWear_ = 0.f;
   position_ = 0.0;
   step_ = 1.0;
   stepConfigured_ = false;
@@ -493,8 +494,43 @@ void SampleVoice::prepareDelay(const InstrumentSample* incoming) {
   }
 }
 
+float SampleVoice::ageTarget() const {
+  const auto& age=sample_->age;
+  return age.bypass ? 0.f:ageWear_*fminf(age.amount*.01f,1.f);
+}
+
+void SampleVoice::ageStart() {
+  ageWear_=pendingAge_;
+  pendingAge_=0.f;
+  if (!ageWear_) return;
+  ageMix_=ageTarget_=ageTarget();
+  ageRamp_=0;
+  const float cutoff=14000.f*powf(.026f,ageWear_);
+  agePole_=expf(-6.28318530718f*cutoff/outputSampleRate_);
+  ageAttack_=.79f*ageWear_;
+  ageDecay_=expf(-1.f/(.049f*outputSampleRate_));
+  ageLow_[0]=ageLow_[1]=ageHigh_[0]=ageHigh_[1]=0.f;
+}
+
+// Two serial low passes and a softened attack. Keep the dry branch exact
+// during bypass, while the filters keep running for a smooth return.
+inline void SampleVoice::ageFrame(float* stereo) {
+  if (ageRamp_) {
+    ageMix_+=ageStep_;
+    if (!--ageRamp_) ageMix_=ageTarget_;
+  }
+  for (int c=0;c<2;++c) {
+    const float x=stereo[c];
+    ageLow_[c]=ageLow_[c]*agePole_+x*(1.f-agePole_);
+    ageHigh_[c]=ageHigh_[c]*agePole_+ageLow_[c]*(1.f-agePole_);
+    if (ageMix_) stereo[c]=x+ageMix_*(ageHigh_[c]*(1.f-ageAttack_)-x);
+  }
+  ageAttack_=ageAttack_>1e-10f ? ageAttack_*ageDecay_:0.f;
+}
+
 void SampleVoice::noteOn() {
-  if (!sample_ || !sample_->data || endFrame_ <= startFrame_) return;
+  if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return; }
+  ageStart();
   for (int channel = 0; channel < 2; ++channel)
     rampFrom_[channel] =
         (active_ || transitionFrames_ || transitionPending_) ? lastOutput_[channel] : 0.0f;
@@ -681,6 +717,7 @@ inline void SampleVoice::processFrame(float* stereo) {
 }
 
 void SampleVoice::finishFrame(float* stereo) {
+  if (ageWear_) ageFrame(stereo);
   if (rampRemaining_) {
     float blend = (float)(rampFrames_ - rampRemaining_ + 1) / rampFrames_;
     for (int channel = 0; channel < 2; ++channel)
@@ -727,6 +764,12 @@ size_t SampleVoice::renderPlain(float* output, size_t frames) {
 void SampleVoice::render(float* output, size_t frames) {
   memset(output, 0, frames * 2 * sizeof(float));
   if (!sample_ || !sample_->data) return;
+
+  if (active_ && ageWear_ && ageTarget_!=ageTarget()) {
+    ageTarget_=ageTarget();
+    ageRamp_=uint32_t(fmaxf(1.f,outputSampleRate_*.005f));
+    ageStep_=(ageTarget_-ageMix_)/ageRamp_;
+  }
 
   // Tail-only path: the voice was killed (or stopped) but a de-click fade
   // is still pending. Convert the pending arm into a fade from the last

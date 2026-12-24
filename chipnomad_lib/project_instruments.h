@@ -464,11 +464,19 @@ struct InstrumentPlaits : InstrumentVoicePostSettings {
 // Maximum number of slices per sample (all slice modes, plan decision D7).
 #define PROJECT_SAMPLE_MAX_SLICES 128
 
+// Shared instrument controls only. The history belongs to each playback engine.
+struct SampleAgeSettings {
+  uint8_t amount;   // 0 (off) to 100 percent
+  uint8_t recovery; // log2 of the half-life in 4/4 bars
+  uint8_t bypass;   // dry comparison, keep accumulating
+};
+
 struct InstrumentSample : InstrumentVoicePostSettings {
   char path[PROJECT_SAMPLE_PATH_LENGTH + 1];
   uint32_t sampleRate;
   uint32_t frameCount;
   uint8_t channels;
+  SampleAgeSettings age;
   int16_t* data;
   int8_t pitch;
   int8_t fineTune; // cents, additive to note tuning
