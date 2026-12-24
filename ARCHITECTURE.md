@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 7 • Drift i transporttid
+
+**Tid.** Rate anger ett avstånd per intervall i låtens klocka. Full Cycle anger ett avstånd L och en tid T i samma klocka. En beat är 24 ticks, ett steg vid normal hastighet 6 ticks och en takt 96 ticks. Behind har positivt L och Ahead negativt. För en källtick n och förskjutning D vid transporttid t gäller n = t − D(t). Därför når utresan målet vid källtick T − L. Returen kräver T + L källticks och är klar vid transporttid 2T. DriftTravel beräknar positionen utan ackumulerad avrundning till ljudramar. När en hastighet ändras utgår nästa lutning från den aktuella förskjutningen.
+
+**Referens.** Vid start, aktivering eller byte av referens läser playbackDriftSpan den spelande frasens steg eller kedjans sammanhängande fraser från rad 1 till första tomma rad. En köad start läser målet i kön. En fras med Cycle räknas efter sin tidslängd i arrangemanget. Längden ligger kvar under uppspelningen även vid växling till en annan fras. En takt är alltid 16 steg. Full Cycle erbjuder tvåpotenser av hela takter till 4 096. Den effektiva tiden är minst tre gånger förskjutningens längd, avrundad uppåt till ett tillgängligt val. Det håller klockans ändring inom en halv tick per källtick även på återvägen. Panelen visar det effektiva värdet.
+
+**Repeat och länkar.** Repeat fortsätter linjärt. Visningen räknar om till procent av aktuellt varv. Ingen källtick hoppas över vid övergången. Varje följare använder ledarens frysta referens även om den egna kedjans längd skiljer sig. För tidsavstånd över 252 ticks beräknar följaren källans kurva analytiskt. Historiken växer aldrig med speltiden.
+
+**Format.** CCT 19 lägger till mode, end och target sist i varje drift-rad. Classic använder tre nollor. Rate sparar separat gräns i ms, beatindex eller värdet 1 för en hel referens. Full Cycle sparar antal takter som target. Värden för rate och intervall finns kvar när Full Cycle används. Continue representerar No end i Rate och Repeat i Full Cycle. Endast aktiva nya lägen höjer formatversionen. Följarlänkar är valfria i CCT 19. CCT 13–18 behåller sina skrivregler. Endast inställningarna sparas, ny uppspelning börjar i fas.
+
 # AMBR 0.3.0 Preview 6 • Drift Link
 
 GrooveSettings lagrar ett källnummer (1–8, 0 för eget spår) och ett signerat heltal i procent per spår. Länkning låter spårets egna DriftSettings ligga kvar. RhythmPreview och redigeringshistoriken använder samma GrooveSettings. canFollow spärrar självreferenser och kedjor i panel, ljudmotor och filinläsning. Flera följare får dela en källa.

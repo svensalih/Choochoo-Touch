@@ -1096,3 +1096,141 @@ TEST_CASE("Drift Link exports independent rhythms and two followers of a sparse 
     }
   }
 }
+
+TEST_CASE("Drift Rate separates speed from end and measures transport bars") {
+  for (auto dir:{D::Behind,D::Ahead}) for (auto limit:{D::Hold,D::Return,D::Bounce,D::Continue}) {
+    D d{10,4,0,uint8_t(dir),0,uint8_t(limit),D::Rate,D::Milliseconds,100};
+    REQUIRE(d.valid());
+    DriftClock clock{};
+    clock.beginWide(0);
+    const int sign=dir==D::Behind ? 1:-1;
+    double worst=0.;
+    for (int n=1;n<=120*96;++n) {
+      clock.advance(d,32);
+      const double bars=(n+clock.offset)/96.;
+      double ms=bars*2.5;
+      if (limit==D::Bounce) ms=100.-std::abs(std::fmod(ms,200.)-100.);
+      if (limit==D::Hold) ms=std::min(ms,100.);
+      if (limit==D::Return) ms=std::max(0.,100.-std::abs(ms-100.));
+      worst=std::max(worst,std::abs(clock.offset*1000./32.-sign*ms));
+    }
+    CHECK(worst<1e-7);
+  }
+  D d{5,2,0,D::Behind,1,D::Hold,D::Rate,D::Milliseconds,375};
+  DriftClock a{},b{};
+  for (int i=0;i<42;++i) {
+    d.target=375; a.advance(d,32);
+    d.target=500; b.advance(d,32);
+    CHECK(a.offset==b.offset);
+  }
+  d.amount=4;
+  const double prev=b.offset;
+  b.advance(d,32);
+  CHECK(b.offset==doctest::Approx(prev+6./90.));
+  for (int i=0;i<250;++i) b.advance(d,32);
+  CHECK(b.offset==16.);
+}
+
+TEST_CASE("Drift Full Cycle phase alignment, long reversals and follower prediction") {
+  for (auto dir:{D::Ahead,D::Behind}) for (auto limit:{D::Hold,D::Return,D::Bounce,D::Continue}) {
+    D d{10,4,35,uint8_t(dir),0,uint8_t(limit),D::FullCycle,D::Chain,32};
+    const int length=7*96, sign=dir==D::Behind ? 1:-1;
+    const int end=32*96-sign*length;
+    DriftClock a{};
+    a.beginWide(2);
+    DriftTimeline ring{};
+    double error=0.;
+    for (int n=1;n<=64*96+end;++n) {
+      ring.remember(a);
+      a.advance(d,32,length);
+      if (n==end) {
+        CHECK(a.offset==sign*length);
+        CHECK(n+a.offset==32*96);
+      }
+      if (limit!=D::Continue && n==64*96) CHECK(a.offset==(limit==D::Hold ? sign*length:0));
+      if (limit==D::Continue && n==2*end) CHECK(a.offset==sign*2*length);
+      if (limit==D::Bounce && n==64*96+end) CHECK(a.offset==sign*length);
+      if (n==end) for (int diff:{-600,-10,0,10,600}) {
+        const double want=diff>0 && limit==D::Hold ? sign*length:
+          a.offset+(diff>0 && limit!=D::Continue ? -diff*sign*length/double(32*96+sign*length):
+          diff*sign*length/double(end));
+        error=std::max(error,std::abs(want-ring.at(a,a.lead+diff,d,32,length)));
+      }
+    }
+    CHECK(error<1e-7);
+  }
+}
+
+TEST_CASE("Drift Full Cycle uses actual phrase and chain lengths and freezes the reference") {
+  auto s=setup();
+  auto& p=s->project;
+  arrange(p,0,7);
+  p.phrases[1].length=9;
+  p.chains[0].rows[1].phrase=1;
+  p.chains[0].rows[3].phrase=0;
+  CHECK(playbackDriftSpan(&p,0,0,1,D::Phrase)==54);
+  CHECK(playbackDriftSpan(&p,0,0,1,D::Chain)==96);
+  p.grooveSettings.drift[0]={10,4,35,D::Behind,0,D::Continue,D::FullCycle,D::Phrase,8};
+  chipnomadInitChips(s.get(),48000,nullptr);
+  auto& ps=s->playbackState;
+  playbackStartSong(&ps,0,0,1);
+  for (int i=0;i<=8*96;++i) {
+    s->frameSampleCounter=1500;
+    playbackNextFrame(s.get());
+    REQUIRE(ps.tracks[0].drift.travel.span==42);
+  }
+  CHECK(ps.tracks[0].drift.currentMs==1313);
+}
+
+TEST_CASE("Drift Full Cycle rendered attacks return to the grid every four bars") {
+  for (auto dir:{D::Ahead,D::Behind}) {
+    D d{10,4,35,uint8_t(dir),0,D::Continue,D::FullCycle,D::Phrase,4};
+    const auto ticks=driftAttacks(d,48,257,17);
+    const int steps=dir==D::Behind ? 48:80;
+    REQUIRE(int(ticks.size())>2*steps);
+    for (int i=1;i<=2*steps;++i)
+      REQUIRE(std::abs(ticks[i]-ticks[0]-i*384000/steps)<=1);
+    d.end=D::Chain;
+    d.target=16;
+    CHECK(linkedAttacks(d,7,100,true)==linkedAttacks(d,7,100,false,-1,1500));
+  }
+}
+
+TEST_CASE("Drift CCT 19 only for Rate or Full Cycle, with or without links") {
+  auto s=setup(),other=setup();
+  auto& g=s->project.grooveSettings;
+  g.drift[0]={10,4,35,D::Behind,0,D::Bounce,D::Rate,D::Milliseconds,100};
+  g.drift[1]={8,4,0,D::Ahead,1,D::Continue,D::FullCycle,D::Chain,32};
+  g.drift[2]={5,1,30};
+  const char* path="build/tests/drift19.cct";
+  REQUIRE(projectSave(&s->project,path)==0);
+  REQUIRE(projectLoad(&other->project,path)==0);
+  const auto& read=other->project.grooveSettings;
+  CHECK(read.drift[0].mode==D::Rate); CHECK(read.drift[0].target==100);
+  CHECK(read.drift[1].end==D::Chain); CHECK(read.drift[1].target==32);
+  CHECK(read.drift[2].mode==D::Classic);
+  g.links[2]={2,-50};
+  REQUIRE(projectSave(&s->project,path)==0);
+  REQUIRE(projectLoad(&other->project,path)==0);
+  CHECK(read.links[2].percent==-50);
+  std::ifstream in(path);
+  const std::string data(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(data.find("Module 19.0")!=std::string::npos);
+  const std::string line="## AMBR drift 1 8 4 0 1 1 3 ";
+  auto pos=data.find(line);
+  REQUIRE(pos!=std::string::npos);
+  for (auto invalid:{"2 4 0","2 1 32","2 4 7","2 4 4097","3 4 32","1 0 501","1 1 9","2 4","0 0 1"}) {
+    CAPTURE(invalid);
+    std::ofstream(path)<<std::string(data).replace(pos+line.size(),6,invalid);
+    CHECK(projectLoad(&other->project,path)!=0);
+  }
+  g.drift[0]=g.drift[1]={};
+  REQUIRE(projectSave(&s->project,path)==0);
+  std::ifstream out(path);
+  std::string header;
+  std::getline(out,header);
+  CHECK(header.find("Module 18.0")!=std::string::npos);
+  out.close();
+  std::remove(path);
+}

@@ -5,16 +5,37 @@
 struct DriftSettings {
   enum Direction : uint8_t { Free, Ahead, Behind, Pendulum };
   enum Limit : uint8_t { Hold, Return, Bounce, Continue };
+  enum Mode : uint8_t { Classic, Rate, FullCycle };
+  enum End : uint8_t { Milliseconds, Beats, Bar, Phrase, Chain };
   uint16_t amount; // ms or index 1..8 (1/32 beat through 4 beats)
   uint8_t speed;   // log2 beats per leg
   uint8_t pull;    // Free: percent pulled towards the grid per target
   uint8_t direction, beats, limit;
 
+  uint8_t mode, end;
+  uint16_t target; // Rate: ms or beat index. Full Cycle: transport bars.
+
   bool extended() const { return amount && (direction || beats || amount>24 || speed>3); }
   bool valid() const {
+    if (mode) {
+      if (!amount || (direction!=Ahead && direction!=Behind) || end>Chain) return false;
+      if (mode==FullCycle) {
+        if (end<Bar || !target || target>4096 || (target&(target-1))) return false;
+      } else if (mode!=Rate || !target || target>(end==Milliseconds ? 500:end==Beats ? 8:1)) return false;
+    } else if (end || target) return false;
     return beats<=1 && amount<=(beats ? 8:500) && speed<=6 && pull<=100 &&
            direction<=Pendulum && limit<=Continue &&
            ((direction==Ahead || direction==Behind) || !limit);
+  }
+  int minimumBars(int span) const {
+    int bars=1;
+    while (bars<4096 && bars*96<span*3) bars*=2;
+    return bars;
+  }
+  double distance(double rate,int span) const {
+    if (end==Milliseconds) return target*rate/1000.;
+    if (end==Beats) return .75*(1u<<(target-1));
+    return end==Bar ? 96:span;
   }
   double ticks(double rate) const {
     return beats ? (amount ? .75*(1u<<(amount-1)):0.) : amount*rate/1000.;
@@ -23,7 +44,7 @@ struct DriftSettings {
   // the fastest return the source clock never runs backwards.
   int minimumSpeed(double rate) const {
     int s=0;
-    while (s<6 && (24<<s)<ticks(rate)*2.) ++s;
+    while (s<6 && (24<<s)<ticks(rate)*(mode==Rate ? 3.:2.)) ++s;
     return s;
   }
   int period(double rate) const { const int low=minimumSpeed(rate); return 24<<(speed<low ? low:speed); }
@@ -34,6 +55,53 @@ struct DriftSettings {
 struct DriftLink {
   uint8_t source;
   int8_t percent;
+};
+
+// A phase in transport time t maps to nominal source time n=t-offset(t).
+// Solve the inverse per straight leg. An outward leg of duration T reaches
+// a signed distance L at n=T-L. The return takes T+L nominal ticks.
+// Thus both directions reach their endpoints at the same song time.
+struct DriftTravel {
+  double origin, distance, duration;
+  int span;
+  uint8_t mode, end, limit;
+
+  double wrap(double n,double period) const {
+    return n-uint64_t(n/period)*period;
+  }
+  double at(double serial) const {
+    double n=serial-origin;
+    if (n<=0.) return 0.;
+    const double out=duration-distance;
+    if (limit==DriftSettings::Continue) return distance*n/out;
+    if (limit==DriftSettings::Bounce) n=wrap(n,2.*duration);
+    if (n<=out) return distance*n/out;
+    if (limit==DriftSettings::Hold) return distance;
+    if (n>=2.*duration) return 0.;
+    return distance*(2.*duration-n)/(duration+distance);
+  }
+  void configure(const DriftSettings& d,double rate,int length,uint64_t serial,double offset) {
+    const double size=d.distance(rate,length);
+    const double dest=d.direction==DriftSettings::Ahead ? -size:size;
+    const int minBars=d.minimumBars(length);
+    const double time=d.mode==DriftSettings::FullCycle ?
+      96.*(d.target<minBars ? minBars:d.target):size*d.period(rate)/d.ticks(rate);
+    if (mode==d.mode && end==d.end && limit==d.limit &&
+        distance==dest && duration==time) return;
+    // Edits change the next slope, never multiply the elapsed time by a
+    // newly selected speed. Preserve the returning leg on a rate edit.
+    double progress=offset/dest;
+    if (progress<0.) progress=0.;
+    if (d.limit!=DriftSettings::Continue && progress>1.) progress=1.;
+    double elapsed=progress*(time-dest);
+    if (mode && d.limit==limit &&
+        (limit==DriftSettings::Return || limit==DriftSettings::Bounce)) {
+      double age=serial-origin;
+      if (limit==DriftSettings::Bounce) age=wrap(age,2.*duration);
+      if (age>duration-distance) elapsed=2.*time-progress*(time+dest);
+    }
+    *this={double(serial)-elapsed,dest,time,length,d.mode,d.end,d.limit};
+  }
 };
 
 // One deterministic trajectory per track, sampled at the *nominal* trigger tick.
@@ -57,6 +125,7 @@ struct DriftClock {
   double offset, position;
   uint8_t direction, limit;
   int currentMs;
+  DriftTravel travel;
 
   void target(const DriftSettings& d) {
     from=to;
@@ -82,7 +151,13 @@ struct DriftClock {
     offset+=error< -maxStep ? -maxStep:error>maxStep ? maxStep:error;
     if (offset>-1e-9 && offset<1e-9) offset=0.;
   }
-  void advance(const DriftSettings& d,double rate) {
+  void advance(const DriftSettings& d,double rate,int span=96) {
+    if (d.mode && d.extended() && !blocked) {
+      travel.configure(d,rate,span,serial,offset);
+      stepTo(travel.at(serial+1));
+      return;
+    }
+    if (travel.mode) { travel={}; position=from=to=0.; }
     double desired=0.;
     if (d.extended() && !blocked) {
       if (direction!=d.direction || limit!=d.limit) {
@@ -174,9 +249,16 @@ struct DriftTimeline {
 
   void remember(const DriftClock& d) { history[d.serial%256]=d.offset; }
 
-  double at(const DriftClock& start,int64_t tick,const DriftSettings& settings,double rate) const {
+  double at(const DriftClock& start,int64_t tick,const DriftSettings& settings,double rate,int span=96) const {
     const int64_t gap=tick-start.lead;
     if (!gap) return start.offset;
+    // Long chains can exceed the history window. Sample the same analytic
+    // path in constant time, including on the far side of a reversal.
+    if (settings.mode && !start.blocked && (gap>252 || gap< -252)) {
+      auto travel=start.travel;
+      travel.configure(settings,rate,span,start.serial,start.offset);
+      return travel.at(double(start.serial)+gap);
+    }
     if (gap<0) {
       const uint64_t back=uint64_t(-gap);
       if (back>start.serial) return 0.;
@@ -189,12 +271,12 @@ struct DriftTimeline {
     DriftClock future=start;
     // Continue is a linear ramp. Evaluate it in constant time, including
     // when the two cursors have been drifting apart for hours.
-    if (!start.blocked && settings.limit==DriftSettings::Continue &&
+    if (!settings.mode && !start.blocked && settings.limit==DriftSettings::Continue &&
         start.direction==settings.direction && start.limit==settings.limit) {
       const double step=settings.ticks(rate)/settings.period(rate);
       return start.offset+gap*(settings.direction==DriftSettings::Ahead ? -step:step);
     }
-    for (int i=0;i<gap && i<252;++i) future.advance(settings,rate);
+    for (int i=0;i<gap && i<252;++i) future.advance(settings,rate,span);
     return future.offset;
   }
 };

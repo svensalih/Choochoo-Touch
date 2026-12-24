@@ -2717,6 +2717,19 @@ static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t,b
   return true;
 }
 
+int playbackDriftSpan(Project* p,int song,int track,int row,int end) {
+  if (end==DriftSettings::Phrase) return 6*phraseStepsAt(p,song,track,row);
+  if (end!=DriftSettings::Chain) return 96;
+  int ticks=0;
+  const int count=playbackResolveLengthAt(p,song,track);
+  for (int i=0;i<count;++i) {
+    auto id=playbackResolvePhraseAt(p,song,track,i);
+    if (id>=PROJECT_MAX_PHRASES) break;
+    ticks+=6*p->phrases[id].steps();
+  }
+  return ticks ? ticks:96;
+}
+
 // Each follower uses the leader's state at the START of this transport
 // tick. Track order and mute/solo must not introduce a one-tick delay.
 struct DriftInput {
@@ -2724,17 +2737,18 @@ struct DriftInput {
   DriftClock source;
   int leader;
   int percent;
+  int span;
 
   void advance(PlaybackState* state,int index) const {
     auto& d=state->tracks[index].drift;
     auto rate=state->p->tickRate;
     state->driftTimeline[index].remember(d);
     if (leader==index) {
-      d.advance(settings,rate);
+      d.advance(settings,rate,span);
       return;
     }
     const double offset=!d.blocked && source.wide && settings.extended() ?
-      state->driftTimeline[leader].at(source,d.lead+1,settings,rate):0.;
+      state->driftTimeline[leader].at(source,d.lead+1,settings,rate,span):0.;
     // A late join must be able to catch even a maximum-rate Continue.
     // At lock the leader's own 0.5 tick slope bound applies automatically.
     d.stepTo(offset*percent/100.,.6);
@@ -2748,6 +2762,18 @@ static void prepareDriftInputs(PlaybackState* state,DriftInput* inputs) {
     auto& input=inputs[i];
     input.leader=i;
     input.settings=g.drift[i];
+    input.span=96;
+    // Freeze the reference at launch. Crossing into a different length
+    // must not change speed or move the turnaround during a journey.
+    if (input.settings.mode) {
+      const auto& t=state->tracks[i];
+      const auto& ref=t.drift.travel;
+      const bool queued=t.mode==PlaybackMode::stopped && t.queue.mode!=PlaybackMode::none;
+      const auto end=input.settings.end;
+      input.span=ref.mode && ref.end==end && !t.drift.following ? ref.span:
+        playbackDriftSpan(state->p,queued ? t.queue.songRow:t.songRow,i,
+                          queued ? t.queue.chainRow:t.chainRow,end);
+    }
     auto link=g.links[i];
     if (!link.source) continue;
     input.settings={};
@@ -2764,6 +2790,8 @@ static void prepareDriftInputs(PlaybackState* state,DriftInput* inputs) {
                                              leader.mode==PlaybackMode::stopped);
     }
   }
+  for (int i=0;i<count;++i) if (inputs[i].leader!=i)
+    inputs[i].span=inputs[inputs[i].leader].span;
 }
 
 static void runDriftClock(PlaybackState* state,int index,const DriftInput& input) {

@@ -1080,7 +1080,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 18.0") == 0) {
+    if (strcmp(version, " 19.0") == 0) {
+      projectFileVersion = 19;
+    } else if (strcmp(version, " 18.0") == 0) {
       projectFileVersion = 18;
     } else if (strcmp(version, " 17.0") == 0) {
       projectFileVersion = 17;
@@ -1536,25 +1538,31 @@ static int projectLoadInternal(FILE* file, Project* project) {
     consumeLine(file);
   }
   if (projectFileVersion>=16) {
-    bool found=false;
+    bool found=false,travel=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR drift ",14)) {
       unsigned index=0,amount=0,speed=0,pull=0,direction=0,beats=0,limit=0;
       char extra;
       const bool wide=projectFileVersion>=17;
-      const bool parsed=wide ?
+      unsigned mode=0,end=0,target=0;
+      const bool parsed=projectFileVersion>=19 ?
+        sscanf(line+14,"%3u %3u %3u %3u %3u %3u %3u %3u %3u %4u %c",
+               &index,&amount,&speed,&pull,&direction,&beats,&limit,&mode,&end,&target,&extra)==10 :
+        wide ?
         sscanf(line+14,"%3u %3u %3u %3u %3u %3u %3u %c",
                &index,&amount,&speed,&pull,&direction,&beats,&limit,&extra)==7 :
         sscanf(line+14,"%3u %3u %3u %3u %c",&index,&amount,&speed,&pull,&extra)==4;
       DriftSettings d{uint16_t(amount),uint8_t(speed),uint8_t(pull),
-                      uint8_t(direction),uint8_t(beats),uint8_t(limit)};
+                      uint8_t(direction),uint8_t(beats),uint8_t(limit),
+                      uint8_t(mode),uint8_t(end),uint16_t(target)};
       if (!parsed || index>=PROJECT_MAX_TRACKS || !amount || amount>500 || speed>6 ||
-          pull>100 || direction>3 || beats>1 || limit>3 || !d.valid() ||
+          pull>100 || direction>3 || beats>1 || limit>3 || mode>2 || end>4 || target>4096 || !d.valid() ||
           (!wide && d.extended()) || p.grooveSettings.drift[index].amount) {
         snprintf(projectFileError,40,"Invalid Drift settings");
         projectFree(&p);
         return 1;
       }
       p.grooveSettings.drift[index]=d;
+      travel|=mode!=0;
       consumeLine(file);
       found=true;
     }
@@ -1576,7 +1584,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         found=true;
       }
     }
-    if (!found) {
+    if (projectFileVersion>=19 ? !travel:!found) {
       snprintf(projectFileError,40,"Missing Drift settings");
       projectFree(&p);
       return 1;
@@ -2184,6 +2192,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (d.amount) format=16;
   }
   for (auto link:project->grooveSettings.links) if (link.source) format=18;
+  for (auto d:project->grooveSettings.drift) if (d.amount && d.mode) format=19;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2312,6 +2321,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (!d.amount) continue;
     fprintf(file,"## AMBR drift %d %d %d %d",i,d.amount,d.speed,d.pull);
     if (format>=17) fprintf(file," %d %d %d",d.direction,d.beats,d.limit);
+    if (format>=19) fprintf(file," %d %d %d",d.mode,d.end,d.target);
     fprintf(file,"\n");
   }
   for (int i=0;i<PROJECT_MAX_TRACKS;++i) {

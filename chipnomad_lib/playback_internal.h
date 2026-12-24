@@ -14,6 +14,9 @@ uint8_t playbackResolveTransposeAt(Project* p, int songRow, int trackIdx, int ch
 // Active row/bar count of the song cell (16 for classic chains).
 int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
+// Nominal transport length of the selected Drift reference (24 ticks/beat).
+int playbackDriftSpan(Project* p,int song,int track,int row,int end);
+
 void handleNoteOff(PlaybackState* state, int trackIdx);
 void readPhraseRow(PlaybackState* state, int trackIdx, int skipDelCheck);
 void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRow, int skipDelCheck, int resolved = 0);
