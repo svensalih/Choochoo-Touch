@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 19a
+
+- Begränsningen med ett ensamt giltigt SLI i Drift från Preview 19 är åtgärdad, liksom gammalt slitage efter lång vila i Hits. Projekt med ett tidigare blockerat spår kan nu låta annorlunda när Drift är på.
+- Drift kräver fortfarande lämpliga engångsljud och en egen not med instrument. Dubbla eller ogiltiga Slice-val, andra radkommandon och aktiva Tables omfattas inte. Velocity, Timing och Activity i Evolve behåller sina tidigare radval. Sample Start är fortfarande tillfälligt.
+- Androids faktiska ljudbuffertar, CPU, temperatur och lyssning behöver kontrolleras på telefon. Gemensam tickprecision och standardbuffert har lämnats oförändrade.
+
 # AMBR 0.3.0 Preview 19
 
 - **Drift och chops.** Ett nåbart Slice-kommando kan spärra riktad Drift i hela frasen, även för en följare. Efter 128 → 108 kan SLI 0 ligga kvar. [Granskningen](docs/AMBR_EVOLUTION_STABILITY.md) beskriver när Clear FX kan användas. Ta hänsyn till tidigare Slice-val.

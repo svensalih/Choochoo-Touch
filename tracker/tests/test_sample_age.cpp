@@ -906,3 +906,36 @@ TEST_CASE("Age Unstable increases delay movement while limiting dips") {
   CHECK(longest-shortest>240.f);
 }
 } // namespace
+
+TEST_CASE_FIXTURE(AgeRig,"Age Hits stays recovered at the old 24-bit wrap, including Freeze and recovery edits") {
+  auto m=std::make_unique<SampleAgeMemory>();
+  m->begin();
+  auto& sample=p.instruments[0].chip.sample;
+  sample.age={100,8,0}; // even the longest half-life has elapsed many times
+  m->last[0].instrumentPlusOne=1;
+  for (int region=0;region<5;++region) m->hit(0,0,region,100,8,0,1000);
+  m->hit(7,0,127,100,9,0,1000);
+  const unsigned wrap=1u<<24;
+  for (unsigned i=0;i<wrap-2;++i) m->advance();
+  for (int i=0;i<4;++i) {
+    m->updateReadings(p);
+    CHECK(m->last[0].wear==0.f);
+    CHECK(m->hit(0,0,i+1,100,8,0,1000)==0.f);
+    if (i==1) {
+      SampleAgeFreeze held{};
+      REQUIRE(m->capture(0,held,&sample.age));
+      CHECK(SampleAgeFreeze::wear(held.hit[0][0])==0.f);
+      CHECK(m->hit(0,0,5,100,0,750,1000)==0.f);
+    }
+    if (i==2) {
+      // A new hit just before wrap still recovers from its exact Drift offset.
+      CHECK(m->hit(0,0,5,100,0,0,1000)==doctest::Approx(first*std::exp2(-.25/96.)));
+    }
+    m->advance();
+  }
+  CHECK(m->hit(7,0,127,100,9,0,1000)==doctest::Approx(first));
+  auto next=std::make_unique<Project>(p);
+  next->instruments[0].chip.sample.age.recovery=9;
+  m->reconcile(p,*next);
+  CHECK(m->hit(0,0,0,100,9,0,1000)==0.f);
+}

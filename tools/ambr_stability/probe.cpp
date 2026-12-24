@@ -367,6 +367,7 @@ void clockStudy() {
     mem->hit(0,0,0,100,0,0,1000);
     for (int tick=0;tick<elapsed;++tick) mem->advance();
     const float prior=mem->hit(0,0,0,100,0,0,1000);
+    if (elapsed>=wrap-2) require(prior==0.f,"recovered wear returned");
     std::printf("Age Hits elapsedTicks=%d priorWear=%.7f\n",elapsed,prior);
   }
 }
@@ -428,8 +429,8 @@ void chopStudy() {
       follower=std::max(follower,std::abs(t[0].drift.offset));
     }
     const auto& clock=f.s->playbackState.tracks[1].drift;
-    if (edge==Edge::Clear || edge==Edge::Low || edge==Edge::Outside)
-      require(!clock.blocked && leader>0 && follower>0,"clean cycle Drift");
+    require(!clock.blocked && std::abs(leader*1000/f.p.tickRate-17)<.01 &&
+            std::abs(leader-follower)<1e-6,"chop selector blocked Drift Link");
     std::printf("edge=%d chop=%d sliceFX=%d ordinaryEligible=%d startEligible=%d blocked=%d peakMs=%.3f linkMs=%.3f\n",
       int(edge),touch::chosenChop(row,128)+1,row.fx[0].command==fxSLI ? int(row.fx[0].value):-1,
       evolveEligible(f.p,row),evolveStartEligible(f.p,row),clock.blocked,

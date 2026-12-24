@@ -1,3 +1,16 @@
+# AMBR 0.3.0 Preview 19a
+
+**Riktade kontroller på Linux.** 136 tester och 432 922 kontroller godkändes för Drift, Age, Evolve och samplerröster. Testet av Drift Link mäter anslagen och Age-regionen för 128 chops i ordning. Prova också `bash tools/ambr_stability/run.sh full` och `bash tools/ambr_stability/age.sh`. Återhämtning efter lång vila kontrolleras automatiskt med en snabbspolad räknare.
+
+### Telefonprov
+
+1. Välj en egen sampling med 128 chops och en kopia av ett projekt. Sätt ett instrument på varje not i T1 och håll övriga rad-FX samt Tables avstängda.
+2. Välj **Phrase → Menu → Drift → Behind** med 100 ms och Hold. Bekräfta med Apply. T2 kan vara en fast referens. Kontrollera efter Stop och Play att Now rör sig från noll.
+3. Byt från chop 108 till 128 och tillbaka på samma rad. Rätt chop ska höras, Drift ska vara kvar. Prova även Ahead och Free.
+4. Koppla T2 till T1 med Follow 100 %. Lyssna på de gemensamma anslagen. Jämför med 0 % och kontrollera att spåren kan spela egna fraser.
+5. Prova Age Hits med Recovery 1 Bar, Volume 100 och ett ensamt slag i en takt. Wear ska falla mot hälften före nästa slag. Testa Freeze och Recovery Off var för sig.
+6. Jämför med Preview 19 vid åtta spår och aktiv Age. Lyssna efter klick vid snabb ändring av Sample Start. Avbryt utkastet, spara en kopia, öppna igen och jämför.
+
 # AMBR 0.3.0 Preview 19
 
 ## Separat stabilitetsgranskning på Linux

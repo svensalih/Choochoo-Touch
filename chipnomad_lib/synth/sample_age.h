@@ -10,7 +10,9 @@
 // stale in constant time. Only the next touched bank needs clearing.
 class SampleAgeMemory {
   struct Entry {
-    uint32_t when;
+    // Hits needs the whole transport plus eight fractional bits. The
+    // low 24 bits in played are a repeatable DSP key, never an age clock.
+    uint64_t when;
     float wear;
     uint32_t played;
   };
@@ -21,11 +23,11 @@ class SampleAgeMemory {
   };
   Bank banks_[PROJECT_MAX_TRACKS][PROJECT_MAX_INSTRUMENTS]{};
   uint32_t epoch_=1;
-  uint32_t tick_=0; // 24 transport ticks per beat. Independent of pattern position.
+  uint64_t tick_=0; // 24 transport ticks per beat. Independent of pattern position.
   // Hits stores the wear added by the last attack. A meter read must never
   // spend that wear or advance its timestamp. The next attack uses the same
   // curve, with the extra 1/256-tick offset of its actual onset.
-  static float hitsValue(const Entry& e,uint32_t now,int recovery) {
+  static float hitsValue(const Entry& e,uint64_t now,int recovery) {
     if (!e.wear || recovery==9) return e.wear;
     // A hit staged by Drift may be up to one tick ahead of the meter.
     // Avoid unsigned underflow while keeping modular clock arithmetic.
@@ -42,8 +44,8 @@ class SampleAgeMemory {
   float timedValue(const Entry& e,const SampleAgeSettings& a,bool* returning=nullptr) const {
     if (!e.wear) return 0.f;
     const unsigned up=rise(a),down=fall(a);
-    const uint32_t elapsed=tick_-e.when;
-    const unsigned pos=down ? elapsed%(up+down):std::min(elapsed,up);
+    const uint64_t elapsed=tick_-e.when;
+    const unsigned pos=down ? unsigned(elapsed%(up+down)):unsigned(std::min<uint64_t>(elapsed,up));
     if (pos<=up) return float(pos)/up;
     if (returning) *returning=true;
     return float(up+down-pos)/down;
@@ -208,7 +210,7 @@ class SampleAgeMemory {
     auto& bank=open(track,instrument);
     bank.recent=region+1;
     auto& e=bank.region[region];
-    const uint32_t when=(tick_<<8)+(frames>0 ? uint32_t(256LL*std::clamp(delay,0,frames)/frames):0);
+    const uint64_t when=(tick_<<8)+(frames>0 ? uint32_t(256LL*std::clamp(delay,0,frames)/frames):0);
     const float prior=hitsValue(e,when,recovery);
     const float v=std::min(level,int(PHRASE_VOLUME_MAX))/float(PHRASE_VOLUME_MAX);
     e={when,1.f-(1.f-prior)*std::exp(-.52f*v*v),SampleAgeFreeze::pack(tick_,prior)};

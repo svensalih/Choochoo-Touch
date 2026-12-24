@@ -1,3 +1,11 @@
+# AMBR · Drift med chops i Preview 19a
+
+**Välj chop direkt i Phrase.** Drift och Follow fungerar även när du växlar 108 → 128 → 108. Med standardtabellen använder appen automatiskt Slice FX för nummer 109–128. SLI 0 på en lägre chop är ett giltigt val. Låt det stå kvar.
+
+Ange not och instrument på varje anslag. Ett giltigt Slice-kommando per rad stöds. Undvik andra rad-FX, aktiva Tables, stretch och loopade instrument. Om du ser **Phrase bypassed**, kontrollera alla rader som kan spelas i frasen. Vid Cycle gäller det den del som upprepas.
+
+Välj **Phrase → Menu → Drift** på källspåret. Öppna sedan samma meny på spåret som ska följa och välj **Follow**, källspår och 100 %. Spåren kan spela olika chops. Den gemensamma förskjutningen följer källspåret, medan Age har separat minne.
+
 # AMBR · Drift i Preview 7
 
 Välj spåret i **Phrase → Menu → Drift**. Välj **Behind** för att låta det släpa efter eller **Ahead** för att det ska gå före. Prova gärna med två spår som har ett tydligt gemensamt anslag. Låt det ena spela i vanlig takt. Använd korta one-shots eller chops med instrumentnummer på alla noter. Undvik rad-FX, aktiva Tables, stretch och loopade instrument.

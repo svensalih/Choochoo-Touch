@@ -505,7 +505,7 @@ static const char* batchText(int r,int c) {
       }
       return number("Now  %+d ms",d.currentMs);
     }
-    case 12: return "No row FX or Tables";
+    case 12: return "Slice OK, no Tables";
     case 13: return followMenu && !active ? "":batch.driftBypass || !active ? "Apply off":"Apply";
     case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
     default: return "";

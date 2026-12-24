@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 19a
+
+**Drift.** Motorn kontrollerar ljudkällan och radens FX separat i playback.cpp. simpleDriftPhrase granskar varje nåbar rad, även när instrumentet har kontrollerats på en tidigare rad. En SLI med värde 0 till antalet chops får följa en uttrycklig not och ett choppat instrument. SLI 0 återgår till notval. Positiva val använder den ordinarie prioriteten framför transponerad not. Radens data muteras aldrig. Samma avgränsning används när Free reserverar ett anslag tidigt eller sent. dynamicsHit behåller den tidigare FX-fria regeln för sparad vila och finjusterad timing. Evolve-grupper, ordning, filer och snapshotformat lämnas orörda.
+
+**Age.** SampleAgeMemory använder 64-bitars transport och tidsstämplar. I Hits är de åtta lägsta bitarna fortfarande bråkdelar av ett tick, även för anslag som Drift lägger senare. En framtida reservation kan ligga högst ett tick före mätaren. Den kompakta informationen för Freeze och modulationsfas i played är oförändrad. Minnet är privat för uppspelningsmotorn. Inga nya allokeringar per anslag eller per buffert. Time använder samma breda klocka och behåller den befintliga återgången vid skifte av längd.
+
+**DSP.** SampleAgeDSP beräknar nivån för korta bortfall och inversen av Digital-kvantiseringen när Wear ändras. Kvantiseringen är en tvåpotens. Begränsningarna för Unstable och Warm använder enkla jämförelser för ändliga värden. Samma ordning, kurvor och utjämning. Kör `bash tools/ambr_stability/age.sh` för jämförelsen mot Preview 19 i en klon med historik.
+
 # AMBR 0.3.0 Preview 19
 
 Lyssningsprovet använder Evolve-klockan per spår och fras. `previewStartMs` i EvolveSettings bor i det tidigare utfyllnadsutrymmet före frozenTick. Det sätts bara på en tillfällig ljudkopia i RhythmPreview. Fältet får noll vid inläsning. Pekvyn, writeBatch och renderFrozenPhrase förhindrar att ett delresultat sparas. CCT är oförändrat. På testvärden är EvolveSettings fortfarande 32 byte, PhraseRow 38 och Phrase 4 916.

@@ -1,4 +1,5 @@
 #include "touch_arrangement.h"
+#include "touch_note.h"
 #include "doctest.h"
 #include "audio_recorder.h"
 #include "playback_internal.h"
@@ -1233,4 +1234,108 @@ TEST_CASE("Drift CCT 19 only for Rate or Full Cycle, with or without links") {
   CHECK(header.find("Module 18.0")!=std::string::npos);
   out.close();
   std::remove(path);
+}
+
+namespace {
+// Use short, constant regions. Check the actual attack times in addition
+// to the region IDs staged for Age. Both tracks use the real chop picker.
+std::vector<int> chopAttacks(DriftSettings d,int leader,int hear,int block,SliceMode mode) {
+  auto s=setup();
+  auto& p=s->project;
+  p.tickRate=32;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  inst.volume=160;
+  auto& a=inst.chip.sample;
+  a.sampleRate=8000; a.channels=1; a.frameCount=128*128;
+  a.start=0; a.end=a.sustain=255; a.attack=a.decay=a.release=0;
+  a.speedPercent=100;
+  a.age={100,0,1};
+  a.data=static_cast<int16_t*>(std::malloc(a.frameCount*sizeof(int16_t)));
+  REQUIRE(a.data);
+  std::fill_n(a.data,a.frameCount,4096);
+  REQUIRE(sampleSliceInitEven(&a,mode,128)==128);
+  for (int t:{0,7}) {
+    arrange(p,t,128);
+    p.trackVolume[t]=100;
+    for (int i=0;i<128;++i) {
+      auto& row=p.phrases[t].rows[i];
+      if (i==107) REQUIRE(touch::writeChop(row,127,0,p.pitchTable.length));
+      REQUIRE(touch::writeChop(row,i,0,p.pitchTable.length));
+      if (i==107) REQUIRE((row.fx[0].command==fxSLI && row.fx[0].value==0));
+    }
+  }
+  p.grooveSettings.drift[leader]=d;
+  p.grooveSettings.links[7-leader]={uint8_t(leader+1),100};
+  chipnomadInitChips(s.get(),8000,nullptr);
+  uint8_t enabled[PROJECT_MAX_TRACKS]{};
+  enabled[hear]=1;
+  REQUIRE(chipnomadQueueTrackEnabled(s.get(),enabled));
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float out[514];
+  std::vector<int> hits;
+  for (int frame=0;frame<128*1500-300;frame+=block) {
+    REQUIRE(chipnomadRender(s.get(),out,block)==block);
+    for (int i=0;i<block;++i) {
+      if (std::abs(out[i*2])<=.00125f || (!hits.empty() && frame+i-hits.back()<600)) continue;
+      hits.push_back(frame+i);
+      const auto* status=chipnomadGetPlaybackStatus(s.get());
+      REQUIRE(status->lastAge[hear].chop==hits.size());
+      REQUIRE_FALSE(status->tracks[hear].drift.blocked);
+    }
+  }
+  REQUIRE(hits.size()==128);
+  return hits;
+}
+
+TEST_CASE("Drift Link renders all 128 chops in order, including SLI zero, Ahead, Behind and Free") {
+  for (auto mode:{sliceModeLazy,sliceModeEqual,sliceModeAuto}) {
+    const auto direction=mode==sliceModeLazy ? D::Ahead:mode==sliceModeEqual ? D::Behind:D::Free;
+    const int leader=direction==D::Ahead ? 7:0;
+    const D settings{17,1,0,direction,0,D::Hold};
+    const auto plain=chopAttacks({},leader,leader,250,mode);
+    const auto moved=chopAttacks(settings,leader,leader,117,mode);
+    CHECK(moved==chopAttacks(settings,leader,7-leader,257,mode));
+    REQUIRE(moved!=plain);
+    if (direction==D::Free) {
+      CHECK(moved[127]!=plain[127]);
+      continue;
+    }
+    for (int i=12;i<128;++i)
+      CHECK(std::abs(moved[i]-plain[i]-(direction==D::Ahead ? -136:136))<=1);
+  }
+}
+
+TEST_CASE("Drift only accepts one valid Slice selector on an explicit sliced attack") {
+  auto s=setup();
+  auto& p=s->project;
+  arrange(p,0,8);
+  sample(p,8000);
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeEqual,4);
+  hit(p,0); hit(p,1);
+  auto& r=p.phrases[0].rows[1]; // already cached instrument
+  r.fx[2]={fxSLI,4};
+  bool blocked=true;
+  SUBCASE("intentional override and transpose") {
+    p.chains[0].rows[0].transpose=2;
+    a.age={100,0,0};
+    blocked=false;
+  }
+  SUBCASE("duplicate") { r.fx[0]={fxSLI,0}; }
+  SUBCASE("other effect") { r.fx[0]={fxVOL,75}; }
+  SUBCASE("out of range") { r.fx[2].value=5; }
+  SUBCASE("plain sample") { a.slice=0; }
+  SUBCASE("without note") { r.note=EMPTY_VALUE_8; }
+  SUBCASE("without instrument") { r.instrument=EMPTY_VALUE_8; }
+  SUBCASE("effect only") { r.instrument=r.note=EMPTY_VALUE_8; }
+  p.grooveSettings.drift[0]={17,1,0,D::Behind,0,D::Hold};
+  chipnomadInitChips(s.get(),8000,nullptr);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  float out[500];
+  for (int i=0;i<9;++i) REQUIRE(chipnomadRender(s.get(),out,250)==250);
+  const auto* status=chipnomadGetPlaybackStatus(s.get());
+  CHECK(status->tracks[0].drift.blocked==blocked);
+  if (!blocked) CHECK(status->lastAge[0].chop==4);
+}
 }

@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <array>
+#include <algorithm>
 
 namespace {
 constexpr size_t kGrainWindowSegments = 2048;
@@ -516,6 +517,10 @@ void SampleAgeDSP::move(const InstrumentSample& sample,float wear) {
   pole_.set(expf(-6.28318530718f*cutoff/rate_),ramp);
   const unsigned bits=14u-unsigned(10.f*wear+.5f);
   quantizer_=float(1u<<(bits-1));
+  // Power-of-two normalization is exact. These two values depend only
+  // on wear, so compute them at the transport tick, not in the frame loop.
+  quantum_=1.f/quantizer_;
+  dipDepth_=std::max(0.f,(wear_-.60f)*2.5f);
   period_=1u+unsigned(16.f*wear*wear*(rate_/48000.f)+.5f);
 }
 
@@ -561,13 +566,13 @@ inline void SampleAgeDSP::unstable(float* stereo,float wet) {
   dip_+=dipStep_;
   if (dip_>=1.f) dip_-=1.f;
   // A short, smooth loss of level at high wear, shared by both channels.
-  const float window=fmaxf(0.f,1.f-fabsf(dip_-.5f)*52.f);
-  const float loss=window*window*(3.f-2.f*window)*fmaxf(0.f,(wear_-.60f)*2.5f);
+  const float window=std::max(0.f,1.f-fabsf(dip_-.5f)*52.f);
+  const float loss=window*window*(3.f-2.f*window)*dipDepth_;
   const float gain=(1.f-.06f*flutter)*(1.f-.35f*loss);
-  const float desired=fminf(float(size-2),(.00465f*wow+.00120f*flutter)*rate_);
+  const float desired=std::min(float(size-2),(.00465f*wow+.00120f*flutter)*rate_);
   // Slew into the modulation instead of delaying the onset of a new note.
-  delay_+=fmaxf(-.064f,fminf(.064f,desired-delay_));
-  const float d=fminf(float(valid_),delay_);
+  delay_+=std::clamp(desired-delay_,-.064f,.064f);
+  const float d=std::min(float(valid_),delay_);
   const unsigned whole=unsigned(d);
   const float fraction=d-whole;
   const unsigned a=(index_-whole)&(size-1);
@@ -586,7 +591,7 @@ inline void SampleAgeDSP::unstable(float* stereo,float wet) {
 inline void SampleAgeDSP::warm(float* stereo,float wet) {
   // Stereo-linked peak follower scales drive to the source. Normalization
   // keeps loud peaks below the input peak while adding body to quieter parts.
-  peak_=fmaxf(fmaxf(fabsf(stereo[0]),fabsf(stereo[1])),peak_*release_);
+  peak_=std::max(std::max(fabsf(stereo[0]),fabsf(stereo[1])),peak_*release_);
   const float drive=8.f*wear_/(peak_+.12f);
   const float normalized=1.f+.72f*peak_*drive;
   for (int c=0;c<2;++c) {
@@ -600,7 +605,7 @@ inline void SampleAgeDSP::digital(float* stereo,float wet) {
   if (!hold_) {
     hold_=period_;
     for (int c=0;c<2;++c)
-      held_[c]=roundf(stereo[c]*quantizer_)/quantizer_;
+      held_[c]=roundf(stereo[c]*quantizer_)*quantum_;
   }
   --hold_;
   for (int c=0;c<2;++c) stereo[c]+=wet*(held_[c]-stereo[c]);

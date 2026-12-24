@@ -1219,7 +1219,7 @@ static bool timedNote(const Project* p, const PhraseRow& row) {
 
 // A reservation reads the row only once. Keep operations that can jump, make
 // random choices or change another track on their normal sequencer tick.
-static bool driftHit(Project* p, const PlaybackTrackState& track, const PhraseRow& row) {
+static bool driftSource(Project* p, const PlaybackTrackState& track, const PhraseRow& row) {
   if (row.note>=p->pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS ||
       track.midiHeld || track.midiPending || track.mode==PlaybackMode::phraseRow ||
       track.speedRatio!=(p->signedTrackSpeed ? 0:9) || track.euclidean.active ||
@@ -1229,11 +1229,38 @@ static bool driftHit(Project* p, const PlaybackTrackState& track, const PhraseRo
   if (inst.type!=InstrumentType::Sample || !inst.chip.sample.data ||
       inst.chip.sample.loopMode || inst.chip.sample.stretchMode ||
       inst.chip.sample.speedAlgorithm || !tableIsEmpty(p,row.instrument)) return false;
-  for (auto& fx:row.fx) if (fx.command!=FX_ID_EMPTY) return false;
   for (auto& mod:inst.modulation) if (mod.amount) return false;
   for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
     if (table!=EMPTY_VALUE_8 && !tableIsEmpty(p,table)) return false;
   return true;
+}
+
+// A single SLI selects a region of this attack, including the explicit
+// return to note selection (SLI 0). Never discard it: this also preserves
+// intentional slice overrides and the ordinary transposition rules.
+static bool driftRowFX(const Project* p,const PhraseRow& row,bool allowSlice) {
+  bool selected=false;
+  for (auto fx:row.fx) {
+    if (fx.command==FX_ID_EMPTY) continue;
+    if (!allowSlice || selected || fx.command!=fxSLI ||
+        row.instrument>=PROJECT_MAX_INSTRUMENTS || row.note>=p->pitchTable.length) return false;
+    const auto& inst=p->instruments[row.instrument];
+    if (inst.type!=InstrumentType::Sample) return false;
+    const auto count=sampleDecodeSliceCount(inst.chip.sample.slice);
+    if (!count || fx.value>count) return false;
+    selected=true;
+  }
+  return true;
+}
+
+static bool driftHit(Project* p,const PlaybackTrackState& track,const PhraseRow& row) {
+  return driftSource(p,track,row) && driftRowFX(p,row,true);
+}
+
+// Saved rests and Timing share the reservation checks but retain their
+// existing FX-free selection. A chop edit must not re-rank Evolve.
+static bool dynamicsHit(Project* p,const PlaybackTrackState& track,const PhraseRow& row) {
+  return driftSource(p,track,row) && driftRowFX(p,row,false);
 }
 
 static int followingGap(Project* p,int index,const PlaybackTrackState& track,int offset,
@@ -1353,7 +1380,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       const bool savedRest=currentRow->dynamics.rest;
       if (engine && !skipDelCheck && (savedRest ||
           (evolve.activity && !evolve.bypass && evolve.selected(phraseRow)))
-          && driftHit(p,*track,*currentRow)) {
+          && dynamicsHit(p,*track,*currentRow)) {
         const auto& drift=track->drift;
         const int ahead=drift.wide ? std::clamp(int(std::floor(drift.due()+1e-9)),-1,1)
                                    :int(drift.delay>0 && drift.nextShift<0);
@@ -2773,10 +2800,11 @@ static bool simpleDriftPhrase(Project* p,int index,const PlaybackTrackState& t,b
   const int count=phrase.cycle && phrase.cycle<=phrase.steps() ? phrase.cycle:phrase.steps();
   for (int i=0;i<count;++i) {
     const auto& row=phrase.rows[i];
-    for (const auto& cell:row.fx) if (cell.command!=FX_ID_EMPTY) return false;
+    // Check selectors on every row even when the instrument is cached.
+    if (!driftRowFX(p,row,true)) return false;
     if (row.note==EMPTY_VALUE_8 && row.instrument==EMPTY_VALUE_8) continue;
     if (row.note>=p->pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
-    if (!seen[row.instrument] && !driftHit(p,t,row)) return false;
+    if (!seen[row.instrument] && !driftSource(p,t,row)) return false;
     seen[row.instrument]=true;
   }
   return true;
@@ -2889,7 +2917,7 @@ static int timingShift(ChipNomadState* chip,int index,int& ahead) {
   const int offset=pending ? t.latePending :
     grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+1);
   ahead=(pending ? 0:6)+offset-int(t.speedPhase)-1;
-  if (ahead<0 || ahead>(t.drift.wide ? 0:1) || !driftHit(p,t,row)) return 0;
+  if (ahead<0 || ahead>(t.drift.wide ? 0:1) || !dynamicsHit(p,t,row)) return 0;
   // A range can wrap or stop before this prediction. Never read over it.
   if (!pending && (state.loopRange.enabled || state.stopRange.enabled) &&
       (offset<0 || !step || state.loopRange.level==2 || state.stopRange.level==2)) return 0;

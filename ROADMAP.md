@@ -1,12 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 19 · Separat testgren
+Android · 0.3.0 Preview 19a · Separat testgren
+
+## Preview 19a • Stabilisering
+
+Drift och Drift Link tillåter en giltig Slice per komplett sampleanslag. Age har längre klocka och färre beräkningar per ljudram. Se [telefonproven](TESTING.md) och [Drift-guiden](docs/AMBR_DRIFT.md).
+
+Kvar att utvärdera på Android är rätt ljudregion efter byte av chop, långa sessioner med åtta spår, ljudavbrott och CPU-kostnad. Buffertstorleken är oförändrad. Sparat Sample Start kräver ett eget beslut efter lyssning.
 
 ## Stabilitetsgranskning efter Preview 19
 
 [Granskningen](docs/AMBR_EVOLUTION_STABILITY.md) omfattar åtta spår, Cycle, Drift Link, Age, Evolve, provlyssning av Sample Start och sparade projekt. Androidprov och lyssning återstår.
 
-**Föreslagen prioritet före nästa funktion, efter klartecken**
+**Prioritering inför 19a vid den tidigare granskningen**
 
 1. Återskapa och avgränsa försvunnen Drift vid chop 108 → 128 → 108. Skydda avsiktliga Slice-kommandon, tidigare sparade variationer och länkade spår.
 2. Följ upp långsamma ljudbuffertar och kostnaden för Age på Android. Behåll nuvarande buffertstorlek tills mätningarna är gjorda.

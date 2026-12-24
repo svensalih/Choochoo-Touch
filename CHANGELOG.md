@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 19a
+
+- Drift och Drift Link följer nu även chops 109–128 och byte tillbaka till lägre nummer. Ett ensamt giltigt Slice-kommando på ett eget sampleanslag får följa spårets puls. Övriga effekter och aktiva Tables har kvar sina begränsningar.
+- Age Hits kan vila längre än 16 777 214 tick utan att återfå gammalt slitage. Recovery Off, Freeze och fördröjda anslag har kvar sina separata beteenden.
+- Minskade arbetet per ljudram i Age. Samma inställningar, projektformat och tillfälliga Sample Start som i Preview 19. Ett äldre projekt med Drift och giltig Slice kan nu få den förskjutning som tidigare uteblev.
+
 # Granskning efter Preview 19
 
 - Ett [fristående mätverktyg](tools/ambr_stability/run.sh) och en [rapport](docs/AMBR_EVOLUTION_STABILITY.md) beskriver samspel mellan Cycle, Drift, Age och Evolve, CPU-tid, minne, buffertar och sparning med åtta spår.
