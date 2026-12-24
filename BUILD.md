@@ -4,6 +4,10 @@ Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p14`, v
 
 Packa upp ZIP och öppna APK-filen. Preview 13a kan ligga kvar. Välj samma mapp med samplingar och använd Save As innan du sparar med Activity. Det nya formatet CCT 22 kräver Preview 14 eller senare. Håll dig till samma installationskälla för denna version eftersom lokala testcertifikat och Actions-certifikat kan skilja sig.
 
+Det lokala paketet `AMBR-0.3.0-Preview-14.zip` är 24 889 892 byte med APK och svensk testlista. APK-filens SHA-256 är `43a790ab8cda7108f679a9e934082106a4321264308fd83e43d07093ac054dc4`. Efter uppackning godkändes v2- och v3-signaturerna samt zipalign med 16 KiB. Båda bibliotekens laddningssegment har 16 KiB justering. Versionsnamn, versionskod, arkitektur, etikett, paketnamn samt kopiorna av libchipnomad.so och testlistan kontrollerades.
+
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51578048498) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51578048498/artifacts/17764958577) från `665fd69c`. GitHub kan kräva inloggning. Actions-artefakten innehåller enbart APK-filen.
+
 # AMBR 0.3.0 Preview 13a
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p13a`, version `0.3.0-preview13a`, lokal versionskod 85. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview13a-arm64`. Packa upp ZIP och öppna APK-filen. Preview 13 kan ligga kvar. Välj samma mapp med samplingar och använd Save As för testkopian. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.

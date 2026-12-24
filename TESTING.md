@@ -4,6 +4,14 @@ Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.s
 
 Alla 30 Evolve-tester godkändes med 123 949 kontroller. De omfattar urval, svaga respektive lika starka slag, motsatt tillfällig Velocity, återgång, 128 steg, Cycle, chops, Drift, Swing, Timing, förtida läsning över Chain-gräns, vilande rader i Age, långa ljud, Note Off, förhandslyssning, Bypass, naturligt låtslut och CCT 20–22. Anslagens positioner i WAV och separata spår jämfördes med uppspelning vid 44,1 och 48 kHz med högst en ljudrams avvikelse. Pektester och Java-prov med simulerade enheter och filkällor godkändes.
 
+I ett separat lokalt prov med ASan och UBSan kontrollerades 361 984 kombinationer av fraslängd, urval, Activity och tidpunkt. Alla 23 347 968 radkontroller godkändes. Provet använde tomma Tables och kontrollerade antalet spelande rader, prioritetsordning, symmetri vid återgång och upprepning. Med två slag på 01 och 09, Volume 100 respektive 60, Velocity 75 % och Activity 50 % blev de beräknade styrkorna före vila 10 och 60 vid första toppen, 100 och 6 vid andra. Bara 01 spelades vid båda topparna i Preview 14. Värdena anger styrkan i sequencern, före ljudbehandling.
+
+I ett lokalt layoutprov av Surface och panelText med simulerade SDL-anrop rymdes 765 texter på 45 stående skärmstorlekar. Radmitterna träffade rätt. Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, återställning, anteckningar, lagring och beräkning av antal anslag godkändes.
+
+Det första lokala helhetsprovet avbröts i testet för Autofill i en förlängd Phrase. Testprogrammets objektfiler använde två olika versioner av Batch. Ett anrop skrev intervallet på byte 160 medan mottagaren läste på byte 168. Efter ett rent ombygge använde båda byte 168. Testfallet och samtliga 30 Evolve-fall godkändes då tillsammans. APK-filen och GitHub-jobben byggdes i separata rena kataloger.
+
+Den fullständiga lokala omkörningen, [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51578048389) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51578048498) för `665fd69c` gav samma slutresultat. Alla 1 586 tester och 143 485 511 kontroller godkändes utan överhoppade fall. Minnestesterna för Stretch och Beads godkändes också. I sviten ingår prov av Saturation och Bitcrusher i båda ordningarna med olika Mix samt Bypass.
+
 **Återstår på telefon** Följ [telefonprovet för Activity](docs/AMBR_EVOLVE.md). Kontrollera särskilt 8 till 2 slag, Bypass under spelning, återgång, förvalda volymer, Apply och återöppning av en kopia. Kontrollera även att panelen går att dra på en liten skärm. Lyssna efter klick, dubbla eller saknade slag, även vid omstart efter låtens slut. Ingen fysisk enhet eller emulator har verifierats här.
 
 # AMBR 0.3.0 Preview 13a

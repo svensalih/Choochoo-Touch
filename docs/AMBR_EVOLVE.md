@@ -16,6 +16,12 @@ Activity räknar bara valda slag som Cycle kan nå. Ange minst två. Slaget med 
 
 Omarkerade slag spelar vidare. En vilande rad låter föregående ljud klinga ut. Age i Hits får vila om inga andra anslag använder samma ljud på samma spår. Behövs raden för att ge nästa not ärvd volym eller instrument kan den få spela ändå.
 
+### Hur hänger Evolve, Age och Track FX ihop?
+
+Activity avgör om ett nytt anslag ska spelas. Velocity styr anslagsstyrkan och Timing flyttar anslaget i tid. Om Activity låter en chop vila får **Age → Hits** längre tid för återhämtning fram till nästa anslag med samma chop på spåret. Aktivera Recovery i Hits för att höra det. I **Age → Time** fortsätter klockan under vilan.
+
+För att bearbeta ljudet i två led, gå till **Mixer → Track FX** och välj spår. Välj **1 Empty → Saturation** följt av **2 Empty → Bitcrusher** om platserna är lediga. Ljudet från plats 1 går vidare till plats 2. Tryck på respektive plats och växla **Bypass** för att höra skillnaden. Effekterna ändrar inte vilka slag Activity väljer.
+
 ## Hör Timing på telefonen
 
 1. Öppna en 16-stegsfras med två korta samplingar eller chops på olika rader. Båda behöver egna instrumentnummer och angiven volym. Välj gärna ett annat spår som håller en stadig puls. Börja med Drift av.
