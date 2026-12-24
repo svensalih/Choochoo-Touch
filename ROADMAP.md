@@ -1,10 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 16 · Separat testgren
+Android · 0.3.0 Preview 17 · Separat testgren
+
+## Preview 17 • Save as Phrase
+
+[Evolve](docs/AMBR_EVOLVE.md) kan skapa en redigerbar fras av en fryst variation. Kopian tar den valda platsen i Chain. Den behåller instrument, längd, Cycle, nivåer, tidsförskjutningar och vilande slag. Originalet ligger kvar i fraslistan. Telefonprovet för Preview 16 är uppskjutet. Prova Freeze och Save as Phrase tillsammans och utvärdera innan nästa uppdatering.
 
 ## Preview 16 • Freeze i Evolve
 
-[Freeze](docs/AMBR_EVOLVE.md) håller kvar en vald tidpunkt i Evolve. Apply sparar den i frasen. Prova att frysa både på väg upp och på väg tillbaka, lyssna på flera varv och öppna en sparad kopia. Kontrollera även delade fraser och Unfreeze under uppspelning. Telefonprovet för Preview 15 är uppskjutet. Invänta beslut om nästa uppdatering innan arbete med Save as Phrase.
+[Freeze](docs/AMBR_EVOLVE.md) håller kvar en vald tidpunkt i Evolve. Apply sparar den i frasen. Prova att frysa både på väg upp och på väg tillbaka, lyssna på flera varv och öppna en sparad kopia. Kontrollera även delade fraser och Unfreeze under uppspelning. Telefonprovet för Preview 15 är uppskjutet.
 
 ## Preview 15 • Follow Velocity
 

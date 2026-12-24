@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 17
+
+- Save as Phrase sparar en variation vid en tidpunkt. Drift, Age, spåreffekter och instrumentinställningar fortsätter att påverka ljudet. Alla kopior använder samma instrument och ljudfiler.
+- För varje ny fras behövs ett ledigt frasnummer. Om flera Song-celler använder samma Chain behövs även en ledig Chain. Om utrymme saknas ligger det frysta utkastet kvar.
+- **Rest** följer Activitys skydd. Ett slag kan behöva spelas om nästa not ärver instrument eller volym. De tidigare begränsningarna för spårhastighet, Tables, rad-FX och loopade samplingar gäller. Prova först med korta ljud, eget instrumentnummer och angiven volym på varje rad.
+- Styrkan i Volume avrundas till en hel nivå. Motorn behåller en finare justering. Ny inmatning i Volume eller enskild Timing ersätter respektive finjustering. Sparad och ny Evolve Timing begränsas tillsammans till ±30 ms och av tillgängligt utrymme mellan anslagen.
+- Projekt med nya notvärden kräver CCT 25. Använd **Save As**. Installation, lyssning och minnesanvändning på telefon återstår.
+
 # AMBR 0.3.0 Preview 16
 
 - **Freeze** kräver att den valda frasen spelar med Evolve aktivt och Bypass av. Vid **Waiting for phrase** behöver du vänta på rätt fras. Ändringen gäller kommande anslag. Ett redan påbörjat ljud spelar vidare.

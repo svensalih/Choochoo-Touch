@@ -6,6 +6,7 @@
 #include "touch_panel.h"
 #include "touch_eq.h"
 #include "touch_batch.h"
+#include "touch_evolve_save.h"
 #include "touch_note.h"
 #include <cstdio>
 #include <cstring>
@@ -30,6 +31,7 @@ static void appPublishProjectEdit() { ++refreshes; }
 static void transport(int) {}
 static constexpr int MESSAGE_TIME=0;
 static void screenMessage(int,const char*) {}
+static void showSavedPhrase(int) { ++commits; appPublishProjectEdit(); }
 static const char* number(const char* fmt,int n) {
   static char text[64];
   snprintf(text,sizeof(text),fmt,n);
@@ -53,7 +55,7 @@ struct Editor {
     for (auto& row:p.phrases[0].rows) { row.note=48; row.volume=80; }
     tools=Dock::selection;
     batch={}; batch.mask=5;
-    track=step=commits=refreshes=0;
+    track=step=songRow=chainRow=commits=refreshes=0;
   }
   ~Editor() {
     cancelBatch();
@@ -702,5 +704,44 @@ TEST_CASE_FIXTURE(Editor,"Evolve Freeze requires the playing phrase and restores
   CHECK_FALSE(ph.evolve.frozen);
   CHECK(ph.evolve.frozenTick==0);
   CHECK(commits==2);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Save as Phrase is offered only for a frozen audible draft and saves without Apply") {
+  auto& p=chipnomadState->project;
+  p.viewMode=ViewMode::classic;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=ph.rows[2].instrument=0;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,100,false,384};
+  batchTap(12,1);
+  CHECK(std::string(batchText(11,0))=="Save as Phrase");
+  batchTap(12,0);
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  batchTap(11,0);
+  CHECK(commits==0); REQUIRE(evolveMenu);
+  batchTap(12,0);
+  rhythmControl(3).set(75);
+  batchTap(11,0);
+  CHECK_FALSE(batchOpen); CHECK_FALSE(evolveMenu);
+  CHECK(commits==1); CHECK(refreshes==1);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(ph.rows[0].volume==80);
+  const int id=p.chains[0].rows[0].phrase;
+  REQUIRE(id>0); REQUIRE(id<PROJECT_MAX_PHRASES);
+  CHECK_FALSE(p.phrases[id].evolve.enabled());
+  CHECK(p.phrases[id].rows[0].volume==8);
 }
 }

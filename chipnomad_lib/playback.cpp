@@ -1350,12 +1350,14 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       // Rest before changing instrument, inherited levels, inserts or Age.
       // A rest leaves the sounding voice and its liveStep completely alone.
       const auto& evolve=phrase->evolve;
-      if (engine && !skipDelCheck && evolve.activity && !evolve.bypass && evolve.selected(phraseRow)
+      const bool savedRest=currentRow->dynamics.rest;
+      if (engine && !skipDelCheck && (savedRest ||
+          (evolve.activity && !evolve.bypass && evolve.selected(phraseRow)))
           && driftHit(p,*track,*currentRow)) {
         const auto& drift=track->drift;
         const int ahead=drift.wide ? std::clamp(int(std::floor(drift.due()+1e-9)),-1,1)
                                    :int(drift.delay>0 && drift.nextShift<0);
-        if (playbackEvolveRest(engine,trackIdx,phraseIdx,phraseRow,ahead) &&
+        if ((savedRest || playbackEvolveRest(engine,trackIdx,phraseIdx,phraseRow,ahead)) &&
             !suppliesNextHit(p,trackIdx,*track)) {
           if (track->earlyRow>=0) {
             track->earlyRestSong=track->songRow;
@@ -1475,10 +1477,16 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       if (!track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
             driftHit(p,*track,phrase->rows[phraseRow])))
-          limitDrift(p,trackIdx,*track,offset,phrase->evolve.timing && !phrase->evolve.bypass &&
-                     phrase->evolve.selected(phraseRow));
+          limitDrift(p,trackIdx,*track,offset,currentRow->dynamics.micros ||
+                     (phrase->evolve.timing && !phrase->evolve.bypass && phrase->evolve.selected(phraseRow)));
         else track->drift.elapsed=0;
       }
+      // Only the rendered sample receives the trim. Keep the original level
+      // for sticky volume, note accents and Age, exactly as during Freeze.
+      if (engine && currentRow->hasTrim() && currentRow->note<p->pitchTable.length &&
+          currentRow->instrument<PROJECT_MAX_INSTRUMENTS &&
+          p->instruments[currentRow->instrument].type==InstrumentType::Sample)
+        currentRow->volume=currentRow->dynamics.input;
       readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
     } else {
       // Safeguard for phrase in chain
@@ -2874,10 +2882,10 @@ static int timingShift(ChipNomadState* chip,int index,int& ahead) {
   if (id>=PROJECT_MAX_PHRASES) return 0;
   const auto& ph=p->phrases[id];
   const auto& e=ph.evolve;
-  if (!e.timing || e.bypass || step<0 || step>=ph.steps()) return 0;
+  if (step<0 || step>=ph.steps()) return 0;
   const int source=ph.sourceStep(step,phase);
-  if (!e.selected(source)) return 0;
   const auto& row=ph.rows[source];
+  if (!row.dynamics.micros && (!e.timing || e.bypass || !e.selected(source))) return 0;
   const int offset=pending ? t.latePending :
     grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+1);
   ahead=(pending ? 0:6)+offset-int(t.speedPhase)-1;

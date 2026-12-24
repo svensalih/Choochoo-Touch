@@ -8,6 +8,7 @@ static bool batchStops() {
 static HumanChoices choices;
 static bool batchOpen, rhythmDirty, swingEdited, lengthAvailable;
 static int batchTrack=-1;
+static int batchSong=-1,batchBar=-1;
 static int batchPhrase=-1, batchInstrument=-1;
 static int eqFirst,eqNotes;
 static void loadBatchEQ() {
@@ -92,6 +93,8 @@ static void openBatch(int op,bool single=false) {
   confirmGrooveStop=false;
   batchPhrase=touchPhraseIndex();
   batchTrack=*pSongTrack;
+  batchSong=*pSongRow;
+  batchBar=*pChainRow;
   batch.single=single;
   auto& p=chipnomadState->project;
   auto& row=::touch::readPhrase(p,batchPhrase).rows[batch.first()];
@@ -260,6 +263,9 @@ static RhythmControl rhythmControl(int r) {
   }
   return {};
 }
+static bool canSaveEvolvedPhrase() {
+  return batch.evolveFrozen && batch.evolveOn() && !batch.evolveBypass && batch.evolveReachable;
+}
 static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
@@ -310,12 +316,15 @@ static const char* batchText(int r,int c) {
       if (!batch.evolveVelocity) return batch.evolveActivity ? "Weak hits rest first":
         batch.evolveTiming ? "Timing only":"One-shots and chops";
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
-    case 11: return batch.evolveReplacing ? "Replaces prior selection":
+    case 11: return canSaveEvolvedPhrase() ? "Save as Phrase":
+      batch.evolveReplacing ? "Replaces prior selection":
       batch.evolveShared ? "All uses of this phrase":"";
     case 12:
       if (c) return batch.evolveFrozen ? "Unfreeze":"Freeze";
       return batch.evolveBypass ? "Bypassed":"Bypass";
-    case 13: return batch.evolveOn() ? "Apply":"Apply off";
+    case 13: return !batch.evolveOn() ? "Apply off":
+      canSaveEvolvedPhrase() && batch.evolveReplacing ? "Apply new selection":
+      canSaveEvolvedPhrase() && batch.evolveShared ? "Apply to shared phrase":"Apply";
     case 14: return !c ? "Play":c==1 ? "Stop":"Cancel";
     default: return "";
     }
@@ -561,6 +570,19 @@ static void batchTap(int r,int c) {
       batch.evolveBypass=false;
       rhythmDirty=true;
       touchInvalidate();
+    } else if (r==11 && canSaveEvolvedPhrase()) {
+      if (batchSong!=*pSongRow || batchBar!=*pChainRow) { cancelBatch(); return; }
+      const auto result=saveEvolvedPhrase(p,batchSong,batchTrack,batchBar,batchPhrase,batch.evolveValues(false));
+      if (result!=UniqueResult::changed) {
+        screenMessage(MESSAGE_TIME,result==UniqueResult::noChain ? "No free chain":
+          result==UniqueResult::noPhrase ? "No free phrase":
+          result==UniqueResult::historyFailed ? "Cannot save undo":"Check phrase and selection");
+        return;
+      }
+      batchOpen=rhythmDirty=evolveMenu=false;
+      batch.mask=0;
+      tools=Dock::closed;
+      showSavedPhrase(batchPhrase);
     } else if (r==12) {
       if (!c) batch.evolveBypass=!batch.evolveBypass;
       else if (batch.evolveFrozen) {

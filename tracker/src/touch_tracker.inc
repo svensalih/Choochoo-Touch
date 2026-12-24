@@ -269,6 +269,11 @@ static const char* trackerCell(Page v,int r,int c) {
     const auto& step=readPhrase(p,touchPhraseIndex()).rows[touchPhraseRow()];
     if (step.note>=p.pitchTable.length) return "";
     if (c!=1) return !c ? "-":"+";
+    if (step.dynamics.micros && !(batchOpen && batch.single)) {
+      static char fine[32];
+      snprintf(fine,sizeof(fine),"%+dt %+.1fms",step.timing,step.dynamics.micros/1000.);
+      return fine;
+    }
     return number("Timing %+d",stepTiming(touchPhraseRow()));
   }
   if (v==Page::phrase && tools==Dock::chopNumber) {
@@ -409,6 +414,8 @@ static const char* trackerCell(Page v,int r,int c) {
     active=readPhrase(p,touchPhraseIndex()).sourceStep(play.phraseRow,play.cyclePhase)==row;
   if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
     auto offset=stepTiming(row);
+    if (!offset && !(batchOpen && batch.single && row==batch.first()))
+      offset=p.phrases[touchPhraseIndex()].rows[row].dynamics.micros;
     if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
     if (offset>0) return number(active ? ">%02d+":"%02d+",row+1);
   }
@@ -430,6 +437,7 @@ static const char* trackerCell(Page v,int r,int c) {
     return number(sharedPhrase(p,ref,id) ? "%02d*":"%02d",id);
   }
   auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
+  if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length) return "Rest";
   if (c>=4 && c<7) {
     auto cell=step.fx[c-4];
     if (cell.command>=fxTotalCount) return "---";
@@ -544,7 +552,7 @@ static void setTiming(int ticks) {
   auto& rows=p.phrases[phrase].rows;
   if (rows[row].note>=p.pitchTable.length) return;
   if (!batchOpen) {
-    if (ticks==rows[row].timing) return;
+    if (ticks==rows[row].timing && !rows[row].dynamics.micros) return;
     batch.mask=StepMask::single(row);
     openBatch(int(BatchOp::timing),true);
   }
@@ -765,6 +773,11 @@ static void trackerTap(Page v,int r,int c) {
     stepField=std::max(0,c-1);
     touchSelectStep(row,stepField);
     auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
+    if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length) {
+      enterNote(10,0);
+      tools=Dock::closed;
+      return;
+    }
     if (c==1 && step.note==EMPTY_VALUE_8) {
       int id=soundForTap(step);
       if (id<0) { openStepInstruments(r,true); return; }

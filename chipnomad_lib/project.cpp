@@ -330,7 +330,7 @@ int8_t phraseIsEmpty(Project* project, int phrase) {
   if (project->phrases[phrase].evolve.enabled() || project->phrases[phrase].cycle || project->phrases[phrase].steps()!=DEFAULT_STEPS || project->phrases[phrase].name[0]) return 0;
   for (int c = 0; c < 16; c++) {
     const auto& row=project->phrases[phrase].rows[c];
-    if (row.timing || row.swing || row.noteEQ.bypass) return 0;
+    if (row.timing || row.swing || row.noteEQ.bypass || row.dynamics.any()) return 0;
     for (auto hz:row.noteEQ.hz) if (hz) return 0;
     if (project->phrases[phrase].rows[c].note != EMPTY_VALUE_8) return 0;
     if (project->phrases[phrase].rows[c].instrument != EMPTY_VALUE_8) return 0;

@@ -1220,3 +1220,80 @@ TEST_CASE_FIXTURE(HistoryFixture,"Age Reset undo restores a live capture as froz
   REQUIRE(editHistoryUndo());
   CHECK(i.ageFreeze.active(s));
 }
+
+#include "touch_evolve_save.h"
+TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence with a single Undo and Redo") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;
+  bool shared=true;
+  SUBCASE("shared pattern") { p.viewMode=ViewMode::simplified; }
+  SUBCASE("shared chain") {}
+  SUBCASE("exclusive chain, source remains in list") { shared=false; }
+  SUBCASE("no free parent") { for (auto& ch:p.chains) ch.rows[4].phrase=100; }
+  SUBCASE("no free phrase") { for (auto& ph:p.phrases) ph.rows[0].note=34; }
+  const bool simple=p.viewMode==ViewMode::simplified;
+  p.song[8][1]=7;
+  if (shared) p.song[4][0]=7;
+  if (simple) {
+    p.patterns[7].length=2;
+    p.patterns[7].bars[0].phrase=41;
+    p.patterns[7].bars[1]={42,249};
+    p.patterns[7].bars[12]={1000,3};
+  } else {
+    p.chains[7].rows[0].phrase=41;
+    p.chains[7].rows[1]={42,249};
+    p.chains[7].rows[12]={1000,3};
+  }
+  engine(0,InstrumentType::Sample);
+  auto& sample=p.instruments[0].chip.sample;
+  sample.frameCount=32;
+  sample.data=static_cast<int16_t*>(calloc(32,sizeof(int16_t)));
+  auto& ph=p.phrases[42];
+  ph.length=32;
+  ph.rows[17].note=48; ph.rows[17].instrument=0; ph.rows[17].volume=100;
+  const auto original=ph;
+  EvolveSettings draft{};
+  draft.select(17,true); draft.frozen=1; draft.frozenTick=96; draft.velocity=75;
+  CHECK(touch::saveEvolvedPhrase(p,8,1,1,41,draft)==touch::UniqueResult::unchanged);
+  const auto result=touch::saveEvolvedPhrase(p,8,1,1,42,draft);
+  CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
+  if (p.chains[0].rows[4].phrase==100 || p.phrases[100].rows[0].note==34) {
+    CHECK(result==(p.chains[0].rows[4].phrase==100 ? touch::UniqueResult::noChain:touch::UniqueResult::noPhrase));
+    CHECK(p.song[8][1]==7);
+    CHECK(touch::barValue(p,7,1)==42);
+    CHECK_FALSE(editHistoryCanUndo());
+    return;
+  }
+  REQUIRE(result==touch::UniqueResult::changed);
+  const int ref=p.song[8][1];
+  CHECK((ref!=7)==shared);
+  if (shared) {
+    CHECK(p.song[4][0]==7);
+    CHECK(touch::barValue(p,7,1)==42);
+  }
+  CHECK(touch::barValue(p,ref,1,true)==-7);
+  CHECK(touch::barValue(p,ref,0)==41);
+  CHECK(touch::barValue(p,ref,12)==1000);
+  const int id=touch::barValue(p,ref,1);
+  REQUIRE(id<PROJECT_MAX_PHRASES);
+  CHECK(id!=42);
+  auto& copy=p.phrases[id];
+  REQUIRE(copy.steps()==32);
+  CHECK(copy.rows[17].volume==10);
+  CHECK_FALSE(copy.evolve.enabled());
+  touch::Arrangement list;
+  REQUIRE(list.open(p,true,8,1,1));
+  bool found=false;
+  for (int i=0;i<list.count;i++) if (list.items[i].id==42) found=true;
+  CHECK(found);
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(p.song[8][1]==7);
+  CHECK(touch::barValue(p,7,1)==42);
+  CHECK(phraseIsEmpty(&p,id));
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[8][1]==ref);
+  CHECK(touch::barValue(p,ref,1)==id);
+  CHECK(copy.rows[17].volume==10);
+  CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
+}

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 17
+
+- **Phrase → Menu → Evolve → Freeze → Save as Phrase** skapar en självständig, redigerbar variation. Du kan fånga det du hör direkt, även innan du har tryckt Apply.
+- Den nya frasen öppnas på samma rad. Om flera Song-celler använder samma Chain får den aktuella cellen en egen Chain. Ett Undo återställer hela bytet. Originalfrasen finns kvar i listan i Chain.
+- **Rest** markerar ett vilande slag. Tryck en gång på Rest för att få tillbaka noten. Sparad styrka och finjusterad timing följer med vid redigering, projektsparning och export. Projekt med sådana notvärden använder CCT 25.
+
 # AMBR 0.3.0 Preview 16
 
 - I **Phrase → Menu → Evolve** kan du trycka **Freeze** när du hör en variation du vill behålla. Låten fortsätter spela medan Evolve håller kvar styrka, timing och vilka slag som vilar.

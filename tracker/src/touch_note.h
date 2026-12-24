@@ -28,6 +28,7 @@ inline int tapInstrument(const Project& p,const PhraseRow& row,int selected,int 
 }
 
 inline void writeNote(PhraseRow& step, int note, int instrument) {
+  step.dynamics.rest=0;
   step.note=note;
   if (step.instrument==EMPTY_VALUE_8) step.instrument=instrument;
   if (step.volume==EMPTY_VALUE_16) step.volume=100;
@@ -45,6 +46,7 @@ inline bool writeTapNote(PhraseRow& step,const Project& p,int instrument,int pre
   return true;
 }
 inline void clearNote(PhraseRow& step) {
+  step.dynamics={};
   step.noteEQ={};
   step.swing=0;
   step.timing=0;

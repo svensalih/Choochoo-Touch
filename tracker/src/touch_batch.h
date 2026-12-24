@@ -174,16 +174,22 @@ struct Batch {
       auto& row=rows[i];
       if (op==BatchOp::fill) {
         if (!fillTarget(i,row)) continue;
-        if (fill==0 || fill==1) row.note=std::clamp(note,0,length-1);
+        if (fill==0 || fill==1) {
+          row.note=std::clamp(note,0,length-1);
+          row.dynamics.rest=0;
+        }
         if (fill==0 || fill==2) row.instrument=instrument;
-        if (fill==0 || fill==3) row.volume=volume;
-        if (fill==4) row.timing=delta;
+        if (fill==0 || fill==3) row.setLevel(volume);
+        if (fill==4) { row.timing=delta; row.dynamics.micros=0; }
         if (fill>=5 && fill<=7) row.fx[fill-5]=fx;
         continue;
       }
       if (op==BatchOp::swing) { if (!scope) row.swing=groove(); continue; }
       if (row.note>=length) continue;
-      if (op==BatchOp::timing) row.timing=timingAt(rows,i,steps);
+      if (op==BatchOp::timing) {
+        row.timing=timingAt(rows,i,steps);
+        if (single) row.dynamics.micros=0;
+      }
       if (op==BatchOp::humanize) {
         const int v=row.volume==EMPTY_VALUE_16 ? 100:row.volume;
         const bool strong=i%4==0;
@@ -216,7 +222,7 @@ struct Batch {
           const int span=v*velocity/100;
           const int accent=strong ? span*feel/200:0;
           int change=std::min(span,between(i,3,-span,span)+accent);
-          if (change) row.volume=std::clamp(v+change,1,127);
+          if (change) row.setLevel(std::clamp(v+change,1,127));
         }
         if (duration) for (int lane=0;lane<3;++lane) {
           auto& fx=row.fx[lane];

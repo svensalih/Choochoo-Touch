@@ -425,6 +425,23 @@ struct GrooveSettings {
   }
 };
 
+// Fixed note values, independent of any Evolve clock, seed or source phrase.
+// Keep the level entering the instrument for accents, Age and inheritance.
+// The editable Volume column shows the rounded result of the per-hit trim.
+struct StepDynamics {
+  int16_t micros;
+  uint16_t gain; // fraction of 65535, zero means unity
+  uint8_t input;
+  uint8_t rest;
+
+  bool any() const { return micros || gain || rest; }
+  int level() const {
+    const int v=(uint32_t(input)*gain+32767u)/65535u;
+    return v ? v:1;
+  }
+  void clearGain() { input=0; gain=0; }
+};
+
 struct PhraseRow {
   uint8_t note;
   uint8_t instrument;
@@ -434,6 +451,10 @@ struct PhraseRow {
   StepEQ noteEQ;
   uint8_t swing;
   int8_t timing; // Optional AMBR offset in engine ticks.
+  StepDynamics dynamics;
+  bool hasTrim() const { return dynamics.gain && dynamics.input && volume==dynamics.level(); }
+  float trim() const { return hasTrim() ? dynamics.gain/65535.f:1.f; }
+  void setLevel(uint16_t value) { volume=value; dynamics.clearGain(); }
 };
 
 // Short, printable labels travel with the referenced music and its Undo snapshot.

@@ -2,6 +2,10 @@
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "phrase_evolve.h"
+#include "touch_evolve_save.h"
+#include "touch_batch.h"
+#include "touch_note.h"
+#include <cstring>
 #include "touch_length.h"
 #include "synth/sample_voice.h"
 #include "export/export.h"
@@ -612,7 +616,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing live preview, bypass, cancel and velo
 }
 
 TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playback at non-integral tick sizes") {
-  for (int rate:{44100,48000}) for (int mode:{0,1,2,3}) {
+  for (int rate:{44100,48000}) for (int mode:{0,1,2,3,4}) {
     EvolveRig x;
     x.p.tracksCount=1;
     x.p.tickRate=48; // 120 BPM
@@ -626,10 +630,14 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
     ph.evolve.timing=14;
     ph.evolve.activity=mode ? 75:0;
     ph.evolve.followVelocity=mode>=2;
-    if (mode==3) {
+    if (mode>=3) {
       ph.evolve.recovery=1;
       ph.evolve.frozen=1;
       ph.evolve.frozenTick=96;
+      if (mode==4) {
+        REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,x.p.phrases[2]));
+        x.p.chains[0].rows[0].phrase=2;
+      }
     }
     chipnomadInitChips(x.s.get(),rate,nullptr);
     REQUIRE(chipnomadQueuePlaybackStartSong(x.s.get(),0,0,0));
@@ -647,7 +655,7 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
       CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
     } else {
       REQUIRE(reference.size()<32);
-      if (mode==3) CHECK(reference.size()==8);
+      if (mode>=3) CHECK(reference.size()==8);
       CHECK(std::count_if(reference.begin(),reference.end(),[&](int i){ return i>=rate*2; })==4);
     }
     for (bool stems:{false,true}) {
@@ -1312,5 +1320,223 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze CCT 24 preserves zero and late captur
   std::getline(legacy,header);
   CHECK(header.find("Module 23.0")!=std::string::npos);
   legacy.close(); std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase maps the frozen draft to editable rows and preserves the source") {
+  auto& ph=p.phrases[0];
+  ph.length=128; ph.cycle=117; ph.continueCycle=true;
+  for (int i=0;i<128;i++) hit(0,i);
+  ph.rows[0].swing=62;
+  ph.rows[0].noteEQ.hz[1]=760;
+  ph.rows[0].timing=-2;
+  ph.rows[1].fx[1]={fxPAN,77};
+  ph.rows[2].volume=EMPTY_VALUE_16;
+  ph.rows[3].note=NOTE_OFF;
+  ph.rows[4].volume=1;
+  EvolveSettings draft=ph.evolve;
+  ph.evolve={};
+  draft.select(5,false);
+  draft.velocity=87; draft.activity=50; draft.followVelocity=1;
+  draft.timing=29; draft.duration=1; draft.recovery=2;
+  draft.frozen=1; draft.frozenTick=2*384+313;
+  const auto before=ph;
+  auto& dest=p.phrases[6];
+  REQUIRE(renderFrozenPhrase(p,0,draft,dest));
+  CHECK(std::memcmp(&before,&ph,sizeof(ph))==0);
+  CHECK_FALSE(dest.evolve.enabled());
+  CHECK_FALSE(dest.evolve.frozen);
+  CHECK_FALSE(dest.evolve.any());
+  CHECK(dest.steps()==128); CHECK(dest.cycle==117); CHECK(dest.continueCycle);
+  EvolveGroup group;
+  group.prepare(p,0,draft);
+  int rests=0;
+  for (int i=0;i<128;++i) {
+    auto& row=dest.rows[i];
+    const auto& original=ph.rows[i];
+    if (!group.position[i]) {
+      CHECK(std::memcmp(&row,&original,sizeof(row))==0);
+      continue;
+    }
+    const auto amount=evolveMultiplier(draft,group,i,0);
+    CHECK(row.note==original.note);
+    CHECK(row.instrument==original.instrument);
+    CHECK(row.swing==original.swing);
+    CHECK(row.timing==original.timing);
+    CHECK(std::memcmp(&row.noteEQ,&original.noteEQ,sizeof(row.noteEQ))==0);
+    CHECK(std::abs(row.trim()-amount)<=.000008f);
+    CHECK(row.volume>=1); CHECK(row.volume<=127);
+    CHECK(std::abs(row.dynamics.micros*.001f-evolveTimingMs(draft,group,i,0))<.00051f);
+    CHECK(bool(row.dynamics.rest)==group.rests(draft,i,0));
+    rests+=row.dynamics.rest;
+  }
+  CHECK(rests>0);
+  touch::Batch b;
+  b.op=touch::BatchOp::timing; b.single=true; b.mask=1; b.delta=0;
+  b.apply(dest.rows,p.pitchTable.length,dest.steps());
+  CHECK(dest.rows[0].dynamics.micros==0);
+  CHECK(dest.rows[0].timing==0);
+  dest.rows[0].setLevel(99);
+  CHECK_FALSE(dest.rows[0].hasTrim());
+  CHECK(dest.rows[0].volume==99);
+  touch::clearNote(dest.rows[6]);
+  CHECK_FALSE(dest.rows[6].dynamics.any());
+  CHECK(std::memcmp(&before,&ph,sizeof(ph))==0);
+}
+
+TEST_CASE("Evolve Save as Phrase matches actual frozen onsets and amplitude through repeated loops") {
+  auto run=[](bool copy,bool inherited,int block) {
+    EvolveRig x;
+    x.p.instruments[0].chip.sample.frameCount=32;
+    x.p.tracksCount=1;
+    auto& ph=x.p.phrases[0];
+    for (int i=0;i<16;i+=2) x.hit(0,i);
+    if (inherited) ph.rows[4].volume=EMPTY_VALUE_16;
+    ph.rows[2].volume=45;
+    ph.rows[6].timing=1;
+    ph.rows[10].timing=-1;
+    auto& e=ph.evolve;
+    e.frozen=1; e.frozenTick=324;
+    e.duration=0; e.recovery=1;
+    e.activity=50; e.velocity=75; e.timing=20; e.followVelocity=1;
+    if (copy) {
+      REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+      REQUIRE(x.p.chains[0].rows[0].phrase!=0);
+    }
+    x.begin();
+    return x.ticks(96*4,block);
+  };
+  for (bool inherited:{true,false}) {
+    auto a=run(false,inherited,250);
+    auto b=run(true,inherited,119);
+    const auto hits=evolveOnsets(a,.0002f);
+    REQUIRE(hits.size()>=16);
+    CHECK(hits==evolveOnsets(b,.0002f));
+    float diff=0;
+    for (size_t i=0;i<a.size();i++) diff=std::max(diff,std::abs(a[i]-b[i]));
+    CHECK(diff<.00002f);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase CCT 25 loads with and without a frozen source and validates values") {
+  const char* path="build/tests/phrase25.cct";
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.frozen=1; e.frozenTick=96; e.timing=20; e.activity=75;
+  ph.rows[0].timing=2; ph.rows[0].swing=57; ph.rows[0].noteEQ.hz[0]=100;
+  auto& dest=p.phrases[2];
+  REQUIRE(renderFrozenPhrase(p,0,e,dest));
+  EvolveRig other;
+  for (bool withOriginal:{true,false}) {
+    if (!withOriginal) e={};
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    CHECK(bool(other.p.phrases[0].evolve.frozen)==withOriginal);
+    auto& copy=other.p.phrases[2];
+    CHECK_FALSE(copy.evolve.enabled());
+    for (int i=0;i<16;++i) {
+      auto& a=dest.rows[i]; auto& b=copy.rows[i];
+      CHECK(a.volume==b.volume);
+      CHECK(a.note==b.note); CHECK(a.instrument==b.instrument);
+      CHECK(a.timing==b.timing); CHECK(a.swing==b.swing);
+      CHECK(a.noteEQ.hz[0]==b.noteEQ.hz[0]);
+      CHECK(a.dynamics.input==b.dynamics.input);
+      CHECK(a.dynamics.gain==b.dynamics.gain);
+      CHECK(a.dynamics.micros==b.dynamics.micros);
+      CHECK(a.dynamics.rest==b.dynamics.rest);
+    }
+  }
+  std::ifstream in(path);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(text.find("Module 25.0")!=std::string::npos);
+  const auto pos=text.find(" hit=");
+  REQUIRE(pos!=std::string::npos);
+  const auto end=text.find(" timing=",pos);
+  REQUIRE(end!=std::string::npos);
+  for (auto bad:{"1,2","30001,0,0,0","-30001,0,0,0","0,100,65536,0","0,0,0,2",
+                 "0,0,0,0","0,1,1,0","0,0,1,0","0,128,1000,1","1,0,0,0x"}) {
+    std::ofstream(path)<<std::string(text).replace(pos+5,end-pos-5,bad);
+    CHECK(projectLoad(&other.p,path)!=0);
+  }
+  for (auto& row:dest.rows) row.dynamics={};
+  REQUIRE(projectSave(&p,path)==0);
+  std::ifstream legacy(path);
+  std::string header;
+  std::getline(legacy,header);
+  CHECK(header.find("Module 25.0")==std::string::npos);
+  legacy.close(); std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase keeps the chosen eight-hit pattern in the copy only") {
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& ph=p.phrases[0];
+  auto draft=ph.evolve; ph.evolve={};
+  draft.velocity=0; draft.activity=75; draft.duration=2; draft.recovery=3;
+  draft.frozen=1; draft.frozenTick=192;
+  auto& copy=p.phrases[1];
+  REQUIRE(renderFrozenPhrase(p,0,draft,copy));
+  int rests=0;
+  for (int i=0;i<16;i+=2) {
+    CHECK_FALSE(ph.rows[i].dynamics.rest);
+    if (copy.rows[i].dynamics.rest) {
+      CHECK(copy.rows[i].note==48);
+      rests++;
+    }
+  }
+  CHECK(rests==3);
+  const auto before=copy;
+  draft.bypass=1;
+  CHECK_FALSE(renderFrozenPhrase(p,0,draft,copy));
+  draft.bypass=0; draft.frozen=0;
+  CHECK_FALSE(renderFrozenPhrase(p,0,draft,copy));
+  CHECK(std::memcmp(&before,&copy,sizeof(copy))==0);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase switches live from a draft and can evolve the copy again") {
+  p.tracksCount=1;
+  p.instruments[0].chip.sample.frameCount=32;
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto draft=ph;
+  ph.evolve={};
+  auto& e=draft.evolve;
+  e.velocity=75; e.timing=20; e.activity=50;
+  e.frozen=1; e.frozenTick=96;
+  begin();
+  ticks(96);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(96);
+  auto a=ticks(96);
+  REQUIRE(touch::saveEvolvedPhrase(p,0,0,0,0,e)==touch::UniqueResult::changed);
+  const int dest=p.chains[0].rows[0].phrase;
+  REQUIRE(dest!=0);
+  REQUIRE(dest<PROJECT_MAX_PHRASES);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  auto b=ticks(96);
+  auto c=ticks(96);
+  REQUIRE(evolveOnsets(a,.0002f).size()==4);
+  CHECK(evolveOnsets(a,.0002f)==evolveOnsets(b,.0002f));
+  CHECK(evolveOnsets(b,.0002f)==evolveOnsets(c,.0002f));
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(ph.rows[0].volume==100);
+  auto& copy=p.phrases[dest];
+  REQUIRE(copy.rows[0].volume==10);
+  auto first=copy;
+  REQUIRE(touch::saveEvolvedPhrase(p,0,0,0,dest,e)==touch::UniqueResult::changed);
+  const int next=p.chains[0].rows[0].phrase;
+  REQUIRE(next!=dest); REQUIRE(next<PROJECT_MAX_PHRASES);
+  auto& second=p.phrases[next];
+  CHECK(second.rows[0].volume==1);
+  CHECK(second.rows[0].dynamics.input==100);
+  CHECK(second.rows[0].dynamics.micros==30000);
+  CHECK(std::memcmp(&copy,&first,sizeof(first))==0);
+  int muted=0;
+  for (int i=0;i<16;i+=2) muted+=second.rows[i].dynamics.rest;
+  CHECK(muted==6);
 }
 }

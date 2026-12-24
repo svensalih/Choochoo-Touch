@@ -10,6 +10,7 @@
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
 #include "touch_batch.h"
+#include "touch_evolve_save.h"
 #include "touch_eq.h"
 bool writeBatch(touch::Batch&,int);
 #include "touch_chain.h"
@@ -242,6 +243,16 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
 #include "touch_fx.inc"
 #include "touch_stems.inc"
 #include "touch_chop.inc"
+static void showSavedPhrase(int source) {
+  const int row=touchPhraseRow();
+  projectModified=1;
+  appPublishProjectEdit();
+  screenSetup(&screenPhrase,-2);
+  screenApplyPending();
+  touchSelectStep(row,stepField);
+  screenMessage(MESSAGE_TIME,"Phrase %d saved as %d",source,touchPhraseIndex());
+  touchInvalidate();
+}
 #include "touch_batch.inc"
 
 Page page() {
@@ -1172,6 +1183,9 @@ bool finishBeforeNextTap(int target) {
 bool deliverOnRelease(int id,int target) {
   if (target<noteBase || target>=effectBase || page()!=Page::phrase) return false;
   auto step=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[target-noteBase];
+  // A Rest is a real note. Wait for the double-tap window before waking it
+  // so entering the note picker alone never changes the arrangement.
+  if (step.dynamics.rest) return false;
   if (step.note!=EMPTY_VALUE_8) {
     specialTap(id,target,1);
     return true;
@@ -1229,7 +1243,7 @@ void specialTap(int id,int target,int count) {
     int row=target-noteBase;
     auto& p=chipnomadState->project;
     auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
-    if (count==1 && step.note==EMPTY_VALUE_8) {
+    if (count==1 && (step.note==EMPTY_VALUE_8 || step.dynamics.rest)) {
       activate((id-100)/8,1);
     } else {
       silence();

@@ -1,11 +1,12 @@
 #pragma once
 #include "project.h"
 #include <algorithm>
+#include <cmath>
 
 // Match the selection preview to the initial set of playable sample rows.
 // Rows that inherit a volume/instrument, or drive other events, stay untouched.
 inline bool evolveEligible(Project& project,const PhraseRow& row) {
-  if (row.note>=project.pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS ||
+  if (row.dynamics.rest || row.note>=project.pitchTable.length || row.instrument>=PROJECT_MAX_INSTRUMENTS ||
       !row.volume || row.volume>PHRASE_VOLUME_MAX) return false;
   const auto& inst=project.instruments[row.instrument];
   if (inst.type!=InstrumentType::Sample) return false;
@@ -91,18 +92,19 @@ struct EvolveGroup {
   unsigned rankedCycle=~0u;
   uint16_t rankedSeed=0;
   uint8_t rankedVelocity=0;
-  void prepare(Project& project,int id) {
+  void prepare(Project& project,int id,const EvolveSettings& settings) {
     const auto& ph=project.phrases[id];
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
-      position[i]=i<limit && ph.evolve.selected(i) && evolveEligible(project,ph.rows[i])
+      position[i]=i<limit && settings.selected(i) && evolveEligible(project,ph.rows[i])
           ? ++count:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
     }
   }
+  void prepare(Project& project,int id) { prepare(project,id,project.phrases[id].evolve); }
   void rank(const EvolveSettings& e,unsigned ticks) {
     const uint8_t velocity=e.followsVelocity() ? e.velocity:0;
     const unsigned cycle=velocity ? evolveCycle(e,ticks):0;
@@ -156,4 +158,35 @@ inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int
   const float size=slot<2 ? 1.f : .25f+((hash>>1)&0x7fffu)*(.75f/32767.f);
   const float rate=(hash>>16)*(1.5f/65535.f)-.75f;
   return (early ? -size:size)*e.timing*(p+rate*p*(1.f-p));
+}
+
+inline float noteTimingMs(const PhraseRow& row,float offset) {
+  return std::clamp(row.dynamics.micros*.001f+offset,-30.f,30.f);
+}
+
+// Evaluate the editor draft, which may have a different selection and settings
+// from the committed phrase. Only the reachable source rows are materialized.
+inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result) {
+  if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
+  EvolveGroup group;
+  group.prepare(p,id,e);
+  if (!group.count) return false;
+  result=p.phrases[id];
+  result.evolve={};
+  for (int i=0;i<result.steps();++i) if (group.position[i]) {
+    auto& row=result.rows[i];
+    auto& d=row.dynamics;
+    d.rest=group.rests(e,i,e.frozenTick);
+    const float timing=evolveTimingMs(e,group,i,e.frozenTick);
+    d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));
+    const float amount=evolveMultiplier(e,group,i,e.frozenTick);
+    if (amount<1.f) {
+      const auto input=row.hasTrim() ? d.input:uint8_t(row.volume);
+      const auto gain=std::clamp<long>(std::lround(row.trim()*amount*65535.f),1,65535);
+      d.input=input;
+      d.gain=uint16_t(gain);
+      row.volume=d.level();
+    }
+  }
+  return true;
 }

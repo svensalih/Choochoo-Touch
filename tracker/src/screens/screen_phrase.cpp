@@ -2301,7 +2301,7 @@ void touchEditStep(int action,int value) {
   auto& step=phraseRows[row];
   if (action==1) step=copied;
   if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
-  if (action==3) step.volume=value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127);
+  if (action==3) step.setLevel(value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127));
   if (action==4) step.instrument=value;
   if (action==5 || action==6) {
     if (action==5) {
@@ -2330,7 +2330,8 @@ void touchEditStep(int action,int value) {
   if (action==7) touch::clearNote(step);
   if (step.note>=chipnomadState->project.pitchTable.length || action==1)
     chipnomadState->project.phrases[phraseIdx].evolve.remove(row);
-  if (action==8) step.timing=std::clamp(value,-5,5);
+  if (action==8) { step.timing=std::clamp(value,-5,5); step.dynamics.micros=0; }
+  if (action==10) step.dynamics.rest=0;
   projectModified=1;
   canonicalFinishEdit();
   fullRedraw();

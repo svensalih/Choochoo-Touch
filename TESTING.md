@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 17
+
+Bygg rent enligt instruktionerna för Preview 15. Kör de riktade proven med `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*,Make unique*'` från tracker. De omfattar ett fryst utkast före Apply, uppspelning vid bytet, redigering, upprepad användning av Evolve, Cycle i en fras på 128 steg, ärvda nivåer, delade föräldrar, fulla listor, Undo, Redo och inläsning av CCT 25 med och utan kvarvarande Evolve. Exportprovet jämför anslagsplacering i uppspelning, WAV och separata spår vid 44,1 och 48 kHz.
+
+På telefon, följ [Save as Phrase](docs/AMBR_EVOLVE.md). Prova särskilt fem slag och tre Rest i exemplet med åtta slag. Kontrollera återaktivering, delade Chains, Save As, omstart och att originalet går att välja i Chain. Lyssna efter klick, dubbla eller uteblivna anslag och prova även ett kort choppat ljud. Ingen fysisk enhet eller emulator har använts.
+
 # AMBR 0.3.0 Preview 16
 
 Bygg rent enligt instruktionerna för Preview 15. Kör även `build/tests/run_tests -tc='Phrase length editing*,Evolve*,Track FX chain*'` från tracker. Prova fryst tid över 128 rader och flera omgångar, återgång, Bypass, Apply, omstart, Unfreeze och Cancel med två spår vid olika tidpunkter. Jämför anslag i WAV, separata spår och uppspelning vid 44,1 och 48 kHz. Kontrollera CCT 24 med blandade fraser, tidpunkt noll, högsta tillåtna tick, ogiltiga värden och återgång till CCT 23.

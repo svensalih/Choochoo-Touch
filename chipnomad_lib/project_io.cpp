@@ -705,6 +705,7 @@ static int projectLoadGrooves(FILE* file, Project* p) {
 
 static int projectLoadPhrases(FILE* file, Project* p) {
   int idx;
+  bool hasDynamics=false;
 
   char* line = peekLine(file);
   if (line == NULL) return 1;
@@ -780,6 +781,18 @@ static int projectLoadPhrases(FILE* file, Project* p) {
       p->phrases[idx].rows[c].instrument = scanByteOrEmpty(line + 4);
       // Volume
       p->phrases[idx].rows[c].volume = scanPhraseVolume(line + 7);
+      if (auto* detail=strstr(line," hit=")) {
+        int us=0,n=0;
+        unsigned input=0,gain=0,rest=0;
+        if (projectFileVersion<25 || step.note>=p->pitchTable.length ||
+            sscanf(detail," hit=%6d,%3u,%5u,%1u%n",&us,&input,&gain,&rest,&n)!=4 ||
+            (detail[n] && (detail+n!=timing || !step.timing)) ||
+            us< -30000 || us>30000 || input>PHRASE_VOLUME_MAX || gain>65535 ||
+            bool(input)!=bool(gain) || rest>1) return 1;
+        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest)};
+        if (!step.dynamics.any() || (gain && !step.hasTrim())) return 1;
+        hasDynamics=true;
+      }
       // FX
       for (int d = 0; d < 3; d++) {
         p->phrases[idx].rows[c].fx[d][0] = scanFX(line + 10 + d * 7, p);
@@ -796,7 +809,7 @@ static int projectLoadPhrases(FILE* file, Project* p) {
     }
   }
 
-  return 0;
+  return projectFileVersion==25 && !hasDynamics;
 }
 
 static int projectLoadInstruments(FILE* file, Project* p) {
@@ -1080,7 +1093,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 24.0") == 0) {
+    if (strcmp(version, " 25.0") == 0) {
+      projectFileVersion = 25;
+    } else if (strcmp(version, " 24.0") == 0) {
       projectFileVersion = 24;
     } else if (strcmp(version, " 23.0") == 0) {
       projectFileVersion = 23;
@@ -1657,8 +1672,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
       found=true;
       consumeLine(file);
     }
-    if (!found || (projectFileVersion==21 && !hasTiming) || (projectFileVersion==22 && !hasActivity) ||
-        (projectFileVersion==23 && !hasFollow) || (projectFileVersion>=24 && !hasFreeze) ||
+    if ((!found && projectFileVersion<25) || (projectFileVersion==21 && !hasTiming) || (projectFileVersion==22 && !hasActivity) ||
+        (projectFileVersion==23 && !hasFollow) || (projectFileVersion==24 && !hasFreeze) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -2151,6 +2166,13 @@ static const char* fxSaveName(FXId fx) {
   return fx == fxSLP ? "SLP" : fxNames[fx].name;
 }
 
+static StepDynamics savedDynamics(const PhraseRow& row,int pitchCount) {
+  if (row.note>=pitchCount) return {};
+  auto d=row.dynamics;
+  if (!row.hasTrim()) d.clearGain();
+  return d;
+}
+
 static int projectSavePhrases(FILE* file, Project* project, int format) {
 
   fprintf(file, "\n## Phrases\n\n");
@@ -2181,6 +2203,9 @@ static int projectSavePhrases(FILE* file, Project* project, int format) {
           fprintf(file," edit=%d,%d,%d,%d,%d,%d,%d,%d",row.swing,eq.bypass,
                   eq.hz[0],eq.gain[0],eq.hz[1],eq.gain[1],eq.hz[2],eq.gain[2]);
         if (widths) fprintf(file," q=%d,%d,%d",eq.q[0],eq.q[1],eq.q[2]);
+        const auto detail=savedDynamics(row,project->pitchTable.length);
+        if (detail.any()) fprintf(file," hit=%d,%u,%u,%u",int(detail.micros),
+          unsigned(detail.input),unsigned(detail.gain),unsigned(detail.rest));
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
         fputc('\n',file);
@@ -2274,6 +2299,11 @@ static int projectSaveInternal(FILE* file, Project* project) {
     else if (ph.evolve.activity && format<22) format=22;
     else if (ph.evolve.timing && format<21) format=21;
     else if (format<20) format=20;
+  }
+  for (const auto& ph:project->phrases) {
+    for (int i=0;i<ph.steps();++i)
+      if (savedDynamics(ph.rows[i],project->pitchTable.length).any()) { format=25; break; }
+    if (format==25) break;
   }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 

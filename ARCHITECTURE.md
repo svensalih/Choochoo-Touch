@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 17
+
+`renderFrozenPhrase` läser det frysta utkastet direkt, inklusive ett ändrat urval före Apply. Samma EvolveGroup, prioritering, riktning, omgång och kurvor används som vid uppspelning. Varje nåbar källrad beräknas en gång. Cycle, Continue, längd, effekter, EQ och övriga rader kopieras. Den nya frasens Evolve töms. `saveEvolvedPhrase` använder samma reservering och historik som Make unique, med en ny fras även när originalet bara används en gång. Endast en delad förälder kopieras. Alla platser reserveras före första skrivningen.
+
+`StepDynamics` lagrar sex byte per rad. En fast förskjutning i mikrosekunder adderas till eventuell ny Evolve Timing inom ±30 ms. Den använder samma schemaläggning, Drift och skydd för täta anslag. Ett sparat viloläge prövas före instrumentbyte med samma skydd för ärvda värden som Activity. Vilande noter kan återaktiveras och står utanför ett nytt urval i Evolve.
+
+Volume visar det avrundade resultatet, minst 1 för ett tidigare hörbart slag. En separat 16-bitars förstärkningsfaktor och ursprunglig ingångsnivå bevarar anslagets styrka utan att sänka volymen för efterföljande noter som ärver den. Age och accent använder ingångsnivån. En ny nivå från pekredigering tar bort faktorn. Den sparade och eventuella nya faktorn multipliceras vid anslaget. Ingen ljuddata dupliceras.
+
+CCT 25 lagrar `hit=mikrosekunder,ingångsnivå,faktor,vila` på berörda rader före eventuell timing i tick. Noll i båda nivåfälten betyder oförändrad nivå. Läsaren kräver minst en giltig rad och kontrollerar gränser och överensstämmelse med Volume. Evolve-avsnittet är frivilligt i CCT 25. Saknas alla nya notvärden används åter det lägsta format övriga inställningar kräver.
+
 # AMBR 0.3.0 Preview 16
 
 Transporten publicerar aktuell tid för varje aktiv fras i `EvolveReading.ticks`. Vid Freeze hämtar pekpanelen det valda spårets senaste tick för just den frasen. `EvolveSettings` lagrar en flagga och ett 32-bitars tickvärde. Noll är en giltig tidpunkt. `timeAt` ger samma tid för förloppet och omgången, även vid beräkning av tidiga anslag. Det bevarar återgångens riktning och den individuella variationen i Velocity, Timing, Activity och Follow Velocity. Val av tidpunkt kräver ingen kopia av ljuddata.

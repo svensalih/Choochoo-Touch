@@ -1,6 +1,32 @@
-# Evolve i AMBR 0.3.0 Preview 16
+# Evolve i AMBR 0.3.0 Preview 17
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Spara variationen som en egen fras
+
+1. Öppna **Phrase → Menu → Evolve** och spela frasen. Välj vilka slag som ska påverkas genom att markera rader i Phrase först, eller använd hela frasen.
+2. Tryck **Freeze** när du hör något du gillar. Välj **Save as Phrase** ovanför Bypass. Alternativet visas när minst ett valt slag kan nås och Bypass är av. Om du redan har sparat ett fryst läge kan du öppna Evolve och välja Save as Phrase direkt, även med uppspelningen stoppad.
+3. AMBR öppnar en ny fras på den aktuella raden i Chain. Evolve är av i kopian. Du kan fortsätta spela, ändra noter och nivåer eller köra Evolve igen på kopian. Tryck på **Rest** för att väcka ett vilande slag med dess tidigare not och instrument.
+4. För att hitta originalet, gå till **Chain** och tryck i kolumnen **Phrase**. Där finns även fraser som saknar plats i arrangemanget. Dubbeltryck på originalets nummer för att placera det på raden. Ett **Undo** direkt efter Save as Phrase ångrar både kopian och bytet.
+5. Spara hela projektet under nytt namn med **Save As**. Projekt med nya notvärden använder CCT 25 och kräver minst Preview 17.
+
+**Save as Phrase** sparar den aktuella variationen i en ny fras. Originalfrasen behåller sina tidigare inställningar. Om en Chain är delad får den valda Song-cellen en egen Chain med samma övriga rader och transponeringar. **Apply** sparar i stället Evolve i originalfrasen, för alla dess förekomster. Du kan välja Save as Phrase utan att trycka Apply först.
+
+**Volume** visar närmaste hela nivå. Vid uppspelning behålls även finjusteringen. Välj radnumret för att se både tick och sparad finjustering i millisekunder. Ny inmatning i Volume eller Timing för en enskild not ersätter motsvarande finjustering. De övriga värdena ligger kvar. Drift, Age och effekter fortsätter som vanligt. Kopian och originalet använder samma instrument.
+
+### Vad gör Activity?
+
+Activity anger hur stor andel av de valda slagen som får vila vid full effekt. Med åtta lika starka engångsljud och egna instrumentnummer och nivåer på varje rad blir resultatet så här.
+
+| Activity | Slag som spelar vid full effekt | Vilande slag |
+| --- | --- | --- |
+| Off | 8 | 0 |
+| 25 % | 6 | 2 |
+| 50 % | 4 | 4 |
+| 75 % | 2 | 6 |
+| 100 % | 1 | 7 |
+
+Med **Activity 75 %** och **Duration 4 Bars** tunnas rytmen ut under fyra takter. Halvvägs genom förloppet spelar fem av åtta slag. Tryck Freeze då och välj Save as Phrase för en ny fras med fem aktiva slag och tre Rest. Om du låter förloppet fortsätta tar Recovery tillbaka slagen. Med **Recovery Off** stannar frasen vid slutläget.
 
 ## Behåll ett läge med Freeze
 
@@ -11,7 +37,7 @@
 
 Alla förekomster av frasen delar den frysta tidpunkten. För att bara frysa en förekomst, använd **Make unique** i Chain först. Duration och Recovery låses vid Freeze. Du kan fortfarande justera Velocity, Timing och Activity. Drift, Age och effekter fortsätter som vanligt. Freeze i Evolve ändrar varken ljudfilen eller de sparade noterna.
 
-Projekt som innehåller minst en fryst fras använder CCT 24 och kräver Preview 16 eller senare. Efter **Unfreeze → Apply** på alla frysta fraser används åter det format övriga inställningar kräver.
+Projekt som innehåller minst en fryst fras kräver minst CCT 24 och Preview 16. Efter **Unfreeze → Apply** på alla frysta fraser används åter det format övriga inställningar kräver. Kopior med nya notvärden kräver fortfarande CCT 25.
 
 ### Lyssningsprov
 

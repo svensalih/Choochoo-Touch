@@ -145,7 +145,7 @@ enum class UniqueResult { changed, unchanged, noChain, noPhrase, historyFailed }
 
 // Detach exactly one Song -> Chain -> Phrase path. Reserve and capture every
 // destination first so exhausting either pool leaves the whole song intact.
-inline UniqueResult makeUnique(Project& p,int song,int track,int bar) {
+inline UniqueResult makeUnique(Project& p,int song,int track,int bar,const Phrase* replacement=nullptr) {
   if (song<0 || song>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount ||
       track>=PROJECT_MAX_TRACKS || bar<0 || bar>=16) return UniqueResult::unchanged;
   const bool simple=p.viewMode==ViewMode::simplified;
@@ -153,10 +153,11 @@ inline UniqueResult makeUnique(Project& p,int song,int track,int bar) {
   if (ref>=PROJECT_MAX_CHAINS || (simple && bar>=p.patterns[ref].length))
     return UniqueResult::unchanged;
   int source=barValue(p,ref,bar);
+  if (source>=PROJECT_MAX_PHRASES) return UniqueResult::unchanged;
   const PhraseUsage usage(p);
-  if (!usage.shared(ref,source)) return UniqueResult::unchanged;
+  if (!replacement && !usage.shared(ref,source)) return UniqueResult::unchanged;
 
-  EditHistoryScope edit("Make unique");
+  EditHistoryScope edit(replacement ? "Save as Phrase":"Make unique");
   int dest=ref;
   if (usage.parents[ref]>1) {
     dest=simple ? findEmptyPatternForTrack(&p,track):findEmptyChainForTrack(&p,track);
@@ -168,7 +169,7 @@ inline UniqueResult makeUnique(Project& p,int song,int track,int bar) {
   int id=findEmptyPhraseForTrack(&p,track);
   if (id==EMPTY_VALUE_16) return UniqueResult::noPhrase;
 
-  p.phrases[id]=p.phrases[source];
+  p.phrases[id]=replacement ? *replacement:p.phrases[source];
   if (simple) {
     if (dest!=ref) p.patterns[dest]=p.patterns[ref];
     p.patterns[dest].bars[bar].phrase=id;

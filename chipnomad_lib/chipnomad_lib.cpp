@@ -251,9 +251,12 @@ class EvolveMemory {
     return elapsed[t][id]+(active[t].phrasePlusOne==id+1 ? 1+lookahead:0);
   }
   float timingMs(Project& p,int t,int id,int row,int lookahead) {
+    const auto& ph=p.phrases[id];
+    if (!ph.evolve.timing || ph.evolve.bypass || !ph.evolve.selected(row))
+      return noteTimingMs(ph.rows[row],0);
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
-    return evolveTimingMs(p.phrases[id].evolve,group,row,atAttack(t,id,lookahead));
+    return noteTimingMs(ph.rows[row],evolveTimingMs(ph.evolve,group,row,atAttack(t,id,lookahead)));
   }
   bool rest(Project& p,int t,int id,int row,int lookahead) {
     auto& group=groups[t];
@@ -265,14 +268,15 @@ class EvolveMemory {
     if (id<0) return 1.f;
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
-    if (!e.velocity || e.bypass || !e.selected(track.liveStep)) return 1.f;
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return 1.f;
+    const float trim=row.trim();
+    if (!e.velocity || e.bypass || !e.selected(track.liveStep)) return trim;
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
-      if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return 1.f;
-    return evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
+      if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return trim;
+    return trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
   }
 };
 
