@@ -1,3 +1,16 @@
+# AMBR 0.3.0 Preview 9 • Fyra typer av Age
+
+SampleAgeMemory uppdateras fortfarande en gång per unikt anslag på respektive spår, instrument och chop. Reglageändringar återanvänder minnet. En typ avstängd med ett tryck sparas som ett negativt tal med bibehållen styrka. Noll innebär avstängd utan tidigare nivå. Instrumentets valfria rad `- AMBR age mix: S W D U` sparas i CCT och CNI med heltal mellan −100 och 100. Om raden saknas eller ligger utanför intervallet används Soft 100 % med övriga typer av. Standardblandningen utelämnas vid sparning.
+
+SampleAgeDSP ägs av varje SampleVoice. Första anslaget har ingen effekt. Varje typs mix följer slitaget vid anslaget multiplicerat med Age och typens styrka. Styrkor och bypass har separata ramper på 5 ms. Stegen körs i följd före röstens befintliga övergång vid nytt anslag.
+
+1. Unstable läser en kort stereofördröjning med interpolation, långsam och snabb modulation och mjuka nivåfall över 60 % slitage. Den gemensamma fasen för vänster och höger kanal härleds ur transporttick, spår, instrument och region utan att påverka sequencerns slumptal. Vid normal samplingsfrekvens är fördröjningen högst 3,78 ms. Bufferten är begränsad till 256 stereoramar per röst, cirka 2 KiB. Tidigare toner är oåtkomliga efter nytt anslag.
+2. Warm följer den starkaste kanalen med omedelbar attack och 60 ms avklingning. Mättnadens förstärkning anpassas till toppnivån med samma faktor för vänster och höger. Ingen extra ändring av mastern.
+3. Digital kvantiserar till 14–4 bitar och håller ett värde i 1–17 ljudramar vid 48 kHz. Upplösning och intervall bestäms av slitage. Uppspelningspekaren och sequencerklockan fortsätter med sin ursprungliga hastighet.
+4. Soft använder Preview 8:s två lågpass och dämpning av attacken. Vid enbart Soft 100 % är signalen densamma som i Preview 8 för samma slitage och Age.
+
+Bearbetningen allokerar inget i ljudtråden. Bypass och nollade typer ger torr signal efter rampen. En helt avstängd Age återställer fortsatt historiken.
+
 # AMBR 0.3.0 Preview 8 • Age
 
 **Instrumentet äger inställningarna.** SampleAgeSettings har tre byte för styrka 0–100, återhämtning 0–3 och bypass 0/1. CCT och CNI använder den valfria raden `- AMBR age: A R B` i ett samplat instrument. Utan raden är Age av. Standardvärden utelämnas. Ingen ny modulversion behövs.

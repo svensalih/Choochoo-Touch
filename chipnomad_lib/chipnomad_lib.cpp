@@ -4124,7 +4124,8 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         wear[slot]=first<slot ? wear[first]:state->audioCommands->sampleAge.hit(
           trackIdx,track->note.instrument,regions[slot],track->note.volume,
           sample->age.recovery,track->drift.delay,track->drift.tickFrames);
-        voices[slot]->stageAge(wear[slot]);
+        voices[slot]->stageAge(wear[slot],state->audioCommands->sampleAge.phaseKey(
+          trackIdx,track->note.instrument,regions[slot]));
         if (!slot && track->note.volume)
           state->audioCommands->sampleAge.last[trackIdx]={
             uint8_t(track->note.instrument+1),uint8_t(sliceCount ? regions[slot]+1:0),

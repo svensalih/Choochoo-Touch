@@ -7,6 +7,7 @@
 #include "voice_post_processor.h"
 #include "stretch_processor.h"
 #include "loop_xfade.h"
+#include "sample_age_dsp.h"
 
 struct InstrumentSample;
 
@@ -26,7 +27,7 @@ class SampleVoice {
   // sample replacement only its de-click tail may be read.
   void prepareDelay(const InstrumentSample* incoming);
   // Staging is independent of the outgoing voice during sub-tick Drift.
-  void stageAge(float wear) { pendingAge_ = wear; }
+  void stageAge(float wear,uint32_t key=0) { pendingAge_=wear; pendingKey_=key; }
   void noteOn();
   float ageAtAttack() const { return ageWear_; }
   void noteOff();
@@ -54,13 +55,8 @@ class SampleVoice {
   const int16_t* configuredPCM_=nullptr;
   float outputSampleRate_;
   float pendingAge_ = 0, ageWear_ = 0;
-  float ageLow_[2]{}, ageHigh_[2]{};
-  float agePole_ = 0, ageAttack_ = 0, ageDecay_ = 0;
-  float ageMix_ = 0, ageTarget_ = 0, ageStep_ = 0;
-  uint32_t ageRamp_ = 0;
-  float ageTarget() const;
-  void ageStart();
-  void ageFrame(float* stereo);
+  uint32_t pendingKey_=0;
+  SampleAgeDSP ageDSP_;
   double position_;
   double step_;
   uint32_t stepSampleRate_ = 0;

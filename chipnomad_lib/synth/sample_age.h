@@ -29,6 +29,11 @@ class SampleAgeMemory {
   }
   void advance() { now_+=256; }
 
+  // Derive the modulation phase without drawing from the sequencer RNG.
+  uint32_t phaseKey(unsigned track,unsigned instrument,unsigned region) const {
+    return (now_>>8)*2654435761u + track*17449337u + instrument*47719u + region*4093u;
+  }
+
   // Changing the source or its region layout invalidates every track using
   // it. Parameter edits and bypass preserve the history.
   void reconcile(const Project& oldProject,const Project& next) {

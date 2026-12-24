@@ -393,11 +393,19 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   sample->ambrResonance = 0;
   sample->age = {};
+  sample->ageMix = SampleAgeMix::original();
   while (1) {
     char* line = peekLine(file);
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
     else if (strncmp(line, "- AMBR resonance: ", 18) == 0) sample->ambrResonance = line[18] == '1';
+    else if (strncmp(line, "- AMBR age mix: ", 16) == 0) {
+      int a,b,c,d;
+      char extra;
+      if (sscanf(line+16,"%4d %4d %4d %4d %c",&a,&b,&c,&d,&extra)==4 &&
+          abs(a)<=100 && abs(b)<=100 && abs(c)<=100 && abs(d)<=100)
+        sample->ageMix={{int8_t(a),int8_t(b),int8_t(c),int8_t(d)}};
+    }
     else if (strncmp(line, "- AMBR age: ", 12) == 0) {
       unsigned amount, recovery, bypass;
       char extra;
@@ -1162,6 +1170,10 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   if (sample->age.amount || sample->age.recovery)
     fprintf(file, "- AMBR age: %u %u %u\n", unsigned(sample->age.amount),
             unsigned(sample->age.recovery), unsigned(sample->age.bypass));
+  if (!sample->ageMix.originalSound()) {
+    const auto& m=sample->ageMix.level;
+    fprintf(file,"- AMBR age mix: %d %d %d %d\n",m[0],m[1],m[2],m[3]);
+  }
   if (sample->ambrResonance) fprintf(file, "- AMBR resonance: 1\n");
   fprintf(file, "- Sample pitch: %hhd\n", sample->pitch);
   if (sample->fineTune) fprintf(file, "- Sample fine: %d\n", sample->fineTune);

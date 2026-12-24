@@ -220,6 +220,7 @@ TEST_CASE_FIXTURE(AgeRig,"Age displays independent last attacks and recovery aft
 
 TEST_CASE_FIXTURE(AgeRig,"Age renders independent track stems with identical histories identically") {
   p.tracksCount=2;
+  p.instruments[0].chip.sample.ageMix={{77,50,48,0}};
   for (int t=0;t<2;++t) {
     trigger(t,0); trigger(t,1); trigger(t,2);
   }
@@ -243,5 +244,180 @@ TEST_CASE_FIXTURE(AgeRig,"Age renders independent track stems with identical his
     if (t==0) reference=track;
     else CHECK(track==reference);
   }
+}
+
+TEST_CASE("Age Preview 8 Soft stays sample-exact at different amounts and wear levels") {
+  InstrumentSample sample{};
+  sample.ageMix=SampleAgeMix::original();
+  for (float rate:{44100.f,48000.f}) for (float wear:{.2f,.74f,1.f}) for (int amount:{25,100}) {
+    sample.age.amount=uint8_t(amount);
+    SampleAgeDSP dsp;
+    dsp.start(sample,wear,rate,0);
+    const float cutoff=14000.f*powf(.026f,wear);
+    const float pole=expf(-6.28318530718f*cutoff/rate);
+    const float decay=expf(-1.f/(.049f*rate));
+    const float mix=wear*fminf(amount*.01f,1.f);
+    float attack=.79f*wear,low=0,high=0;
+    float error=0;
+    for (int i=0;i<8192;++i) {
+      float input=i<400 ? .49f:i<4096 ? -.18f:0.f;
+      low=low*pole+input*(1.f-pole);
+      high=high*pole+low*(1.f-pole);
+      const float ref=input+mix*(high*(1.f-attack)-input);
+      float frame[2]={input,-input};
+      dsp.process(frame);
+      error=std::max(error,std::max(std::abs(frame[0]-ref),std::abs(frame[1]+ref)));
+      attack=attack>1e-10f ? attack*decay:0.f;
+    }
+    CHECK(error==0.f);
+  }
+}
+
+// Non-musical stereo diagnostic vectors. Compare every subset with every
+// other subset and every intermediate fader with its two endpoints.
+static std::vector<float> ageResponse(SampleAgeMix mix,int rate,uint32_t key=9,bool bypass=false) {
+  InstrumentSample sample{};
+  sample.ageMix=mix;
+  sample.age={100,0,uint8_t(bypass)};
+  SampleAgeDSP dsp;
+  dsp.start(sample,.87f,float(rate),key);
+  std::vector<float> out;
+  float peak=0.f;
+  bool finite=true;
+  for (int i=0;i<4096;++i) {
+    const float x=i<40 ? 0.f:i<1057 ? .329f:i<1904 ? -.972f:i<2800 ? .072f:0.f;
+    float a[2]={x,-x};
+    dsp.process(a);
+    finite&=std::isfinite(a[0]) && std::isfinite(a[1]) && a[0]==-a[1];
+    peak=std::max(peak,std::abs(a[0]));
+    out.push_back(a[0]);
+  }
+  CHECK(finite);
+  CHECK(peak<=1.f);
+  return out;
+}
+
+TEST_CASE("Age all sixteen combinations are distinct, bounded, bypassable and independently adjustable") {
+  for (int rate:{44100,48000,96000}) {
+    CAPTURE(rate);
+    std::vector<float> responses[16];
+    for (int mask=0;mask<16;++mask) {
+      CAPTURE(mask);
+      SampleAgeMix mix{};
+      for (int i=0;i<4;++i) mix.level[i]=(mask&(1<<i)) ? 100:-65;
+      responses[mask]=ageResponse(mix,rate);
+      CHECK(ageResponse(mix,rate,9,true)==responses[0]);
+      for (int earlier=0;earlier<mask;++earlier)
+        CHECK(responses[mask]!=responses[earlier]);
+      for (int i=0;i<4;++i) if (mask&(1<<i)) {
+        auto adjusted=mix;
+        adjusted.level[i]=42;
+        auto half=ageResponse(adjusted,rate);
+        CHECK(half!=responses[mask]);
+        CHECK(half!=responses[mask^(1<<i)]);
+      }
+    }
+    SampleAgeMix all={{100,100,100,100}};
+    CHECK(ageResponse(all,rate)==responses[15]);
+    CHECK(ageResponse(all,rate,70287)!=responses[15]);
+  }
+}
+
+TEST_CASE("Age live type changes ramp to exact bypass and retriggers cannot leak old audio") {
+  InstrumentSample sample{};
+  sample.age.amount=100;
+  SampleAgeDSP dsp;
+  dsp.start(sample,.91f,48000.f,2654435761u);
+  sample.ageMix={{85,45,38,77}};
+  dsp.update(sample);
+  float last=.329f,maxChange=0.f;
+  for (int i=0;i<960;++i) {
+    if (i==480) { sample.age.bypass=1; dsp.update(sample); }
+    float frame[2]={.329f,.329f};
+    dsp.process(frame);
+    maxChange=std::max(maxChange,std::abs(frame[0]-last));
+    last=frame[0];
+    if (i>=720) CHECK(frame[0]==.329f);
+  }
+  CHECK(maxChange<.01f);
+  sample.age.bypass=0;
+  dsp.start(sample,1.f,48000.f,88);
+  for (int i=0;i<1024;++i) {
+    float a[2]={.9f,-.2f};
+    dsp.process(a);
+  }
+  dsp.start(sample,1.f,48000.f,34);
+  for (int i=0;i<1024;++i) {
+    float a[2]={};
+    dsp.process(a);
+    REQUIRE(a[0]==0.f);
+    REQUIRE(a[1]==0.f);
+  }
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age mix edits retain per-chop wear and bypass continues accumulating") {
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=4;
+  trigger(0,0); trigger(0,1); trigger(0,2); trigger(0,3,1); trigger(0,4);
+  trigger(1,2);
+  begin(); render(1500);
+  a.ageMix={{-53,70,44,33}};
+  a.age.bypass=1;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  const float before=wear();
+  CHECK(before>0);
+  a.age.bypass=0;
+  a.ageMix.level[0]=53;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(9000);
+  CHECK(wear()>before);
+  CHECK(wear(1)==0);
+  render(9000);
+  CHECK(wear()==0);
+  render(9000);
+  CHECK(wear()>before);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age mix survives CCT and CNI including disabled amounts and defaults safely") {
+  const char* cct="build/tests/age-mix.cct";
+  const char* cni="build/tests/age-mix.cni";
+  trigger(0,0);
+  auto& a=p.instruments[0].chip.sample;
+  CHECK(a.ageMix.originalSound());
+  a.ageMix={{42,-60,100,7}};
+  REQUIRE(projectSave(&p,cct)==0);
+  REQUIRE(instrumentSave(&p,cni,0)==0);
+  AgeRig copy;
+  auto& loaded=copy.p.instruments[0].chip.sample;
+  REQUIRE(projectLoad(&copy.p,cct)==0);
+  for (int i=0;i<4;++i) CHECK(loaded.ageMix.level[i]==a.ageMix.level[i]);
+  loaded.ageMix={};
+  REQUIRE(instrumentLoad(&copy.p,cni,0)==0);
+  for (int i=0;i<4;++i) CHECK(loaded.ageMix.level[i]==a.ageMix.level[i]);
+  std::ifstream in(cni);
+  std::string source(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  const std::string line="- AMBR age mix: 42 -60 100 7";
+  const auto pos=source.find(line);
+  REQUIRE(pos!=std::string::npos);
+  for (auto invalid:{"- AMBR age mix: 101 32 52 3","- AMBR age mix: 70 -101 20 30",
+                     "- AMBR age mix: 10 5 5","- AMBR age mix: 1 2 3 4 5"}) {
+    std::ofstream(cni)<<std::string(source).replace(pos,line.size(),invalid);
+    REQUIRE(instrumentLoad(&copy.p,cni,0)==0);
+    CHECK(loaded.ageMix.originalSound());
+  }
+  a.ageMix=SampleAgeMix::original();
+  REQUIRE(instrumentSave(&p,cni,0)==0);
+  std::ifstream old(cni);
+  std::string legacy(std::istreambuf_iterator<char>(old),{});
+  CHECK(legacy.find("- AMBR age mix:")==std::string::npos);
+  loaded.ageMix={};
+  REQUIRE(instrumentLoad(&copy.p,cni,0)==0);
+  CHECK(loaded.ageMix.originalSound());
+  CHECK(loaded.age.amount==100);
+  old.close();
+  std::remove(cni);
+  std::remove(cct);
 }
 } // namespace

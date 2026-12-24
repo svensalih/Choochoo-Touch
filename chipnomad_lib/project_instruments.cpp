@@ -326,6 +326,7 @@ static int initSampleInstrument(Instrument* instrument) {
   instrument->chip.sample.autoSensitivity = 50;
   instrument->chip.sample.ambrResonance = 1;
   instrument->chip.sample.age = {};
+  instrument->chip.sample.ageMix = SampleAgeMix::original();
   initVoicePostSettings(&instrument->chip.sample);
   return 0;
 }

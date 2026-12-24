@@ -471,6 +471,17 @@ struct SampleAgeSettings {
   uint8_t bypass;   // dry comparison, keep accumulating
 };
 
+// Positive levels are audible. Negative levels remember the amount while
+// switched off. Zero means off with no previous setting (tap for 100%).
+struct SampleAgeMix {
+  enum Type { Soft, Warm, Digital, Unstable, Count };
+  int8_t level[Count];
+  static constexpr SampleAgeMix original() { return {{100,0,0,0}}; }
+  bool originalSound() const {
+    return level[Soft]==100 && !level[Warm] && !level[Digital] && !level[Unstable];
+  }
+};
+
 struct InstrumentSample : InstrumentVoicePostSettings {
   char path[PROJECT_SAMPLE_PATH_LENGTH + 1];
   uint32_t sampleRate;
@@ -492,6 +503,7 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   // Slice sentinel (see sample_voice.h): 0 off, 1..64 EQUAL, 65..128 AUTO,
   // 129..192 LAZY (value - 64/128 is the slice count).
   uint16_t slice;
+  SampleAgeMix ageMix;
   uint8_t stretchMode; // 0: off, 1: 1 beat, 2: 2 beats, 3: 1 bar, 4: 2 bars, 5: 4 bars, 6: 8 bars, 7: 6 bars
   uint8_t speedAlgorithm; // 0: dirty granular playback, 1: clean Signalsmith stretch
   uint8_t autoSensitivity; // AUTO transient detection strength, 1..99 (50 = default)

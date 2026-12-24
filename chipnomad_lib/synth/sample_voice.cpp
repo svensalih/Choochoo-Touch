@@ -494,43 +494,133 @@ void SampleVoice::prepareDelay(const InstrumentSample* incoming) {
   }
 }
 
-float SampleVoice::ageTarget() const {
-  const auto& age=sample_->age;
-  return age.bypass ? 0.f:ageWear_*fminf(age.amount*.01f,1.f);
-}
-
-void SampleVoice::ageStart() {
-  ageWear_=pendingAge_;
-  pendingAge_=0.f;
-  if (!ageWear_) return;
-  ageMix_=ageTarget_=ageTarget();
-  ageRamp_=0;
-  const float cutoff=14000.f*powf(.026f,ageWear_);
-  agePole_=expf(-6.28318530718f*cutoff/outputSampleRate_);
-  ageAttack_=.79f*ageWear_;
-  ageDecay_=expf(-1.f/(.049f*outputSampleRate_));
-  ageLow_[0]=ageLow_[1]=ageHigh_[0]=ageHigh_[1]=0.f;
-}
-
-// Two serial low passes and a softened attack. Keep the dry branch exact
-// during bypass, while the filters keep running for a smooth return.
-inline void SampleVoice::ageFrame(float* stereo) {
-  if (ageRamp_) {
-    ageMix_+=ageStep_;
-    if (!--ageRamp_) ageMix_=ageTarget_;
+void SampleAgeDSP::targets(const InstrumentSample& sample,unsigned ramp) {
+  const float master=sample.age.bypass ? 0.f:wear_*fminf(sample.age.amount*.01f,1.f);
+  for (int i=0;i<Mix::Count;++i) {
+    const int level=sample.ageMix.level[i];
+    levels_[i].set(level<=0 ? 0.f:level>=100 ? master:master*(level*.01f),ramp);
   }
+}
+
+void SampleAgeDSP::start(const InstrumentSample& sample,float wear,float rate,uint32_t key) {
+  wear_=wear;
+  rate_=rate;
+  targets(sample,0);
+  // Preserve the exact Preview 8 Soft response and attack.
+  const float cutoff=14000.f*powf(.026f,wear);
+  pole_=expf(-6.28318530718f*cutoff/rate);
+  attack_=.79f*wear;
+  decay_=expf(-1.f/(.049f*rate));
+  low_[0]=low_[1]=high_[0]=high_[1]=0.f;
+  peak_=0;
+  release_=expf(-1.f/(.060f*rate));
+  // Discrete resolution steps are fixed for the duration of this attack.
+  const unsigned bits=14u-unsigned(10.f*wear+.5f);
+  quantizer_=float(1u<<(bits-1));
+  period_=1u+unsigned(16.f*wear*wear*(rate/48000.f)+.5f);
+  hold_=0;
+  // Restart the fractional delay without clearing the whole buffer. Reads
+  // are bounded by valid_ so a previous chop can never bleed into this one.
+  index_=valid_=0;
+  delay_=0;
+  wobble_=(key>>16)*(1.f/65536.f);
+  flutter_=(key&65535u)*(1.f/65536.f);
+  dip_=((key*2246822519u)>>16)*(1.f/65536.f);
+  slowStep_=(.69f+.45f*flutter_)/rate;
+  fastStep_=(6.1f+2.7f*wobble_)/rate;
+  dipStep_=(1.03f+.42f*flutter_)/rate;
+}
+
+void SampleAgeDSP::update(const InstrumentSample& sample) {
+  targets(sample,unsigned(fmaxf(1.f,rate_*.005f)));
+}
+
+namespace {
+// Smooth periodic motion in [0,1] without trigonometry on the audio thread.
+inline float ageWave(float& phase,float step) {
+  phase+=step;
+  if (phase>=1.f) phase-=1.f;
+  const float u=fabsf(2.f*phase-1.f);
+  return u*u*(3.f-2.f*u);
+}
+}
+
+inline void SampleAgeDSP::unstable(float* stereo,float wet) {
+  const float wow=ageWave(wobble_,slowStep_);
+  const float flutter=ageWave(flutter_,fastStep_);
+  dip_+=dipStep_;
+  if (dip_>=1.f) dip_-=1.f;
+  // A short, smooth loss of level at high wear, shared by both channels.
+  const float window=fmaxf(0.f,1.f-fabsf(dip_-.5f)*52.f);
+  const float loss=window*window*(3.f-2.f*window)*fmaxf(0.f,(wear_-.60f)*2.5f);
+  const float gain=(1.f-.18f*flutter)*(1.f-.92f*loss);
+  const float desired=fminf(float(size-2),(.0031f*wow+.00068f*flutter)*rate_);
+  // Slew into the modulation instead of delaying the onset of a new note.
+  delay_+=fmaxf(-.042f,fminf(.042f,desired-delay_));
+  const float d=fminf(float(valid_),delay_);
+  const unsigned whole=unsigned(d);
+  const float fraction=d-whole;
+  const unsigned a=(index_-whole)&(size-1);
+  const unsigned b=(a-1)&(size-1);
   for (int c=0;c<2;++c) {
     const float x=stereo[c];
-    ageLow_[c]=ageLow_[c]*agePole_+x*(1.f-agePole_);
-    ageHigh_[c]=ageHigh_[c]*agePole_+ageLow_[c]*(1.f-agePole_);
-    if (ageMix_) stereo[c]=x+ageMix_*(ageHigh_[c]*(1.f-ageAttack_)-x);
+    line_[index_][c]=x;
+    float delayed=line_[a][c];
+    if (fraction) delayed+=fraction*(line_[b][c]-delayed);
+    stereo[c]=x+wet*(gain*delayed-x);
   }
-  ageAttack_=ageAttack_>1e-10f ? ageAttack_*ageDecay_:0.f;
+  if (valid_<size-1) ++valid_;
+  index_=(index_+1)&(size-1);
+}
+
+inline void SampleAgeDSP::warm(float* stereo,float wet) {
+  // Stereo-linked peak follower scales drive to the source. Normalization
+  // keeps loud peaks below the input peak while adding body to quieter parts.
+  peak_=fmaxf(fmaxf(fabsf(stereo[0]),fabsf(stereo[1])),peak_*release_);
+  const float drive=8.f*wear_/(peak_+.12f);
+  const float normalized=1.f+.72f*peak_*drive;
+  for (int c=0;c<2;++c) {
+    const float x=stereo[c];
+    const float shaped=x*normalized/(1.f+drive*fabsf(x));
+    stereo[c]=x+wet*(shaped-x);
+  }
+}
+
+inline void SampleAgeDSP::digital(float* stereo,float wet) {
+  if (!hold_) {
+    hold_=period_;
+    for (int c=0;c<2;++c)
+      held_[c]=roundf(stereo[c]*quantizer_)/quantizer_;
+  }
+  --hold_;
+  for (int c=0;c<2;++c) stereo[c]+=wet*(held_[c]-stereo[c]);
+}
+
+inline void SampleAgeDSP::process(float* stereo) {
+  const float motion=levels_[Mix::Unstable].advance();
+  if (motion>0) unstable(stereo,motion);
+  else { valid_=0; delay_=0; }
+  const float warmth=levels_[Mix::Warm].advance();
+  if (warmth>0) warm(stereo,warmth);
+  const float crush=levels_[Mix::Digital].advance();
+  if (crush>0) digital(stereo,crush);
+  else hold_=0;
+  // Keep the low-pass history warm for live activation.
+  const float soft=levels_[Mix::Soft].advance();
+  for (int c=0;c<2;++c) {
+    const float x=stereo[c];
+    low_[c]=low_[c]*pole_+x*(1.f-pole_);
+    high_[c]=high_[c]*pole_+low_[c]*(1.f-pole_);
+    if (soft>0) stereo[c]=x+soft*(high_[c]*(1.f-attack_)-x);
+  }
+  attack_=attack_>1e-10f ? attack_*decay_:0.f;
 }
 
 void SampleVoice::noteOn() {
   if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return; }
-  ageStart();
+  ageWear_=pendingAge_;
+  pendingAge_=0.f;
+  if (ageWear_) ageDSP_.start(*sample_,ageWear_,outputSampleRate_,pendingKey_);
   for (int channel = 0; channel < 2; ++channel)
     rampFrom_[channel] =
         (active_ || transitionFrames_ || transitionPending_) ? lastOutput_[channel] : 0.0f;
@@ -717,7 +807,7 @@ inline void SampleVoice::processFrame(float* stereo) {
 }
 
 void SampleVoice::finishFrame(float* stereo) {
-  if (ageWear_) ageFrame(stereo);
+  if (ageWear_) ageDSP_.process(stereo);
   if (rampRemaining_) {
     float blend = (float)(rampFrames_ - rampRemaining_ + 1) / rampFrames_;
     for (int channel = 0; channel < 2; ++channel)
@@ -765,11 +855,7 @@ void SampleVoice::render(float* output, size_t frames) {
   memset(output, 0, frames * 2 * sizeof(float));
   if (!sample_ || !sample_->data) return;
 
-  if (active_ && ageWear_ && ageTarget_!=ageTarget()) {
-    ageTarget_=ageTarget();
-    ageRamp_=uint32_t(fmaxf(1.f,outputSampleRate_*.005f));
-    ageStep_=(ageTarget_-ageMix_)/ageRamp_;
-  }
+  if (active_ && ageWear_) ageDSP_.update(*sample_);
 
   // Tail-only path: the voice was killed (or stopped) but a de-click fade
   // is still pending. Convert the pending arm into a fade from the last
