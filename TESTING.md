@@ -8,6 +8,10 @@ I ett lokalt jämförelseprov under ASan och UBSan med tomma Tables gav Original
 
 Pektester och Java-prov med simulerade enheter och filkällor godkändes. I ett lokalt prov med Surface och panelText med simulerade SDL-anrop rymdes 990 texter på 45 stående skärmstorlekar och träffytornas mittpunkter gav avsett val.
 
+Alla 37 riktade tester för Evolve, förlängning av Phrase och effektkedjan godkändes med 354 076 kontroller. Vid livebyte mellan Original och Follow Velocity användes samma relativa detektionsnivå för jämförelsen av starttider. En fast tröskel registrerade tidigare det tio gånger svagare anslaget tre ljudramar senare under attacken. Med nivåerna anpassade låg avvikelsen inom en ljudram. Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, återställning, anteckningar, lagring och jämförelsen mellan de två förloppen godkändes.
+
+Den lokala sviten, [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51601365249) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51601365062) för `0f83b685` gav samma slutresultat. Alla 1 591 tester och 143 543 557 kontroller godkändes utan överhoppade fall. Minnestesterna för Stretch och Beads godkändes också.
+
 **Återstår på telefon** Följ [telefonprovet för Follow Velocity](docs/AMBR_EVOLVE.md). Jämför framför allt 01 och 09, återgång med Recovery, spelning under redigering och Save As i en kopia. Kontrollera läsbarhet och lyssna efter klick. Ingen fysisk enhet eller emulator har använts i dessa prov.
 
 # AMBR 0.3.0 Preview 14

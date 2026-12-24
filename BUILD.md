@@ -4,6 +4,10 @@ Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p15`, v
 
 Packa upp ZIP och öppna APK-filen. Preview 14 kan ligga kvar. Välj samma mapp med samplingar. Använd Save As för testkopian, eftersom Follow Velocity kräver CCT 23 och Preview 15 eller senare. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
 
+Det lokala paketet `AMBR-0.3.0-Preview-15.zip` är 24 892 838 byte med APK och svensk testlista. APK-filens SHA-256 är `7dd8a342d0e0787102fcbf3efafd6a87973960c833a961fa2cd9d75e19434005`. Efter uppackning godkändes v2- och v3-signaturerna samt zipalign med 16 KiB. Båda bibliotekens laddningssegment har 16 KiB justering. Versionsnamn, versionskod, arkitektur, etikett, paketnamn samt kopiorna av libchipnomad.so och testlistan kontrollerades.
+
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51601365062) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51601365062/artifacts/17774971223) från `0f83b685`. GitHub kan kräva inloggning. Actions-artefakten innehåller enbart APK-filen.
+
 # AMBR 0.3.0 Preview 14
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p14`, version `0.3.0-preview14`, lokal versionskod 86. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview14-arm64`.
