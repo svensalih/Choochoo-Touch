@@ -478,7 +478,7 @@ const char* cell(int r,int c) {
   }
   if (tempoCell(v,r,c)) return bpmText();
   if (tempoPad(v,r)) return padText(r,c);
-  if (v==Page::batch) return batchText(r,c);
+  if (v==Page::batch) return evolveMenu ? evolveCell(r,c):batchText(r,c);
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::arrange) return arrangementText(r,c);
@@ -572,10 +572,13 @@ bool focus(int r,int c) {
   auto v=page();
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
-  if (v==Page::batch && evolveMenu)
-    return (r==6 && evolvePitchVisible && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
-      (r==10 && evolveOrderVisible && c==int(batch.evolveFollow)) ||
-      (r==12 && (c ? batch.evolveFrozen:batch.evolveBypass)) || (r==14 && !c && selected(30));
+  if (v==Page::batch && evolveMenu) {
+    const int id=evolvePanel.action(r);
+    return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
+      (id==EvolvePanel::Order && c==int(batch.evolveFollow)) ||
+      (id==EvolvePanel::Switches && (c ? batch.evolveFrozen:batch.evolveBypass)) ||
+      (id==EvolvePanel::Transport && !c && selected(30));
+  }
   if (v==Page::batch && driftMenu && r==1) return c==int(followMenu);
   if (v==Page::batch && driftMenu && followMenu)
     return ((r==2 || r==3) && batch.followSource==(r-2)*4+c+1) ||
@@ -886,7 +889,12 @@ void activate(int r,int c) {
     cancelBatch();
   }
   if (tempoCell(v,r,c)) { if (!recording()) openTempo(false); return; }
-  if (v==Page::batch) { batchTap(r,c); touchInvalidate(); return; }
+  if (v==Page::batch) {
+    if (evolveMenu) evolveTap(r,c);
+    else batchTap(r,c);
+    touchInvalidate();
+    return;
+  }
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) { fxEditor.tap(r,c); return; }
   if (v==Page::sampler && !recording()) {
     auto& inst=p.instruments[cInstrument];
@@ -1056,7 +1064,7 @@ int slider(int r,int c) {
     return -1;
   }
   if (v==Page::batch && c==((driftMenu || evolveMenu) ? 0:1)) {
-    auto field=rhythmControl(r);
+    auto field=rhythmControl(evolveMenu ? evolvePanel.action(r):r);
     if (field.field) return field.thumb();
   }
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
@@ -1105,15 +1113,16 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     return true;
   }
   if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
+  if (v==Page::batch && evolveMenu)
+    return (id-100)%8==0 && adjustEvolve((id-100)/8,startX,x,w,h,finish,rhythmDragging);
   const bool inlineTiming=v==Page::phrase && tools==Dock::step && id==100+13*8+1;
-  if (inlineTiming || (v==Page::batch && (id-100)%8==((driftMenu || evolveMenu) ? 0:1))) {
+  if (inlineTiming || (v==Page::batch && (id-100)%8==(driftMenu ? 0:1))) {
     int row=(id-100)/8;
-    if (evolveMenu && evolveNameGesture(row,startX,x,w,h,finish,rhythmDragging)) return true;
     auto field=rhythmControl(row);
     if (!inlineTiming && !field.field) return false;
-    if (!driftMenu && !evolveMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
+    if (!driftMenu && !rhythmDragging && abs(x-startX)<std::max(6,w/40)) return false;
     rhythmDragging=!finish;
-    const auto b=Surface{w,h,v,tools}.bounds(row,(driftMenu || evolveMenu) ? 0:1);
+    const auto b=Surface{w,h,v,tools}.bounds(row,driftMenu ? 0:1);
     if (inlineTiming) setTiming(scale(x-b.left,b.right-b.left,10)-5);
     else field.set(field.at(x-b.left,b.right-b.left));
     return true;

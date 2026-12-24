@@ -144,7 +144,38 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
-inline bool evolveOrderVisible=false,evolvePitchVisible=false;
+// Stable control IDs used by the batch editor. Only the screen rows move.
+// Drawing, hit testing and gestures share this SDL-thread snapshot.
+struct EvolvePanel {
+  enum Action {
+    Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
+    Recovery, Progress, Order, Save, Switches, Apply, Transport,
+    Add, Help, Info, Pick=20 // Pick + parameter ID
+  };
+  static constexpr int capacity=15;
+  int actions[capacity]{},size=0,detail=0;
+  bool picking=false;
+  void append(int action) {
+    if (size<capacity) actions[size++]=action;
+  }
+  int action(int row) const { return row>=0 && row<size ? actions[row]:-1; }
+  int rowFor(int id) const {
+    for (int i=0;i<size;++i) if (actions[i]==id) return i;
+    return -1;
+  }
+  bool removable() const { return detail>=Start && detail<=Activity; }
+  int columns(int row) const {
+    switch (action(row)) {
+    case -1: return 0;
+    case Direction: return 4;
+    case Transport: return 3;
+    case Order: case Switches: return 2;
+    case Help: return removable() ? 2:1;
+    default: return 1;
+    }
+  }
+};
+inline EvolvePanel evolvePanel;
 // -1 for Free/Pendulum, otherwise the selected directed Drift mode.
 inline int driftLayout=-1;
 inline bool eqMenu=false;
@@ -253,8 +284,7 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
-    if (mode==Page::batch && evolveMenu && r==6 && evolvePitchVisible) return 4;
-    if (mode==Page::batch && evolveMenu) return r==14 ? 3:(r==12 || (r==10 && evolveOrderVisible)) ? 2:1;
+    if (mode==Page::batch && evolveMenu) return evolvePanel.columns(r);
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;
       if (followMenu) return r==14 ? 3 : r==2 || r==3 ? 4:r==6 ? 5:1;
@@ -322,6 +352,10 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (mode==Page::batch && evolveMenu) {
+      if (evolvePanel.action(r)==EvolvePanel::Help && evolvePanel.removable() && c==1) return width*7/10;
+      return width*c/std::max(1,evolvePanel.columns(r));
+    }
     if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
     if (mode==Page::chain && tools==Dock::chains && r==13 && c==1) return width*2/3;
     if (mode==Page::phrase && tools==Dock::step && r==13) {
@@ -350,6 +384,11 @@ struct Surface {
     return width*c/columnsAt(r);
   }
   int y(int r) const {
+    if (mode==Page::batch && evolveMenu) {
+      static_assert(count>=EvolvePanel::capacity);
+      const int n=std::max(1,evolvePanel.size);
+      return height/40+(height-height/20)*std::min(r,n)/n;
+    }
     const int hidden=tracker(mode) ? foldedRows:0;
     const int logical=r-std::clamp(r-gridEnd(mode,tools),0,hidden);
     const int extra=hasTabs(mode) ? 1:0;

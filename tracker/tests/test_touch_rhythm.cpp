@@ -484,7 +484,8 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(initial.duration==2);
   CHECK(initial.recovery==3);
   CHECK(std::string(batchText(3,0))=="Velocity  50 %");
-  CHECK(std::string(batchText(10,0))=="Softest  35 %");
+  REQUIRE(evolveNameGesture(3,132,132,360,800,true,false));
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Softest  35 %");
   CHECK(phrase.evolve.velocity==0);
   CHECK(initial.timing==0);
   rhythmControl(3).set(70);
@@ -557,8 +558,9 @@ TEST_CASE_FIXTURE(Editor,"Evolve Activity slider works alone, reflects Cycle, pr
   rhythmControl(3).set(0);
   rhythmControl(5).set(75);
   CHECK(std::string(batchText(5,0))=="Activity  75 %");
-  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
-  CHECK(std::string(batchText(10,0))=="Cycle limits selection");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="At peak  2 of 8 play");
+  REQUIRE(evolveNameGesture(5,132,132,360,800,true,false));
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Cycle limits selection");
   CHECK(hear().phrase.evolve.activity==75);
   CHECK_FALSE(ph.evolve.enabled());
   batchTap(12,0);
@@ -569,7 +571,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Activity slider works alone, reflects Cycle, pr
   openBatch(int(BatchOp::evolve));
   rhythmControl(3).set(0);
   rhythmControl(5).set(101);
-  CHECK(std::string(batchText(6,0))=="At peak  1 of 8 play");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="At peak  1 of 8 play");
   batchTap(13,0);
   REQUIRE(ph.evolve.activity==100);
   CHECK(ph.evolve.velocity==0);
@@ -589,7 +591,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Activity slider works alone, reflects Cycle, pr
   batch.mask=1;
   openBatch(int(BatchOp::evolve));
   rhythmControl(5).set(100);
-  CHECK(std::string(batchText(6,0))=="Select 2 or more hits");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Select 2 or more hits");
 }
 
 TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audition, cancel, bypass and apply") {
@@ -603,9 +605,9 @@ TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audi
   ph.rows[0].instrument=ph.rows[2].instrument=0;
   openBatch(int(BatchOp::evolve));
   REQUIRE(evolveMenu);
-  CHECK_FALSE(evolveOrderVisible);
+  CHECK_FALSE(batch.canFollowVelocity());
   rhythmControl(5).set(50);
-  REQUIRE(evolveOrderVisible);
+  REQUIRE(batch.canFollowVelocity());
   CHECK(std::string(batchText(10,0))=="Original");
   CHECK(std::string(batchText(10,1))=="Follow Velocity");
   CHECK_FALSE(batch.evolveFollow);
@@ -631,12 +633,12 @@ TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audi
   CHECK_FALSE(hear().phrase.evolve.followVelocity);
   batchTap(10,1);
   rhythmControl(3).set(0);
-  CHECK_FALSE(evolveOrderVisible);
+  CHECK_FALSE(batch.canFollowVelocity());
   CHECK_FALSE(hear().phrase.evolve.followVelocity);
   rhythmControl(3).set(50);
   CHECK(hear().phrase.evolve.followsVelocity());
   rhythmControl(5).set(0);
-  CHECK_FALSE(evolveOrderVisible);
+  CHECK_FALSE(batch.canFollowVelocity());
   batchTap(13,0);
   CHECK_FALSE(ph.evolve.followVelocity);
   CHECK(ph.evolve.velocity==50);
@@ -727,15 +729,15 @@ TEST_CASE_FIXTURE(Editor,"Evolve Save as Phrase is offered only for a frozen aud
   auto& status=chipnomadState->uiPlaybackStatus;
   status.transportPlaying=1;
   status.evolve[0]={1,100,false,384};
-  batchTap(12,1);
-  CHECK(std::string(batchText(11,0))=="Save as Phrase (copy)");
-  batchTap(12,0);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Switches),1);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Save),0))=="Save as Phrase (copy)");
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Switches),0);
   CHECK_FALSE(canSaveEvolvedPhrase());
   batchTap(11,0);
   CHECK(commits==0); REQUIRE(evolveMenu);
-  batchTap(12,0);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Switches),0);
   rhythmControl(3).set(75);
-  batchTap(11,0);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Save),0);
   CHECK_FALSE(batchOpen); CHECK_FALSE(evolveMenu);
   CHECK(commits==1); CHECK(refreshes==1);
   CHECK_FALSE(ph.evolve.enabled());
@@ -766,33 +768,173 @@ struct EvolveEditor : Editor {
   }
 };
 
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit map for every combination") {
+  using E=EvolvePanel;
+  // Include all five parameter types even on the tiny sample in this fixture.
+  batch.evolveStarts=batch.evolvePitches=8;
+  auto checkRows=[] {
+    REQUIRE(evolvePanel.size<=Surface::count);
+    REQUIRE(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    REQUIRE(evolvePanel.action(evolvePanel.size-2)==E::Apply);
+    REQUIRE(evolvePanel.action(evolvePanel.size-3)==E::Switches);
+    CHECK((evolvePanel.rowFor(E::Save)>=0)==canSaveEvolvedPhrase());
+    CHECK(evolvePanel.rowFor(E::Progress)>=0);
+    for (int w:{320,412,591,1080}) {
+      Surface grid{w,w*19/10,Page::batch};
+      for (int r=0;r<evolvePanel.size;r++) {
+        const int id=evolvePanel.action(r);
+        CHECK(evolvePanel.rowFor(id)==r);
+        for (int c=0;c<grid.columnsAt(r);++c) {
+          const auto box=grid.bounds(r,c);
+          CHECK(*evolveCell(r,c)!='\0');
+          CHECK(grid.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+        }
+      }
+      CHECK(grid.y(evolvePanel.size)==grid.y(Surface::count));
+    }
+  };
+  for (int mask=0;mask<32;mask++) for (bool frozen:{false,true}) {
+    CAPTURE(mask);
+    CAPTURE(frozen);
+    evolvePanel={};
+    batch.evolveFrozen=frozen;
+    for (auto param:evolveParameters)
+      rhythmControl(param.id).set((mask & (1<<(param.id-1))) ? param.initial:0);
+    checkRows();
+    CHECK((evolvePanel.rowFor(E::Add)>=0)==(mask!=31));
+    if (mask!=31) {
+      evolveTap(evolvePanel.rowFor(E::Add),0);
+      checkRows();
+      for (auto param:evolveParameters)
+        CHECK((evolvePanel.rowFor(E::Pick+param.id)>=0)==(evolvePanel.rowFor(param.id)<0));
+      evolveTap(evolvePanel.rowFor(E::Add),0);
+    }
+    for (auto param:evolveParameters) {
+      const bool active=(mask & (1<<(param.id-1)))!=0;
+      CHECK((evolvePanel.rowFor(param.id)>=0)==active);
+      if (!active) continue;
+      evolvePanel.detail=param.id;
+      layoutEvolve();
+      checkRows();
+      CHECK((evolvePanel.rowFor(E::Direction)>=0)==(param.id==E::Pitch));
+      CHECK((evolvePanel.rowFor(E::Order)>=0)==
+        (batch.canFollowVelocity() && (param.id==E::Velocity || param.id==E::Activity)));
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve picker, help and dragging through zero never edit the next row") {
+  using E=EvolvePanel;
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  hear();
+  CHECK(evolvePanel.rowFor(E::Timing)<0);
+  tap(E::Add);
+  CHECK(evolvePanel.rowFor(E::Pick+E::Velocity)<0);
+  CHECK(evolvePanel.rowFor(E::Pick+E::Timing)>=0);
+  tap(E::Add);
+  CHECK_FALSE(rhythmDirty);
+  tap(E::Add);
+  tap(E::Pick+E::Timing);
+  CHECK(hear().phrase.evolve.timing==10);
+  CHECK(evolvePanel.detail==E::Timing);
+  tap(E::Help);
+  bool dragging=false;
+  const int row=evolvePanel.rowFor(E::Timing);
+  REQUIRE(row>=0);
+  CHECK(adjustEvolve(row,265,265,400,850,true,dragging));
+  CHECK_FALSE(rhythmDirty);
+  CHECK(adjustEvolve(row,265,305,400,850,false,dragging));
+  CHECK(hear().phrase.evolve.timing==13);
+  CHECK(adjustEvolve(row,265,0,400,850,false,dragging));
+  CHECK(hear().phrase.evolve.timing==0);
+  CHECK(evolvePanel.rowFor(E::Timing)==row);
+  CHECK(adjustEvolve(row,265,305,400,850,true,dragging));
+  CHECK(hear().phrase.evolve.timing==13);
+  CHECK(adjustEvolve(row,380,0,400,850,true,dragging));
+  CHECK(evolvePanel.rowFor(E::Timing)<0);
+  CHECK(hear().phrase.evolve.activity==75);
+  tap(E::Add);
+  tap(E::Pick+E::Timing);
+  tap(E::Help,1);
+  CHECK(hear().phrase.evolve.timing==0);
+  CHECK(commits==0);
+  tap(E::Transport,2);
+  CHECK_FALSE(batchOpen);
+  CHECK_FALSE(chipnomadState->project.phrases[0].evolve.enabled());
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact Follow, Freeze, Bypass and Apply survive reopening") {
+  using E=EvolvePanel;
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  CHECK(evolvePanel.rowFor(E::Order)<0);
+  REQUIRE(evolveNameGesture(E::Activity,140,140,400,800,true,false));
+  tap(E::Order,1);
+  CHECK(hear().phrase.evolve.followsVelocity());
+  tap(E::Help);
+  CHECK(evolvePanel.rowFor(E::Order)<0);
+  CHECK(evolvePanel.rowFor(E::Save)<0);
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,50,true,576};
+  tap(E::Switches,1);
+  CHECK(evolvePanel.rowFor(E::Save)>=0);
+  tap(E::Switches,0);
+  CHECK(evolvePanel.rowFor(E::Save)<0);
+  tap(E::Switches,0);
+  tap(E::Apply);
+  CHECK(commits==1);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(evolvePanel.detail==0);
+  CHECK(evolvePanel.rowFor(E::Timing)<0);
+  CHECK(evolvePanel.rowFor(E::Save)>=0);
+  CHECK(batch.evolveFrozenTick==576);
+  tap(E::Switches,1);
+  for (int id:{E::Activity,E::Velocity}) {
+    REQUIRE(evolveNameGesture(id,140,140,400,800,true,false));
+    tap(E::Help,1);
+  }
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Apply),0))=="Apply off");
+  tap(E::Apply);
+  CHECK_FALSE(chipnomadState->project.phrases[0].evolve.enabled());
+}
+
 TEST_CASE_FIXTURE(EvolveEditor,"Evolve names explain on release without editing or stealing slider drags") {
   REQUIRE(evolveMenu);
+  rhythmControl(4).set(10);
   hear();
-  CHECK(std::string(batchText(11,0))=="Tap a name for help");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="At peak  2 of 8 play");
   for (int w:{320,412,591,1080}) for (int h:{w*16/10,w*21/10}) {
     for (int row:{3,4,5,7,8}) {
       const auto label=std::string(batchText(row,0));
       const int x=w*36/100;
       CHECK(evolveNameGesture(row,x,x+1,w,h,false,false));
-      CHECK(evolveHintRow==0);
+      CHECK(evolvePanel.detail==0);
       CHECK(evolveNameGesture(row,x,x+1,w,h,true,false));
-      CHECK(std::string(batchText(9,0))==evolveHint(row));
+      CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))==evolveHint(row));
       CHECK(std::string(batchText(row,0))==label);
       CHECK_FALSE(evolveNameGesture(row,x,x+w/8,w,h,false,false));
       CHECK_FALSE(evolveNameGesture(row,x,x,w,h,true,true));
       CHECK_FALSE(evolveNameGesture(row,0,0,w,h,true,false));
       CHECK_FALSE(evolveNameGesture(row,w-1,w-1,w,h,true,false));
       CHECK(evolveNameGesture(row,x,x,w,h,true,false));
-      CHECK(evolveHintRow==0);
+      CHECK(evolvePanel.detail==0);
     }
   }
   CHECK_FALSE(rhythmDirty);
   CHECK(commits==0);
   CHECK(evolveNameGesture(5,140,140,400,800,true,false));
-  CHECK(std::string(batchText(9,0))=="Activity = % that rest");
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))=="% of hits resting");
   rhythmControl(5).set(0);
-  CHECK(evolveHintRow==0);
+  CHECK(evolvePanel.detail==0);
   batch.evolveShared=true;
   CHECK(std::string(batchText(13,0))=="Apply to shared phrase");
   batchTap(14,2);
@@ -805,29 +947,29 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve counter follows exact ticks, track, bypas
   status.transportPlaying=1;
   status.evolve[1]={1,100,false,384};
   status.evolve[0]={2,100,false,384};
-  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="At peak  2 of 8 play");
   CHECK(std::string(batchText(9,0))=="Waiting for phrase");
   status.evolve[0]={1,8,false,31};
-  CHECK(std::string(batchText(11,0))=="Freeze to save a copy");
-  CHECK(std::string(batchText(6,0))=="Now 8/8  Peak 2/8");
+  CHECK(evolvePanel.rowFor(EvolvePanel::Save)<0);
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Now 8/8  Peak 2/8");
   status.evolve[0].ticks=32; // same displayed 8%, first rest
-  CHECK(std::string(batchText(6,0))=="Now 7/8  Peak 2/8");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Now 7/8  Peak 2/8");
   status.evolve[0]={1,100,false,384};
-  CHECK(std::string(batchText(6,0))=="Now 2/8  Peak 2/8");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Now 2/8  Peak 2/8");
   status.evolve[0]={1,50,true,576};
-  CHECK(std::string(batchText(6,0))=="Now 5/8  Peak 2/8");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Now 5/8  Peak 2/8");
   status.transportPlaying=0;
-  CHECK(std::string(batchText(6,0))=="At peak  2 of 8 play");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="At peak  2 of 8 play");
   status.transportPlaying=1;
   batchTap(12,1);
   status.transportPlaying=0;
   status.evolve[0]={};
-  CHECK(std::string(batchText(6,0))=="Now 5/8  Peak 2/8");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Now 5/8  Peak 2/8");
   CHECK(std::string(batchText(9,0))=="Frozen  50 %  Return");
   CHECK(std::string(batchText(11,0))=="Save as Phrase (copy)");
   CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
   batchTap(12,0);
-  CHECK(std::string(batchText(6,0))=="Bypass  8/8 play");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Bypass  8/8 play");
   CHECK_FALSE(canSaveEvolvedPhrase());
   batchTap(12,0);
   batchTap(13,0);
@@ -911,10 +1053,16 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens w
   REQUIRE(rhythmControl(1).field!=nullptr);
   CHECK(std::string(batchText(1,0))=="Sample Start  Off");
   CHECK_FALSE(hear().phrase.evolve.enabled());
+  CHECK(evolvePanel.rowFor(EvolvePanel::Velocity)<0);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Add),0);
+  CHECK(evolvePanel.rowFor(EvolvePanel::Pick+EvolvePanel::Activity)<0);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Pick+EvolvePanel::Start),0);
+  REQUIRE(batch.evolveStartMs==10);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Help),0);
   for (int w:{320,412,591,1080}) {
     int x=w*48/100;
     CHECK(evolveNameGesture(1,x,x,w,w*2,true,false));
-    CHECK(std::string(batchText(9,0))=="Skip part of each attack");
+    CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))=="Skip attack");
     CHECK_FALSE(evolveNameGesture(1,x,x+w/4,w,w*2,false,false));
     CHECK(evolveNameGesture(1,x,x,w,w*2,true,false));
     CHECK(rhythmControl(1).at(0,w)==0);
@@ -926,12 +1074,12 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens w
   CHECK(sound.velocity==0);
   CHECK(sound.startMs==22);
   CHECK(sound.selected(0));
-  CHECK(std::string(batchText(11,0))=="Start  1 of 1");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Start  1 of 1");
   CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
   auto& status=chipnomadState->uiPlaybackStatus;
   status.transportPlaying=1;
   status.evolve[0]={1,50,false,192,51};
-  CHECK(std::string(batchText(6,0))=="Last start  5.0 ms");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Last start  5.0 ms");
   CHECK_FALSE(rhythmControl(3).field);
   batchTap(12,1);
   REQUIRE(batch.evolveFrozen);
@@ -1032,6 +1180,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Pitch can select a lone high chop, preview, swi
   auto pitch=rhythmControl(2);
   REQUIRE(pitch.field);
   CHECK(std::string(batchText(2,0))=="Pitch  Off");
+  pitch.set(37);
   Surface grid{360,800,Page::batch};
   for (auto w:{320,360,412,591,1080}) {
     CHECK(pitch.at(0,w)==0);
@@ -1039,19 +1188,20 @@ TEST_CASE_FIXTURE(Editor,"Evolve Pitch can select a lone high chop, preview, swi
     CHECK(pitch.at(w/10,w)<15);
     const int x=w*41/100;
     CHECK(evolveNameGesture(2,x,x,w,w*2,true,false));
-    CHECK(std::string(batchText(9,0))==evolveHint(2));
+    CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))==evolveHint(2));
     CHECK_FALSE(evolveNameGesture(2,x,x+w/4,w,w*2,false,false));
     CHECK(evolveNameGesture(2,x,x,w,w*2,true,false));
   }
-  pitch.set(37);
-  CHECK(grid.columnsAt(6)==4);
+  CHECK(evolvePanel.rowFor(EvolvePanel::Direction)<0);
+  REQUIRE(evolveNameGesture(2,145,145,360,800,true,false));
+  CHECK(grid.columnsAt(evolvePanel.rowFor(EvolvePanel::Direction))==4);
   CHECK(hear().phrase.evolve.pitchCents==37);
-  batchTap(6,3);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Direction),3);
   REQUIRE(hear().phrase.evolve.pitchCents==100);
   CHECK(pitch.at(359,360)==1200);
   for (int i=0;i<360;i++) CHECK(pitch.at(i,360)%100==0);
   pitch.set(700);
-  batchTap(6,2);
+  evolveTap(evolvePanel.rowFor(EvolvePanel::Direction),2);
   const auto draft=hear().phrase.evolve;
   CHECK(draft.pitchDirection==2);
   CHECK(draft.semitones);
@@ -1061,7 +1211,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Pitch can select a lone high chop, preview, swi
   CHECK_FALSE(ph.evolve.enabled());
   CHECK(commits==0);
   openBatch(int(BatchOp::evolve));
-  CHECK(grid.columnsAt(6)==1);
+  CHECK(evolvePanel.rowFor(EvolvePanel::Direction)<0);
   pitch.set(300);
   batchTap(6,1);
   batchTap(6,3);

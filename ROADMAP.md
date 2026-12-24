@@ -1,12 +1,16 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 21 · Separat testgren
+Android · 0.3.0 Preview 22 · Separat testgren
+
+## Preview 22 • Förenklad Evolve-vy
+
+[Evolve](docs/AMBR_EVOLVE.md) visar aktiva parametrar. Lägg till en via **+ Parameter**, dra direkt på värdet och tryck på namnet för hjälp och extraval. **Freeze** gör det möjligt att spara en fraskopia. Ljudmotorn och projektformatet är oförändrade.
+
+**Nästa avstämning.** Utvärdera med [telefonproven](TESTING.md). Prioritera läsbarhet, kontroll över små ändringar och vägen från en idé till en sparad variation. Length Evolve är uppskjutet. Memory och Interaction är fortsatt förslag som kräver ett eget beslut.
 
 ## Preview 21 • Pitch Evolve
 
 [Pitch i Evolve](docs/AMBR_EVOLVE.md) styr tonhöjden per valt anslag. Prioritera prov med egna samplingar, kombinationen med Sample Start, återöppning och stabilitet med flera spår. Kontrollera även att låga tonhöjder och tätt liggande slag fungerar musikaliskt vid monofon uppspelning. Se [telefonproven](TESTING.md).
-
-**Nästa avstämning.** Utvärdera Pitch på telefon innan vi beslutar om fler parametrar. Length, Memory och Interaction är förslag för fortsatt analys.
 
 ## Preview 20 • Spara Sample Start
 

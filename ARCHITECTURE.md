@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 22
+
+## Kompakt Evolve-panel
+
+`EvolvePanel` håller en ordnad lista över synliga kontroller på SDL-tråden. `layoutEvolve` i `touch_batch.inc` använder det befintliga utkastet, urvalet, Cycle och vilka anslag som går att spela. Ett redan sparat värde är fortfarande åtkomligt om ett byte av sample tillfälligt gör det oanvändbart. Bara lediga, tillämpliga kontroller erbjuds som nya. Aktiviteten kräver minst två nåbara anslag för att kunna läggas till.
+
+`Surface` fördelar panelhöjden över synliga rader. Text, markering, reglage och inmatning delar samma koppling mellan fysisk rad och åtgärd. Listan och hjälpen kan aldrig vara öppna samtidigt. Layouten har högst 15 rader och reserverar plats för transport, Apply, Bypass, Freeze och eventuell kopia. Om alla rader behövs döljs den extra informationsraden. Progress finns kvar.
+
+Reglaget ändrar utkastet via `RhythmControl` och ordinarie förlyssning. Vid dragning på siffrorna räknas förflyttningen från det ursprungliga värdet. Noll hörs direkt. Radkartan byggs om först när fingret lyfts. Hjälp, listläge och pekposition hör till redigeraren och sparas aldrig i projektet. Samma uppspelningskod, sparformat och frysläge som i Preview 21.
+
 # AMBR 0.3.0 Preview 21
 
 ## Pitch per anslag

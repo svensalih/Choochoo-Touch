@@ -1,20 +1,36 @@
-# Evolve i AMBR 0.3.0 Preview 21
+# Evolve i AMBR 0.3.0 Preview 22
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
+## Kom igång
+
+Öppna **Phrase → Menu → Evolve** eller dra över radnumren i Phrase och välj **Evolve**. Tryck **Play**. En ny fras med vanliga engångsljud börjar som tidigare med Velocity 50 % i utkastet. På en sparad fras ser du dina egna aktiva parametrar.
+
+1. Välj **+ Parameter**. Tryck på en ledig parameter för att lägga till den. **Close list** stänger listan utan att lägga till något.
+2. Dra åt vänster eller höger på värdet. Lyssna på nästa anslag. Tryck på **namnet** för hjälp och extraval. Tryck igen för att dölja dem.
+3. Välj **Remove** vid namnet för att ta bort en parameter ur utkastet. Du kan också dra ned värdet till noll och släppa. **Cancel** tar tillbaka hela den sparade inställningen. **Apply off** stänger av Evolve om du tagit bort alla parametrar.
+
+| Parameter | Startvärde vid tillägg | Funktion eller extraval |
+| --- | --- | --- |
+| Velocity | 50 % | Original eller Follow Velocity när Activity är aktiv |
+| Timing | ±10 ms | Tidigare eller senare anslag |
+| Pitch | 100 ct, motsvarande 1 st | Both, Up, Down och Cents eller Semi |
+| Sample Start | 10 ms | Börjar längre in i ljudet |
+| Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
+
+Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. **Duration** och **Recovery** gäller hela utkastet. De låses vid Freeze.
+
 ## Pitch
 
-Öppna **Phrase → Menu → Evolve** eller dra över radnumren i Phrase och välj **Evolve**. Använd **Play** för att höra förändringar på nästa anslag. Ett tryck på reglagets namn visar hjälp. Alla aktiva reglage delar Duration och Recovery.
-
 1. Använd två anslag med samma engångsljud. Välj Speed 100 %, eget instrument och volym på båda. Stäng av Velocity, Timing, Activity, Sample Start och Recovery. Välj Duration 1 Bar.
-2. Dra Pitch åt höger. **Both**, **Up**, **Down** och **Cents** visas. Tryck på Cents för att växla till **Semi**. Dra Pitch till 12 st. Ett halvtonssteg motsvarar 100 cent.
+2. Välj **+ Parameter → Pitch** eller tryck på namnet **Pitch** om det redan är aktivt. **Both**, **Up**, **Down** och **Cents** visas. Tryck på Cents för att växla till **Semi**. Dra Pitch till 12 st. Ett halvtonssteg motsvarar 100 cent.
 3. Tryck Stop, sedan Play. Efter en takt med Both ligger det första valda anslaget en oktav högre och det andra en oktav lägre. Första anslaget spelas dubbelt så snabbt, det andra med halva hastigheten. Båda använder fortfarande samma ljud eller valda chop.
 4. Välj **Up** eller **Down** för att låta anslagen gå åt samma håll. Första anslaget når hela värdet och det andra ungefär hälften. Övriga får egna mål. Välj Cents och prova 15–35 ct för en finare variation. I Semi avrundas stegen till närmaste halvton och ett aktivt reglage har minst en halvton som mål.
 5. Med **Recovery** på återgår tonhöjden och ett nytt förlopp börjar. I Both växlar de första anslagen då riktning. Recovery Off håller målet. Ändringar av Pitch under uppspelning gäller från nästa anslag.
 
 **Apply** behåller rörelsen i alla förekomster av frasen. **Freeze → Apply** sparar ett läge. **Freeze → Save as Phrase (copy)** skapar en fras med fasta förskjutningar. Tryck på ett radnummer i kopian och välj **Reset pitch** för att ta bort en enskild förskjutning. Reset start är oberoende. Den sammanlagda förskjutningen från en kopia och en ny rörelse begränsas till en oktav åt varje håll. Bypass jämför med kopians befintliga tonhöjd.
 
-**Använd Save As** för att behålla det äldre projektet. Spara sedan via Song → Save. Pitch i fras eller kopia kräver Preview 21. För Slice och Pitch FX gäller begränsningarna i [kända problem](../KNOWN_ISSUES.md). Ett instrument som är inställt på loop eller stretch kan ge Pitch N/A.
+**Använd Save As** för att behålla det äldre projektet. Spara sedan via Song → Save. Pitch i fras eller kopia kräver Preview 21. För Slice och Pitch FX gäller begränsningarna i [kända problem](../KNOWN_ISSUES.md). Med loop eller stretch kan Pitch saknas i listan.
 
 ## Spara Sample Start
 
@@ -30,7 +46,7 @@
 **Sample Start** låter ett slag börja en liten bit in i ljudet. Det kan ge en mjukare attack eller plocka fram en annan detalj. Tidpunkten i Phrase och tonhöjden är kvar. Om det finns tystnad i början kan slaget upplevas tidigare.
 
 1. Använd två slag med samma sampling och minst 80 ms ljud per slag. Ange instrument och volym på båda. Välj ett framåtriktat engångsljud med Speed 100 %. Dra över radnumren för att markera slagen och tryck **Evolve**. För en hel ny fras går det också att välja **Phrase → Menu → Evolve**.
-2. Ställ Velocity, Timing och Activity på **Off**. Välj **Duration 1 Bar** och **Recovery Off**. Dra på **Sample Start** till 20 ms. Ett kort tryck på namnet visar hjälp.
+2. Ställ Velocity, Timing och Activity på **Off**. Välj **Duration 1 Bar** och **Recovery Off**. Välj **+ Parameter → Sample Start** och dra till 20 ms. Ett kort tryck på namnet visar hjälp.
 3. Tryck Stop och Play. Efter en takt börjar första valda slaget 20 ms in i ljudet och andra 5 ms in. **Last start** visar vad det senaste berörda slaget faktiskt fick. Vid Activity visas Now och Peak i stället. Lyssna även vid 5 och 10 ms. Växla **Bypass** för att höra originalet.
 4. Välj fyra takter för både Duration och Recovery. Förändringen ökar, vänder och återgår till utgångsläget. Tryck **Freeze** när du hittar ett läge du vill jämföra. Justera mängden även i fryst läge. Ett ljud som redan spelar fortsätter tills nästa anslag.
 
@@ -40,7 +56,7 @@
 
 ## Se vad som händer
 
-Öppna **Phrase → Menu → Evolve**. Tryck kort på **Activity** för att läsa vad reglaget gör. Ett nytt tryck stänger hjälpen. Du kan göra samma sak med Velocity, Timing, Duration och Recovery. Dra vågrätt för att ändra ett värde.
+Öppna **Phrase → Menu → Evolve**. Lägg till **Activity** via **+ Parameter**. Tryck kort på **Activity** för att läsa vad reglaget gör. Ett nytt tryck stänger hjälpen. Du kan göra samma sak med Velocity, Timing, Duration och Recovery. Dra vågrätt för att ändra ett värde.
 
 **Now 5/8  Peak 2/8** betyder att fem av åtta valda slag är aktiva just nu. Vid full effekt kommer två att vara aktiva. Högre Activity ger fler vilande slag. **Progress** visar vägen mot full effekt och **Returning** visar vägen tillbaka. Före uppspelning visas målet vid full effekt. En fryst variation visar antalet även efter Stop.
 

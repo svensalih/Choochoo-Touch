@@ -230,20 +230,23 @@ int main() {
     assert(selection.hit(l.width-1,selection.y(1)+1)==110);
     touch::evolveMenu=true;
     touch::Surface evolve{l.width,l.height,Page::batch};
-    for (int r : {3,4,5,7,8}) {
-      assert(evolve.columnsAt(r)==1);
-      assert(evolve.hit(l.width-1,evolve.y(r)+1)==100+r*8);
+    using E=touch::EvolvePanel;
+    auto& rows=touch::evolvePanel;
+    rows={};
+    for (int id:{E::Title,E::Velocity,E::Help,E::Order,E::Activity,E::Add,E::Duration,
+                 E::Recovery,E::Progress,E::Switches,E::Apply,E::Transport}) rows.append(id);
+    rows.detail=E::Velocity;
+    assert(evolve.columnsAt(2)==2 && evolve.columnsAt(3)==2);
+    assert(evolve.columnsAt(9)==2 && evolve.columnsAt(11)==3);
+    assert(evolve.columnsAt(12)==0 && evolve.y(12)==evolve.y(15));
+    for (int r=0;r<rows.size;r++) {
+      for (int c=0;c<evolve.columnsAt(r);c++) {
+        auto box=evolve.bounds(r,c);
+        assert(evolve.hit(box.left,box.top)==100+r*8+c);
+        assert(evolve.hit(box.right-1,box.bottom-1)==100+r*8+c);
+      }
     }
-    assert(evolve.columnsAt(14)==3);
-    assert(evolve.columnsAt(12)==2);
-    assert(evolve.hit(l.width/4,evolve.y(12)+1)==196);
-    assert(evolve.hit(3*l.width/4,evolve.y(12)+1)==197);
-    assert(evolve.columnsAt(10)==1);
-    touch::evolveOrderVisible=true;
-    assert(evolve.columnsAt(10)==2);
-    assert(evolve.hit(l.width/4,evolve.y(10)+1)==180);
-    assert(evolve.hit(3*l.width/4,evolve.y(10)+1)==181);
-    touch::evolveOrderVisible=false;
+    rows={};
     touch::evolveMenu=false;
     assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==3);
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 22
+
+- Test på fysisk Androidtelefon återstår. Kontrollera särskilt korta tryck på namn nära siffrorna och att alla val kan nås på en liten skärm.
+- Om en parameter saknas i **+ Parameter**, kontrollera om den redan visas, om valda anslag ligger inom Cycle och om samplet stöds. Activity kräver minst två nåbara anslag. Begränsningarna för Pitch och Sample Start är samma som tidigare.
+- Vid många synliga reglage kan den extra informationsraden tillfälligt döljas. Tryck på det öppna parameternamnet för att återgå. Vid Freeze är Duration och Recovery låsta tills du väljer Unfreeze.
+
 # AMBR 0.3.0 Preview 21
 
 - **Behåll originalet med Save As.** Projekt med Pitch Evolve eller fast förskjutning på någon not kräver CCT 27. Preview 20 kan inte öppna dem. Kontrollera även fraser som finns kvar i projektet utan att spelas.

@@ -1,3 +1,20 @@
+# AMBR 0.3.0 Preview 22
+
+## Telefonprov med eget projekt
+
+Börja med **Save As**. Öppna en kopia av ett eget projekt med minst två anslag i samma fras. Välj ett vanligt sample med Speed 100 %, Loop av, instrument och volym på båda raderna. Börja utan rad-FX, Tables eller stretch.
+
+- [ ] **01 · Öppna Evolve** Välj en fras utan Evolve. Gå till Phrase → Menu → Evolve. Kontrollera att Velocity visas med 50 % och att de fyra andra parametrarna är dolda. Tryck + Parameter och sedan Close list. Inga värden ska ändras.
+- [ ] **02 · Lägg till och lyssna** Tryck Play. Välj + Parameter → Pitch. Prova Up och Down. Växla mellan Cents och Semi. Dra på värdet och lyssna på nästa anslag. Tryck på namnet Pitch för att dölja och visa extravalen.
+- [ ] **03 · Ta bort ett reglage** Lägg till Timing. Dra till vänsterkanten och tillbaka utan att släppa. Raden ska ligga kvar. Släpp vid noll och kontrollera att bara Timing försvinner. Tryck på namnet Pitch och sedan Remove. Välj Cancel och öppna igen. Ändringarna ska vara borta.
+- [ ] **04 · Prova alla fem** Lägg till Activity, Timing, Pitch och Sample Start. Tryck på Activity för att visa Original och Follow Velocity. Kontrollera att Play, Stop, Cancel och Apply går att nå. Jämför ljudet med Bypass och slå på effekten igen.
+- [ ] **05 · Frys och spara** Välj Duration och Recovery på 4 Bars. Tryck Freeze medan frasen spelas. Save as Phrase (copy) ska visas. Välj Apply och sedan Song → Save. Öppna projektkopian igen. Kontrollera Frozen, värdena och riktningen under Pitch.
+- [ ] **06 · Skapa en kopia** Öppna Evolve i det frysta läget. Välj Save as Phrase (copy). Kontrollera att Chain-raden får en ny fras, att den låter som det frysta läget och att originalfrasen finns kvar. Prova Undo.
+
+## Automatiska kontroller
+
+73 riktade Evolve-testfall godkända på Linux. De nya testerna täcker de 32 kombinationerna av aktiva parametrar både med och utan Freeze, fyra skärmbredder, träffytor, tillägg, Remove, nollgenomgång, Follow Velocity, Bypass, Apply och Cancel. Separata kontroller av Touch och Androids Java-hjälpklasser godkända med simulerade enheter och filer. Ingen emulator eller fysisk telefon har använts.
+
 # AMBR 0.3.0 Preview 21
 
 ## Telefonprov med eget projekt

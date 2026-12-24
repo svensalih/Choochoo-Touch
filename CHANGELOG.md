@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 22
+
+- Evolve visar endast aktiva parametrar. **+ Parameter** öppnar en lista över möjliga tillägg för de valda anslagen. **Close list** stänger listan utan att ändra ljudet.
+- Dra på ett värde för att justera från den nuvarande nivån. Dra tillbaka från noll utan att släppa för att fortsätta på samma rad. Vid noll försvinner parametern när du släpper.
+- Tryck på ett namn för hjälp och **Remove**. Pitch visar riktning och enhet. Activity och Velocity visar samspel när båda används.
+- **Save as Phrase (copy)** får en egen rad när ett användbart läge har frysts och Bypass är av. Oförändrad ljudmotor och samma CCT-format som Preview 21.
+
 # AMBR 0.3.0 Preview 21
 
 - Evolve får Pitch för valda anslag, med Both, Up och Down. Cents ger finjustering och Semi ger hela halvtoner. Förändringen följer Duration och Recovery.
