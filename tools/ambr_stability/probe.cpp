@@ -182,7 +182,7 @@ struct Fixture {
       require(chipnomadQueueProjectRefresh(s.get()),"cancel");
     } else {
       auto draft=p.phrases[1];
-      draft.evolve.previewStartMs=(second%5+1)*10;
+      draft.evolve.startMs=(second%5+1)*10;
       require(chipnomadQueueRhythmPreview(s.get(),1,draft,p.grooveSettings),"preview");
     }
   }
@@ -285,7 +285,7 @@ void measure(int hz,int bpm,int mode,int block,int seconds) {
   const long actual=long(hz)*(seconds+warmup)+int(f.s->frameSampleCounter);
   const long expected=ticks*hz*5/(bpm*2);
   require(actual-expected==clockError(hz,bpm,ticks),"tick prediction");
-  require(f.p.phrases[1].evolve.previewStartMs==0,"draft leaked to project");
+  require(f.p.phrases[1].evolve.startMs==0,"draft leaked to project");
   std::printf("mode=%d hz=%d bpm=%d block=%d sec=%d calls=%zu cpu=%.3f%% first_us=%.1f p50=%.1f p99=%.1f max=%.1f cpuMax=%.1f budget=%.1f late=%d cpuLate=%d rssKiB=%ld/%ld/%ld cold=%ld/%ld steady=%ld/%ld peak=%.6f jump=%.6f zero=%ld ticks=%llu delta=%ld age=%02x evolve=%02x start=%u\n",
     mode,hz,bpm,block,seconds,used,cpu/(seconds*10000.),first,times[used/2],times[used*99/100],
     times[used-1],maxCpu,budget,late,cpuLate,rss0,rssMax,rssKiB(),coldAlloc,coldFree,allocations,frees,
@@ -394,7 +394,7 @@ void projectStudy() {
   require(save("preview.cct")==original,"audition affected CCT");
   f.edit(8);
   advance();
-  require(!f.s->audioProject.phrases[1].evolve.previewStartMs,"cancelled audition");
+  require(!f.s->audioProject.phrases[1].evolve.startMs,"cancelled audition");
   require(save("after.cct")==original,"cancel affected CCT");
   std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> copy{chipnomadCreate(),chipnomadDestroy};
   auto& loaded=copy->project;
@@ -403,7 +403,7 @@ void projectStudy() {
     const auto& ph=loaded.phrases[t];
     require(ph.steps()==f.p.phrases[t].steps() && ph.cycle==f.p.phrases[t].cycle &&
             ph.continueCycle && ph.evolve.velocity==75 && ph.evolve.timing==20 &&
-            ph.evolve.selected(ph.steps()-1) && !ph.evolve.previewStartMs,"saved phrase");
+            ph.evolve.selected(ph.steps()-1) && !ph.evolve.startMs,"saved phrase");
     const auto& sample=loaded.instruments[t].chip.sample;
     require(sample.age.amount==80 && sample.age.timed==t%2,"saved Age");
   }
@@ -488,7 +488,7 @@ void dragStudy() {
   for (int i=0;i<callbacks;++i) {
     if (i%6==0 && i) {
       auto draft=f.p.phrases[1];
-      draft.evolve.previewStartMs=1+(edits++%50);
+      draft.evolve.startMs=1+(edits++%50);
       require(chipnomadQueueRhythmPreview(f.s.get(),1,draft,f.p.grooveSettings),"drag");
     }
     const auto start=now(CLOCK_THREAD_CPUTIME_ID);

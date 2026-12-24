@@ -283,7 +283,7 @@ struct Surface {
     if (tracker(mode)) {
       if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
       if (mode==Page::phrase && r==1 && tools==Dock::selection) return 3;
-      if (mode==Page::phrase && r==1 && tools==Dock::menu) return 2;
+      if (mode==Page::phrase && r==1 && (tools==Dock::menu || tools==Dock::step)) return 2;
       if (trackRow(mode,tools,r)) return 4;
       if (r==14) return 3;
       if (r==1 && mode==Page::song && tools==Dock::closed) return 3;

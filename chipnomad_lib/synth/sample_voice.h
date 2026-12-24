@@ -133,6 +133,10 @@ class SampleVoice {
 // Render Age into an owned, finite region at the source rate (offline).
 bool samplePrintAge(InstrumentSample& owned,float wear,uint32_t phaseKey);
 
+// Shared by the voice and Save as Phrase. End is exclusive.
+struct SampleWindow { uint32_t first,last; bool reverse; };
+SampleWindow samplePlaybackWindow(const InstrumentSample& sample,uint8_t start,uint8_t end,
+                                  uint8_t sliceCount,uint8_t sliceIndex,bool forceReverse=false);
 uint8_t sampleNormalizeSlice(uint8_t slice);
 void sampleSliceFrames(uint32_t frameCount, uint8_t sliceCount, uint8_t sliceIndex,
                        uint32_t* startFrame, uint32_t* endFrame);

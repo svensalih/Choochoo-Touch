@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 20
+
+- Sample Start sparas med frasens Evolve-inställningar, markering och eventuellt fryst läge. Apply gäller alla referenser till frasen. Cancel återställer projektets värden.
+- Freeze → Save as Phrase ger en redigerbar kopia på vald Chain-rad med fasta startlägen. Tryck på ett radnummer i kopian och välj Reset start för att återställa just den noten.
+- Ett nytt projektformat, CCT 26, används när en fras eller not innehåller Sample Start. Övriga projekt fortsätter använda det lägsta format som kan lagra innehållet.
+
 # AMBR 0.3.0 Preview 19a
 
 - Drift och Drift Link följer nu även chops 109–128 och byte tillbaka till lägre nummer. Ett ensamt giltigt Slice-kommando på ett eget sampleanslag får följa spårets puls. Övriga effekter och aktiva Tables har kvar sina begränsningar.

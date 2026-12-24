@@ -20,6 +20,7 @@
 #include <sys/stat.h>
 #include "track_saturation.h"
 #include "synth/instrument_eq.h"
+#include "synth/sample_start.h"
 #include "opll_presets.h"
 #include "opl_patch.h"
 #include "four_op_patch.h"
@@ -703,7 +704,7 @@ static int projectLoadGrooves(FILE* file, Project* p) {
   return 0;
 }
 
-static int projectLoadPhrases(FILE* file, Project* p) {
+static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart) {
   int idx;
   bool hasDynamics=false;
 
@@ -783,13 +784,22 @@ static int projectLoadPhrases(FILE* file, Project* p) {
       p->phrases[idx].rows[c].volume = scanPhraseVolume(line + 7);
       if (auto* detail=strstr(line," hit=")) {
         int us=0,n=0;
-        unsigned input=0,gain=0,rest=0;
+        unsigned input=0,gain=0,rest=0,start=0;
         if (projectFileVersion<25 || step.note>=p->pitchTable.length ||
-            sscanf(detail," hit=%6d,%3u,%5u,%1u%n",&us,&input,&gain,&rest,&n)!=4 ||
-            (detail[n] && (detail+n!=timing || !step.timing)) ||
+            sscanf(detail," hit=%6d,%3u,%5u,%1u%n",&us,&input,&gain,&rest,&n)!=4) return 1;
+        if (projectFileVersion>=26) {
+          if (detail[n++]!=',') return 1;
+          const size_t digits=strspn(detail+n,"0123456789");
+          if (!digits || digits>5) return 1;
+          start=unsigned(strtoul(detail+n,nullptr,10));
+          if (start>1000u*SampleStart::maxMs) return 1;
+          n+=int(digits);
+          hasStart|=start!=0;
+        }
+        if ((detail[n] && (detail+n!=timing || !step.timing)) ||
             us< -30000 || us>30000 || input>PHRASE_VOLUME_MAX || gain>65535 ||
             bool(input)!=bool(gain) || rest>1) return 1;
-        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest)};
+        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest),uint16_t(start)};
         if (!step.dynamics.any() || (gain && !step.hasTrim())) return 1;
         hasDynamics=true;
       }
@@ -1093,7 +1103,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 25.0") == 0) {
+    if (strcmp(version, " 26.0") == 0) {
+      projectFileVersion = 26;
+    } else if (strcmp(version, " 25.0") == 0) {
       projectFileVersion = 25;
     } else if (strcmp(version, " 24.0") == 0) {
       projectFileVersion = 24;
@@ -1545,7 +1557,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
   snprintf(projectFileError, 40, "Invalid groove data");
   if (projectLoadGrooves(file, &p)) return 1;
   snprintf(projectFileError, 40, "Invalid phrase data");
-  if (projectLoadPhrases(file, &p)) return 1;
+  bool hasStart=false;
+  if (projectLoadPhrases(file, &p, hasStart)) return 1;
   snprintf(projectFileError, 40, "Invalid instrument data");
   if (projectLoadInstruments(file, &p)) { projectFree(&p); return 1; }
   snprintf(projectFileError, 40, "Invalid table data");
@@ -1618,7 +1631,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
-      unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0;
+      unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0,start=0;
       bool frozen=false;
       uint32_t frozenTick=0;
       int consumed=0;
@@ -1638,6 +1651,15 @@ static int projectLoadInternal(FILE* file, Project* project) {
           if (sscanf(tail," %1u%n",&follow,&consumed)!=1 ||
               follow>1 || (follow && (!v || !activity))) break;
           tail+=consumed;
+          if (projectFileVersion>=26) {
+            if (*tail!=' ') break;
+            ++tail;
+            const size_t digits=strspn(tail,"0123456789");
+            if (!digits || digits>2) break;
+            start=unsigned(strtoul(tail,nullptr,10));
+            if (start>SampleStart::maxMs) break;
+            tail+=digits;
+          }
           if (projectFileVersion>=24) {
             // A dash marks an unfrozen phrase. Tick zero is a valid capture.
             if (*tail!=' ' || !tail[1]) break;
@@ -1658,13 +1680,14 @@ static int projectLoadInternal(FILE* file, Project* project) {
         if (*tail!=' ' || sscanf(tail,"%3u %c",&timing,&extra)!=1 ||
             timing>EvolveSettings::maxTimingMs) break;
       } else if (sscanf(tail," %c",&extra)==1) break;
-      if (!v && !timing && !activity) break;
+      if (!v && !timing && !activity && !start) break;
+      hasStart|=start!=0;
       hasTiming|=timing!=0;
       hasActivity|=activity!=0;
       auto& phrase=p.phrases[index];
       EvolveSettings settings{{words[0],words[1],words[2],words[3]},uint16_t(seed),
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
-                              uint8_t(frozen),0,frozenTick};
+                              uint8_t(frozen),uint8_t(start),frozenTick};
       bool valid=settings.any();
       for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
       if (!valid) break;
@@ -1674,6 +1697,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
     }
     if ((!found && projectFileVersion<25) || (projectFileVersion==21 && !hasTiming) || (projectFileVersion==22 && !hasActivity) ||
         (projectFileVersion==23 && !hasFollow) || (projectFileVersion==24 && !hasFreeze) ||
+        (projectFileVersion==26 && !hasStart) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -2204,8 +2228,11 @@ static int projectSavePhrases(FILE* file, Project* project, int format) {
                   eq.hz[0],eq.gain[0],eq.hz[1],eq.gain[1],eq.hz[2],eq.gain[2]);
         if (widths) fprintf(file," q=%d,%d,%d",eq.q[0],eq.q[1],eq.q[2]);
         const auto detail=savedDynamics(row,project->pitchTable.length);
-        if (detail.any()) fprintf(file," hit=%d,%u,%u,%u",int(detail.micros),
-          unsigned(detail.input),unsigned(detail.gain),unsigned(detail.rest));
+        if (detail.any()) {
+          fprintf(file," hit=%d,%u,%u,%u",int(detail.micros),
+            unsigned(detail.input),unsigned(detail.gain),unsigned(detail.rest));
+          if (format>=26) fprintf(file,",%u",unsigned(detail.startMicros));
+        }
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
         fputc('\n',file);
@@ -2294,16 +2321,20 @@ static int projectSaveInternal(FILE* file, Project* project) {
   for (auto link:project->grooveSettings.links) if (link.source) format=18;
   for (auto d:project->grooveSettings.drift) if (d.amount && d.mode) format=19;
   for (const auto& ph:project->phrases) if (ph.evolve.enabled() && ph.evolve.any()) {
-    if (ph.evolve.frozen) { format=24; break; }
-    if (ph.evolve.followsVelocity()) format=23;
+    if (ph.evolve.startMs) { format=26; break; }
+    if (ph.evolve.frozen) format=24;
+    else if (ph.evolve.followsVelocity() && format<23) format=23;
     else if (ph.evolve.activity && format<22) format=22;
     else if (ph.evolve.timing && format<21) format=21;
     else if (format<20) format=20;
   }
   for (const auto& ph:project->phrases) {
-    for (int i=0;i<ph.steps();++i)
-      if (savedDynamics(ph.rows[i],project->pitchTable.length).any()) { format=25; break; }
-    if (format==25) break;
+    if (format==26) break;
+    for (int i=0;i<ph.steps();++i) {
+      const auto detail=savedDynamics(ph.rows[i],project->pitchTable.length);
+      if (detail.startMicros) { format=26; break; }
+      if (detail.any()) format=25;
+    }
   }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
@@ -2449,6 +2480,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (format>=21) fprintf(file," %u",unsigned(e.timing));
       if (format>=22) fprintf(file," %u",unsigned(e.activity));
       if (format>=23) fprintf(file," %d",int(e.followsVelocity()));
+      if (format>=26) fprintf(file," %u",unsigned(e.startMs));
       if (format>=24) {
         if (e.frozen) fprintf(file," %u",unsigned(e.frozenTick));
         else fputs(" -",file);

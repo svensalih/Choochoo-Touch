@@ -892,7 +892,7 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve row marks match frozen copies and preserv
 }
 
 namespace touch::rhythm_test {
-TEST_CASE_FIXTURE(Editor,"Evolve Sample Start supports a high chop alone and prevents partial commits") {
+TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens without losing Freeze") {
   auto& p=chipnomadState->project;
   auto& inst=p.instruments[0];
   getInstrumentFunctions(InstrumentType::Sample).init(&inst);
@@ -924,10 +924,10 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start supports a high chop alone and pre
   REQUIRE_FALSE(originalBatch());
   const auto sound=hear().phrase.evolve;
   CHECK(sound.velocity==0);
-  CHECK(sound.previewStartMs==22);
+  CHECK(sound.startMs==22);
   CHECK(sound.selected(0));
   CHECK(std::string(batchText(2,0))=="Start  1 of 1");
-  CHECK(std::string(batchText(11,0))=="Preview only - not saved");
+  CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
   auto& status=chipnomadState->uiPlaybackStatus;
   status.transportPlaying=1;
   status.evolve[0]={1,50,false,192,51};
@@ -937,16 +937,35 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start supports a high chop alone and pre
   REQUIRE(batch.evolveFrozen);
   CHECK(hear().phrase.evolve.frozenTick==192);
   CHECK(std::string(batchText(9,0))=="Frozen  50 %");
-  CHECK_FALSE(canSaveEvolvedPhrase());
-  batchTap(11,0);
-  CHECK(commits==0); CHECK(batchOpen);
+  CHECK(canSaveEvolvedPhrase());
+  CHECK(std::string(batchText(11,0))=="Save as Phrase (copy)");
   batchTap(12,0);
   CHECK(hear().phrase.evolve.bypass==1);
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  batchTap(12,0);
   batchTap(13,0);
-  CHECK(commits==0); CHECK(batchOpen);
-  CHECK_FALSE(hear().phrase.evolve.enabled());
+  REQUIRE_FALSE(batchOpen); REQUIRE(commits==1);
+  REQUIRE(ph.evolve.startMs==22);
+  CHECK(ph.evolve.frozenTick==192);
+  CHECK(ph.evolve.selected(0));
+  EvolveMarks view;
+  CHECK(view.update(p,0,0,status,1));
+  CHECK(view.changed.has(0));
+  CHECK_FALSE(view.resting.has(0));
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(batch.evolveFrozen);
+  CHECK(batch.evolveStartMs==22);
+  CHECK(canSaveEvolvedPhrase());
+  rhythmControl(1).set(9);
+  batchTap(14,2);
+  CHECK(ph.evolve.startMs==22);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(1).set(0);
+  CHECK_FALSE(canSaveEvolvedPhrase());
+  CHECK(std::string(batchText(13,0))=="Apply off");
   batchTap(13,0);
-  CHECK_FALSE(batchOpen); CHECK(commits==0);
+  CHECK_FALSE(batchOpen); CHECK(commits==2);
   CHECK_FALSE(ph.evolve.enabled());
 }
 
@@ -968,27 +987,27 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start off restores the original mask, Ap
   rhythmControl(1).set(10);
   CHECK(hear().phrase.evolve.selected(2));
   batch.evolveFrozen=true; batch.evolveFrozenTick=96;
-  CHECK_FALSE(canSaveEvolvedPhrase());
-  batchTap(13,0);
+  CHECK(canSaveEvolvedPhrase());
+  rhythmControl(1).set(0);
   CHECK(commits==0);
   CHECK(canSaveEvolvedPhrase());
   const auto sound=hear().phrase.evolve;
-  CHECK_FALSE(sound.previewStartMs);
+  CHECK_FALSE(sound.startMs);
   CHECK_FALSE(sound.selected(2));
   CHECK(sound.selected(0));
   batchTap(13,0);
   CHECK(commits==1);
-  CHECK_FALSE(ph.evolve.previewStartMs);
+  CHECK_FALSE(ph.evolve.startMs);
   CHECK_FALSE(ph.evolve.selected(2));
   CHECK(ph.evolve.frozenTick==96);
   openBatch(int(BatchOp::evolve));
   CHECK(originalBatch());
   rhythmControl(1).set(15);
   CHECK_FALSE(originalBatch());
-  CHECK(hear().phrase.evolve.previewStartMs==15);
+  CHECK(hear().phrase.evolve.startMs==15);
   batchTap(14,2);
   CHECK(commits==1); CHECK_FALSE(batchOpen);
-  CHECK_FALSE(ph.evolve.previewStartMs);
+  CHECK_FALSE(ph.evolve.startMs);
   CHECK_FALSE(ph.evolve.selected(2));
 }
 }

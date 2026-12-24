@@ -115,7 +115,7 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
   int phrase=-1;
-  int count=0;
+  int count=0,startCount=0;
   uint8_t position[PHRASE_STEPS]{};
   uint8_t startPosition[PHRASE_STEPS]{};
   uint8_t restOrder[PHRASE_STEPS]{};
@@ -128,13 +128,13 @@ struct EvolveGroup {
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
-    int starts=0;
+    startCount=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
       const bool selected=i<limit && settings.selected(i);
       position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
-      startPosition[i]=settings.previewStartMs && selected && evolveStartEligible(project,ph.rows[i])
-          ? ++starts:0;
+      startPosition[i]=settings.startMs && selected && evolveStartEligible(project,ph.rows[i])
+          ? ++startCount:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
     }
   }
@@ -195,30 +195,54 @@ inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int
 // Stable per source row, including Cycle repeats. No sequencer RNG draw or
 // rotation on recovery. Give the first two hits distinct, predictable depths.
 inline SampleStart evolveSampleStart(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
-  if (!e.previewStartMs || e.bypass || !e.selected(row) || !group.startPosition[row]) return {};
+  if (!e.startMs || e.bypass || !e.selected(row) || !group.startPosition[row]) return {};
   const unsigned n=group.startPosition[row];
   const auto key=evolveHash((uint32_t(row)+1u)*0x165667b1u+e.seed);
   const float weight=n==1 ? 1.f:n==2 ? .25f:.25f+(key&0xffffu)*(.75f/65535.f);
   bool returning;
-  return {e.previewStartMs,weight*evolveProgress(e,ticks,returning)};
+  return {e.startMs,weight*evolveProgress(e,ticks,returning)};
 }
 
 inline float noteTimingMs(const PhraseRow& row,float offset) {
   return std::clamp(row.dynamics.micros*.001f+offset,-30.f,30.f);
 }
 
+// Only plain sample hits or a single SLI reach this path. Resolve the
+// source window for the selected Chain occurrence, using the same unsigned
+// transpose, pitch clamp and explicit slice precedence as the player.
+inline uint32_t evolveStartFrames(const Project& p,const PhraseRow& row,int transpose,SampleStart start) {
+  const auto& inst=p.instruments[row.instrument];
+  const auto& s=inst.chip.sample;
+  const uint8_t count=sampleActsAsSliced(&s) ? sampleDecodeSliceCount(s.slice):0;
+  uint8_t index=0;
+  if (count) {
+    const uint8_t pitch=row.note+(inst.transposeEnabled ? transpose:0);
+    if (pitch!=EMPTY_VALUE_8) index=std::min<int>(pitch,p.pitchTable.length-1)%count;
+    for (auto fx:row.fx) if (fx.command==fxSLI && fx.value) index=fx.value-1;
+  }
+  const auto w=samplePlaybackWindow(s,s.start,s.end,count,index);
+  return w.last>w.first ? start.offset(w.last-w.first,s.sampleRate):0;
+}
+
 // Evaluate the editor draft, which may have a different selection and settings
 // from the committed phrase. Only the reachable source rows are materialized.
-inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result) {
-  if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || e.previewStartMs || !e.enabled()) return false;
+inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result,int transpose=0) {
+  if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e);
-  if (!group.count) return false;
+  if (!group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
   result=p.phrases[id];
   result.evolve={};
-  for (int i=0;i<result.steps();++i) if (group.position[i]) {
+  for (int i=0;i<result.steps();++i) {
     auto& row=result.rows[i];
     auto& d=row.dynamics;
+    if (group.startPosition[i]) {
+      auto start=evolveSampleStart(e,group,i,e.frozenTick);
+      start.baseMicros=d.startMicros;
+      const auto frames=evolveStartFrames(p,row,transpose,start);
+      d.startMicros=SampleStart::micros(frames,p.instruments[row.instrument].chip.sample.sampleRate);
+    }
+    if (!group.position[i]) continue;
     d.rest=group.rests(e,i,e.frozenTick);
     const float timing=evolveTimingMs(e,group,i,e.frozenTick);
     d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));

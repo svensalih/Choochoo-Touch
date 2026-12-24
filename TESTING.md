@@ -1,3 +1,20 @@
+# AMBR 0.3.0 Preview 20
+
+## Telefonprov med eget projekt
+
+Börja med **Save As** och behåll originalet i Preview 19a. Använd två noter på samma rena sampling med minst 80 ms ljud och eget instrument och volym per not. Välj Speed 100 % på ett engångsljud utan ytterligare rad-FX.
+
+- [ ] **01** Öppna Phrase → Menu → Evolve. Välj Sample Start 20 ms, Duration 1 Bar, Recovery Off och övriga mängder Off. Stop och Play. Efter en takt bör Last start växla mellan 20 och 5 ms. Jämför med Bypass.
+- [ ] **02** Apply och sedan Song → Save. Öppna igen. Kontrollera 20 ms och att ofryst rörelse börjar om.
+- [ ] **03** Ändra till 5 ms och avbryt med Cancel. Öppna Evolve igen. 20 ms ska finnas kvar.
+- [ ] **04** Spela till 100 %, tryck Freeze och Apply. Spara, öppna igen och kontrollera att Frozen finns kvar och hörs från början.
+- [ ] **05** Välj Save as Phrase (copy). Kontrollera nytt frasnummer och samma attack. Tryck på ett radnummer, välj Reset start och prova Undo. Övriga noter ska behålla sitt startläge.
+- [ ] **06** Prova korta chops, chop 128, transponering i Chain och ett projekt med flera aktiva spår. Lyssna särskilt efter avbrott, klick och tappade slag. Spara och öppna igen.
+
+## Automatiska kontroller
+
+64 riktade tester med 234 145 kontroller godkändes på Linux. De omfattar bland annat en fras med endast chop 128, fördröjda slag, Cycle, transponering, Undo, Freeze, Cancel, felaktiga fält i CCT 26 och export till WAV och separata spår. Kör `make -C tracker -f Makefile.test -j4` för hela sviten.
+
 # AMBR 0.3.0 Preview 19a
 
 **Riktade kontroller på Linux.** 136 tester och 432 922 kontroller godkändes för Drift, Age, Evolve och samplerröster. Testet av Drift Link mäter anslagen och Age-regionen för 128 chops i ordning. Prova också `bash tools/ambr_stability/run.sh full` och `bash tools/ambr_stability/age.sh`. Återhämtning efter lång vila kontrolleras automatiskt med en snabbspolad räknare.

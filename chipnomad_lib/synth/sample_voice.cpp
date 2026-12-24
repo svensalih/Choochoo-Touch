@@ -351,6 +351,65 @@ void sampleSliceFrames(uint32_t frameCount, uint8_t sliceCount, uint8_t sliceInd
   if (*endFrame > frameCount) *endFrame = frameCount;
 }
 
+SampleWindow samplePlaybackWindow(const InstrumentSample& sample,uint8_t start,uint8_t end,
+                                  uint8_t sliceCount,uint8_t sliceIndex,bool forceReverse) {
+  SampleWindow window{};
+  // Phase 1: sliceCount arrives already decoded from the sentinel by the
+  // caller. Samples with populated sliceBounds play their stored boundaries
+  // (manual edits, AUTO detection); legacy samples with empty bounds keep
+  // the even-division fallback.
+  sliceCount = sampleNormalizeSlice(sliceCount);
+  if (sliceCount) {
+    // When slicing is enabled, divide the LOOP REGION (start to end) into slices
+    // This ensures slices follow the start/end markers
+    uint32_t loopStartFrame = sampleFirstAt(sample,start);
+    uint32_t loopEndFrame = sampleLastAt(sample,end);
+    if (loopStartFrame > loopEndFrame) {
+      uint32_t swap = loopStartFrame;
+      loopStartFrame = loopEndFrame;
+      loopEndFrame = swap + 1;
+    }
+    uint32_t loopLength = loopEndFrame > loopStartFrame ? loopEndFrame - loopStartFrame : sample.frameCount;
+
+    const int boundsPopulated = sample.sliceBounds[0] != 0 ||
+      (sliceCount > 1 && sample.sliceBounds[1] != 0);
+    if (sliceCount <= PROJECT_SAMPLE_MAX_SLICES && boundsPopulated && sliceIndex < sliceCount) {
+      // Stored boundaries: this slice starts at its bound and ends at the
+      // next bound (the loop end for the last slice).
+      window.first = sample.sliceBounds[sliceIndex];
+      window.last = sliceIndex + 1 < sliceCount ? sample.sliceBounds[sliceIndex + 1]
+                                              : loopEndFrame;
+      window.reverse = forceReverse != 0;
+    } else {
+      uint32_t sliceStart, sliceEnd;
+      sampleSliceFrames(loopLength, sliceCount, sliceIndex, &sliceStart, &sliceEnd);
+
+      // Map slice to absolute frame positions within the loop region
+      window.first = loopStartFrame + sliceStart;
+      window.last = loopStartFrame + sliceEnd;
+      window.reverse = forceReverse != 0;
+    }
+  } else {
+    auto startFrame = sampleFirstAt(sample,start);
+    auto endFrame = sampleLastAt(sample,end);
+    // SPL 01 forces reverse regardless of the marker order; the legacy
+    // Start > End marker convention still applies when not forced. The
+    // window is stored ascending either way - reverse playback walks it
+    // from the high end down (see noteOn).
+    window.reverse = forceReverse != 0 || start > end;
+    if (startFrame > endFrame) {
+      uint32_t swap = startFrame;
+      startFrame = endFrame;
+      endFrame = swap;
+    }
+    window.first = startFrame;
+    window.last = endFrame;
+  }
+  if (window.last <= window.first) window.last = window.first + 1;
+  if (window.last > sample.frameCount) window.last = sample.frameCount;
+  return window;
+}
+
 void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
                             float gain, float speedPercent, uint8_t start, uint8_t end, uint8_t loopMode,
                             uint16_t cutoffHz, uint8_t resonance, int attack, int decay,
@@ -379,61 +438,10 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
     stretch_.configure(sample, stretchMode, speedPercent, tickRateHz, pitchCents / 100.0f, stretchStart, stretchEnd, loopMode, loopStart);
   }
 
-  uint32_t startFrame;
-  uint32_t endFrame;
-  // Phase 1: sliceCount arrives already decoded from the sentinel by the
-  // caller. Samples with populated sliceBounds play their stored boundaries
-  // (manual edits, AUTO detection); legacy samples with empty bounds keep
-  // the even-division fallback.
-  sliceCount = sampleNormalizeSlice(sliceCount);
-  if (sliceCount) {
-    // When slicing is enabled, divide the LOOP REGION (start to end) into slices
-    // This ensures slices follow the start/end markers
-    uint32_t loopStartFrame = sampleFirstAt(*sample_,start);
-    uint32_t loopEndFrame = sampleLastAt(*sample_,end);
-    if (loopStartFrame > loopEndFrame) {
-      uint32_t swap = loopStartFrame;
-      loopStartFrame = loopEndFrame;
-      loopEndFrame = swap + 1;
-    }
-    uint32_t loopLength = loopEndFrame > loopStartFrame ? loopEndFrame - loopStartFrame : sample_->frameCount;
-
-    const int boundsPopulated = sample_->sliceBounds[0] != 0 ||
-      (sliceCount > 1 && sample_->sliceBounds[1] != 0);
-    if (sliceCount <= PROJECT_SAMPLE_MAX_SLICES && boundsPopulated && sliceIndex < sliceCount) {
-      // Stored boundaries: this slice starts at its bound and ends at the
-      // next bound (the loop end for the last slice).
-      startFrame_ = sample_->sliceBounds[sliceIndex];
-      endFrame_ = sliceIndex + 1 < sliceCount ? sample_->sliceBounds[sliceIndex + 1]
-                                              : loopEndFrame;
-      reverse_ = forceReverse != 0;
-    } else {
-      uint32_t sliceStart, sliceEnd;
-      sampleSliceFrames(loopLength, sliceCount, sliceIndex, &sliceStart, &sliceEnd);
-
-      // Map slice to absolute frame positions within the loop region
-      startFrame_ = loopStartFrame + sliceStart;
-      endFrame_ = loopStartFrame + sliceEnd;
-      reverse_ = forceReverse != 0;
-    }
-  } else {
-    startFrame = sampleFirstAt(*sample_,start);
-    endFrame = sampleLastAt(*sample_,end);
-    // SPL 01 forces reverse regardless of the marker order; the legacy
-    // Start > End marker convention still applies when not forced. The
-    // window is stored ascending either way - reverse playback walks it
-    // from the high end down (see noteOn).
-    reverse_ = forceReverse != 0 || start > end;
-    if (startFrame > endFrame) {
-      uint32_t swap = startFrame;
-      startFrame = endFrame;
-      endFrame = swap;
-    }
-    startFrame_ = startFrame;
-    endFrame_ = endFrame;
-  }
-  if (endFrame_ <= startFrame_) endFrame_ = startFrame_ + 1;
-  if (endFrame_ > sample_->frameCount) endFrame_ = sample_->frameCount;
+  const auto window=samplePlaybackWindow(*sample_,start,end,sliceCount,sliceIndex,forceReverse);
+  startFrame_=window.first;
+  endFrame_=window.last;
+  reverse_=window.reverse;
   if (!kCacheConfigurations || !stepConfigured_ || stepSampleRate_ != sample_->sampleRate ||
       stepPitchCents_ != pitchCents) {
     step_ = (sample_->sampleRate / outputSampleRate_) * pow(2.0, pitchCents / 1200.0);
@@ -694,7 +702,7 @@ uint32_t SampleVoice::noteOn(SampleStart start) {
   xfade_.reset();
   position_ = reverse_ ? (double)endFrame_ - 1.0 : startFrame_;
   uint32_t skipped=0;
-  if (start.amountMs && !reverse_ && !loopMode_ && !granular_ && timeStretch_==1.f) {
+  if ((start.amountMs || start.baseMicros) && !reverse_ && !loopMode_ && !granular_ && timeStretch_==1.f) {
     skipped=start.offset(endFrame_-startFrame_,sample_->sampleRate);
     position_+=skipped;
   }

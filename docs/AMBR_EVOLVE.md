@@ -1,6 +1,15 @@
-# Evolve i AMBR 0.3.0 Preview 19
+# Evolve i AMBR 0.3.0 Preview 20
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Spara Sample Start
+
+**Använd först Save As** för att behålla en äldre projektfil. Projekt med Sample Start kräver Preview 20 eller senare.
+
+- **Apply** behåller rörelsen i frasen. Den följer med överallt där samma fras används. Tryck **Song → Save** för att spara projektet på telefonen. Med en ofryst fras börjar rörelsen om när du startar om låten.
+- **Freeze → Apply** håller kvar läget. Det följer med när du sparar och öppnar projektet. **Unfreeze** fortsätter rörelsen.
+- **Freeze → Save as Phrase (copy)** skapar en ny fras med fasta startlägen på aktuell rad i Chain. Evolve är av i kopian. Originalfrasen finns kvar. Tryck på ett radnummer i kopian och välj **Reset start** för att återfå attacken på den noten. Undo kan ångra ändringen.
+- **Cancel** tar bort hela utkastet. För att stänga av en sparad rörelse, dra Sample Start till Off och välj Apply. Fasta lägen i en sparad kopia finns kvar tills du återställer dem.
 
 ## Prova Sample Start
 
@@ -13,7 +22,7 @@
 
 **Korta chops** får högst en fjärdedels förflyttning och behåller minst 5 ms om så mycket finns. För ett ljud på 20 ms blir högsta värdet därför 5 ms. Även höga chopnummer som använder Slice fungerar. Övriga rad-FX, Tables, modulation, loopar och stretch är undantagna i provet.
 
-**Preview only - not saved** gäller medan Sample Start är på. **Cancel** tar bort hela utkastet. **Turn Sample Start off** tar bara bort startförflyttningen. Därefter kan du använda Apply eller Save as Phrase med de övriga Evolve-inställningarna som tidigare. Sample Start påverkar inga sparade ljudfiler.
+**Bypass** låter dig jämföra med frasens grundläge. Om du använder Evolve på en redan sparad kopia hörs dess fasta startlägen även med Bypass. En ny förflyttning använder det utrymme som återstår. Originalsamplet och chopgränserna är alltid kvar.
 
 ## Se vad som händer
 
@@ -26,7 +35,7 @@ Efter **Apply** syns följande tecken vid radnumren i vanliga Phrase.
 | Tecken | Betydelse |
 | --- | --- |
 | `x` | Slaget vilar i Evolve. Noten finns kvar. |
-| `~` | Evolve ändrar anslagsstyrka eller timing på det här slaget. |
+| `~` | Evolve ändrar anslagsstyrka, timing eller startläge på det här slaget. |
 | **Rest** i notcellen | Slaget vilar i en sparad kopia. Tryck på Rest för att väcka det. |
 
 Räknaren gäller de valda slag som Evolve kan nå. Cycle kan upprepa samma slag flera gånger i takten. Nästa not kan behöva ärva ett instruments nummer eller volym. Då kan motorn låta ett markerat slag spela ändå.
@@ -46,7 +55,7 @@ Räknaren gäller de valda slag som Evolve kan nå. Cycle kan upprepa samma slag
 2. Tryck **Freeze** när du hör något du gillar. Välj **Save as Phrase** ovanför Bypass. Alternativet visas när minst ett valt slag kan nås och Bypass är av. Om du redan har sparat ett fryst läge kan du öppna Evolve och välja Save as Phrase direkt, även med uppspelningen stoppad.
 3. AMBR öppnar en ny fras på den aktuella raden i Chain. Evolve är av i kopian. Du kan fortsätta spela, ändra noter och nivåer eller köra Evolve igen på kopian. Tryck på **Rest** för att väcka ett vilande slag med dess tidigare not och instrument.
 4. För att hitta originalet, gå till **Chain** och tryck i kolumnen **Phrase**. Där finns även fraser som saknar plats i arrangemanget. Dubbeltryck på originalets nummer för att placera det på raden. Ett **Undo** direkt efter Save as Phrase ångrar både kopian och bytet.
-5. Spara hela projektet under nytt namn med **Save As**. Projekt med nya notvärden använder CCT 25 och kräver minst Preview 17.
+5. Spara hela projektet under nytt namn med **Save As**. Fasta notvärden utan Sample Start använder CCT 25 från Preview 17. Sparade startlägen använder CCT 26 från Preview 20.
 
 **Save as Phrase** sparar den aktuella variationen i en ny fras. Originalfrasen behåller sina tidigare inställningar. Om en Chain är delad får den valda Song-cellen en egen Chain med samma övriga rader och transponeringar. **Apply** sparar i stället Evolve i originalfrasen, för alla dess förekomster. Du kan välja Save as Phrase utan att trycka Apply först.
 

@@ -249,7 +249,7 @@ class EvolveMemory {
       const auto& e=p.phrases[id].evolve;
       if (!e.enabled()) continue;
       display.phrasePlusOne=id+1;
-      if (e.previewStartMs && !e.bypass && previous.phrasePlusOne==display.phrasePlusOne)
+      if (e.startMs && !e.bypass && previous.phrasePlusOne==display.phrasePlusOne)
         display.lastStartPlusOne=previous.lastStartPlusOne;
       display.ticks=e.timeAt(elapsed[t][id]);
       const float value=evolveProgress(e,display.ticks,display.returning);
@@ -285,7 +285,7 @@ class EvolveMemory {
     const auto request=pendingStart[t];
     cancelStart(t);
     const auto frames=voice.noteOn(request.start);
-    if (active[t].phrasePlusOne==request.phrase+1)
+    if (request.start.amountMs && active[t].phrasePlusOne==request.phrase+1)
       active[t].lastStartPlusOne=uint16_t(1+(uint64_t(frames)*10000+request.rate/2)/request.rate);
   }
   float attack(Project& p,int t,const PlaybackTrackState& track) {
@@ -296,12 +296,15 @@ class EvolveMemory {
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return 1.f;
     const float trim=row.trim();
-    if ((!e.velocity && !e.previewStartMs) || e.bypass || !e.selected(track.liveStep)) return trim;
+    const bool live=(e.velocity || e.startMs) && !e.bypass && e.selected(track.liveStep);
+    const bool fixed=row.dynamics.startMicros && evolveStartEligible(p,row);
+    if (!live && !fixed) return trim;
     auto& group=groups[t];
-    if (group.phrase!=id) group.prepare(p,id);
+    if (live && group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
       if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return trim;
-    if (e.previewStartMs && group.startPosition[track.liveStep] &&
+    const bool moving=live && e.startMs && group.startPosition[track.liveStep];
+    if ((fixed || moving) &&
         track.chordVoiceCount==1 && !track.note.layerGainActive && !track.midiPending &&
         track.mode!=PlaybackMode::none && track.note.volume) {
       // A clean row can still inherit active FX from an earlier event.
@@ -316,10 +319,13 @@ class EvolveMemory {
         for (auto cell:row.fx) if (cell.command==fxSLI && cell.value==sli.fxValue) explicitSlice=true;
         if (!explicitSlice) clean=false;
       }
-      if (clean) pendingStart[t]={evolveSampleStart(e,group,track.liveStep,elapsed[t][id]),
-                                 p.instruments[row.instrument].chip.sample.sampleRate,id};
+      if (clean) {
+        auto start=moving ? evolveSampleStart(e,group,track.liveStep,elapsed[t][id]):SampleStart{};
+        start.baseMicros=row.dynamics.startMicros;
+        pendingStart[t]={start,p.instruments[row.instrument].chip.sample.sampleRate,id};
+      }
     }
-    return trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
+    return live ? trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]):trim;
   }
 };
 

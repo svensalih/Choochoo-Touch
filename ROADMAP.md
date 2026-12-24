@@ -1,12 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 19a · Separat testgren
+Android · 0.3.0 Preview 20 · Separat testgren
+
+## Preview 20 • Spara Sample Start
+
+[Guiden för Evolve](docs/AMBR_EVOLVE.md) beskriver Apply, Cancel, Freeze, Save as Phrase och Reset start. CCT 26 lagrar rörelsen per fras eller en fast startpunkt per not. Preview 19a kan ligga kvar för jämförelse.
+
+**Nästa avstämning.** Utvärdera sparade startlägen, ljudet i korta och transponerade chops och återöppning på Android. Preview 19a har fått lovande första återkoppling. Längre telefonprov av stabilitet och flera samtidiga spår återstår. Inga ytterligare parametrar är beslutade.
 
 ## Preview 19a • Stabilisering
 
 Drift och Drift Link tillåter en giltig Slice per komplett sampleanslag. Age har längre klocka och färre beräkningar per ljudram. Se [telefonproven](TESTING.md) och [Drift-guiden](docs/AMBR_DRIFT.md).
 
-Kvar att utvärdera på Android är rätt ljudregion efter byte av chop, långa sessioner med åtta spår, ljudavbrott och CPU-kostnad. Buffertstorleken är oförändrad. Sparat Sample Start kräver ett eget beslut efter lyssning.
+Kvar att utvärdera på Android är rätt ljudregion efter byte av chop, långa sessioner med åtta spår, ljudavbrott och CPU-kostnad. Buffertstorleken är oförändrad. Sparat Sample Start följs upp i Preview 20.
 
 ## Stabilitetsgranskning efter Preview 19
 

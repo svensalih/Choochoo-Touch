@@ -35,7 +35,8 @@ struct Batch {
     evolveFrozenTick=e.frozenTick;
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
-    evolveStartMs=evolveStarts=0;
+    evolveStartMs=e.startMs;
+    evolveStarts=0;
     evolveStartRows=0;
     evolveRows=0;
     evolveCount=evolveTotal=evolveReachable=0;
@@ -63,18 +64,19 @@ struct Batch {
     if (!evolveCount && !e.enabled()) evolveVelocity=0;
   }
   bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity || evolveStartMs; }
-  bool hasEvolveTarget() const { return evolveReachable || (evolveStartMs && evolveStarts); }
+  bool hasEvolveTarget() const {
+    return (evolveReachable && (evolveVelocity || evolveTiming || evolveActivity)) ||
+           (evolveStartMs && evolveStarts);
+  }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
-    // The listening trial never expands the saved selection or commits a
-    // partial version of a sound that the current project format cannot store.
-    if (!preview && (evolveStartMs || !evolveOn())) return {};
+    if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
-    if (preview && evolveStartMs) rows|=evolveStartRows;
+    if (evolveStartMs) rows|=evolveStartRows;
     if (!rows) return {};
     EvolveSettings e{};
     e.seed=evolveSeed;
-    e.previewStartMs=uint8_t(evolveStartMs);
+    e.startMs=uint8_t(evolveStartMs);
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
     e.timing=uint8_t(evolveTiming);

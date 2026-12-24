@@ -433,8 +433,9 @@ struct StepDynamics {
   uint16_t gain; // fraction of 65535, zero means unity
   uint8_t input;
   uint8_t rest;
+  uint16_t startMicros; // Frozen sample offset from the resolved slice start.
 
-  bool any() const { return micros || gain || rest; }
+  bool any() const { return micros || gain || rest || startMicros; }
   int level() const {
     const int v=(uint32_t(input)*gain+32767u)/65535u;
     return v ? v:1;
@@ -484,10 +485,10 @@ struct EvolveSettings {
   uint8_t activity; // percent of selected hits resting at peak, 0..100
   uint8_t followVelocity; // rank Activity by this cycle's velocity targets
   uint8_t frozen;
-  uint8_t previewStartMs; // Audition snapshot only. Never written to the editor project or CCT.
+  uint8_t startMs; // Maximum skip for Sample Start, 0..50 ms.
   uint32_t frozenTick; // exact Evolve time, including completed cycles and direction
   static constexpr int maxTimingMs=30;
-  bool enabled() const { return velocity || timing || activity || previewStartMs; }
+  bool enabled() const { return velocity || timing || activity || startMs; }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 

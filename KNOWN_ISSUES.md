@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 20
+
+- **Använd Save As för arbetskopian.** Preview 19a och äldre kan inte öppna CCT 26. Glöm inte att även en fras som ligger kvar i listan utan att spelas kan innehålla Sample Start.
+- Förflyttningen gäller framåtriktade engångsljud och chops med Speed 100 %, eget instrument och positiv volym. En giltig Slice får finnas. Övriga rad-FX, aktiva Tables, modulation, omvänd uppspelning, loopar och stretch är undantagna. Kvarvarande effekter från tidigare slag kan också hindra en förflyttning.
+- En fryst kopia sparar ett läge i varje berörd not. En pågående röst, Drift, Age och effekternas tillstånd ingår inte i kopian. Efter byte till en kortare chop kan AMBR minska förflyttningen för att skydda slutet av ljudet.
+- Uppspelning och installation på telefon samt längre sessioner med åtta spår återstår att verifiera. Tidigare uppmätta toppar i ljudtråden följs fortfarande upp.
+
 # AMBR 0.3.0 Preview 19a
 
 - Begränsningen med ett ensamt giltigt SLI i Drift från Preview 19 är åtgärdad, liksom gammalt slitage efter lång vila i Hits. Projekt med ett tidigare blockerat spår kan nu låta annorlunda när Drift är på.

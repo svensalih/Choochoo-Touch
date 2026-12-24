@@ -1246,14 +1246,15 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   }
   engine(0,InstrumentType::Sample);
   auto& sample=p.instruments[0].chip.sample;
-  sample.frameCount=32;
-  sample.data=static_cast<int16_t*>(calloc(32,sizeof(int16_t)));
+  sample.frameCount=800;
+  sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(sample.frameCount,sizeof(int16_t)));
   auto& ph=p.phrases[42];
   ph.length=32;
   ph.rows[17].note=48; ph.rows[17].instrument=0; ph.rows[17].volume=100;
   const auto original=ph;
   EvolveSettings draft{};
-  draft.select(17,true); draft.frozen=1; draft.frozenTick=96; draft.velocity=75;
+  draft.select(17,true); draft.frozen=1; draft.frozenTick=96; draft.velocity=75; draft.startMs=17;
   CHECK(touch::saveEvolvedPhrase(p,8,1,1,41,draft)==touch::UniqueResult::unchanged);
   const auto result=touch::saveEvolvedPhrase(p,8,1,1,42,draft);
   CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
@@ -1280,6 +1281,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   auto& copy=p.phrases[id];
   REQUIRE(copy.steps()==32);
   CHECK(copy.rows[17].volume==10);
+  CHECK(copy.rows[17].dynamics.startMicros==17000);
   CHECK_FALSE(copy.evolve.enabled());
   touch::Arrangement list;
   REQUIRE(list.open(p,true,8,1,1));
@@ -1295,5 +1297,38 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   CHECK(p.song[8][1]==ref);
   CHECK(touch::barValue(p,ref,1)==id);
   CHECK(copy.rows[17].volume==10);
+  CHECK(copy.rows[17].dynamics.startMicros==17000);
   CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Evolve Sample Start undo retains 64 edits and an independent reset") {
+  auto& ph=project().phrases[0];
+  ph.length=128;
+  ph.rows[127].note=48;
+  ph.rows[127].dynamics.startMicros=17777;
+  for (int i=1;i<=64;++i) {
+    EditHistoryScope edit("Apply Sample Start");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    ph.evolve.select(127,true);
+    ph.evolve.startMs=uint8_t(i%50+1);
+  }
+  CHECK(editHistoryBytes()<=256*1024);
+  for (int i=64;i>0;--i) {
+    CHECK(ph.evolve.startMs==i%50+1);
+    REQUIRE(editHistoryUndo());
+  }
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK_FALSE(ph.evolve.any());
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  {
+    EditHistoryScope edit("Reset start");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    ph.rows[127].dynamics.startMicros=0;
+  }
+  REQUIRE(editHistoryUndo());
+  CHECK(ph.rows[127].dynamics.startMicros==17777);
+  CHECK(ph.evolve.startMs==2);
+  REQUIRE(editHistoryRedo());
+  CHECK_FALSE(ph.rows[127].dynamics.startMicros);
 }

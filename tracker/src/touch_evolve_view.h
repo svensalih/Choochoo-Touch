@@ -18,7 +18,7 @@ struct EvolveMarks {
 
   // Called on the drawing thread before the grid. Reuse the ranking across
   // rows and ticks. Undo, Redo and changes of phrase invalidate the group.
-  bool update(Project& p,int id,int track,const PlaybackStatus& status,uint64_t edit) {
+  bool update(Project& p,int id,int track,const PlaybackStatus& status,uint64_t edit,int transpose=0) {
     StepMask rest,change;
     if (id>=0 && id<PROJECT_MAX_PHRASES) {
       const auto& ph=p.phrases[id];
@@ -29,11 +29,19 @@ struct EvolveMarks {
           revision=edit;
         }
         const unsigned ticks=e.frozen ? e.frozenTick:status.evolve[track].ticks;
-        for (int i=0;i<ph.steps();++i) if (group.position[i]) {
-          if (group.rests(e,i,ticks)) rest|=StepMask::single(i);
-          else if (evolveMultiplier(e,group,i,ticks)<1.f ||
-                   noteTimingMs(ph.rows[i],evolveTimingMs(e,group,i,ticks))!=noteTimingMs(ph.rows[i],0))
+        for (int i=0;i<ph.steps();++i) {
+          const auto& row=ph.rows[i];
+          if (group.position[i] && group.rests(e,i,ticks)) rest|=StepMask::single(i);
+          else if (group.position[i] && (evolveMultiplier(e,group,i,ticks)<1.f ||
+                   noteTimingMs(row,evolveTimingMs(e,group,i,ticks))!=noteTimingMs(row,0)))
             change|=StepMask::single(i);
+          else if (group.startPosition[i] && evolveStartEligible(p,row)) {
+            auto start=evolveSampleStart(e,group,i,ticks);
+            start.baseMicros=row.dynamics.startMicros;
+            const auto frames=evolveStartFrames(p,row,transpose,start);
+            start.amountMs=0;
+            if (frames>evolveStartFrames(p,row,transpose,start)) change|=StepMask::single(i);
+          }
         }
       } else group.phrase=-1;
     } else group.phrase=-1;

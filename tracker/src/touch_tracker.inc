@@ -302,7 +302,11 @@ static const char* trackerCell(Page v,int r,int c) {
     else snprintf(key,sizeof(key),"%d",index+1);
     return key;
   }
-  if (v==Page::phrase && r==1 && tools==Dock::step) return "Select steps";
+  if (v==Page::phrase && r==1 && tools==Dock::step) {
+    if (!c) return "Select steps";
+    const auto& ph=readPhrase(chipnomadState->project,touchPhraseIndex());
+    return ph.rows[touchPhraseRow()].dynamics.startMicros ? "Reset start":"";
+  }
   if (v==Page::phrase && tools==Dock::selection) {
     if (r==1) return c==2 ? "Evolve":c ? "All":number("Deselect %d",batch.count());
     if (r==12 || r==13) {
@@ -629,6 +633,12 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) {
+    if (c && readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()].dynamics.startMicros) {
+      touchEditStep(11,0);
+      appPublishProjectEdit();
+      touchInvalidate();
+      return;
+    }
     batch.mask=StepMask::single(touchPhraseRow()); tools=Dock::selection; return;
   }
   if (v==Page::phrase && tools==Dock::selection && r<14) {

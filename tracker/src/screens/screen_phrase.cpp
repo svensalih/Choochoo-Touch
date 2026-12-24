@@ -2232,7 +2232,6 @@ bool writeBatch(touch::Batch& b,int instrument) {
     if (!any || !prepareTouchPhrase()) return false;
   }
   if (b.op==touch::BatchOp::evolve) {
-    if (b.evolveStartMs) return false; // listening trial only
     // All references use the same settings, even in the canonical bar editor.
     if (!editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
     p.phrases[phraseIdx].evolve=b.evolveValues(false);
@@ -2333,6 +2332,7 @@ void touchEditStep(int action,int value) {
     chipnomadState->project.phrases[phraseIdx].evolve.remove(row);
   if (action==8) { step.timing=std::clamp(value,-5,5); step.dynamics.micros=0; }
   if (action==10) step.dynamics.rest=0;
+  if (action==11) step.dynamics.startMicros=0;
   projectModified=1;
   canonicalFinishEdit();
   fullRedraw();

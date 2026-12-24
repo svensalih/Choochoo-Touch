@@ -682,8 +682,10 @@ void pollImport() {
   const int phrase=currentScreen==&screenPhrase && !batchOpen && tools==Dock::closed ? touchPhraseIndex():-1;
   if (chipnomadState && phrase>=0 && phrase<PROJECT_MAX_PHRASES && pSongTrack &&
       chipnomadState->project.phrases[phrase].evolve.enabled()) {
-    if (evolveMarks.update(chipnomadState->project,phrase,*pSongTrack,
-                           *chipnomadGetPlaybackStatus(chipnomadState),editHistoryRevision())) touchInvalidate();
+    auto& p=chipnomadState->project;
+    const int transpose=barValue(p,p.song[*pSongRow][*pSongTrack],*pChainRow,true);
+    if (evolveMarks.update(p,phrase,*pSongTrack,*chipnomadGetPlaybackStatus(chipnomadState),
+                           editHistoryRevision(),transpose)) touchInvalidate();
   } else if (evolveMarks.group.phrase>=0) {
     evolveMarks={};
     touchInvalidate();

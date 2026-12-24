@@ -1581,9 +1581,9 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start independently selects all 128 c
       e.select(i,true);
     }
     EvolveGroup old,trial;
-    e.previewStartMs=0;
+    e.startMs=0;
     old.prepare(p,0);
-    e.previewStartMs=20;
+    e.startMs=20;
     trial.prepare(p,0);
     REQUIRE(old.count==length);
     REQUIRE(trial.count==old.count);
@@ -1627,7 +1627,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start follows a live draft, returns, 
   auto draft=p.phrases[0];
   auto& e=draft.evolve;
   e.select(0,true); e.select(8,true);
-  e.previewStartMs=20; e.recovery=1;
+  e.startMs=20; e.recovery=1;
   begin(); ticks(96);
   auto send=[&] { REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings)); };
   auto cursor=[&](int t=0) { return s->sampleVoices[t][0]->playbackFrame(); };
@@ -1650,7 +1650,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start follows a live draft, returns, 
   CHECK(read().ticks==144); CHECK(read().returning);
   CHECK(cursor()==330);
   CHECK(read().lastStartPlusOne==101);
-  e.previewStartMs=10;
+  e.startMs=10;
   send(); ticks(1);
   CHECK(cursor()==580); // dragging while a voice plays cannot seek it
   ticks(95);
@@ -1663,7 +1663,6 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start follows a live draft, returns, 
   send(); ticks(96);
   CHECK(cursor()==290);
   CHECK_FALSE(p.phrases[0].evolve.enabled());
-  CHECK(touch::saveEvolvedPhrase(p,0,0,0,0,e)==touch::UniqueResult::unchanged);
   CHECK(p.chains[0].rows[0].phrase==0);
   REQUIRE(chipnomadQueueProjectRefresh(s.get()));
   ticks(96);
@@ -1672,8 +1671,8 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start follows a live draft, returns, 
 }
 
 TEST_CASE("Evolve Sample Start respects the final transposed slice, SLI 128 and trim in the engine") {
-  for (int kind:{0,1,2,3}) {
-    CAPTURE(kind);
+  for (bool copy:{false,true}) for (int kind:{0,1,2,3}) {
+    CAPTURE(kind); CAPTURE(copy);
     EvolveRig x;
     x.hit(0,0,false);
     auto& sample=x.p.instruments[0].chip.sample;
@@ -1682,7 +1681,7 @@ TEST_CASE("Evolve Sample Start respects the final transposed slice, SLI 128 and 
     auto& row=ph.rows[0];
     auto& e=ph.evolve;
     e.select(0,true);
-    e.previewStartMs=50; e.frozen=1; e.frozenTick=96;
+    e.startMs=50; e.frozen=1; e.frozenTick=96;
     int first=17,length=688;
     if (kind==1 || kind==2) {
       sample.slice=sampleEncodeSlice(sliceModeLazy,128);
@@ -1701,6 +1700,13 @@ TEST_CASE("Evolve Sample Start respects the final transposed slice, SLI 128 and 
       row.note=0;
       first=241; length=464;
     }
+    if (copy) {
+      REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+      auto& dest=x.p.phrases[x.p.chains[0].rows[0].phrase];
+      CHECK_FALSE(dest.evolve.enabled());
+      CHECK(dest.rows[0].dynamics.startMicros==(length<40 ? 0:length/4*125));
+      CHECK_FALSE(row.dynamics.startMicros);
+    }
     x.begin();
     float stereo[2]{};
     REQUIRE(chipnomadRender(x.s.get(),stereo,1)==1);
@@ -1712,7 +1718,7 @@ TEST_CASE("Evolve Sample Start respects the final transposed slice, SLI 128 and 
 }
 
 TEST_CASE("Evolve Sample Start preserves attack times across delayed Drift, Age, Cycle and different blocks") {
-  auto run=[](int ms,int block,DriftSettings drift) {
+  auto run=[](int ms,int block,DriftSettings drift,bool copy=false) {
     EvolveRig x;
     x.hit(0,0,false); x.hit(0,1,false); x.hit(0,2,false);
     auto& a=x.p.instruments[0].chip.sample;
@@ -1721,8 +1727,9 @@ TEST_CASE("Evolve Sample Start preserves attack times across delayed Drift, Age,
     ph.cycle=5; ph.continueCycle=true;
     auto& e=ph.evolve;
     e.select(0,true); e.select(1,true);
-    e.previewStartMs=ms; e.frozen=1; e.frozenTick=96;
+    e.startMs=ms; e.frozen=1; e.frozenTick=96;
     x.p.grooveSettings.drift[0]=drift;
+    if (copy) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
     x.begin();
     return x.ticks(226,block); // include the tail of the hit at tick 222
   };
@@ -1731,6 +1738,7 @@ TEST_CASE("Evolve Sample Start preserves attack times across delayed Drift, Age,
     auto dry=run(0,250,d);
     auto live=run(20,250,d);
     auto split=run(20,117,d);
+    CHECK(bool(live==run(20,181,d,true)));
     // These test hits last up to 720 frames. The short-impulse helper
     // above counts sustained energy every 97 frames, so detect rising edges.
     auto edges=[](const std::vector<float>& audio) {
@@ -1756,6 +1764,147 @@ TEST_CASE("Evolve Sample Start preserves attack times across delayed Drift, Age,
       CHECK(std::abs(dry[2*frame])>.00125f);
       CHECK((std::abs(live[2*frame])>.00125f)==(i%3==2));
     }
+  }
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start CCT 26 supports motion, freeze, a static copy alone and downgrade") {
+  const char* path="build/tests/start26.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  hit(0,0,false); hit(0,127,false);
+  auto& e=ph.evolve;
+  e.select(0,true); e.select(127,true);
+  e.startMs=50; e.seed=65535; e.recovery=1;
+  auto& loaded=other.p.phrases[0].evolve;
+  REQUIRE(roundTrip().find("Module 26.0")!=std::string::npos);
+  REQUIRE(loaded.startMs==50);
+  CHECK(loaded.selected(0)); CHECK(loaded.selected(127));
+  CHECK(loaded.seed==65535); CHECK(loaded.recovery==1); CHECK_FALSE(loaded.frozen);
+  auto& dest=p.phrases[2];
+  e.frozen=1; e.frozenTick=96;
+  REQUIRE(renderFrozenPhrase(p,0,e,dest));
+  hit(1,0);
+  p.phrases[1].evolve.frozen=1;
+  auto& d=dest.rows[0];
+  d.timing=-2; d.noteEQ.hz[0]=300;
+  REQUIRE(roundTrip().find("Module 26.0")!=std::string::npos);
+  CHECK(loaded.frozen); CHECK(loaded.frozenTick==96);
+  CHECK(other.p.phrases[1].evolve.frozen);
+  CHECK_FALSE(other.p.phrases[1].evolve.startMs);
+  e={}; p.phrases[1].evolve={};
+  REQUIRE(roundTrip().find("Module 26.0")!=std::string::npos);
+  const auto& saved=other.p.phrases[2];
+  CHECK_FALSE(saved.evolve.enabled());
+  CHECK(saved.rows[0].dynamics.startMicros==22500);
+  CHECK(saved.rows[127].dynamics.startMicros==5625);
+  CHECK(saved.rows[0].timing==-2);
+  CHECK(saved.rows[0].noteEQ.hz[0]==300);
+  d.dynamics.startMicros=0;
+  touch::clearNote(dest.rows[127]);
+  d.dynamics.micros=-100;
+  CHECK(roundTrip().find("Module 25.0")!=std::string::npos);
+  CHECK_FALSE(other.p.phrases[2].rows[0].dynamics.startMicros);
+  d.dynamics={};
+  CHECK(roundTrip().find("Module 14.0")!=std::string::npos);
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start rejects invalid CCT 26 fields without changing the open song") {
+  // Plain text so the field validation itself is exercised, independent of ZIP CRC.
+  p.instruments[0].chip.sample.frameCount=0;
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  ph.evolve.startMs=17; ph.evolve.select(0,true);
+  ph.rows[0].dynamics.startMicros=50000;
+  const char* path="build/tests/bad-start26.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  std::ifstream in(path,std::ios::binary);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  REQUIRE(text.find("# ChooChooTracker Module 26.0")==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  const auto before=other.p.phrases[0];
+  const auto hitPos=text.find(" hit=0,0,0,0,50000");
+  const auto evolvePos=text.find(" 17 -",text.find("## AMBR evolve "));
+  REQUIRE(hitPos!=std::string::npos); REQUIRE(evolvePos!=std::string::npos);
+  auto invalid=[&](std::string bad) {
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(std::memcmp(&before,&other.p.phrases[0],sizeof(Phrase))==0);
+  };
+  for (auto v:{"-1","50001","999999","","0","1x","5,12"})
+    invalid(std::string(text).replace(hitPos+13,5,v));
+  for (auto v:{"-1","51","17x","001","","0"})
+    invalid(std::string(text).replace(evolvePos+1,2,v));
+  invalid(std::string(text).replace(text.find("26.0"),4,"25.0"));
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start preserves existing offsets, caps new generations and clears on delete") {
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  auto& row=ph.rows[0];
+  row.dynamics.startMicros=15000;
+  EvolveSettings e{};
+  e.select(0,true); e.startMs=20; e.frozen=1; e.frozenTick=48;
+  auto& dest=p.phrases[2];
+  REQUIRE(renderFrozenPhrase(p,0,e,dest));
+  CHECK(dest.rows[0].dynamics.startMicros==18750);
+  e.frozenTick=96;
+  REQUIRE(renderFrozenPhrase(p,2,e,p.phrases[3]));
+  CHECK(p.phrases[3].rows[0].dynamics.startMicros==22500);
+  CHECK(row.dynamics.startMicros==15000);
+  row.setLevel(76);
+  ph.evolve=e; ph.evolve.bypass=1;
+  begin(); ticks(1);
+  CHECK(s->sampleVoices[0][0]->playbackFrame()==370);
+  touch::clearNote(row);
+  CHECK_FALSE(row.dynamics.any());
+  touch::writeNote(row,48,0);
+  CHECK_FALSE(row.dynamics.startMicros);
+}
+
+TEST_CASE("Evolve Sample Start renders the same frozen and saved position in WAV and stem export") {
+  for (bool stems:{false,true}) {
+    auto output=[&](int mode) {
+      EvolveRig x;
+      x.p.tracksCount=1;
+      x.hit(0,0,false);
+      auto& ph=x.p.phrases[0];
+      if (mode) {
+        ph.evolve.select(0,true); ph.evolve.startMs=20;
+        ph.evolve.frozen=1; ph.evolve.frozenTick=96;
+      }
+      if (mode==2) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,ph.evolve)==touch::UniqueResult::changed);
+      const char* base=stems ? "build/tests/start-stem":"build/tests/start.wav";
+      const char* path=stems ? "build/tests/start-stem-01.wav":base;
+      ExporterWAV out(base,&x.p,0,48000,16,1.f,stems);
+      int guard=0;
+      while (out.next()!=-1) REQUIRE(++guard<40);
+      REQUIRE(out.finish()==0);
+      InstrumentSample wav{};
+      char error[128]{};
+      REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+      std::remove(path);
+      std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+      int last=-1;
+      for (unsigned j=0;j<wav.frameCount;++j) if (pcm.get()[2*j]>40) last=int(j);
+      REQUIRE(last>0);
+      return last;
+    };
+    const int dry=output(0),frozen=output(1),copy=output(2);
+    CHECK(std::abs(dry-frozen-960)<=1);
+    CHECK(frozen==copy);
   }
 }
 }

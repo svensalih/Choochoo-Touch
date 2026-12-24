@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 20
+
+**Utkast och projekt.** EvolveSettings.startMs upptar samma byte som Preview 19 använde för tillfällig provlyssning. Apply och RhythmPreview bygger samma urval inklusive giltiga höga Slice-val. Bypass tillhör bara utkastet. Befintliga positioner för Velocity, Timing och Activity beräknas separat. EvolveMarks jämför antalet förskjutna källramar med grundläget innan ett slag markeras med `~`.
+
+**Fast start.** Save as Phrase beräknar den aktuella Chain-radens transponering och respekterar ett explicit Slice-val. samplePlaybackWindow används av både rösten och kopieringen. SampleStart begränsar den totala förflyttningen till 50 ms och en fjärdedel av fönstret, med minst 5 ms kvar om det finns. Flytten beräknas i hela källramar och lagras i StepDynamics.startMicros. Efter trimning eller instrumentbyte räknas gränsen om vid nästa kompatibla anslag. Ett nytt Evolve-utkast använder bara kvarvarande utrymme. Bypass behåller den fasta delen. Återställning eller radering av noten rensar den. Inga nya lås eller ljudkopior.
+
+**CCT.** I 26.0 finns ett heltal i millisekunder (0–50) före den frysta tiden eller strecket på varje `## AMBR evolve`-rad. Varje `hit=` får ett femte heltal i mikrosekunder (0–50 000). En fil kan innehålla endera eller båda formerna. Minst ett positivt startvärde krävs. Äldre data får noll och använder samma tidigare format vid sparning utan Sample Start. Samma projektdata används för uppspelning, export och redigeringshistorik.
+
+**Minne.** ARM64-kompilering med storlekskontroller ger 8 byte för StepDynamics, 40 för PhraseRow, 32 för EvolveSettings och 5 172 för Phrase. En Project-bild är 6 225 472 byte, en ökning med 256 KiB. Undo behåller sin budget på 256 KiB och högst 64 åtgärder. Hela fraser som ändrats fram till sista raden kan ta mer utrymme än korta redigeringar.
+
 # AMBR 0.3.0 Preview 19a
 
 **Drift.** Motorn kontrollerar ljudkällan och radens FX separat i playback.cpp. simpleDriftPhrase granskar varje nåbar rad, även när instrumentet har kontrollerats på en tidigare rad. En SLI med värde 0 till antalet chops får följa en uttrycklig not och ett choppat instrument. SLI 0 återgår till notval. Positiva val använder den ordinarie prioriteten framför transponerad not. Radens data muteras aldrig. Samma avgränsning används när Free reserverar ett anslag tidigt eller sent. dynamicsHit behåller den tidigare FX-fria regeln för sparad vila och finjusterad timing. Evolve-grupper, ordning, filer och snapshotformat lämnas orörda.
