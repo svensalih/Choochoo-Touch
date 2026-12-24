@@ -2,6 +2,10 @@
 
 Android · 0.3.0 Preview 18 · Separat testgren
 
+## Förstudie • Evolve Sample Start
+
+[Studien](docs/AMBR_EVOLVE_SAMPLE_START.md) och en [tyst modell](tools/ambr_sample_start/model.html) visar hur valda anslag skulle kunna börja längre in i sin chop. Bevara den nuvarande placeringen i Phrase och använd en säker gräns per ljud. Ett särskilt urval behövs för höga chopnummer som använder Slice FX. Nästa föreslagna steg är ett avgränsat lyssningsprov efter klartecken. Preview 18 är fortfarande aktuell appversion. Telefonprovet återstår.
+
 ## Preview 18 • Se och förstå Evolve
 
 Evolve visar hur många valda slag som är aktiva nu och vid full effekt. Tryck på parameternamnen för kort hjälp. I Phrase syns vilka slag som vilar och vilka som ändrar styrka eller timing. Freeze, Apply och Save as Phrase har förtydligats inom den befintliga menyn. [Läs guiden](docs/AMBR_EVOLVE.md).

@@ -1,3 +1,7 @@
+# Förstudie efter Preview 18
+
+- [Evolve Sample Start](docs/AMBR_EVOLVE_SAMPLE_START.md) dokumenterar gränser för korta samplingar, hantering av 128 chops, Freeze och sparade variationer. Ett fristående beräkningsprov och en tyst, interaktiv modell har tillkommit. Appen och projektformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 18
 
 - **Now** och **Peak** visar hur många slag som är aktiva just nu och vid full effekt i Evolve. Ett fryst läge visas även när du har tryckt Stop.
