@@ -2,6 +2,17 @@
 
 Bygg och kör `make -C tracker -f Makefile.test -j4` och `bash tools/ambr_sample_start/run.sh`. Riktade prov finns i `test_evolve.cpp` och `test_touch_rhythm.cpp` under `Evolve Sample Start*`. Testa även pekvägen och Androids Java-kontroller enligt arbetsflödet AMBR APK.
 
+### Automatiska resultat
+
+De sju nya proven av Sample Start klarade 28 324 kontroller. Hela det riktade urvalet klarade 86 tester och 315 991 kontroller. Lokalt, i [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51651925646) och i [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51651925635) godkändes samtliga 1 613 tester och 143 594 270 kontroller per körning för `f7f100d0`. Inga tester i sviten hoppades över. Livstidstesterna för Beads och Stretch, pekproven och Androids Java-kontroller med simulerade enheter och filkällor godkändes.
+
+- Spelmotorn kontrollerades med växlande och frysta utkast, Bypass, Cancel, separat spår, transponering i Chain, exakt trimning, Slice 128 och Slice 0, Cycle, Age och riktad Drift. För en bestämd testsekvens låg samtliga 24 anslag kvar i tid. Buffertar på 117 och 250 ramar gav identiska resultat.
+- Det fristående provet klarade även AddressSanitizer och UndefinedBehaviorSanitizer. Det verifierade 1 008 chopfönster samt ett trimmat engångsljud i stereoläge. Av förstudiens 1 386 000 modellfall jämfördes de 346 500 utan tidigare sparad förflyttning med den nya beräkningen i motorn.
+- I en separat lokal jämförelse av SampleVoice med Sample Start avstängt blev den samlade kontrollsumman för 2 304 körningar densamma som i Preview 18. Med Start aktivt blev 1 152 jämförelser bitidentiska med motsvarande flytt av den exakta trim- eller chopgränsen. Provet använde numeriska testdata i minnet, sex samplingsfrekvenser, mono och stereo samt olika tonhöjder och filterlägen.
+- ARM64-kompilatorn verifierade storlekarna för StepDynamics, PhraseRow, EvolveSettings och Phrase. 2 565 etiketter och mittpunkter provades med simulerad SDL på 45 stående skärmstorlekar. I Chromium provades telefonlistan vid fyra bredder, inklusive kryss, anteckningar, omladdning och återställning.
+
+Ingen emulator, fysisk telefon eller musikalisk lyssning ingick. Mobilprestanda, känslan när man drar, klick och upplevd attack behöver utvärderas på telefon.
+
 ### Telefonprov
 
 1. Använd en egen kort sampling med tydlig attack och minst 80 ms ljud. Välj två slag med eget instrument och volym, utan FX, loop, stretch, Drift eller Age. Öppna **Phrase → Menu → Evolve**.
