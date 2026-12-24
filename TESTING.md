@@ -2,7 +2,13 @@
 
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Samtliga 26 riktade Age-tester med 10 150 kontroller godkändes lokalt. De omfattar ett 64-taktersförlopp med två olika anslagstätheter, en uthållen röst, chop 128, förlängd halveringstid i Hits, återgång, Freeze, Reset, Print, ljudkurvor och CCT/CNI. Pektester med simulerat gränssnitt gick igenom. Ett separat lokalt stresstest av åtta DSP-röster vid 44,1, 48, 96 och 192 kHz slutfördes utan rapporterade minnesfel eller odefinierat beteende med ASan och UBSan.
 
-Manuellt på Android, återstår. Använd ett befintligt sample, stäng av Cycle och låt samma fyrataktersfras upprepas. Följ [Age-guiden](docs/AMBR_AGE.md). Jämför varje typ med Bypass, prova därefter flera typer samtidigt. Kontrollera även Freeze under återgång, Save As, öppning, Unfreeze och Print. Lyssna särskilt efter klick och oönskade nivåfall.
+Både [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51497643141) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51497643076) godkändes för `9c2d62eb`. Alla 1 551 lokala tester gick igenom, med 143 360 285 kontroller och inga överhoppade fall. Både Stretch och Beads klarade minnestesterna. Separata lokala prov kontrollerade alla 90 val av Duration och Recovery under tre förlopp per kombination. Alla 2 796 282 jämförelser av slitagenivå och 14 661 byten av inställningar medan klockan gick godkändes. Ändringar provades vid en tredjedel av uppgången och, när båda lägena hade återgång, en tredjedel av vägen tillbaka.
+
+Testlistans åtta kryssrutor, tidsberäkning, anteckningar, nollställning och lokal lagring provades i Chromium med 320 pixlars bredd. APK-filen har ännu inte provats i emulator eller på fysisk Androidtelefon.
+
+**Återstår på Android**
+
+Använd ett befintligt sample, stäng av Cycle och låt samma fyrataktersfras upprepas. Följ [Age-guiden](docs/AMBR_AGE.md). Jämför varje typ med Bypass, prova därefter flera typer samtidigt. Kontrollera även Freeze under återgång, Save As, öppning, Unfreeze och Print. Lyssna särskilt efter klick och oönskade nivåfall.
 
 # AMBR 0.3.0 Preview 10a
 
