@@ -2,6 +2,10 @@
 
 Kör samma testkommandon som för Preview 9. Alla 19 Age-tester med 7 263 kontroller gick igenom lokalt. De omfattar separata frysta värden för åtta spår och 128 chops, återupptagning, CCT och CNI, startfas, val av mål, manuell och jämn indelning, trim, stereo, WAV och skydd av upptagen plats. Ett test med appens Undo-historik fångade att Reset tappade tidigare slitage. Efter rättningen klarar det både Undo och Redo. Pektestet och Java-tester för ingångar, WAV och ljudimport godkändes.
 
+För `2cea6068` godkändes samtliga 1 543 lokala tester med 143 355 827 kontroller och livscykelproven för Stretch och Beads. Även [ordinarie CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51488439779) och [Androidbygget med efterföljande tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/51488439796) godkändes.
+
+**Kompletterande lokala prov**. Med simulerad telefonmiljö och riktig arbetstråd skapade Print ett nytt instrument. Undo behöll WAV-filen, Redo återställde instrumentet och ett simulerat byte av projektsession avbröt installation och rensade den oanvända filen. Separata gränsprov med AddressSanitizer, LeakSanitizer och UndefinedBehaviorSanitizer accepterade 8 MiB och nekade ytterligare en ljudram för både mono och stereo. Vid 48 kHz bearbetades alla 252 regioner per kanalformat för jämn indelning i 4, 8, 16, 32, 64 och 128 delar utan rapporterade fel. Den svenska testlistans kryss, räknare, anteckningar, återladdning och nollställning kontrollerades i Chromium med 320 pixlars bredd.
+
 **Telefonprov återstår**. Följ [Age-guiden](docs/AMBR_AGE.md). Kontrollera Freeze över Stop och Play, flera chops och spår, Unfreeze, Reset följt av Undo, Print till ledig plats under spelning och återöppning efter Save As. Jämför originalet med det nya instrumentet på C4 utan ytterligare effekter. Prova även nekad skrivåtkomst på en testkopia och kontrollera att original och noter förblir oförändrade.
 
 # AMBR 0.3.0 Preview 9

@@ -2,6 +2,8 @@
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p10`, version `0.3.0-preview10`, lokal versionskod 79. GitHub Actions använder körningens nummer. Följ samma byggsteg som för Preview 9. Öppna den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview10-arm64` först. Tillåt installation från filhanteraren om Android frågar. Preview 9 kan ligga kvar. Välj projektmappen med dess samplingar och spara en projektkopia. Håll dig till samma källa för Preview 10 eftersom lokalt bygge och Actions har olika testcertifikat.
 
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51488439796) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51488439796/artifacts/17728881611) från `2cea6068`. GitHub kan kräva inloggning. Den lokala filen `AMBR-0.3.0-Preview-10.apk` har SHA-256 `5690e8c8135334cdcd68cd49bbf1eed144a5a43d1ca6d29a214864a9a1f7a5ed`. APK-signatur v2 och v3, zipalign för 16 KiB, programpaket och de inbyggda ARM64-biblioteken kontrollerades. Den lokala ZIP-filen innehåller samma APK och den svenska testlistan.
+
 # AMBR 0.3.0 Preview 9
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p9`, version `0.3.0-preview9`. Lokal versionskod 78. GitHub Actions använder körningens nummer. Samma byggsteg som för Preview 8. Öppna den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview9-arm64` först. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 8 och öppna en kopia av projektet med dess samplingar. För samma förhandsversion bör du hålla dig till en källa eftersom de lokala och automatiska byggena använder olika testcertifikat.
