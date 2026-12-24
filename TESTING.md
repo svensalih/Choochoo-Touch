@@ -13,7 +13,13 @@ Börja med **Save As**. Öppna en kopia av ett eget projekt med minst två ansla
 
 ## Automatiska kontroller
 
-73 riktade Evolve-testfall godkända på Linux. De nya testerna täcker de 32 kombinationerna av aktiva parametrar både med och utan Freeze, fyra skärmbredder, träffytor, tillägg, Remove, nollgenomgång, Follow Velocity, Bypass, Apply och Cancel. Separata kontroller av Touch och Androids Java-hjälpklasser godkända med simulerade enheter och filer. Ingen emulator eller fysisk telefon har använts.
+På Linux godkändes samtliga 1 631 testfall med 143 676 487 kontroller samt de separata minnestesterna för Stretch och Beads. De 73 riktade Evolve-fallen ingår i totalsiffran. De nya testerna täcker de 32 kombinationerna av aktiva parametrar både med och utan Freeze, fyra skärmbredder, träffytor, tillägg, Remove, nollgenomgång, Follow Velocity, tonhöjdsval, Bypass, fraskopia, Apply och Cancel.
+
+På GitHub godkändes [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51685861739) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51685861775) för `b1e8d4e8`. Båda körde 1 631 testfall utan fel eller överhoppade fall. Android-jobbet verifierade paketnamn, version 95, signaturer v2/v3 och uppladdning av artefakten. Testsviten i båda jobben kördes på Linux.
+
+Separata kontroller av Touch och Androids Java-hjälpklasser godkändes med simulerade enheter och filer. Krysslistans sex rutor, räknare, återläsning, anteckningar och återställning kontrollerades i Chromium med simulerad webbserver. Layouten provades vid 320, 360, 412 och 768 pixlars bredd. Lokal lagring vid öppning av HTML-filen på en telefon beror på filhanterare och webbläsare.
+
+[Byggkontroller](BUILD.md) avser APK och arkiv. Ingen emulator eller fysisk telefon har använts för Preview 22. Installation, ljud, gester och faktisk läsbarhet på enheten återstår.
 
 # AMBR 0.3.0 Preview 21
 
