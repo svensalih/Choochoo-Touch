@@ -1,13 +1,22 @@
-# Age i AMBR 0.3.0 Preview 10
+# Age i AMBR 0.3.0 Preview 11
 
 Under **Instr → välj ett samplat instrument → Sound → + Age** finns fyra sätt att låta upprepningar förändra ljudet. Originalsamplet är orört. Du kan blanda typerna under uppspelning.
+
+## Låt en fyrataktersloop förändras
+
+1. Välj **Time**. Dra **Age** till 100 %, sätt **Soft** till 100 % och stäng av övriga typer. Använd ett ljust ljud. Dra på **Duration** för att välja hur lång tid det tar att nå fullt slitage. Välj först **4 Bars** och **Recovery Off**.
+2. Tryck **Stop** och sedan **Play**. Från första anslaget når Wear 100 % på fyra takter, alltså 12 sekunder vid 80 BPM. Tryck på **Bypass** för att jämföra.
+3. Prova **64 Bars** och starta om. Med första anslaget på första steget i en fyrataktersloop är Wear ungefär 6 % efter ett varv, 25 % efter fyra, 50 % efter åtta och 100 % efter sexton varv. Vid 80 BPM tar det 3 minuter och 12 sekunder.
+4. **Recovery Off** håller kvar slutläget. Välj t.ex. **4 Bars** för att låta ljudet gå tillbaka till ursprunget på fyra takter och därefter börja åldras på nytt. Ändra båda tiderna i steg om 1, 2, 4, 8, 16, 32, 64, 128 eller 256 takter.
+
+Time följer låtens tempo. En takt motsvarar fyra beats. Varje chop på varje spår startar sin egen klocka när den först spelas. Klockan fortsätter även under pauser i spåret och över loopgränser så länge uppspelningen går. Även en enda uthållen ton förändras. Att byta mellan Hits och Time börjar om med nytt rörligt slitage.
 
 ## Fånga en klang du vill behålla
 
 1. Tryck **Play** i Age. Dra **Age** till 100 % och låt samma ljud återkomma flera gånger. Första anslaget har 0 % Wear.
 2. När det låter bra trycker du **Freeze**. Då stannar slitaget för hela instrumentet. Varje spår och chop behåller sitt eget värde. Även svajet i Unstable börjar på samma ställe för varje nytt anslag. Du kan fortsätta ändra blandningen.
 3. **>** markerar vad Print kommer att spara. Tryck på den undre Wear-raden för att välja nästa spår. Tryck på den övre raden när instrumentet är fryst för att växla mellan chops med slitage på det spåret.
-4. Tryck **Print**. Läs instrumentnumret i **Printed to Instr …**. Välj det numret i Phrase och lyssna på C4. Originalinstrumentet, dess chops och alla befintliga noter finns kvar. Du kan också använda Print direkt under spelning om du vill fånga det senaste anslaget utan att frysa.
+4. Tryck **Print**. Läs instrumentnumret i **Printed to Instr …**. Välj det numret i Phrase och lyssna på C4. Originalinstrumentet, dess chops och alla befintliga noter finns kvar. Du kan också använda Print direkt under spelning om du vill fånga aktuell klang utan att frysa. Print sparar nivån i ögonblicket du trycker. För att fånga ett helt tidsförlopp använder du resampling av spåret.
 5. Tryck **Unfreeze** för att låta slitaget utvecklas vidare. **Reset** startar om slitaget från noll på alla spår för just detta instrument. Styrkor och Recovery behålls. **Undo** efter Reset tar tillbaka tidigare slitage i fryst läge.
 
 Print sparar vald chop eller det trimmade samplet som en ny fil under `samples/Recordings/age_….wav`. Den har samma samplingsfrekvens och kanalantal som källan. Age ingår i filen och är avstängt på det nya instrumentet. För att få med tonhöjd, filter och övriga effekter kan du spela in hela spåret i stället. Print kräver slitage över noll, en aktiv typ, Bypass av och en ledig instrumentplats. Maximal regionstorlek är 8 MiB, cirka 44 sekunder stereo vid 48 kHz. Undo efter Print tar bort instrumentet ur projektet. WAV-filen finns kvar.
@@ -15,25 +24,25 @@ Print sparar vald chop eller det trimmade samplet som en ny fil under `samples/R
 ## Hör en typ i taget
 
 1. Välj ett kort, tydligt ljud som redan återkommer tätt i låten. Använd samma chop för flera anslag. Stoppa och tryck **Play** i Age.
-2. Dra **Age** till 100 % och **Recovery** till 1 Bar. I ett äldre projekt är Soft förvald och övriga typer avstängda.
+2. Välj **Hits**. Dra **Age** till 100 % och **Recovery** till 1 Bar. Aktivera bara Soft.
 3. Tryck kort på **Soft** för att stänga av den. Tryck på **Warm** för att aktivera den. Den första gången är nivån 100 %. Dra i sidled på texten för att ändra nivån. Dra hela vägen åt vänster för att sätta nivån till noll.
 4. Växla mellan typerna under uppspelning. Ett kort tryck stänger av typen och bevarar styrkan tills du slår på den igen. En typ som dragits till noll startar på 100 % nästa gång.
 5. Aktivera flera samtidigt. Prova exempelvis Soft 60 %, Warm 40 % och Unstable 15 %. Tryck på **Bypass** för att jämföra. Tryck på samma rad för att återgå.
 
 | Typ | Lyssna efter |
 | --- | --- |
-| Soft | Mindre diskant och mjukare anslag. Vid 100 % följer Soft samma kurva som i Preview 8. |
+| Soft | Mindre diskant och mjukare anslag. Mörkare klang och tydligare dämpning än tidigare. |
 | Warm | Mjuk mättnad och rundare toppar. Nivån anpassas efter ljudet. |
-| Digital | Grövre upplösning och en allt mer kornig klang. Ljudets längd och sequencerns tempo är oförändrade. |
-| Unstable | Långsamt svaj, snabbare fladder och små nivåvariationer. Kortare nivåfall kan höras vid stort slitage. Prova även med ett längre ljud. |
+| Digital | Mildare vid halv styrka. Grövre upplösning och en allt mer kornig klang. Ljudets längd och sequencerns tempo är oförändrade. |
+| Unstable | Mer långsamt svaj och snabbt fladder med mindre nivåvariationer. Kortare nivåfall kan höras vid stort slitage. Prova även med ett längre ljud. |
 
 ## Styrka och återhämtning
 
 **Age** styr den sammanlagda styrkan. 0 % stänger av effekten och rensar minnet för instrumentet. Nivåerna för de fyra typerna finns kvar. Bypass och avstängning av enskilda typer låter historiken fortsätta medan Age är över noll.
 
-**Recovery** väljer hur lång vila som halverar slitaget. Välj 1, 2, 4 eller 8 takter om fyra beats. Täta och starka anslag sliter mer än glesa och svaga anslag.
+I **Hits** väljer **Recovery** hur lång vila som halverar slitaget. Välj 1–256 takter eller Off för att behålla slitaget mellan anslagen. Täta och starka anslag sliter mer än glesa och svaga anslag.
 
-**Wear** visar slitaget vid senaste anslaget. Under pauser står siffran kvar tills nästa anslag visar hur mycket ljudet hunnit återhämta sig. Två spår kan visas samtidigt. Välj ett spår i Phrase för att se det först.
+**Wear** visar aktuellt slitage i Time och nivån vid senaste anslaget i Hits. I Hits står siffran kvar under pauser tills nästa anslag visar hur mycket ljudet hunnit återhämta sig. Två spår kan visas samtidigt. Välj ett spår i Phrase för att se det först.
 
 ## Vad sparas?
 

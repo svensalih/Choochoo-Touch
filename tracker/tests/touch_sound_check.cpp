@@ -135,6 +135,22 @@ int main() {
   changeSound(6,2);
   assert(s.age.amount==78 && !s.age.bypass && s.age.recovery==2);
   assert(strstr(soundText(6,0),"4 Bars"));
+  changeSound(6,8); assert(strstr(soundText(6,0),"256 Bars"));
+  changeSound(6,9); assert(strstr(soundText(6,0),"Off"));
+  touch::Surface modes{320,640,touch::Page::sound};
+  assert(modes.columnsAt(2)==3);
+  assert(!strcmp(soundText(2,1),"Hits") && !strcmp(soundText(2,2),"Time"));
+  soundTap(2,2);
+  assert(s.age.timed && !strcmp(soundValue(6).label,"Duration"));
+  assert(strstr(soundText(7,0),"Off") && strstr(soundText(12,0),"Bypass"));
+  changeSound(6,6); assert(strstr(soundText(6,0),"64 Bars"));
+  changeSound(7,9); assert(strstr(soundText(7,0),"256 Bars"));
+  soundTap(12,0); assert(s.age.bypass); soundTap(12,0);
+  soundTap(2,1);
+  assert(!s.age.timed && s.age.recovery==9 && !s.age.bypass);
+  soundTap(2,2);
+  assert(s.age.duration==6 && s.age.back==9);
+  soundTap(2,1);
   for (int i=0;i<4;i++) {
     int r=3+i/2,c=i%2;
     touch::Surface grid{320,640,touch::Page::sound};

@@ -1,6 +1,11 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 10a · Separat testgren
+Android · 0.3.0 Preview 11 · Separat testgren
+
+## Preview 11 • Age över tid
+
+- Infört Time och längre Recovery per samplat instrument med minne per spår och chop. Hits är förvalt. Soft, Digital och Unstable är justerade.
+- Nästa kontroll på telefon är långa loopar, hörbar balans mellan typerna och återgång efter Freeze. Se [Age-guiden](docs/AMBR_AGE.md).
 
 ## Preview 10a • Redigera efter steg 16
 

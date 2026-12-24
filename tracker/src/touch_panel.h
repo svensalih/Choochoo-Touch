@@ -296,6 +296,7 @@ struct Surface {
     if (mode==Page::slots) return r==1 ? 3:r==2 ? 2:1;
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::sound && soundGroup==SoundGroup::age) {
+      if (r==2) return 3;
       if (ageTypeAt(r,0)>=0) return 2;
     }
     if (mode==Page::sound) return r==10 || r==11 ? 2:r>=13 ? 3:1;

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 11
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Samtliga 26 riktade Age-tester med 10 150 kontroller godkändes lokalt. De omfattar ett 64-taktersförlopp med två olika anslagstätheter, en uthållen röst, chop 128, förlängd halveringstid i Hits, återgång, Freeze, Reset, Print, ljudkurvor och CCT/CNI. Pektester med simulerat gränssnitt gick igenom. Ett separat lokalt stresstest av åtta DSP-röster vid 44,1, 48, 96 och 192 kHz slutfördes utan rapporterade minnesfel eller odefinierat beteende med ASan och UBSan.
+
+Manuellt på Android, återstår. Använd ett befintligt sample, stäng av Cycle och låt samma fyrataktersfras upprepas. Följ [Age-guiden](docs/AMBR_AGE.md). Jämför varje typ med Bypass, prova därefter flera typer samtidigt. Kontrollera även Freeze under återgång, Save As, öppning, Unfreeze och Print. Lyssna särskilt efter klick och oönskade nivåfall.
+
 # AMBR 0.3.0 Preview 10a
 
 Kör `make -C tracker -f Makefile.test -j4`. Det nya testet `Android Phrase keeps the entire step range editable after redraw` kör Androids Phrase-kod med simulerad omritning. Det kontrollerar radgränsen, alla steg för längderna 1, 7, 16, 17, 32, 64 och 128, chopnummer, volym, radering, notinmatning, Undo, Redo och tom fras. Även en kortare Cycle ingår.

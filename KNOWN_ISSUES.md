@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 11
+
+- Äldre projekt öppnas i Hits. Aktiva Soft, Digital och Unstable kan låta annorlunda. Använd Save As för att behålla en äldre kopia. Äldre appar kan sakna stöd för Time och långa återhämtningstider.
+- En takt i Time är fyra beats, oavsett Phrase-längd och Cycle. Växling mellan Hits och Time nollställer rörligt slitage. I Hits bestäms nivån vid nästa anslag.
+- Vid mycket höga samplingsfrekvenser begränsas maximalt svaj av fördröjningsbufferten. Ljudkvalitet, latens och belastning vid många samtidiga röster återstår att kontrollera på telefon.
+
 # AMBR 0.3.0 Preview 10a
 
 - Om en tidigare version redan skrivit över steg 16 kan appen inte avgöra det tidigare värdet. Kontrollera raden och jämför vid behov med en äldre projektkopia.

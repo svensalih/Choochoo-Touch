@@ -30,7 +30,9 @@ static SoundValue soundValue(int row) {
   if (soundGroup==SoundGroup::age && inst.type==InstrumentType::Sample) {
     const auto& age=inst.chip.sample.age;
     if (row==5) return {"Age",age.amount,0,100};
-    if (row==6) return {"Recovery",age.recovery,0,3};
+    if (row==6 && age.timed) return {"Duration",age.duration,0,8};
+    if (row==6) return {"Recovery",age.recovery,0,9};
+    if (row==7 && age.timed) return {"Recovery",age.back,0,9};
   } else if (soundGroup==SoundGroup::stretch && inst.type==InstrumentType::Sample) {
     auto& s=inst.chip.sample;
     if (row==3 && !s.stretchMode) return {"Speed",s.speedPercent,1,500};
@@ -78,6 +80,7 @@ static const char* soundText(int r,int c) {
     return "";
   }
   if (r==2) {
+    if (soundGroup==SoundGroup::age && c) return c==1 ? "Hits":"Time";
     if (soundGroup!=SoundGroup::basic) return "< Basic";
     if (!sample) return "Instrument type";
     const char* path=inst.chip.sample.path;
@@ -102,7 +105,8 @@ static const char* soundText(int r,int c) {
   }
   if (r==11) return !post?"":soundGroup==SoundGroup::filter?"- Filter":
     post->filterEnabled?"+ Filter   On":"+ Filter   Off";
-  if (r==12) return number("Table   %02d  >",cInstrument);
+  if (r==12 && !(sample && soundGroup==SoundGroup::age && inst.chip.sample.age.timed))
+    return number("Table   %02d  >",cInstrument);
   if (sample && soundGroup==SoundGroup::age) {
     const auto& a=inst.chip.sample.age;
     const int type=ageTypeAt(r,c);
@@ -113,8 +117,13 @@ static const char* soundText(int r,int c) {
       return text;
     }
     if (r==5) return a.amount ? number("Age   %d %%",a.amount):"Age   Off";
-    if (r==6) return !a.recovery ? "Recovery   1 Bar":number("Recovery   %d Bars",1<<a.recovery);
-    if (r==7) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
+    if (r==6 && a.timed) return !a.duration ? "Duration   1 Bar":number("Duration   %d Bars",1<<a.duration);
+    if (r==6 || (r==7 && a.timed)) {
+      const int power=a.timed ? int(a.back)-1:int(a.recovery);
+      if (power<0 || power>8) return "Recovery   Off";
+      return power ? number("Recovery   %d Bars",1<<power):"Recovery   1 Bar";
+    }
+    if (r==7 || r==12) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
     if (r==13) {
       if (!c) return inst.ageFreeze.active(inst.chip.sample) ? "Unfreeze":"Freeze";
       return c==1 ? "Reset":printing.valid() ? "Printing":"Print";
@@ -216,8 +225,11 @@ static void changeSound(int r,int value) {
       a.amount=value;
       if (!value) inst.ageFreeze={};
       a.bypass=0;
-    } else if (r==7 && a.amount) a.bypass=!a.bypass;
+    } else if (r==2) a.timed=value;
+    else if (r==(a.timed ? 12:7) && a.amount) a.bypass=!a.bypass;
+    else if (r==6 && a.timed) a.duration=value;
     else if (r==6) a.recovery=value;
+    else if (r==7 && a.timed) a.back=value;
     else return;
   } else if (soundGroup==SoundGroup::basic) {
     if (r==3) inst.volume=volumeRaw(value);
@@ -301,13 +313,19 @@ static void soundTap(int r,int c) {
     return;
   }
   if (soundGroup==SoundGroup::age) {
+    const auto& a=chipnomadState->project.instruments[cInstrument].chip.sample.age;
+    if (r==2 && c) {
+      if (a.timed!=c-1) changeSound(2,c-1);
+      return;
+    }
+    if (r==12 && a.timed) { if (a.amount) changeSound(r,0); return; }
     if (r==14 && c==1) { transport(selected(30) ? 1:0); return; }
     if (r==13) { ageAction(c); return; }
     if (r==8 || r==9) { ageSelect(r-8); return; }
     if (r>=3 && r<=9) {
       const int type=ageTypeAt(r,c);
       if (type>=0) changeAgeType(type,-1);
-      else if (r==7 && chipnomadState->project.instruments[cInstrument].chip.sample.age.amount)
+      else if (r==7 && !a.timed && a.amount)
         changeSound(r,0);
       return;
     }

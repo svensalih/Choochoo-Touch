@@ -579,10 +579,13 @@ bool focus(int r,int c) {
   if (tempoCell(v,r,c)) return tempoPage==v;
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
-  if (v==Page::sound && soundGroup==SoundGroup::age)
+  if (v==Page::sound && soundGroup==SoundGroup::age) {
+    const auto& a=chipnomadState->project.instruments[cInstrument].chip.sample.age;
+    if (r==2) return c==1+a.timed;
     return (r==13 && c==0 && chipnomadState->project.instruments[cInstrument].ageFreeze.active(chipnomadState->project.instruments[cInstrument].chip.sample)) ||
       (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
-      (r==7 && chipnomadState->project.instruments[cInstrument].chip.sample.age.bypass);
+      (r==(a.timed ? 12:7) && a.bypass);
+  }
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 11
+
+- **Instr → Sound → Age** får två lägen. Hits bevarar anslagsstyrt slitage. Time går från 0 till 100 % på 1–256 takter från varje chops första anslag, även under ett långt ljud. Recovery är valfri.
+- Freeze sparar även riktningen under återhämtning. Print fångar den aktuella klangen.
+- Soft dämpar diskanten och anslaget mer. Digital har finare kontroll vid låga och medelhöga nivåer. Unstable ger mer tonhöjdssvaj och mindre nivåfall. Warm är oförändrad.
+
 # AMBR 0.3.0 Preview 10a
 
 - Rättat ett fel som kunde styra om tryck på steg 17–128 till steg 16 vid redigering i Phrase. Chops, noter, instrument och volym följer nu vald rad genom hela frasen.
