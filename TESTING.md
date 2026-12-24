@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 7 • Rate och Full Cycle
+
+Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Drift, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Drift*'` från tracker. De 25 riktade testerna med 83 159 kontroller godkändes lokalt. Automatiska pekprov och Java-kontroller av simulerade ingångar, WAV och import godkändes.
+
+- Rate kontrolleras mot transporttid i båda riktningarna genom 120 takter med alla fyra beteenden. Ändrad hastighet och separat gräns provas med olika enheter.
+- Full Cycle mäts i den renderade stereosignalen vid 48 kHz. En förskjutning om 16 steg under fyra takter gav högst en ljudrams avvikelse för samtliga testanslag över två varv i båda riktningarna. Klocktestet provar även en sjutakters referens över 32 takter och följare på båda sidor om en vändning.
+- Simulerad panel 320 × 640, Apply, Cancel, länkning, olika fraslängder, CCT 19 med och utan länkar, ogiltiga värden och nedgradering till CCT 18 ingår.
+
+**Telefonprov återstår.** Följ [Drift-guiden](docs/AMBR_DRIFT.md) med ett eget projekt. Bekräfta installation bredvid Preview 6, läsbarhet, jämna övergångar, stabilitet vid flera följare, upprepade varv utan hack samt Save As och öppning. Ingen färdig testlåt behövs.
+
 # AMBR 0.3.0 Preview 6 • Drift Link
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart länktester, kör sedan från tracker med `ulimit -s 65536` och `build/tests/run_tests -tc='Drift Link*'`.

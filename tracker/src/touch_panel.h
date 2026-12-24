@@ -134,6 +134,8 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false,driftMenu=false,followMenu=false;
+// -1 for Free/Pendulum, otherwise the selected directed Drift mode.
+inline int driftLayout=-1;
 inline bool eqMenu=false;
 // SDL-thread snapshot. The low half of Android's metrics is 48 dp in pixels.
 // Allow half a dp of rounding so 800 dp keeps the familiar nine Phrase steps.
@@ -243,6 +245,11 @@ struct Surface {
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;
       if (followMenu) return r==14 ? 3 : r==2 || r==3 ? 4:r==6 ? 5:1;
+      if (driftLayout>=0) {
+        if (r==3) return 3;
+        if (r==4) return driftLayout==2 ? 3:2;
+        if (r==7 && driftLayout==1) return 4;
+      }
       return r==14 ? 3 : r==2 || r==9 ? 4 : r==3 ? 2:1;
     }
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
@@ -309,6 +316,10 @@ struct Surface {
     if (mode==Page::batch && eqMenu) {
       if (r==12 && (c==1 || c==2)) return c==1 ? width/6:width-width/6;
       return width*c/columnsAt(r);
+    }
+    if (mode==Page::batch && driftMenu && columnsAt(r)==3 && r!=14) {
+      if (r==3 && (c==1 || c==2)) return width*(c==1 ? 32:58)/100;
+      return width*c/3;
     }
     if (mode==Page::batch && columnsAt(r)==3 && r>=2 && r<=11 && (c==1 || c==2)) return c==1?width/6:width-width/6;
     if (mode==Page::fxList && r>=2 && r<=11 && c==1) return width/4;

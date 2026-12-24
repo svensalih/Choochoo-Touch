@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 6 · Separat testgren
+Android · 0.3.0 Preview 7 · Separat testgren
+
+## Preview 7 • Rate och Full Cycle
+
+Lyssna på hur två spår möts efter en hel förskjutning. Prova först en takt, sedan en hel Chain med olika fraslängder. Jämför Repeat med Bounce och kontrollera att följare på 100 % håller ihop. [Instruktioner för Drift](docs/AMBR_DRIFT.md). Nästa beslut gäller känslan vid liveändringar och begripligheten hos de två nya lägena. Utvärdera på telefon före nästa utvecklingssteg.
 
 ## Preview 6 • Drift Link
 

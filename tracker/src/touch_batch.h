@@ -13,13 +13,20 @@ struct Batch {
   StepMask mask;
   int driftAmount=0,driftSpeed=1,driftReturn=35;
   int driftDirection=0,driftBeats=0,driftLimit=0,driftAlternate=-1;
+  int driftMode=0, rateEnd=DriftSettings::Milliseconds, cycleEnd=DriftSettings::Phrase;
+  int endMs=100, endBeat=6, cyclePower=5;
   int followSource=0, followAmount=100;
   bool driftBypass=false;
   bool directed() const { return driftDirection==DriftSettings::Ahead || driftDirection==DriftSettings::Behind; }
   DriftSettings driftValues() const {
+    const int mode=directed() ? driftMode:0;
+    const int end=mode==DriftSettings::FullCycle ? cycleEnd:mode ? rateEnd:0;
+    const int target=mode==DriftSettings::FullCycle ? 1<<cyclePower:
+      !mode ? 0:end==DriftSettings::Milliseconds ? endMs:end==DriftSettings::Beats ? endBeat:1;
     return {uint16_t(std::clamp(driftAmount,0,driftBeats ? 8:500)),
             uint8_t(std::clamp(driftSpeed,0,6)),uint8_t(std::clamp(driftReturn,0,100)),
-            uint8_t(driftDirection),uint8_t(driftBeats),uint8_t(directed() ? driftLimit:0)};
+            uint8_t(driftDirection),uint8_t(driftBeats),uint8_t(directed() ? driftLimit:0),
+            uint8_t(mode),uint8_t(end),uint16_t(target)};
   }
   void driftUnit(int unit,double rate) {
     if (unit==driftBeats || rate<=0.) return;

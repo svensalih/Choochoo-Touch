@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 7
+
+- I Phrase → Menu → Drift har Ahead och Behind fått två nya lägen. Classic behåller inställningarna och uppspelningen från Preview 5 och 6.
+- I Rate väljer du avstånd per tidsintervall och slutvärde oberoende av varandra. Välj Hold, Return, Bounce eller No end.
+- Full Cycle förskjuter spåret en takt, en Phrase eller en hel Chain under vald tid. Repeat fortsätter i samma riktning när spåret kommit runt. Cycle visar hur långt det har kommit.
+- Drift Link följer källans rörelse. Projekt med Rate eller Full Cycle använder CCT 19. Tidigare format väljs fortfarande när de räcker.
+
 # AMBR 0.3.0 Preview 6
 
 - Drift Link kopplar flera spår till en gemensam Drift-källa. Välj följaren i Phrase och öppna Menu → Drift → Follow. Tryck på ett spår. Första valet ger 100 %. Dra Follow amount från −100 till +100 % eller tryck på ett snabbvärde.

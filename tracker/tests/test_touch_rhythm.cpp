@@ -2,6 +2,7 @@
 #include "doctest.h"
 #include "chipnomad_lib.h"
 #include "project_utils.h"
+#include "playback_internal.h"
 #include "touch_panel.h"
 #include "touch_eq.h"
 #include "touch_batch.h"
@@ -16,6 +17,8 @@ static ChipNomadState* chipnomadState;
 static int screenPhrase,track,step,commits,refreshes;
 static int* currentScreen=&screenPhrase;
 static int* pSongTrack=&track;
+static int songRow,chainRow;
+static int *pSongRow=&songRow,*pChainRow=&chainRow;
 static int cInstrument=0;
 static Dock tools;
 static int touchPhraseIndex() { return 0; }
@@ -312,19 +315,19 @@ TEST_CASE_FIXTURE(Editor,"Drift panel maps units, slider endpoints, limit, audit
     }
   }
   batchTap(2,DriftSettings::Behind);
-  auto field=rhythmControl(4);
+  auto field=rhythmControl(5);
   CHECK(field.at(0,360)==0);
   CHECK(field.at(359,360)==500);
   CHECK(field.at(45,360)==8);
   field.set(375);
-  batchTap(3,1);
+  batchTap(4,1);
   auto d=hear().groove.drift[0];
   CHECK(d.amount==5); CHECK(d.beats==1); CHECK(d.direction==DriftSettings::Behind);
-  CHECK(std::string(batchText(4,0))=="1/2 Beat");
-  batchTap(3,0);
+  CHECK(std::string(batchText(5,0))=="Amount  1/2 Beat");
+  batchTap(4,0);
   CHECK(batch.driftAmount==375);
-  batchTap(3,1);
-  rhythmControl(4).set(8);
+  batchTap(4,1);
+  rhythmControl(5).set(8);
   batchTap(9,DriftSettings::Continue);
   CHECK(hear().groove.drift[0].limit==DriftSettings::Continue);
   batchTap(13,0);
@@ -387,5 +390,73 @@ TEST_CASE_FIXTURE(Editor,"Drift Link direct source, amount, cancel, apply and ow
   batchTap(13,0);
   CHECK(commits==2); CHECK(g.links[1].source==0);
   CHECK(g.drift[1].amount==230); CHECK(g.drift[0].amount==12);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Drift Rate and Full Cycle panel keeps targets and speed separate") {
+  using D=DriftSettings;
+  auto& p=chipnomadState->project;
+  p.tickRate=32;
+  p.song[0][0]=0;
+  p.chains[0].rows[0].phrase=0;
+  p.chains[0].rows[1].phrase=1;
+  p.phrases[0].length=16;
+  p.phrases[1].length=64;
+  Surface panel{320,640,Page::batch,Dock::menu};
+  openBatch(int(BatchOp::drift));
+  batchTap(2,D::Behind);
+  REQUIRE(panel.columnsAt(3)==3);
+  REQUIRE(std::string(batchText(3,2))=="Full Cycle");
+  batchTap(3,D::Rate);
+  CHECK(std::string(batchText(5,0))=="Rate  10 ms");
+  CHECK(std::string(batchText(6,0))=="Every  4 Bars");
+  CHECK(std::string(batchText(8,0))=="Limit  100 ms");
+  auto checkSurface=[&]() {
+    for (int r=1;r<=14;++r) for (int c=0;c<panel.columnsAt(r);++c) {
+      auto b=panel.bounds(r,c);
+      CHECK(panel.hit(b.left+1,b.top+1)==100+8*r+c);
+      CHECK(batchText(r,c)!=nullptr);
+    }
+  };
+  checkSurface();
+  rhythmControl(8).set(215);
+  rhythmControl(6).set(3);
+  auto d=hear().groove.drift[0];
+  CHECK(d.amount==10); CHECK(d.target==215); CHECK(d.speed==3);
+  batchTap(7,1);
+  rhythmControl(8).set(5);
+  CHECK(std::string(batchText(8,0))=="Limit  1/2 Beat");
+  CHECK(hear().groove.drift[0].beats==0);
+  batchTap(4,1);
+  batchTap(7,0);
+  CHECK(hear().groove.drift[0].target==215);
+  batchTap(9,D::Continue);
+  CHECK_FALSE(rhythmControl(8).field);
+  batchTap(7,2);
+  CHECK(hear().groove.drift[0].end==D::Phrase);
+  batchTap(3,D::FullCycle);
+  checkSurface();
+  CHECK(std::string(batchText(6,0))=="Cycle time  32 Bars");
+  CHECK(std::string(batchText(9,3))=="Repeat");
+  CHECK_FALSE(rhythmControl(5).field);
+  batchTap(4,2);
+  CHECK(std::string(batchText(5,0))=="Full Chain  80 steps");
+  CHECK(rhythmControl(6).low==4);
+  rhythmControl(6).set(1);
+  d=hear().groove.drift[0];
+  CHECK(d.mode==D::FullCycle); CHECK(d.end==D::Chain); CHECK(d.target==16);
+  CHECK(d.valid());
+  batchTap(13,0);
+  CHECK(commits==1);
+  openBatch(int(BatchOp::drift));
+  CHECK(originalBatch());
+  CHECK(std::string(batchText(6,0))=="Cycle time  16 Bars");
+  batchTap(4,0);
+  rhythmControl(6).set(2);
+  CHECK(hear().groove.drift[0].target==4);
+  batchTap(14,2);
+  CHECK(commits==1);
+  CHECK(p.grooveSettings.drift[0].target==16);
 }
 }

@@ -58,7 +58,8 @@ static bool originalBatch() {
     if (batch.driftBypass || !batch.driftAmount) return !d.amount;
     auto v=batch.driftValues();
     return d.amount==v.amount && d.speed==v.speed && d.pull==v.pull &&
-           d.direction==v.direction && d.beats==v.beats && d.limit==v.limit;
+           d.direction==v.direction && d.beats==v.beats && d.limit==v.limit &&
+           d.mode==v.mode && d.end==v.end && d.target==v.target;
   }
   return (humanMenu && choices.current<0) ||
          (batch.op==BatchOp::swing && !swingEdited) ||
@@ -98,6 +99,17 @@ static void openBatch(int op,bool single=false) {
     batch.driftAmount=d.amount;
     batch.driftDirection=d.direction;
     batch.driftLimit=d.limit;
+    batch.driftMode=d.mode;
+    driftLayout=batch.directed() ? batch.driftMode:-1;
+    batch.rateEnd=d.mode==DriftSettings::Rate ? d.end:DriftSettings::Milliseconds;
+    batch.endMs=batch.rateEnd==DriftSettings::Milliseconds && d.mode==DriftSettings::Rate ? d.target:100;
+    batch.endBeat=batch.rateEnd==DriftSettings::Beats ? d.target:6;
+    batch.cycleEnd=d.mode==DriftSettings::FullCycle ? d.end:DriftSettings::Phrase;
+    batch.cyclePower=5;
+    if (d.mode==DriftSettings::FullCycle) {
+      batch.cyclePower=0;
+      while ((1<<batch.cyclePower)<d.target) ++batch.cyclePower;
+    }
     batch.driftBeats=d.beats;
     batch.driftAlternate=-1;
     batch.driftSpeed=d.amount ? d.speed:1;
@@ -150,7 +162,7 @@ struct RhythmControl {
   int value() const { return std::clamp(*field,low,high); }
   // Quadratic travel gives finer resolution near zero. The same transform
   // is used by the thumb and by taps, including both endpoints.
-  bool progressive() const { return field==&batch.driftAmount && !batch.driftBeats; }
+  bool progressive() const { return field==&batch.endMs || (field==&batch.driftAmount && !batch.driftBeats); }
   int thumb() const {
     return progressive() ? int(std::lround(255.*std::sqrt(value()/500.))):
       scale(value()-low,high-low+1,255);
@@ -158,7 +170,7 @@ struct RhythmControl {
   int at(int x,int width) const {
     if (!progressive()) return low+scale(x,width,high-low);
     const double t=std::clamp(x/double(std::max(1,width-1)),0.,1.);
-    return int(std::lround(500.*t*t));
+    return std::max(low,int(std::lround(500.*t*t)));
   }
   void set(int v) const {
     v=std::clamp(v,low,high);
@@ -174,13 +186,30 @@ struct RhythmControl {
     touchInvalidate();
   }
 };
+static int driftReference(int end) {
+  const auto& d=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batchTrack].drift;
+  if (d.travel.mode && d.travel.end==end && !d.following) return d.travel.span;
+  return playbackDriftSpan(&chipnomadState->project,*pSongRow,batchTrack,*pChainRow,end);
+}
 static RhythmControl rhythmControl(int r) {
   if (driftMenu) {
     if (followMenu) {
       if (r==5 && batch.followSource) return {&batch.followAmount,-100,100};
       return {};
     }
-    if (r==4) return {&batch.driftAmount,0,batch.driftBeats ? 8:500};
+    if (driftLayout==DriftSettings::FullCycle) {
+      if (r!=6) return {};
+      const int bars=batch.driftValues().minimumBars(driftReference(batch.cycleEnd));
+      int low=0;
+      while ((1<<low)<bars) ++low;
+      return {&batch.cyclePower,low,12};
+    }
+    if (r==(batch.directed() ? 5:4))
+      return {&batch.driftAmount,0,batch.driftBeats ? 8:500};
+    if (driftLayout==DriftSettings::Rate && r==8 && batch.driftLimit!=DriftSettings::Continue) {
+      if (batch.rateEnd==DriftSettings::Milliseconds) return {&batch.endMs,1,500};
+      if (batch.rateEnd==DriftSettings::Beats) return {&batch.endBeat,1,8};
+    }
     if (r==6) {
       const int low=batch.driftValues().minimumSpeed(chipnomadState->project.tickRate);
       return {&batch.driftSpeed,low,6};
@@ -232,6 +261,49 @@ static const char* batchText(int r,int c) {
       }
       return "";
     }
+    if (!followMenu && batch.directed() && r>=3 && r<=9) {
+      using D=DriftSettings;
+      const auto d=batch.driftValues();
+      const bool cycle=d.mode==D::FullCycle;
+      const bool rate=d.mode==D::Rate;
+      static const char* modes[]={"Classic","Rate","Full Cycle"};
+      static const char* refs[]={"ms","Beats","1 Bar","Phrase","Chain"};
+      static const char* units[]={"Off","1/32 Beat","1/16 Beat","1/8 Beat","1/4 Beat",
+                                  "1/2 Beat","1 Beat","2 Beats","1 Bar"};
+      if (r==3) return modes[c];
+      if (r==4) return refs[cycle ? c+D::Bar:c];
+      if (r==5 && cycle) {
+        snprintf(buf,sizeof(buf),"Full %s  %d steps",d.end==D::Bar ? "bar":refs[d.end],
+                 driftReference(d.end)/6);
+        return buf;
+      }
+      if (r==5 || (r==8 && rate)) {
+        if (r==8 && d.limit==D::Continue) return "No limit";
+        if (r==5 && !d.amount) return "Off";
+        const char* label=r==8 ? "Limit":rate ? "Rate":"Amount";
+        const int value=r==8 ? d.target:d.amount;
+        if (r==8 && d.end>=D::Bar)
+          snprintf(buf,sizeof(buf),"Limit  %d steps",driftReference(d.end)/6);
+        else if (r==8 ? d.end==D::Beats:bool(d.beats))
+          snprintf(buf,sizeof(buf),"%s  %s",label,units[value]);
+        else snprintf(buf,sizeof(buf),"%s  %d ms",label,value);
+        return buf;
+      }
+      if (r==6) {
+        if (cycle) {
+          const int bars=1<<rhythmControl(6).value();
+          return bars==1 ? "Cycle time  1 Bar":number("Cycle time  %d Bars",bars);
+        }
+        const int beats=d.period(chipnomadState->project.tickRate)/24;
+        snprintf(buf,sizeof(buf),"%s  %d %s",rate ? "Every":"Travel time",beats<4 ? beats:beats/4,
+                 beats==1 ? "Beat":beats==2 ? "Beats":beats==4 ? "Bar":"Bars");
+        return buf;
+      }
+      if (r==7 && rate) return refs[c<2 ? c:c+1];
+      if (r==7) return "At limit";
+      if (r==8 && cycle && d.limit==D::Continue) return "Keep circling";
+      if (r==9 && c==D::Continue && d.mode) return cycle ? "Repeat":"No end";
+    }
     const bool active=followMenu ? batch.followSource!=0:batch.driftAmount!=0;
     switch (r) {
     case 0: return "< Cancel Drift";
@@ -272,6 +344,11 @@ static const char* batchText(int r,int c) {
       const auto& d=chipnomadGetPlaybackStatus(chipnomadState)->tracks[batchTrack].drift;
       if (!d.random) return "One-shots and chops";
       if (d.blocked) return "Phrase bypassed";
+      if (!followMenu && d.travel.mode==DriftSettings::FullCycle && d.travel.distance) {
+        double part=d.offset/d.travel.distance;
+        if (d.travel.limit==DriftSettings::Continue) part-=std::floor(part);
+        return number("Cycle  %d %%",int(std::clamp(part,0.,1.)*100.+1e-8));
+      }
       return number("Now  %+d ms",d.currentMs);
     }
     case 12: return "No row FX or Tables";
@@ -415,10 +492,26 @@ static void batchTap(int r,int c) {
       }
       return;
     }
-    if (r==2 || r==3 || (r==9 && batch.directed())) {
+    if (r==2 || r==3 || (batch.directed() && (r==4 || r==9 ||
+        (r==7 && batch.driftMode==DriftSettings::Rate)))) {
+      using D=DriftSettings;
       if (r==2) batch.driftDirection=c;
-      if (r==3) batch.driftUnit(c,p.tickRate);
-      if (r==9) batch.driftLimit=c;
+      else if (r==3 && batch.directed()) {
+        if (batch.driftMode!=c && c!=D::Classic) {
+          if (!batch.driftAmount) {
+            batch.driftAmount=batch.driftBeats ? 1:10;
+            batch.driftSpeed=4;
+          }
+          batch.driftLimit=c==D::FullCycle ? D::Continue:D::Bounce;
+        }
+        batch.driftMode=c;
+      } else if (r==4 && batch.driftMode==D::FullCycle) batch.cycleEnd=c+D::Bar;
+      else if (r==3 || r==4) batch.driftUnit(c,p.tickRate);
+      else if (r==7) {
+        batch.rateEnd=c<2 ? c:c+1;
+        if (batch.driftLimit==D::Continue) batch.driftLimit=D::Bounce;
+      } else if (r==9) batch.driftLimit=c;
+      driftLayout=batch.directed() ? batch.driftMode:-1;
       batch.driftBypass=false;
       rhythmDirty=true;
     } else if (r==10 && batch.driftAmount) {

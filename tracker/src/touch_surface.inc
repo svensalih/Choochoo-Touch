@@ -556,7 +556,12 @@ bool focus(int r,int c) {
       (r==6 && batch.followSource && batch.followAmount==50*(c-2)) ||
       (r==10 && batch.driftBypass) || (r==14 && !c && selected(30));
   if (v==Page::batch && driftMenu)
-    return (r==2 && c==batch.driftDirection) || (r==3 && c==batch.driftBeats) ||
+    return (r==2 && c==batch.driftDirection) ||
+      (r==3 && c==(batch.directed() ? batch.driftMode:batch.driftBeats)) ||
+      (r==4 && batch.directed() && c==(driftLayout==DriftSettings::FullCycle ?
+        batch.cycleEnd-DriftSettings::Bar:batch.driftBeats)) ||
+      (r==7 && driftLayout==DriftSettings::Rate && batch.driftLimit!=DriftSettings::Continue &&
+        batch.rateEnd==(c<2 ? c:c+1)) ||
       (r==9 && batch.directed() && c==batch.driftLimit) ||
       (r==10 && batch.driftBypass) || (r==14 && !c && selected(30));
   if (v==Page::batch && eqMenu)

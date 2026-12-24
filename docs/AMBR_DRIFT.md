@@ -1,3 +1,38 @@
+# AMBR · Drift i Preview 7
+
+Välj spåret i **Phrase → Menu → Drift**. Välj **Behind** för att låta det släpa efter eller **Ahead** för att det ska gå före. Prova gärna med två spår som har ett tydligt gemensamt anslag. Låt det ena spela i vanlig takt. Använd korta one-shots eller chops med instrumentnummer på alla noter. Undvik rad-FX, aktiva Tables, stretch och loopade instrument.
+
+## Låt spåren mötas igen
+
+Välj **Full Cycle → Phrase → Cycle time 4 Bars → Repeat** på ett spår med en upprepad 16-stegsfras. Starta från Stop. Efter två takter skiljer det en halv takt. Efter fyra takter ligger spåren i fas igen. Vid 80 BPM tar fyra takter 12 sekunder. Repeat låter spåret fortsätta åt samma håll. Prova **32 Bars** för en långsammare rörelse.
+
+| Välj | Spåret flyttar sig |
+|---|---|
+| 1 Bar | 16 steg |
+| Phrase | Lika långt som frasen där du startar |
+| Chain | Hela kedjan fram till första tomma raden, inklusive upprepningar |
+
+Använd Chain när olika fraser bildar din återkommande loop. Längden visas i steg. Cycle time räknar låtens takter. En lång kedja behöver längre tid för jämn uppspelning. Den kortaste tillgängliga tiden anpassas automatiskt. Om arrangemanget fortsätter till ny musik kan spåren nå samma fas men spela olika saker.
+
+## Ställ in hastighet och slutvärde var för sig
+
+Välj **Behind → Rate**. Dra i **Rate** till **10 ms**, välj **Every 4 Bars** och **Limit 100 ms**. Tryck på **Bounce**. Med de värdena blir rörelsen så här.
+
+| Efter | Spåret ligger |
+|---|---|
+| 4 takter | 10 ms efter |
+| 8 takter | 20 ms efter |
+| 40 takter | 100 ms efter och vänder |
+| 80 takter | I takt igen och börjar om |
+
+Öka Rate till 20 ms för att nå samma mål dubbelt så snabbt. Ändra bara Limit om du vill flytta vändpunkten. Övre enhetsraden styr Rate och den nedre styr Limit. Du kan kombinera ms med Beats och välja Phrase eller Chain som gräns. För en takt väljer du Beats och drar till 1 Bar.
+
+**Hold** stannar vid målet. **Return** går tillbaka en gång och stannar i takt. **Bounce** pendlar mellan start och mål. **No end** fortsätter utan gräns i Rate. I Full Cycle heter motsvarande val **Repeat**.
+
+Ändringar hörs under uppspelningen. **Apply** behåller inställningen och **Cancel** tar tillbaka tidigare inställningar. **Stop → Play** börjar från noll. **Classic** ger samma rörelse som tidigare versioner. För att flera spår ska följa samma rörelse väljer du **Follow** på de övriga spåren och ställer dem på 100 %.
+
+Använd **Save As** och välj ett nytt namn. Projekt som använder Rate eller Full Cycle kräver Preview 7 eller senare.
+
 # AMBR · Drift Link i Preview 6
 
 Har du redan Drift på kicken på T1 kan du koppla basen på T2 direkt.

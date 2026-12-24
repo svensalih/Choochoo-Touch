@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 7
+
+- Full Cycle ger samma fas efter ett helt varv om materialet faktiskt upprepas med den valda längden. För flera olika fraser i en återkommande kedja väljer du Chain. Växlande låtpartier, fristående Phrase Cycle med Continue, Swing eller olika Microtiming kan ge olika anslag vid samma fas.
+- Fortsatt Repeat och No end kan lägga klockorna långt ifrån varandra. Byte till en kort gräns, Bypass och sena länkar kan då behöva tid att komma ikapp. Stop följt av Play återställer utgångsläget. Vid en liveändring med mer än 252 ticks mellan två klockor saknas exakt historik för den tidigare kurvan.
+- Ändrar du fraslängd eller kedjans innehåll under en rörelse behåller Drift den gamla längden till nästa start eller byte av referens. Begränsningarna för instrument och radkommandon från Preview 6 gäller fortfarande.
+- Spara en separat kopia av projektet. Preview 6 kan inte läsa CCT 19. Installation, ljudkvalitet och belastning på fysisk telefon återstår att kontrollera.
+
 # AMBR 0.3.0 Preview 6
 
 - En källa kan styra flera följare direkt. En följare kan inte i sin tur styra andra spår. Välj samma källa på samtliga följare. Källspåret måste vara igång med aktiv Drift för att ge avdrift. Mute går bra.

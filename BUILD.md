@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 7
+
+Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p7`, kod 76, version `0.3.0-preview7`. Öppna den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview7-arm64` och öppna APK-filen. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 6. Använd en separat kopia av projektet och dess samplingar.
+
+Samma byggsteg som för Preview 6. Den lokala filen och Actions använder olika testcertifikat. Håll dig till en källa för samma förhandsversion.
+
 # AMBR 0.3.0 Preview 6
 
 Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p6`, kod 75, version `0.3.0-preview6`. Installera den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview6-arm64` och öppna APK-filen i Androids filhanterare. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 5 och använd en ny mapp med en kopia av projektet och dess ljudfiler.
