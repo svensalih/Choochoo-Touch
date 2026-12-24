@@ -3,8 +3,8 @@
 #include "../project_instruments.h"
 #include <cstdint>
 
-// Per-voice DSP only. A single wear value is supplied by the sequencer at
-// each attack. No processing state is shared between tracks or stereo pairs.
+// Per-voice DSP only. The sequencer supplies wear on attacks and on transport
+// ticks for sustained Time voices. No processing state is shared between tracks or stereo pairs.
 class SampleAgeDSP {
   using Mix=SampleAgeMix;
   struct Level {
@@ -30,11 +30,12 @@ class SampleAgeDSP {
   } levels_[Mix::Count];
 
   float wear_=0, rate_=0;
-  float low_[2]{},high_[2]{},pole_=0,attack_=0,decay_=0;
+  Level pole_;
+  float low_[2]{},high_[2]{},attack_=0,decay_=0;
   float peak_=0,release_=0;
   float held_[2]{},quantizer_=0;
   unsigned period_=1,hold_=0;
-  static constexpr unsigned size=256;
+  static constexpr unsigned size=1024;
   float line_[size][2]{};
   unsigned index_=0,valid_=0;
   float wobble_=0,flutter_=0,dip_=0,delay_=0;
@@ -47,5 +48,6 @@ class SampleAgeDSP {
  public:
   void start(const InstrumentSample& sample,float wear,float rate,uint32_t key);
   void update(const InstrumentSample& sample);
+  void move(const InstrumentSample& sample,float wear);
   void process(float* stereo);
 };

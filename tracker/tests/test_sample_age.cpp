@@ -248,18 +248,21 @@ TEST_CASE_FIXTURE(AgeRig,"Age renders independent track stems with identical his
   }
 }
 
-TEST_CASE("Age Preview 8 Soft stays sample-exact at different amounts and wear levels") {
+TEST_CASE("Age Soft follows its stronger low pass and attack curve at both rates") {
   InstrumentSample sample{};
   sample.ageMix=SampleAgeMix::original();
   for (float rate:{44100.f,48000.f}) for (float wear:{.2f,.74f,1.f}) for (int amount:{25,100}) {
     sample.age.amount=uint8_t(amount);
     SampleAgeDSP dsp;
     dsp.start(sample,wear,rate,0);
-    const float cutoff=14000.f*powf(.026f,wear);
+    const float cutoff=14000.f*powf(.013f,wear);
     const float pole=expf(-6.28318530718f*cutoff/rate);
-    const float decay=expf(-1.f/(.049f*rate));
-    const float mix=wear*fminf(amount*.01f,1.f);
-    float attack=.79f*wear,low=0,high=0;
+    const float decay=expf(-1.f/(.057f*rate));
+    const float level=wear*fminf(amount*.01f,1.f);
+    const float mix=level*(1.f+.8f*(1.f-level));
+    CHECK(mix>=level);
+    CHECK(cutoff<14000.f*powf(.026f,wear));
+    float attack=.84f*wear,low=0,high=0;
     float error=0;
     for (int i=0;i<8192;++i) {
       float input=i<400 ? .49f:i<4096 ? -.18f:0.f;
@@ -516,6 +519,8 @@ TEST_CASE_FIXTURE(AgeRig,"Age held state survives CCT and CNI with region 128 an
   f.layout=SampleAgeFreeze::identify(a);
   f.hit[0][0]=SampleAgeFreeze::pack(333,.68f);
   f.hit[7][127]=SampleAgeFreeze::pack(0xffffffu,1.f);
+  f.returning[7][3]=1u<<31;
+  a.age={100,9,0,1,6,8};
   f.last[7]=128;
   f.last[0]=1;
   REQUIRE(projectSave(&p,song)==0);
@@ -529,6 +534,11 @@ TEST_CASE_FIXTURE(AgeRig,"Age held state survives CCT and CNI with region 128 an
     CHECK(other.ageFreeze.hit[7][127]==0xffffffffu);
     CHECK(other.ageFreeze.hit[0][0]==f.hit[0][0]);
     CHECK(other.ageFreeze.last[7]==128);
+    CHECK(other.ageFreeze.returning[7][3]==(1u<<31));
+    CHECK(other.chip.sample.age.timed==1);
+    CHECK(other.chip.sample.age.duration==6);
+    CHECK(other.chip.sample.age.back==8);
+    CHECK(other.chip.sample.age.recovery==9);
     CHECK(other.ageFreeze.last[0]==1);
     auto target=touch::findAgeTarget(other,0,*chipnomadGetPlaybackStatus(copy.s.get()),7,0,0);
     CHECK(target.chop==128); CHECK(target.wear==1.f);
@@ -606,5 +616,183 @@ TEST_CASE_FIXTURE(AgeRig,"Age Print honors trims, stereo, equal slice 128, guard
   CHECK(left.prepare(a,hit)!=nullptr);
   a.ageMix={};
   CHECK(left.prepare(a,hit)!=nullptr);
+}
+
+TEST_CASE("Age Time reaches 64 bars independently of hit count and can return") {
+  auto m=std::make_unique<SampleAgeMemory>();
+  SampleAgeSettings a{100,0,0,1,6,0};
+  REQUIRE(m->timeHit(0,0,0,a)==0);
+  REQUIRE(m->timeHit(7,127,127,a)==0);
+  for (int tick=1;tick<=96*64;++tick) {
+    m->advance();
+    if (tick==96*32) REQUIRE(m->timeHit(0,0,1,a)==0);
+    if (tick%6==0)
+      REQUIRE(m->timeHit(0,0,0,a)==doctest::Approx(tick/(96.*64)));
+    if (tick%384==0)
+      REQUIRE(m->timeHit(7,127,127,a)==doctest::Approx(tick/(96.*64)));
+  }
+  CHECK(m->timeWear(0,0,1,a)==.5f);
+  for (int i=0;i<96;++i) m->advance();
+  CHECK(m->timeWear(0,0,0,a)==1.f);
+  m->begin();
+  CHECK(m->timeWear(0,0,0,a)==0.f);
+  a.duration=0; a.back=2;
+  m->timeHit(0,0,0,a);
+  for (int i=0;i<192;++i) m->advance();
+  CHECK(m->timeWear(0,0,0,a)==.5f);
+  SampleAgeFreeze held{};
+  REQUIRE(m->capture(0,held,&a));
+  CHECK(held.returning[0][0]==1);
+  m->resume(0,held,&a);
+  for (int i=0;i<96;++i) m->advance();
+  CHECK(m->timeWear(0,0,0,a)==0.f);
+  for (int i=0;i<48;++i) m->advance();
+  CHECK(m->timeWear(0,0,0,a)==.5f);
+}
+
+TEST_CASE("Age Hits recovery can be disabled or take 256 bars") {
+  auto m=std::make_unique<SampleAgeMemory>();
+  m->hit(0,0,0,100,8,0,0);
+  m->hit(0,0,1,100,9,0,0);
+  for (int i=0;i<96*256;++i) m->advance();
+  CHECK(m->hit(0,0,0,100,8,0,0)==doctest::Approx(first*.5));
+  CHECK(m->hit(0,0,1,100,9,0,0)==doctest::Approx(first));
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Time advances across sixteen loops of a four bar phrase") {
+  auto& a=p.instruments[0].chip.sample.age;
+  a={100,0,0,1,6,0};
+  p.tickRate=64;
+  for (int t=0;t<2;++t) {
+    p.phrases[t].length=64;
+    trigger(t,0);
+  }
+  for (int row=8;row<64;row+=8) trigger(1,row);
+  begin(8000);
+  render(125);
+  for (int lap=1;lap<=16;++lap) {
+    CAPTURE(lap);
+    render(384*125,500);
+    auto* status=chipnomadGetPlaybackStatus(s.get());
+    for (int t=0;t<2;t++) {
+      CHECK(wear(t)==doctest::Approx(lap/16.));
+      CHECK(status->lastAge[t].wear==doctest::Approx(lap/16.));
+    }
+  }
+  chipnomadQueuePlaybackStop(s.get());
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  render(125);
+  CHECK(wear()==0.f);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Time changes a sustained voice without another attack and Freeze holds it") {
+  auto& inst=p.instruments[0];
+  auto& a=inst.chip.sample;
+  a.age={100,0,0,1,0,0};
+  a.loopMode=1;
+  for (unsigned i=0;i<a.frameCount;i++) a.data[i]=(i&4) ? 8192:-8192;
+  trigger(0,0);
+  p.phrases[0].length=64;
+  begin();
+  auto energy=[](const std::vector<float>& frames) {
+    double sum=0;
+    for (auto v:frames) sum+=v*v;
+    return sum/frames.size();
+  };
+  render(1500);
+  double dry=energy(render(6*1500));
+  render(42*1500);
+  auto reading=[&]{ return chipnomadGetPlaybackStatus(s.get())->lastAge[0].wear; };
+  CHECK(reading()==doctest::Approx(.5));
+  CHECK(wear()==0.f);
+  REQUIRE(chipnomadCaptureAge(s.get(),0,inst.ageFreeze));
+  const float frozen=SampleAgeFreeze::wear(inst.ageFreeze.hit[0][0]);
+  CHECK(frozen==doctest::Approx(.5).epsilon(.005));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(24*1500);
+  CHECK(reading()==doctest::Approx(.5).epsilon(.005));
+  inst.ageFreeze={};
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(48*1500);
+  CHECK(reading()>.98f);
+  double aged=energy(render(6*1500));
+  CHECK(dry>0.000001);
+  CHECK(aged<dry*.05);
+  CHECK(wear()==0.f);
+  a.age.bypass=1;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(3000);
+  CHECK(energy(render(6*1500))>dry*.90);
+  a.age.bypass=0;
+  ++inst.ageFreeze.reset;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(1500);
+  CHECK(reading()<.02f);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Time loads older instruments and stores duration and recovery") {
+  const char* file="build/tests/time-age.cni";
+  auto& a=p.instruments[0].chip.sample.age;
+  a={78,9,1,1,8,9};
+  REQUIRE(instrumentSave(&p,file,0)==0);
+  AgeRig copy;
+  auto& loaded=copy.p.instruments[0].chip.sample.age;
+  REQUIRE(instrumentLoad(&copy.p,file,0)==0);
+  CHECK(loaded.timed==1);
+  CHECK(loaded.duration==8);
+  CHECK(loaded.recovery==9);
+  CHECK(loaded.back==9);
+  CHECK(loaded.bypass==1);
+  std::ifstream in(file);
+  std::string text(std::istreambuf_iterator<char>(in),{});
+  in.close();
+  const std::string line="- AMBR clock: 1 8 9 9";
+  auto pos=text.find(line);
+  REQUIRE(pos!=std::string::npos);
+  for (auto replacement:{"","- AMBR clock: 1 9 9 9","- AMBR clock: 1 8 20 9","- AMBR clock: 1 8"}) {
+    auto other=text;
+    other.replace(pos,line.size(),replacement);
+    std::ofstream(file)<<other;
+    REQUIRE(instrumentLoad(&copy.p,file,0)==0);
+    CHECK(loaded.timed==0);
+    CHECK(loaded.duration==6);
+    CHECK(loaded.back==0);
+    CHECK(loaded.recovery==3);
+  }
+  std::remove(file);
+}
+
+TEST_CASE("Age Digital has a finer low range and preserves the strongest setting") {
+  const auto dry=ageResponse({{0,0,0,0}},48000);
+  const auto half=ageResponse({{0,0,50,0}},48000);
+  const auto full=ageResponse({{0,0,100,0}},48000);
+  double d=0,f=0;
+  for (size_t i=0;i<dry.size();++i) {
+    d+=std::abs(half[i]-dry[i]);
+    f+=std::abs(full[i]-dry[i]);
+  }
+  CHECK(f>1.);
+  CHECK(d/f==doctest::Approx(.25).epsilon(.002));
+}
+
+TEST_CASE("Age Unstable increases delay movement while limiting dips") {
+  SampleAgeDSP fx;
+  InstrumentSample sample{};
+  sample.age.amount=100;
+  sample.ageMix={{0,0,0,100}};
+  fx.start(sample,1.f,48000.f,888);
+  float low=1.f,high=0.f;
+  // Channel ratio measures fractional delay independently of level changes.
+  float shortest=1000.f,longest=0.f;
+  for (int i=0;i<144000;++i) {
+    float x[2]={1.f,i/144000.f};
+    fx.process(x);
+    if (i<5000) continue;
+    low=std::min(low,x[0]); high=std::max(high,x[0]);
+    float delay=i-x[1]/x[0]*144000.f;
+    shortest=std::min(shortest,delay); longest=std::max(longest,delay);
+  }
+  CHECK(low>.60f); CHECK(high<=1.f);
+  CHECK(longest-shortest>240.f);
 }
 } // namespace

@@ -394,7 +394,7 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   sample->ambrResonance = 0;
   auto& held=instrument->ageFreeze;
   held={};
-  sample->age = {};
+  sample->age = {0,0,0,0,6,0};
   sample->ageMix = SampleAgeMix::original();
   while (1) {
     char* line = peekLine(file);
@@ -405,6 +405,13 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
       unsigned layout;
       char extra;
       if (sscanf(line+13,"%10u %c",&layout,&extra)==1) held.layout=layout;
+    }
+    else if (strncmp(line, "- AMBR fall: ", 13)==0) {
+      unsigned track,region;
+      char extra;
+      if (sscanf(line+13,"%3u %3u %c",&track,&region,&extra)==2 &&
+          track<PROJECT_MAX_TRACKS && region<PROJECT_SAMPLE_MAX_SLICES)
+        held.returning[track][region/32]|=1u<<(region%32);
     }
     else if (strncmp(line, "- AMBR hit: ", 12)==0) {
       unsigned track,region,packed,recent;
@@ -422,12 +429,26 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
           abs(a)<=100 && abs(b)<=100 && abs(c)<=100 && abs(d)<=100)
         sample->ageMix={{int8_t(a),int8_t(b),int8_t(c),int8_t(d)}};
     }
+    else if (strncmp(line, "- AMBR clock: ", 14) == 0) {
+      unsigned timed,duration,back,recovery;
+      char extra;
+      if (sscanf(line+14,"%2u %2u %2u %2u %c",&timed,&duration,&back,&recovery,&extra)==4 &&
+          timed<=1 && duration<=8 && back<=9 && recovery<=9) {
+        sample->age.timed=timed;
+        sample->age.duration=duration;
+        sample->age.back=back;
+        sample->age.recovery=recovery;
+      }
+    }
     else if (strncmp(line, "- AMBR age: ", 12) == 0) {
       unsigned amount, recovery, bypass;
       char extra;
       if (sscanf(line+12, "%3u %3u %3u %c", &amount, &recovery, &bypass, &extra)==3 &&
-          amount<=100 && recovery<=3 && bypass<=1)
-        sample->age = {uint8_t(amount),uint8_t(recovery),uint8_t(bypass)};
+          amount<=100 && recovery<=3 && bypass<=1) {
+        sample->age.amount=amount;
+        sample->age.recovery=recovery;
+        sample->age.bypass=bypass;
+      }
     }
     else if (strncmp(line, "- Sample pitch: ", 16) == 0) sscanf(line, "- Sample pitch: %hhd", &sample->pitch);
     else if (strncmp(line, "- Sample fine: ", 15) == 0) {
@@ -1185,7 +1206,11 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   fprintf(file, "- Sample path: %s\n", sample->path);
   if (sample->age.amount || sample->age.recovery)
     fprintf(file, "- AMBR age: %u %u %u\n", unsigned(sample->age.amount),
-            unsigned(sample->age.recovery), unsigned(sample->age.bypass));
+            unsigned(std::min<int>(3,sample->age.recovery)), unsigned(sample->age.bypass));
+  const auto& clock=sample->age;
+  if (clock.timed || clock.duration!=6 || clock.back || clock.recovery>3)
+    fprintf(file,"- AMBR clock: %u %u %u %u\n",unsigned(clock.timed),unsigned(clock.duration),
+            unsigned(clock.back),unsigned(clock.recovery));
   const auto& held=instrument->ageFreeze;
   if (held.active(*sample)) {
     fprintf(file,"- AMBR hold: %u\n",unsigned(held.layout));
@@ -1193,6 +1218,8 @@ static int saveInstrumentSample(FILE* file, Instrument* instrument) {
       const bool last=held.last[t]==r+1;
       if (held.hit[t][r] || last)
         fprintf(file,"- AMBR hit: %u %u %u %u\n",t,r,unsigned(held.hit[t][r]),unsigned(last));
+      if (held.returning[t][r/32] & (1u<<(r%32)))
+        fprintf(file,"- AMBR fall: %u %u\n",t,r);
     }
   }
   if (!sample->ageMix.originalSound()) {

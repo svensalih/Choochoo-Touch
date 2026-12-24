@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 11
+
+Age använder transportens klocka på 24 tick per beat och 96 tick per fyrslagstakt. Hits använder föregående beräkning av anslag och halveringstid. Time lagrar en starttick per spår, instrument och region i samma minne. Efter första anslaget räknas tiden även mellan anslag. Utan återhämtning begränsas förloppet till Duration. Annars ger resten vid division med summan av Duration och Recovery positionen längs en linjär upp- och nedgång. Tempoändringar följer transporten. En ändrad längd förankras i befintlig nivå och riktning.
+
+Ljudtråden räknar på begäran för aktuell röst och avläsning. Den går aldrig igenom alla regioner varje tick. Hållna röster behåller regionen från anslaget. Mix och filterkoefficient glider mellan målvärden. Unstable använder en cirkulär buffert på 1 024 stereoramar per samplerröst. Fördröjningen begränsas till 1 022 ramar. Soft har lägre slutlig brytfrekvens och större mix vid delstyrka. Digital kvadrerar våtandelen. Warm behåller befintlig bearbetning.
+
+CCT och CNI får valfria rader `AMBR clock` för läge, längd, återgång och Hits-halveringstid samt `AMBR fall` för frysta regioner på väg tillbaka. Fryst nivå använder samma åtta bitar som tidigare. Utan tillägg används Hits och den sparade halveringstiden. Rörliga klockor hör till transporten. Print bearbetar en region med det aktuella värdet.
+
 # AMBR 0.3.0 Preview 10a
 
 Androids Phrase-vy uppdaterar nu antalet rader i ScreenData från den aktuella frasens steps() före omritning. Den gemensamma funktionen screenFullRedraw kontrollerar markörens position innan själva redigeringen skrivs. Den tidigare fasta gränsen på 16 rader flyttade markören till steg 16 även när pekvyn visade senare rader. En tom plats använder fortfarande 16 steg. Cycle påverkar uppspelningen och begränsar aldrig redigeringsytan. Övriga plattformar och projektformatet är oförändrade.

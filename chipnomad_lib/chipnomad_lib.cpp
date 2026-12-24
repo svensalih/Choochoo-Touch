@@ -2729,7 +2729,7 @@ bool chipnomadCaptureAge(ChipNomadState* state,int index,SampleAgeFreeze& result
   const auto layout=SampleAgeFreeze::identify(to.chip.sample);
   if (SampleAgeFreeze::identify(from.chip.sample)!=layout) return false;
   result={};
-  if (!state->audioCommands->sampleAge.capture(index,result)) return false;
+  if (!state->audioCommands->sampleAge.capture(index,result,&to.chip.sample.age)) return false;
   result.layout=layout;
   result.reset=to.ageFreeze.reset;
   return true;
@@ -2967,6 +2967,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   if (transportPlaying && state->audioCommands->listening.track<0) {
     if (!transportWasPlaying) state->audioCommands->sampleAge.begin();
     else state->audioCommands->sampleAge.advance();
+    state->audioCommands->sampleAge.updateReadings(state->audioProject);
   }
   updateInstrumentVoices(state, dueMicros,transportPlaying && state->audioCommands->listening.track<0);
   retireLayerTracks(state);
@@ -4127,32 +4128,44 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
     // Mid-tick MIDI, project refreshes and previews never consume the history.
     if (track->note.noteTriggered && scheduledOwner<0 && (transportTick || !track->drift.delay))
       for (int slot=0;slot<track->chordVoiceCount;++slot) voices[slot]->stageAge(0.f);
-    if (transportTick && trackIdx<PROJECT_MAX_TRACKS && track->note.noteTriggered &&
+    if (transportTick && trackIdx<PROJECT_MAX_TRACKS &&
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped &&
-        sample->age.amount && sample->data && sample->frameCount) {
-      const auto& held=project->instruments[track->note.instrument].ageFreeze;
-      const uint32_t layout=SampleAgeFreeze::identify(*sample);
-      const bool frozen=held.layout==layout;
+        sample->data && sample->frameCount) {
+      auto& memory=state->audioCommands->sampleAge;
+      const int id=track->note.instrument;
+      const auto& held=project->instruments[id].ageFreeze;
+      const auto& age=sample->age;
+      const bool frozen=held.active(*sample);
       uint8_t regions[CHORD_MAX_VOICES]{};
       float wear[CHORD_MAX_VOICES]{};
       for (int slot=0;slot<track->chordVoiceCount;++slot) {
-        regions[slot]=sampleRegion(*track,slot,sliceCount);
+        const bool attack=track->note.noteTriggered;
+        if (!attack && (!age.timed || !age.amount)) continue;
+        // A held voice retains the region selected at note-on, even under pitch FX.
+        const int region=attack ? int(sampleRegion(*track,slot,sliceCount)):voices[slot]->ageRegion(sample);
+        if (unsigned(region)>=PROJECT_SAMPLE_MAX_SLICES || (attack && !track->note.volume)) continue;
+        regions[slot]=uint8_t(region);
+        const auto saved=held.hit[trackIdx][region];
+        const bool startClock=age.timed && age.amount && !frozen && !memory.started(trackIdx,id,region);
         int first=0;
-        while (first<slot && regions[first]!=regions[slot]) ++first;
-        const auto saved=regions[slot]<PROJECT_SAMPLE_MAX_SLICES ? held.hit[trackIdx][regions[slot]]:0u;
-        wear[slot]=frozen ? SampleAgeFreeze::wear(saved):
-          first<slot ? wear[first]:state->audioCommands->sampleAge.hit(
-          trackIdx,track->note.instrument,regions[slot],track->note.volume,
-          sample->age.recovery,track->drift.delay,track->drift.tickFrames);
-        const uint32_t key=frozen ?
-          SampleAgeFreeze::key(saved,trackIdx,track->note.instrument,regions[slot]):
-          state->audioCommands->sampleAge.phaseKey(trackIdx,track->note.instrument,regions[slot]);
-        voices[slot]->stageAge(wear[slot],key);
-        if (!slot && track->note.volume)
-          state->audioCommands->sampleAge.last[trackIdx]={
-            uint8_t(track->note.instrument+1),uint8_t(sliceCount ? regions[slot]+1:0),
-            uint8_t(wear[slot]*100.f+.5f),wear[slot],key,sample->data,layout,held.reset};
+        while (first<slot && regions[first]!=region) ++first;
+        if (frozen) wear[slot]=SampleAgeFreeze::wear(saved);
+        else if (age.amount && age.timed) {
+          wear[slot]=(attack || startClock) ? memory.timeHit(trackIdx,id,region,age)
+            :memory.timeWear(trackIdx,id,region,age);
+        } else if (age.amount && attack) {
+          wear[slot]=first<slot ? wear[first]:memory.hit(trackIdx,id,region,track->note.volume,
+            age.recovery,track->drift.delay,track->drift.tickFrames);
+        }
+        const uint32_t key=frozen ? SampleAgeFreeze::key(saved,trackIdx,id,region):
+          memory.phaseKey(trackIdx,id,region);
+        if (attack) voices[slot]->stageAge(wear[slot],key,region);
+        else voices[slot]->moveAge(wear[slot]);
+        if (!slot && age.amount && (attack || startClock))
+          memory.last[trackIdx]={uint8_t(id+1),uint8_t(sliceCount ? region+1:0),
+            uint8_t(wear[slot]*100.f+.5f),wear[slot],key,sample->data,
+            SampleAgeFreeze::identify(*sample),held.reset};
       }
     }
     if (trackIdx<PROJECT_MAX_TRACKS && track->drift.delay>0 && scheduledOwner<0) {

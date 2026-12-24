@@ -27,7 +27,13 @@ class SampleVoice {
   // sample replacement only its de-click tail may be read.
   void prepareDelay(const InstrumentSample* incoming);
   // Staging is independent of the outgoing voice during sub-tick Drift.
-  void stageAge(float wear,uint32_t key=0) { pendingAge_=wear; pendingKey_=key; }
+  void stageAge(float wear,uint32_t key=0,int region=-1) {
+    pendingAge_=wear; pendingKey_=key; pendingRegion_=region;
+  }
+  int ageRegion(const InstrumentSample* source) const {
+    return active_ && sample_==source && configuredPCM_==source->data ? ageRegion_:-1;
+  }
+  void moveAge(float wear);
   void noteOn();
   float ageAtAttack() const { return ageWear_; }
   void noteOff();
@@ -56,6 +62,8 @@ class SampleVoice {
   float outputSampleRate_;
   float pendingAge_ = 0, ageWear_ = 0;
   uint32_t pendingKey_=0;
+  int pendingRegion_=-1,ageRegion_=-1;
+  bool runningAge_=false;
   SampleAgeDSP ageDSP_;
   double position_;
   double step_;

@@ -21,30 +21,100 @@ class SampleAgeMemory {
   };
   Bank banks_[PROJECT_MAX_TRACKS][PROJECT_MAX_INSTRUMENTS]{};
   uint32_t epoch_=1;
-  uint32_t now_=0; // 256 units per transport tick, 24 ticks per beat
+  uint32_t tick_=0; // 24 transport ticks per beat. Independent of pattern position.
+  // Time uses when as a start tick and wear as a started flag. Each chop
+  // has its own origin. Evaluate lazily, without scanning all banks per tick.
+  static unsigned rise(const SampleAgeSettings& a) { return 96u<<std::min<int>(8,a.duration); }
+  static unsigned fall(const SampleAgeSettings& a) {
+    return a.back ? 96u<<std::min<int>(8,a.back-1):0u;
+  }
+  float timedValue(const Entry& e,const SampleAgeSettings& a,bool* returning=nullptr) const {
+    if (!e.wear) return 0.f;
+    const unsigned up=rise(a),down=fall(a);
+    const uint32_t elapsed=tick_-e.when;
+    const unsigned pos=down ? elapsed%(up+down):std::min(elapsed,up);
+    if (pos<=up) return float(pos)/up;
+    if (returning) *returning=true;
+    return float(up+down-pos)/down;
+  }
+  void anchor(Entry& e,const SampleAgeSettings& a,float value,bool returning=false) {
+    e.when=tick_-(returning && fall(a) ? rise(a)+unsigned((1.f-value)*fall(a)+.5f):
+                                      unsigned(value*rise(a)+.5f));
+    e.wear=1.f;
+  }
+  Bank& open(int track,int instrument) {
+    auto& bank=banks_[track][instrument];
+    if (bank.epoch!=epoch_) {
+      std::memset(bank.region,0,sizeof(bank.region));
+      bank.epoch=epoch_;
+      bank.recent=0;
+    }
+    return bank;
+  }
  public:
   SampleAgeReading last[PROJECT_MAX_TRACKS]{};
   void begin() {
     ++epoch_;
-    now_=0;
+    tick_=0;
     for (auto& reading:last) reading={};
   }
-  void advance() { now_+=256; }
+  void advance() { ++tick_; }
+
+  float timeHit(int track,int instrument,int region,const SampleAgeSettings& a) {
+    auto& bank=open(track,instrument);
+    bank.recent=region+1;
+    auto& e=bank.region[region];
+    if (!e.wear) anchor(e,a,0);
+    e.played=SampleAgeFreeze::pack(tick_,0.f);
+    return timedValue(e,a);
+  }
+
+  bool started(int track,int instrument,int region) const {
+    const auto& bank=banks_[track][instrument];
+    return bank.epoch==epoch_ && bank.region[region].wear!=0;
+  }
+
+  float timeWear(int track,int instrument,int region,const SampleAgeSettings& a) const {
+    const auto& bank=banks_[track][instrument];
+    return bank.epoch==epoch_ ? timedValue(bank.region[region],a):0.f;
+  }
+
+  void updateReadings(const Project& project) {
+    for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
+      auto& reading=last[t];
+      if (!reading.instrumentPlusOne) continue;
+      const int i=reading.instrumentPlusOne-1;
+      const auto& inst=project.instruments[i];
+      if (inst.type!=InstrumentType::Sample) continue;
+      const auto& s=inst.chip.sample;
+      if (!s.age.timed || inst.ageFreeze.active(s)) continue;
+      reading.wear=timeWear(t,i,reading.chop ? reading.chop-1:0,s.age);
+      reading.percent=uint8_t(reading.wear*100.f+.5f);
+    }
+  }
 
   // Derive the modulation phase without drawing from the sequencer RNG.
   uint32_t phaseKey(unsigned track,unsigned instrument,unsigned region) const {
-    return SampleAgeFreeze::key(now_>>8,track,instrument,region);
+    return SampleAgeFreeze::key(tick_,track,instrument,region);
   }
 
   // Read only with the render callback excluded. No allocation or I/O.
-  bool capture(unsigned index, SampleAgeFreeze& result) const {
+  bool capture(unsigned index, SampleAgeFreeze& result,const SampleAgeSettings* age=nullptr) const {
     if (index>=PROJECT_MAX_INSTRUMENTS) return false;
     bool any=false;
     for (int t=0;t<PROJECT_MAX_TRACKS;t++) {
       const auto& bank=banks_[t][index];
       if (bank.epoch!=epoch_ || !bank.recent) continue;
-      for (int r=0;r<PROJECT_SAMPLE_MAX_SLICES;r++)
-        result.hit[t][r]=bank.region[r].played;
+      for (int r=0;r<PROJECT_SAMPLE_MAX_SLICES;r++) {
+        const auto& e=bank.region[r];
+        result.hit[t][r]=e.played;
+        if (age && age->timed && e.wear) {
+          bool returning=false;
+          const float value=timedValue(e,*age,&returning);
+          result.hit[t][r]=SampleAgeFreeze::pack(e.played,value);
+          if (returning) result.returning[t][r/32]|=1u<<(r%32);
+        }
+      }
       result.last[t]=last[t].instrumentPlusOne==index+1 && last[t].chop
         ? last[t].chop:uint8_t(bank.recent);
       any=true;
@@ -57,14 +127,17 @@ class SampleAgeMemory {
     for (auto& reading:last) if (reading.instrumentPlusOne==index+1) reading={};
   }
 
-  void resume(unsigned index,const SampleAgeFreeze& held) {
+  void resume(unsigned index,const SampleAgeFreeze& held,const SampleAgeSettings* age=nullptr) {
     for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
       auto& bank=banks_[t][index];
       bank.epoch=epoch_;
       bank.recent=held.last[t];
       for (int r=0;r<PROJECT_SAMPLE_MAX_SLICES;++r) {
         auto value=held.hit[t][r];
-        bank.region[r]={now_,SampleAgeFreeze::wear(value),value};
+        bank.region[r]={tick_<<8,SampleAgeFreeze::wear(value),value};
+        if (age && age->timed && (value || bank.recent==unsigned(r+1)))
+          anchor(bank.region[r],*age,SampleAgeFreeze::wear(value),
+                 held.returning[t][r/32] & (1u<<(r%32)));
       }
     }
   }
@@ -83,8 +156,16 @@ class SampleAgeMemory {
             x.start==y.start && x.end==y.end && x.trimFirst==y.trimFirst &&
             x.trimLast==y.trimLast && x.slice==y.slice &&
             !std::memcmp(x.sliceBounds,y.sliceBounds,sizeof(x.sliceBounds))) {
-          if (a.ageFreeze.reset!=b.ageFreeze.reset) clear(i);
-          else if (a.ageFreeze.active(x) && !b.ageFreeze.active(y)) resume(i,a.ageFreeze);
+          if (a.ageFreeze.reset!=b.ageFreeze.reset || x.age.timed!=y.age.timed) clear(i);
+          else if (a.ageFreeze.active(x) && !b.ageFreeze.active(y)) resume(i,a.ageFreeze,&y.age);
+          else if (x.age.timed && (x.age.duration!=y.age.duration || x.age.back!=y.age.back)) {
+            for (auto& track:banks_) if (track[i].epoch==epoch_)
+              for (auto& e:track[i].region) if (e.wear) {
+                bool returning=false;
+                const float v=timedValue(e,x.age,&returning);
+                anchor(e,y.age,v,returning);
+              }
+          }
           continue;
         }
       }
@@ -97,18 +178,14 @@ class SampleAgeMemory {
     if (level<=0 || unsigned(track)>=PROJECT_MAX_TRACKS ||
         unsigned(instrument)>=PROJECT_MAX_INSTRUMENTS || unsigned(region)>=PROJECT_SAMPLE_MAX_SLICES)
       return 0.f;
-    auto& bank=banks_[track][instrument];
-    if (bank.epoch!=epoch_) {
-      std::memset(bank.region,0,sizeof(bank.region));
-      bank.epoch=epoch_;
-    }
+    auto& bank=open(track,instrument);
     bank.recent=region+1;
     auto& e=bank.region[region];
-    const uint32_t when=now_+(frames>0 ? uint32_t(256LL*std::clamp(delay,0,frames)/frames):0);
-    const uint32_t halfLife=(96u*256u)<<std::clamp(recovery,0,3);
-    const float prior=e.wear*std::exp2(-float(when-e.when)/halfLife);
+    const uint32_t when=(tick_<<8)+(frames>0 ? uint32_t(256LL*std::clamp(delay,0,frames)/frames):0);
+    const uint32_t halfLife=(96u*256u)<<std::clamp(recovery,0,8);
+    const float prior=recovery==9 ? e.wear:e.wear*std::exp2(-float(when-e.when)/halfLife);
     const float v=std::min(level,int(PHRASE_VOLUME_MAX))/float(PHRASE_VOLUME_MAX);
-    e={when,1.f-(1.f-prior)*std::exp(-.52f*v*v),SampleAgeFreeze::pack(now_>>8,prior)};
+    e={when,1.f-(1.f-prior)*std::exp(-.52f*v*v),SampleAgeFreeze::pack(tick_,prior)};
     return prior;
   }
 };

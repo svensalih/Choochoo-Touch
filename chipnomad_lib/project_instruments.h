@@ -467,8 +467,11 @@ struct InstrumentPlaits : InstrumentVoicePostSettings {
 // Shared instrument controls only. The history belongs to each playback engine.
 struct SampleAgeSettings {
   uint8_t amount;   // 0 (off) to 100 percent
-  uint8_t recovery; // log2 of the half-life in 4/4 bars
+  uint8_t recovery; // Hits half-life: log2 bars 0..8, 9 disables recovery
   uint8_t bypass;   // dry comparison, keep accumulating
+  uint8_t timed;    // 0 Hits, 1 Time
+  uint8_t duration; // Time rise: log2 bars 0..8
+  uint8_t back;     // Time recovery: 0 holds at full wear, 1..9 returns in 1..256 bars
 };
 
 // Positive levels are audible. Negative levels remember the amount while
@@ -743,6 +746,9 @@ struct SampleAgeFreeze {
   uint32_t layout;
   uint32_t hit[PROJECT_MAX_TRACKS][PROJECT_SAMPLE_MAX_SLICES];
   uint8_t last[PROJECT_MAX_TRACKS]; // one based, zero if never triggered
+  // Record the descending part of a timed cycle independently of the
+  // modulation key. Zero wear at tick zero is a valid started clock.
+  uint32_t returning[PROJECT_MAX_TRACKS][(PROJECT_SAMPLE_MAX_SLICES+31)/32];
   uint32_t reset; // local edit serial, never serialized
 
   static float wear(uint32_t value) { return float(value>>24)/255.f; }
