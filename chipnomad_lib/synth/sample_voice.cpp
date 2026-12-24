@@ -4,6 +4,7 @@
 #include "../project_io_common.h"
 
 #include <math.h>
+#include <cmath>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,7 +68,7 @@ void SampleVoice::init(float outputSampleRate) {
   pendingRegion_=ageRegion_=-1;
   runningAge_=false;
   position_ = 0.0;
-  step_ = 1.0;
+  step_ = baseStep_ = evolveRatio_ = 1.0;
   stepConfigured_ = false;
   direction_ = 1;
   reverse_ = false;
@@ -444,7 +445,8 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
   reverse_=window.reverse;
   if (!kCacheConfigurations || !stepConfigured_ || stepSampleRate_ != sample_->sampleRate ||
       stepPitchCents_ != pitchCents) {
-    step_ = (sample_->sampleRate / outputSampleRate_) * pow(2.0, pitchCents / 1200.0);
+    baseStep_ = (sample_->sampleRate / outputSampleRate_) * pow(2.0, pitchCents / 1200.0);
+    step_ = baseStep_ * evolveRatio_;
     stepSampleRate_ = sample_->sampleRate;
     stepPitchCents_ = pitchCents;
     stepConfigured_ = true;
@@ -668,8 +670,13 @@ void SampleVoice::moveAge(float wear) {
   ageDSP_.move(*sample_,wear);
 }
 
-uint32_t SampleVoice::noteOn(SampleStart start) {
+uint32_t SampleVoice::noteOn(SampleStart start,int pitchCents) {
   if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return 0; }
+  // Hold the offset across tick reconfiguration, including changes to the
+  // underlying instrument tuning. A plain retrigger restores the base step.
+  evolveRatio_=pitchCents && !useStretch_ && !reverse_ && !loopMode_ && timeStretch_==1.f ?
+    std::exp2(pitchCents/1200.0):1.0;
+  step_=baseStep_*evolveRatio_;
   evolveGain_=pendingEvolve_;
   pendingEvolve_=1.f;
   ageWear_=pendingAge_;

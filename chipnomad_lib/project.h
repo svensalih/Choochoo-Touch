@@ -435,7 +435,9 @@ struct StepDynamics {
   uint8_t rest;
   uint16_t startMicros; // Frozen sample offset from the resolved slice start.
 
-  bool any() const { return micros || gain || rest || startMicros; }
+  int16_t pitchCents; // Frozen detune, applied after slice selection.
+
+  bool any() const { return micros || gain || rest || startMicros || pitchCents; }
   int level() const {
     const int v=(uint32_t(input)*gain+32767u)/65535u;
     return v ? v:1;
@@ -487,8 +489,13 @@ struct EvolveSettings {
   uint8_t frozen;
   uint8_t startMs; // Maximum skip for Sample Start, 0..50 ms.
   uint32_t frozenTick; // exact Evolve time, including completed cycles and direction
+  enum Direction : uint8_t { Both, Up, Down };
+  uint16_t pitchCents; // Per-attack maximum, zero keeps the original playback rate.
+  uint8_t pitchDirection;
+  uint8_t semitones;
+  static constexpr int maxPitch=1200;
   static constexpr int maxTimingMs=30;
-  bool enabled() const { return velocity || timing || activity || startMs; }
+  bool enabled() const { return velocity || timing || activity || startMs || pitchCents; }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 

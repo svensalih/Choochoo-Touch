@@ -38,6 +38,19 @@ inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
   return evolveEligible(project,plain);
 }
 
+// A row Pitch FX supplies the base tuning. Only remove it from this
+// eligibility check, never from playback or the existing Start ranking.
+inline bool evolvePitchEligible(Project& project,const PhraseRow& row) {
+  auto plain=row;
+  bool seen=false;
+  for (auto& fx:plain.fx) if (fx.command==fxSPT) {
+    if (seen) return false;
+    seen=true;
+    fx={FX_ID_EMPTY,0};
+  }
+  return evolveStartEligible(project,plain);
+}
+
 inline unsigned evolveRise(const EvolveSettings& e) { return 96u<<std::min<int>(8,e.duration); }
 inline unsigned evolveFall(const EvolveSettings& e) {
   return e.recovery ? 96u<<std::min<int>(8,e.recovery-1):0u;
@@ -115,8 +128,9 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
   int phrase=-1;
-  int count=0,startCount=0;
+  int count=0,startCount=0,pitchCount=0;
   uint8_t position[PHRASE_STEPS]{};
+  uint8_t pitchPosition[PHRASE_STEPS]{};
   uint8_t startPosition[PHRASE_STEPS]{};
   uint8_t restOrder[PHRASE_STEPS]{};
   uint8_t volume[PHRASE_STEPS]{};
@@ -128,11 +142,13 @@ struct EvolveGroup {
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
-    startCount=0;
+    startCount=pitchCount=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
       const bool selected=i<limit && settings.selected(i);
       position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
+      pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
+          ? ++pitchCount:0;
       startPosition[i]=settings.startMs && selected && evolveStartEligible(project,ph.rows[i])
           ? ++startCount:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
@@ -203,6 +219,28 @@ inline SampleStart evolveSampleStart(const EvolveSettings& e,const EvolveGroup& 
   return {e.startMs,weight*evolveProgress(e,ticks,returning)};
 }
 
+// Evaluate once per hit. Stable targets over the entire rise and return.
+// A full return rotates the two anchor hits. No shared random state.
+inline int evolvePitch(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+  const int position=group.pitchPosition[row];
+  if (!position || !e.pitchCents || e.bypass || !e.selected(row)) return 0;
+  bool returning;
+  const float p=evolveProgress(e,ticks,returning);
+  const auto cycle=evolveCycle(e,ticks);
+  const auto key=evolveHash((uint32_t(row)+1u)*0xb5297a4du+e.seed+cycle*0x85ebca6bu);
+  const bool down=e.pitchDirection==EvolveSettings::Down ||
+    (e.pitchDirection==EvolveSettings::Both && (position<=2 ? (position-1+cycle)%2 : key&1u));
+  const bool anchor=position==1 || (position==2 && e.pitchDirection==EvolveSettings::Both);
+  const float depth=anchor ? 1.f:position==2 ? .5f:.25f+.75f*((key>>1)&65535u)/65535.f;
+  const int unit=e.semitones ? 100:1;
+  const int amount=unit*int(std::lround((e.pitchCents/unit)*depth*p));
+  return down ? -amount:amount;
+}
+
+inline int combinedPitch(int base,int movement) {
+  return std::clamp(base+movement,-EvolveSettings::maxPitch,EvolveSettings::maxPitch);
+}
+
 inline float noteTimingMs(const PhraseRow& row,float offset) {
   return std::clamp(row.dynamics.micros*.001f+offset,-30.f,30.f);
 }
@@ -230,12 +268,14 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e);
-  if (!group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
+  if (!group.pitchCount && !group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
     auto& row=result.rows[i];
     auto& d=row.dynamics;
+    if (group.pitchPosition[i])
+      d.pitchCents=int16_t(combinedPitch(d.pitchCents,evolvePitch(e,group,i,e.frozenTick)));
     if (group.startPosition[i]) {
       auto start=evolveSampleStart(e,group,i,e.frozenTick);
       start.baseMicros=d.startMicros;

@@ -128,6 +128,11 @@ struct Fixture {
       if (mode&Evolve) {
         auto& e=ph.evolve;
         e.velocity=75;
+        if (edge==Edge::None || edge==Edge::Dense) {
+          e.pitchCents=700;
+          e.pitchDirection=t%3;
+          e.semitones=t%2;
+        }
         e.timing=20;
         e.activity=t<2 ? 0:40;
         e.followVelocity=t<2 ? 0:1;
@@ -183,6 +188,7 @@ struct Fixture {
     } else {
       auto draft=p.phrases[1];
       draft.evolve.startMs=(second%5+1)*10;
+      draft.evolve.pitchCents=(1+second%12)*100;
       require(chipnomadQueueRhythmPreview(s.get(),1,draft,p.grooveSettings),"preview");
     }
   }
@@ -462,7 +468,7 @@ void recallStudy() {
     auto& ph=p.phrases[1];
     ph.length=128;
     auto& e=ph.evolve;
-    e.seed=4231; e.startMs=20; e.frozen=1; e.frozenTick=71;
+    e.seed=4231; e.startMs=20; e.pitchCents=1100; e.frozen=1; e.frozenTick=71;
     for (int i=0;i<128;++i) {
       auto& row=ph.rows[i];
       require(touch::writeChop(row,i,1,p.pitchTable.length),"set chop");
@@ -471,7 +477,7 @@ void recallStudy() {
     }
     EvolveGroup group;
     group.prepare(p,1);
-    require(group.startCount==128,"all chops selected");
+    require(group.pitchCount==128 && group.startCount==128,"all chops selected");
     require(renderFrozenPhrase(p,1,e,p.phrases[8]),"make fixed phrase");
     const char* path="chops.cct";
     require(projectSave(&p,path)==0,"save 128");
@@ -484,6 +490,8 @@ void recallStudy() {
     for (int i=0;i<128;++i) {
       const auto& row=dest.rows[i];
       require(touch::chosenChop(row,128)==i && row.instrument==1,"saved selector");
+      const int pitch=evolvePitch(e,group,i,e.frozenTick);
+      require(pitch && row.dynamics.pitchCents==pitch,"saved per-chop pitch");
       const auto request=evolveSampleStart(e,group,i,e.frozenTick);
       const auto last=i==127 ? sample.frameCount:sample.sliceBounds[i+1];
       const auto expected=request.offset(last-sample.sliceBounds[i],rate);
@@ -491,7 +499,7 @@ void recallStudy() {
       require(expected && evolveStartFrames(loaded,row,0,fixed)==expected,"saved source frame");
       require(fixed.offset(rate/200,rate)==0,"cap after trim");
     }
-    std::printf("CCT26 hz=%d selectors=128 offsets=128 trim=128\n",rate);
+    std::printf("CCT27 hz=%d selectors=128 offsets=128 pitch=128 trim=128\n",rate);
   }
 }
 
@@ -571,6 +579,7 @@ void dragStudy() {
   for (int i=0;i<callbacks;++i) {
     if (i%6==0 && i) {
       auto draft=f.p.phrases[1];
+      draft.evolve.pitchCents=1+(edits%1200);
       draft.evolve.startMs=1+(edits++%50);
       require(chipnomadQueueRhythmPreview(f.s.get(),1,draft,f.p.grooveSettings),"drag");
     }

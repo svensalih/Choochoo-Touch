@@ -1874,8 +1874,8 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start preserves existing offsets, cap
   CHECK_FALSE(row.dynamics.startMicros);
 }
 
-TEST_CASE("Evolve Sample Start renders the same frozen and saved position in WAV and stem export") {
-  for (bool stems:{false,true}) {
+TEST_CASE("Evolve Sample Start and Pitch preserve the frozen result in WAV and stem export") {
+  for (bool pitch:{false,true}) for (bool stems:{false,true}) {
     auto output=[&](int mode) {
       EvolveRig x;
       x.p.tracksCount=1;
@@ -1883,6 +1883,7 @@ TEST_CASE("Evolve Sample Start renders the same frozen and saved position in WAV
       auto& ph=x.p.phrases[0];
       if (mode) {
         ph.evolve.select(0,true); ph.evolve.startMs=20;
+        if (pitch) ph.evolve.pitchCents=1200;
         ph.evolve.frozen=1; ph.evolve.frozenTick=96;
       }
       if (mode==2) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,ph.evolve)==touch::UniqueResult::changed);
@@ -1903,8 +1904,268 @@ TEST_CASE("Evolve Sample Start renders the same frozen and saved position in WAV
       return last;
     };
     const int dry=output(0),frozen=output(1),copy=output(2);
-    CHECK(std::abs(dry-frozen-960)<=1);
+    CHECK(std::abs(dry-frozen-(pitch ? 2640:960))<=1);
     CHECK(frozen==copy);
   }
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch limits, quantized direction, independent hits and recovery") {
+  auto& ph=p.phrases[0];
+  for (int i=0;i<5;++i) hit(0,i,false);
+  auto& e=ph.evolve;
+  for (int i=0;i<4;++i) e.select(i,true);
+  e.pitchCents=1200;
+  e.recovery=1;
+  EvolveGroup group;
+  group.prepare(p,0);
+  REQUIRE(group.pitchCount==4);
+  auto at=[&](int row,unsigned tick){return evolvePitch(e,group,row,tick);};
+  CHECK(at(0,0)==0);
+  CHECK(at(0,48)==600);
+  CHECK(at(1,48)==-600);
+  CHECK(at(0,96)==1200);
+  CHECK(at(0,144)==600);
+  CHECK(at(0,192)==0);
+  CHECK(at(0,288)==-1200);
+  CHECK(at(1,288)==1200);
+  CHECK(at(4,96)==0);
+  e.recovery=0;
+  CHECK(at(1,5000)==-1200);
+  e.pitchCents=37;
+  CHECK(at(0,96)==37);
+  e.pitchCents=700;
+  e.semitones=1;
+  for (int direction=0;direction<3;++direction) {
+    e.pitchDirection=direction;
+    for (int i=0;i<4;++i) for (int tick=0;tick<=96;++tick) {
+      const auto cents=at(i,tick);
+      CHECK(cents%100==0);
+      CHECK(std::abs(cents)<=700);
+      if (direction==1) CHECK(cents>=0);
+      if (direction==2) CHECK(cents<=0);
+      e.frozen=1;
+      e.frozenTick=tick;
+      CHECK(at(i,tick+123)==cents);
+      e.frozen=0;
+    }
+  }
+  e.bypass=1;
+  CHECK(at(0,96)==0);
+  e.bypass=0;
+  ph.cycle=1;
+  group.prepare(p,0);
+  CHECK(group.pitchCount==1);
+  CHECK(at(1,96)==0);
+  e.frozen=1;
+  e.frozenTick=96;
+  ph.rows[0].dynamics.pitchCents=-900;
+  REQUIRE(renderFrozenPhrase(p,0,e,p.phrases[7]));
+  CHECK(p.phrases[7].rows[0].dynamics.pitchCents==-1200);
+  CHECK(ph.rows[0].dynamics.pitchCents==-900);
+  touch::clearNote(p.phrases[7].rows[0]);
+  CHECK_FALSE(p.phrases[7].rows[0].dynamics.any());
+}
+
+TEST_CASE("Evolve Pitch changes the actual sample cursor, preserves chop and resets at the next attack") {
+  for (int kind:{0,1,2,3,4,5}) for (bool copy:{false,true}) {
+    CAPTURE(kind); CAPTURE(copy);
+    EvolveRig x;
+    x.hit(0,0,false); x.hit(0,1,false);
+    auto& inst=x.p.instruments[0];
+    auto& a=inst.chip.sample;
+    auto& ph=x.p.phrases[0];
+    auto& row=ph.rows[0];
+    auto& e=ph.evolve;
+    e.select(0,true);
+    e.pitchCents=1200; e.frozen=1; e.frozenTick=96;
+    e.pitchDirection=kind==1 ? EvolveSettings::Down:EvolveSettings::Up;
+    double rate=kind==1 ? .5:2.;
+    int first=0;
+    if (kind==2) {
+      a.slice=sampleEncodeSlice(sliceModeLazy,128);
+      for (int i=0;i<128;++i) a.sliceBounds[i]=i*3;
+      REQUIRE(touch::writeChop(row,127,0,x.p.pitchTable.length));
+      first=381;
+    }
+    if (kind==3) {
+      a.slice=sampleEncodeSlice(sliceModeAuto,2);
+      a.sliceBounds[1]=241;
+      inst.transposeEnabled=1;
+      x.p.chains[0].rows[0].transpose=1;
+      first=241;
+      row.note=0;
+    }
+    if (kind==4) {
+      row.fx[0]={fxSPT,uint8_t(-12)};
+      rate=1.;
+      CHECK(evolvePitchEligible(x.p,row));
+      CHECK_FALSE(evolveStartEligible(x.p,row));
+    }
+    if (kind==5) {
+      e.startMs=20;
+      first=160;
+      a.fineTune=25;
+      rate*=std::exp2(25./1200.);
+    }
+    if (copy) {
+      REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+      const auto& dest=x.p.phrases[x.p.chains[0].rows[0].phrase];
+      CHECK_FALSE(dest.evolve.enabled());
+      CHECK(dest.rows[0].dynamics.pitchCents==(kind==1 ? -1200:1200));
+      CHECK(dest.rows[0].note==row.note);
+      CHECK_FALSE(row.dynamics.pitchCents);
+    }
+    x.begin();
+    float stereo[128]{};
+    REQUIRE(chipnomadRender(x.s.get(),stereo,64)==64);
+    auto cursor=[&]{return x.s->sampleVoices[0][0]->playbackFrame();};
+    CHECK(cursor()==doctest::Approx(first+64*rate));
+    if (kind<2) {
+      // Cross the next tick without retriggering. The next unselected
+      // note must then start at the clean, unshifted rate in the same slot.
+      x.ticks(1);
+      CHECK(cursor()==doctest::Approx(314*rate));
+      x.ticks(5);
+      CHECK(cursor()==64.);
+    }
+  }
+}
+
+TEST_CASE("Evolve Pitch with Cycle, Age and Drift is block independent including delayed playback") {
+  auto run=[](int cents,int block,bool copy) {
+    EvolveRig x;
+    x.hit(0,0,false); x.hit(0,1,false); x.hit(0,2,false);
+    auto& ph=x.p.phrases[0];
+    ph.cycle=5; ph.continueCycle=true;
+    auto& e=ph.evolve;
+    e.select(0,true); e.select(1,true);
+    e.pitchCents=cents; e.frozen=1; e.frozenTick=96;
+    x.p.instruments[0].chip.sample.age={70,0,0};
+    x.p.grooveSettings.drift[0]={17,1,0,DriftSettings::Behind,0,DriftSettings::Hold};
+    if (copy) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+    x.begin();
+    return x.ticks(226,block);
+  };
+  auto live=run(700,250,false);
+  CHECK(bool(live!=run(0,250,false)));
+  CHECK(bool(live==run(700,117,false)));
+  CHECK(bool(live==run(700,181,true)));
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch CCT 27 reloads mixed settings, signed static hits and downgrades") {
+  const char* path="build/tests/pitch27.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  hit(0,0,false); hit(0,127,false);
+  auto& e=ph.evolve;
+  e.select(0,true); e.select(127,true);
+  e.pitchCents=1100; e.semitones=1; e.pitchDirection=EvolveSettings::Down;
+  e.seed=65535; e.frozen=1; e.frozenTick=96;
+  auto& loaded=other.p.phrases[0].evolve;
+  REQUIRE(roundTrip().find("Module 27.0")!=std::string::npos);
+  CHECK(loaded.pitchCents==1100);
+  CHECK(loaded.pitchDirection==2);
+  CHECK(loaded.semitones==1);
+  CHECK(loaded.frozenTick==96);
+  CHECK(loaded.selected(127));
+  hit(1,0,false);
+  auto& start=p.phrases[1].evolve;
+  start.startMs=50; start.select(0,true);
+  REQUIRE(renderFrozenPhrase(p,0,e,p.phrases[4]));
+  auto& a=p.phrases[4].rows[0];
+  auto& b=p.phrases[4].rows[127];
+  a.dynamics.startMicros=2000;
+  b.dynamics.pitchCents=321;
+  b.timing=-2;
+  e={};
+  REQUIRE(roundTrip().find("Module 27.0")!=std::string::npos);
+  CHECK(other.p.phrases[4].rows[0].dynamics.pitchCents==-1100);
+  CHECK(other.p.phrases[4].rows[0].dynamics.startMicros==2000);
+  CHECK(other.p.phrases[4].rows[127].dynamics.pitchCents==321);
+  CHECK(other.p.phrases[4].rows[127].timing==-2);
+  CHECK(other.p.phrases[1].evolve.startMs==50);
+  start={};
+  REQUIRE(roundTrip().find("Module 27.0")!=std::string::npos);
+  a.dynamics.pitchCents=b.dynamics.pitchCents=0;
+  REQUIRE(roundTrip().find("Module 26.0")!=std::string::npos);
+  CHECK_FALSE(other.p.phrases[4].rows[127].dynamics.pitchCents);
+  a.dynamics.startMicros=0;
+  REQUIRE(roundTrip().find("Module 14.0")!=std::string::npos);
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch rejects invalid targets and static offsets without modifying the song") {
+  const char* path="build/tests/bad-pitch27.cct";
+  p.instruments[0].chip.sample.frameCount=0;
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  ph.evolve.pitchCents=800;
+  ph.evolve.pitchDirection=1; ph.evolve.semitones=1; ph.evolve.select(0,true);
+  ph.rows[0].dynamics.pitchCents=-1200;
+  REQUIRE(projectSave(&p,path)==0);
+  std::ifstream in(path,std::ios::binary);
+  const std::string text(std::istreambuf_iterator<char>(in),{});
+  REQUIRE(text.find("# ChooChooTracker Module 27.0")==0);
+  auto pitch=text.find("800 1 1 -",text.find("## AMBR evolve "));
+  auto fixed=text.find("-1200",text.find(" hit="));
+  REQUIRE(pitch!=std::string::npos);
+  REQUIRE(fixed!=std::string::npos);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  const auto before=other.p.phrases[0];
+  auto invalid=[&](size_t pos,size_t length,const char* value) {
+    std::ofstream(path,std::ios::binary)<<std::string(text).replace(pos,length,value);
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(std::memcmp(&before,&other.p.phrases[0],sizeof(Phrase))==0);
+  };
+  for (auto v:{"-1201","1201","0x20","","-","1.5","888888"}) invalid(fixed,5,v);
+  for (auto v:{"800 3 0","800 1 2","701 1 1","80011","0 1 1","-50 0 0","1201 1 0","0 0 0"})
+    invalid(pitch,7,v);
+  invalid(text.find("27.0"),4,"26.0");
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch draft changes the next hit only and keeps other tracks intact") {
+  hit(0,0,false); hit(1,0,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  e.select(0,true);
+  e.pitchCents=1200; e.frozen=1; e.frozenTick=96;
+  begin(); ticks(96);
+  auto send=[&] { REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings)); };
+  auto cursor=[&](int t=0) { return s->sampleVoices[t][0]->playbackFrame(); };
+  e.pitchDirection=EvolveSettings::Down;
+  send(); ticks(1);
+  CHECK(cursor()==125);
+  CHECK(cursor(1)==250);
+  e.pitchDirection=EvolveSettings::Up;
+  send(); ticks(1);
+  CHECK(cursor()==250);
+  ticks(95,87);
+  CHECK(cursor()==500);
+  CHECK(cursor(1)==250);
+  e.bypass=1;
+  send(); ticks(96);
+  CHECK(cursor()==250);
+  e.bypass=0;
+  send(); ticks(96);
+  CHECK(cursor()==500);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(cursor()==250);
 }
 }

@@ -1254,7 +1254,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   ph.rows[17].note=48; ph.rows[17].instrument=0; ph.rows[17].volume=100;
   const auto original=ph;
   EvolveSettings draft{};
-  draft.select(17,true); draft.frozen=1; draft.frozenTick=96; draft.velocity=75; draft.startMs=17;
+  draft.select(17,true); draft.frozen=1; draft.frozenTick=96; draft.velocity=75; draft.startMs=17; draft.pitchCents=437;
   CHECK(touch::saveEvolvedPhrase(p,8,1,1,41,draft)==touch::UniqueResult::unchanged);
   const auto result=touch::saveEvolvedPhrase(p,8,1,1,42,draft);
   CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
@@ -1282,6 +1282,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   REQUIRE(copy.steps()==32);
   CHECK(copy.rows[17].volume==10);
   CHECK(copy.rows[17].dynamics.startMicros==17000);
+  CHECK(copy.rows[17].dynamics.pitchCents==437);
   CHECK_FALSE(copy.evolve.enabled());
   touch::Arrangement list;
   REQUIRE(list.open(p,true,8,1,1));
@@ -1298,6 +1299,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence 
   CHECK(touch::barValue(p,ref,1)==id);
   CHECK(copy.rows[17].volume==10);
   CHECK(copy.rows[17].dynamics.startMicros==17000);
+  CHECK(copy.rows[17].dynamics.pitchCents==437);
   CHECK(std::memcmp(&original,&ph,sizeof(ph))==0);
 }
 

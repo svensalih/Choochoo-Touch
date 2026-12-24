@@ -573,7 +573,8 @@ bool focus(int r,int c) {
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu)
-    return (r==10 && evolveOrderVisible && c==int(batch.evolveFollow)) ||
+    return (r==6 && evolvePitchVisible && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
+      (r==10 && evolveOrderVisible && c==int(batch.evolveFollow)) ||
       (r==12 && (c ? batch.evolveFrozen:batch.evolveBypass)) || (r==14 && !c && selected(30));
   if (v==Page::batch && driftMenu && r==1) return c==int(followMenu);
   if (v==Page::batch && driftMenu && followMenu)

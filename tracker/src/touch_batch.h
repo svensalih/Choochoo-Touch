@@ -21,7 +21,9 @@ struct Batch {
   uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
   int evolveStartMs=0,evolveStarts=0;
-  StepMask evolveRows,evolveStartRows;
+  int evolvePitch=0,evolvePitches=0,evolveDirection=0;
+  bool evolveSemitones=false;
+  StepMask evolveRows,evolveStartRows,evolvePitchRows;
   void prepareEvolve(Project& p,int id,bool selection) {
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
@@ -35,6 +37,11 @@ struct Batch {
     evolveFrozenTick=e.frozenTick;
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
+    evolvePitch=e.pitchCents;
+    evolveDirection=e.pitchDirection;
+    evolveSemitones=e.semitones;
+    evolvePitches=0;
+    evolvePitchRows=0;
     evolveStartMs=e.startMs;
     evolveStarts=0;
     evolveStartRows=0;
@@ -48,6 +55,10 @@ struct Batch {
       if (selection && e.enabled() && e.selected(i)!=use) evolveReplacing=true;
       if (!use) continue;
       ++evolveTotal;
+      if ((!ph.cycle || i<ph.cycle) && evolvePitchEligible(p,row)) {
+        ++evolvePitches;
+        evolvePitchRows|=StepMask::single(i);
+      }
       if ((!ph.cycle || i<ph.cycle) && evolveStartEligible(p,row)) {
         ++evolveStarts;
         evolveStartRows|=StepMask::single(i);
@@ -63,20 +74,27 @@ struct Batch {
     }
     if (!evolveCount && !e.enabled()) evolveVelocity=0;
   }
-  bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity || evolveStartMs; }
+  bool onlySampleControls() const { return !evolveCount && (evolveStarts || evolvePitches); }
+  bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
     return (evolveReachable && (evolveVelocity || evolveTiming || evolveActivity)) ||
-           (evolveStartMs && evolveStarts);
+           (evolveStartMs && evolveStarts) || (evolvePitch && evolvePitches);
   }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
     if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
+    if (evolvePitch) rows|=evolvePitchRows;
     if (evolveStartMs) rows|=evolveStartRows;
     if (!rows) return {};
     EvolveSettings e{};
     e.seed=evolveSeed;
     e.startMs=uint8_t(evolveStartMs);
+    if (evolvePitch) {
+      e.pitchCents=uint16_t(evolvePitch);
+      e.pitchDirection=uint8_t(evolveDirection);
+      e.semitones=evolveSemitones;
+    }
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
     e.timing=uint8_t(evolveTiming);

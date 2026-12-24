@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 21
+
+- **Behåll originalet med Save As.** Projekt med Pitch Evolve eller fast förskjutning på någon not kräver CCT 27. Preview 20 kan inte öppna dem. Kontrollera även fraser som finns kvar i projektet utan att spelas.
+- Pitch ändrar uppspelningshastigheten. Ett sänkt ljud kan bli längre än mellanrummet till nästa anslag på samma spår. Den vanliga monofona uppspelningen gäller.
+- Använd framåtriktade engångsljud och chops, Speed 100 %, eget instrument och positiv volym på varje vald rad. Loop, stretch, modulation, Tables, ackord, lager och andra rad-FX än ett Slice och ett Pitch är utanför stödet. Effekter som ärvts från ett tidigare anslag kan också hindra förändringen. Sample Start har kvar sina egna gränser och utesluter Pitch FX.
+- Testa med **Play**. Provlyssning direkt på en cell återger grundljudet. Ett anslag som redan klingar behåller sin tonhöjd när Evolve ändras.
+- Installation, hörbarhet och prestanda på telefon återstår att kontrollera.
+
 # AMBR 0.3.0 Preview 20
 
 - **Använd Save As för arbetskopian.** Preview 19a och äldre kan inte öppna CCT 26. Glöm inte att även en fras som ligger kvar i listan utan att spelas kan innehålla Sample Start.

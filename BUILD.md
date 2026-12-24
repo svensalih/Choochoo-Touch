@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 21
+
+Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p21`, version `0.3.0-preview21`, versionskod 94. Bygg på samma sätt som Preview 20. GitHub Actions skapar artefakten `AMBR-0.3.0-preview21-arm64` på grenen `codex/ambr-030-preview21`.
+
+Packa upp ZIP-filen och öppna APK-filen. Tillåt installation från filhanteraren om Android frågar. Välj din samplingsmapp. Preview 20 kan ligga kvar. Gör en arbetskopia med **Save As** innan du sparar Pitch. Testbyggen får egna testcertifikat, så välj en installationskälla och säkerhetskopiera projekt innan eventuell ominstallation.
+
 # AMBR 0.3.0 Preview 20
 
 Android 8 eller senare på ARM64. Paket `se.svensalih.choochootouch.touch030p20`, version `0.3.0-preview20`, versionskod 93 vid lokal byggning. Se byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview20-arm64`.

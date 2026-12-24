@@ -1,3 +1,20 @@
+# AMBR 0.3.0 Preview 21
+
+## Telefonprov med eget projekt
+
+Börja med **Save As** och behåll originalet i Preview 20. Använd två anslag med samma tydliga ljud i en upprepad fras. Sätt instrument och volym på båda, Speed 100 % och Loop av. Börja utan rad-FX, Tables eller stretch. Dra över radnumren för att markera båda och tryck **Evolve**.
+
+- [ ] **01** Stäng av Velocity, Timing, Activity, Sample Start och Recovery. Välj Duration 1 Bar. Dra upp Pitch, tryck på Cents för Semi, välj Both och dra till 12 st. Tryck Stop och Play. Efter en takt bör första anslaget låta en oktav högre och andra en oktav lägre. Jämför med Bypass.
+- [ ] **02** Välj Up och sedan Down medan musiken går. Båda slagen ska röra sig åt samma håll men olika mycket. Växla till Cents och prova cirka 35 ct. Lyssna på nästa anslag.
+- [ ] **03** Prova ett choppat instrument, gärna chop 128. Aktivera Sample Start. Lyssna efter eventuell felaktig ljudregion vid olika inställningar.
+- [ ] **04** Välj Duration och Recovery på 4 Bars. Hör hur förskjutningen växer och återgår. Välj Freeze → Apply och Song → Save. Öppna igen och kontrollera att Frozen och tonhöjderna är kvar.
+- [ ] **05** Ändra Pitch och välj Cancel. Kontrollera att det frysta läget är kvar. Välj Save as Phrase (copy). Lyssna med Play. Tryck på ett radnummer i kopian och sedan Reset pitch. Prova Undo och kontrollera att Sample Start är orört.
+- [ ] **06** Prova flera spår med Drift och Age. Lyssna efter klick, avbrott, fel chop eller att tonhöjd följer med till ett omarkerat anslag. Spara och öppna igen.
+
+## Automatiska kontroller
+
+Kör `make -C tracker -f Makefile.test -j4` på Linux. Kör `bash tools/ambr_stability/run.sh edges` för särskilda prov med höga chopnummer eller `bash tools/ambr_stability/run.sh full` för hela belastningsprovet.
+
 # AMBR 0.3.0 Preview 20
 
 ## Telefonprov med eget projekt

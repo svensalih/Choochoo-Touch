@@ -53,7 +53,9 @@ static bool originalBatch() {
   if (evolveMenu) {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
-    return !batch.evolveBypass && e.startMs==next.startMs && e.velocity==next.velocity && e.timing==next.timing &&
+    return !batch.evolveBypass && e.pitchCents==next.pitchCents &&
+      e.pitchDirection==next.pitchDirection && e.semitones==next.semitones &&
+      e.startMs==next.startMs && e.velocity==next.velocity && e.timing==next.timing &&
       e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
       e.activity==next.activity && e.followVelocity==next.followVelocity && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
@@ -106,8 +108,9 @@ static void openBatch(int op,bool single=false) {
   if (evolveMenu) {
     evolveHintRow=0;
     batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
+    evolvePitchVisible=batch.evolvePitch>0;
     evolveOrderVisible=batch.canFollowVelocity();
-    if (!batch.evolveCount && !batch.evolveStarts && !p.phrases[batchPhrase].evolve.enabled()) {
+    if (!batch.evolveCount && !batch.evolveStarts && !batch.evolvePitches && !p.phrases[batchPhrase].evolve.enabled()) {
       screenMessage(MESSAGE_TIME,"Select one-shots or chops");
       evolveMenu=false;
       return;
@@ -186,18 +189,21 @@ struct RhythmControl {
   int value() const { return std::clamp(*field,low,high); }
   // Quadratic travel gives finer resolution near zero. The same transform
   // is used by the thumb and by taps, including both endpoints.
-  bool progressive() const { return field==&batch.endMs || (field==&batch.driftAmount && !batch.driftBeats); }
+  bool pitch() const { return field==&batch.evolvePitch; }
+  bool progressive() const { return (pitch() && !batch.evolveSemitones) || field==&batch.endMs || (field==&batch.driftAmount && !batch.driftBeats); }
   int thumb() const {
-    return progressive() ? int(std::lround(255.*std::sqrt(value()/500.))):
+    return progressive() ? int(std::lround(255.*std::sqrt(value()/double(high)))):
       scale(value()-low,high-low+1,255);
   }
   int at(int x,int width) const {
+    if (pitch() && batch.evolveSemitones) return 100*scale(x,width,high/100);
     if (!progressive()) return low+scale(x,width,high-low);
     const double t=std::clamp(x/double(std::max(1,width-1)),0.,1.);
-    return std::max(low,int(std::lround(500.*t*t)));
+    return std::max(low,int(std::lround(high*t*t)));
   }
   void set(int v) const {
     v=std::clamp(v,low,high);
+    if (pitch() && batch.evolveSemitones) v=100*((v+50)/100);
     if (batch.op==BatchOp::swing) {
       swingEdited=true;
       if (v==49) v=0; // one position below 50% clears this override
@@ -209,6 +215,7 @@ struct RhythmControl {
       evolveHintRow=0;
       batch.evolveBypass=false;
       evolveOrderVisible=batch.canFollowVelocity();
+      evolvePitchVisible=batch.evolvePitch>0;
     }
     if (humanMenu) choices.adjust(batch);
     rhythmDirty=true;
@@ -223,7 +230,8 @@ static int driftReference(int end) {
 static RhythmControl rhythmControl(int r) {
   if (evolveMenu) {
     if (r==1 && (batch.evolveStarts || batch.evolveStartMs)) return {&batch.evolveStartMs,0,SampleStart::maxMs};
-    if (r>=3 && r<=5 && !batch.evolveCount && batch.evolveStarts) return {};
+    if (r==2 && (batch.evolvePitches || batch.evolvePitch)) return {&batch.evolvePitch,0,EvolveSettings::maxPitch};
+    if (r>=3 && r<=5 && batch.onlySampleControls()) return {};
     if (r==3) return {&batch.evolveVelocity,0,100};
     if (r==4) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
     if (r==5) return {&batch.evolveActivity,0,100};
@@ -274,6 +282,8 @@ static bool canSaveEvolvedPhrase() {
 static const char* evolveHint(int row) {
   switch (row) {
   case 1: return batch.evolveStarts ? "Skip part of each attack":"Use forward hits at 100%";
+  case 2: return !batch.evolvePitches ? "Use forward hits at 100%":
+    batch.evolvePitch ? "Tap Cents / Semi to switch":"Tune hits, keep each chop";
   case 3: return "Soften individual hits";
   case 4: return "Shift hits early or late";
   case 5: return "Activity = % that rest";
@@ -288,12 +298,34 @@ static int evolvePlaying(const PlaybackStatus& status) {
   const auto e=batch.evolveValues(true);
   return batch.evolveReachable-evolveRestingAt(batch.evolveReachable,e,status.evolve[batchTrack].ticks);
 }
+static const char* evolveStatus(char* buf,size_t size) {
+  const int n=batch.evolveReachable;
+  if (batch.evolveStartMs && !batch.evolveActivity) {
+    const auto& status=chipnomadState->uiPlaybackStatus;
+    if (batch.evolveBypass) return "Start bypassed";
+    if (!evolveLive(status,batchTrack,batchPhrase)) return "";
+    const int value=int(status.evolve[batchTrack].lastStartPlusOne)-1;
+    if (value<0) return "Waiting for a hit";
+    snprintf(buf,size,"Last start  %d.%d ms",value/10,value%10);
+    return buf;
+  }
+  if (batch.evolveActivity && n<2) return "Select 2 or more hits";
+  const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
+  const int peak=n-evolveRestCount(n,batch.evolveActivity);
+  if (now<0 && !batch.evolveActivity) return "";
+  if (now<0) snprintf(buf,size,"At peak  %d of %d play",peak,n);
+  else if (batch.evolveBypass) snprintf(buf,size,"Bypass  %d/%d play",now,n);
+  else if (!batch.evolveActivity) snprintf(buf,size,"Now  %d/%d play",now,n);
+  else snprintf(buf,size,"Now %d/%d  Peak %d/%d",now,n,peak,n);
+  return buf;
+}
 static const char* batchText(int r,int c) {
   static char buf[64];
   if (eqMenu) return eqText(r,c);
   if (evolveMenu) {
-    if (!batch.evolveCount && batch.evolveStarts && r>=3 && r<=5)
-      return r==4 ? "Sample Start only":"";
+    if (r==9 && evolveHintRow) return evolveHint(evolveHintRow);
+    if (batch.onlySampleControls() && r>=3 && r<=5)
+      return r==4 ? "Slice / Pitch FX only":"";
     switch (r) {
     case 0:
       snprintf(buf,sizeof(buf),"< Evolve  T%d  Ph %d%s",batchTrack+1,batchPhrase,batch.evolveShared ? " Shared":"");
@@ -302,41 +334,22 @@ static const char* batchText(int r,int c) {
       if (!batch.evolveStarts && !batch.evolveStartMs) return "Sample Start  N/A";
       return batch.evolveStartMs ? number("Sample Start  %d ms",batch.evolveStartMs):"Sample Start  Off";
     case 2:
-      if (auto* hint=evolveHint(evolveHintRow)) return hint;
-      if (batch.evolveStartMs || (!batch.evolveCount && batch.evolveStarts))
-        snprintf(buf,sizeof(buf),"Start  %d of %d",batch.evolveStarts,batch.evolveTotal);
-      else if (evolveOrderVisible && batch.evolveCount<batch.evolveTotal)
-        snprintf(buf,sizeof(buf),"%d/%d  No FX/loops/Tables",batch.evolveCount,batch.evolveTotal);
-      else if (evolveOrderVisible && batch.evolveReachable<batch.evolveCount)
-        snprintf(buf,sizeof(buf),"Cycle  %d of %d hits",batch.evolveReachable,batch.evolveCount);
-      else if (evolveOrderVisible)
-        snprintf(buf,sizeof(buf),"%d hits  Softest %d %%",batch.evolveCount,int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
-      else snprintf(buf,sizeof(buf),"%d of %d notes",batch.evolveCount,batch.evolveTotal);
+      if (!batch.evolvePitch && !batch.evolvePitches) return "Pitch  N/A";
+      if (!batch.evolvePitch) return batch.evolveSemitones ? "Pitch  Off (Semi)":"Pitch  Off";
+      snprintf(buf,sizeof(buf),"Pitch  %s%d %s",
+               batch.evolveDirection==EvolveSettings::Both ? "+/-":batch.evolveDirection==EvolveSettings::Up ? "+":"-",
+               batch.evolveSemitones ? batch.evolvePitch/100:batch.evolvePitch,
+               batch.evolveSemitones ? "st":"ct");
       return buf;
     case 3: return batch.evolveVelocity ? number("Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
     case 4: return batch.evolveTiming ? number("Timing  +/- %d ms",batch.evolveTiming):"Timing  Off";
     case 5: return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
-    case 6: {
-      const int n=batch.evolveReachable;
-      if (batch.evolveStartMs && !batch.evolveActivity) {
-        const auto& status=chipnomadState->uiPlaybackStatus;
-        if (batch.evolveBypass) return "Start bypassed";
-        if (!evolveLive(status,batchTrack,batchPhrase)) return "";
-        const int value=int(status.evolve[batchTrack].lastStartPlusOne)-1;
-        if (value<0) return "Waiting for a hit";
-        snprintf(buf,sizeof(buf),"Last start  %d.%d ms",value/10,value%10);
-        return buf;
+    case 6:
+      if (evolvePitchVisible) {
+        static constexpr const char* directions[]={"Both","Up","Down"};
+        return c<3 ? directions[c]:batch.evolveSemitones ? "Semi":"Cents";
       }
-      if (batch.evolveActivity && n<2) return "Select 2 or more hits";
-      const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
-      const int peak=n-evolveRestCount(n,batch.evolveActivity);
-      if (now<0 && !batch.evolveActivity) return "";
-      if (now<0) snprintf(buf,sizeof(buf),"At peak  %d of %d play",peak,n);
-      else if (batch.evolveBypass) snprintf(buf,sizeof(buf),"Bypass  %d/%d play",now,n);
-      else if (!batch.evolveActivity) snprintf(buf,sizeof(buf),"Now  %d/%d play",now,n);
-      else snprintf(buf,sizeof(buf),"Now %d/%d  Peak %d/%d",now,n,peak,n);
-      return buf;
-    }
+      return evolveStatus(buf,sizeof(buf));
     case 7: return batch.evolveDuration ? number("Duration  %d Bars",1<<batch.evolveDuration):"Duration  1 Bar";
     case 8: return !batch.evolveRecovery ? "Recovery  Off - hold":batch.evolveRecovery==1 ? "Recovery  1 Bar":
       number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
@@ -357,17 +370,31 @@ static const char* batchText(int r,int c) {
     case 10:
       if (evolveOrderVisible) return c ? "Follow Velocity":"Original";
       if (batch.evolveStartMs) return "Short chops move less";
-      if (!batch.evolveCount && batch.evolveStarts) return "Drag Sample Start";
+      if (batch.onlySampleControls()) return batch.evolveStarts ? "Start and Pitch only":"Pitch only";
+      if (batch.evolvePitch && !batch.evolveVelocity) return "Tap Cents / Semi to switch";
       if (batch.evolveCount<batch.evolveTotal) return "No FX, loops or Tables";
       if (batch.evolveActivity && batch.evolveReachable<batch.evolveCount) return "Cycle limits selection";
       if (!batch.evolveVelocity) return batch.evolveActivity ? "Weak hits rest first":
         batch.evolveTiming ? "Timing only":"One-shots and chops";
       return number("Softest  %d %%",int(evolveFloor(batch.evolveVelocity)*100.f+.5f));
-    case 11: return canSaveEvolvedPhrase() ? "Save as Phrase (copy)":
-      batch.evolveReplacing ? "Replaces prior selection":
-      batch.evolveBypass ? "Bypass is temporary":
-      batch.hasEvolveTarget() &&
-        evolveLive(chipnomadState->uiPlaybackStatus,batchTrack,batchPhrase) ?
+    case 11:
+      if (canSaveEvolvedPhrase()) return "Save as Phrase (copy)";
+      if (batch.evolveReplacing) return "Replaces prior selection";
+      if (batch.evolveBypass) return "Bypass is temporary";
+      if (evolvePitchVisible) {
+        if (batch.evolveActivity || batch.evolveStartMs) return evolveStatus(buf,sizeof(buf));
+        snprintf(buf,sizeof(buf),"Pitch  %d of %d hits",batch.evolvePitches,batch.evolveTotal);
+        return buf;
+      }
+      if (batch.evolveStartMs) {
+        snprintf(buf,sizeof(buf),"Start  %d of %d",batch.evolveStarts,batch.evolveTotal);
+        return buf;
+      }
+      if (batch.evolveReachable<batch.evolveTotal && batch.evolveCount) {
+        snprintf(buf,sizeof(buf),"%d of %d hits",batch.evolveReachable,batch.evolveTotal);
+        return buf;
+      }
+      return batch.hasEvolveTarget() && evolveLive(chipnomadState->uiPlaybackStatus,batchTrack,batchPhrase) ?
         "Freeze to save a copy":"Tap a name for help";
     case 12:
       if (c) return batch.evolveFrozen ? "Unfreeze":"Freeze";
@@ -591,7 +618,7 @@ static const char* batchText(int r,int c) {
 // A tap on the printed parameter name is read-only. Keep the entire rail
 // draggable and allow a drag to cross the name on the way back to zero.
 static bool evolveNameGesture(int row,int startX,int x,int w,int h,bool finish,bool dragging) {
-  if (!batch.evolveCount && batch.evolveStarts && row>=3 && row<=5) return false;
+  if (batch.onlySampleControls() && row>=3 && row<=5) return false;
   if (dragging || !evolveHint(row) || std::abs(x-startX)>=std::max(6,w/40)) return false;
   const char* text=batchText(row,0);
   const auto* space=std::strstr(text,"  ");
@@ -616,7 +643,7 @@ static void batchTap(int r,int c) {
   auto& p=chipnomadState->project;
   if (r==13) {
     if (evolveMenu && batch.evolveOn() && !batch.evolveCount &&
-        !(batch.evolveStartMs && batch.evolveStarts) && !originalBatch()) {
+        !batch.hasEvolveTarget() && !originalBatch()) {
       screenMessage(MESSAGE_TIME,"No playable selection"); return;
     }
     if (driftMenu && followMenu &&
@@ -638,7 +665,17 @@ static void batchTap(int r,int c) {
     return;
   }
   if (evolveMenu) {
-    if (r==10 && evolveOrderVisible) {
+    if (r==6 && evolvePitchVisible) {
+      if (c<3) batch.evolveDirection=c;
+      else {
+        batch.evolveSemitones=!batch.evolveSemitones;
+        if (batch.evolveSemitones)
+          batch.evolvePitch=100*std::max(1,(batch.evolvePitch+50)/100);
+      }
+      batch.evolveBypass=false;
+      rhythmDirty=true;
+      touchInvalidate();
+    } else if (r==10 && evolveOrderVisible) {
       batch.evolveFollow=c!=0;
       batch.evolveBypass=false;
       rhythmDirty=true;
@@ -663,7 +700,7 @@ static void batchTap(int r,int c) {
         batch.evolveFrozenTick=0;
         batch.evolveBypass=false;
       } else {
-        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveStartMs) || batch.evolveBypass) {
+        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveStartMs && !batch.evolvePitch) || batch.evolveBypass) {
           screenMessage(MESSAGE_TIME,"Enable Evolve first");
           return;
         }

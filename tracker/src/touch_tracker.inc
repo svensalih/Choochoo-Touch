@@ -305,7 +305,9 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && r==1 && tools==Dock::step) {
     if (!c) return "Select steps";
     const auto& ph=readPhrase(chipnomadState->project,touchPhraseIndex());
-    return ph.rows[touchPhraseRow()].dynamics.startMicros ? "Reset start":"";
+    const auto& d=ph.rows[touchPhraseRow()].dynamics;
+    if (c==2) return d.pitchCents ? "Reset pitch":"";
+    return d.startMicros ? "Reset start":"";
   }
   if (v==Page::phrase && tools==Dock::selection) {
     if (r==1) return c==2 ? "Evolve":c ? "All":number("Deselect %d",batch.count());
@@ -633,8 +635,9 @@ static void trackerTap(Page v,int r,int c) {
     return;
   }
   if (v==Page::phrase && r==1 && tools==Dock::step) {
-    if (c && readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()].dynamics.startMicros) {
-      touchEditStep(11,0);
+    const auto& d=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()].dynamics;
+    if ((c==1 && d.startMicros) || (c==2 && d.pitchCents)) {
+      touchEditStep(c==1 ? 11:12,0);
       appPublishProjectEdit();
       touchInvalidate();
       return;

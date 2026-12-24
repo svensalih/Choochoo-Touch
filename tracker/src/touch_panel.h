@@ -144,7 +144,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int width,int height
 void directCancel();
 void directTick(unsigned now);
 inline bool humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
-inline bool evolveOrderVisible=false;
+inline bool evolveOrderVisible=false,evolvePitchVisible=false;
 // -1 for Free/Pendulum, otherwise the selected directed Drift mode.
 inline int driftLayout=-1;
 inline bool eqMenu=false;
@@ -253,6 +253,7 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
+    if (mode==Page::batch && evolveMenu && r==6 && evolvePitchVisible) return 4;
     if (mode==Page::batch && evolveMenu) return r==14 ? 3:(r==12 || (r==10 && evolveOrderVisible)) ? 2:1;
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;
@@ -283,7 +284,8 @@ struct Surface {
     if (tracker(mode)) {
       if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
       if (mode==Page::phrase && r==1 && tools==Dock::selection) return 3;
-      if (mode==Page::phrase && r==1 && (tools==Dock::menu || tools==Dock::step)) return 2;
+      if (mode==Page::phrase && r==1 && tools==Dock::menu) return 2;
+      if (mode==Page::phrase && r==1 && tools==Dock::step) return 3;
       if (trackRow(mode,tools,r)) return 4;
       if (r==14) return 3;
       if (r==1 && mode==Page::song && tools==Dock::closed) return 3;

@@ -38,7 +38,7 @@ class SampleVoice {
   }
   void moveAge(float wear);
   // Returns the number of source frames skipped by the Start preview.
-  uint32_t noteOn(SampleStart start={});
+  uint32_t noteOn(SampleStart start={},int pitchCents=0);
   float ageAtAttack() const { return ageWear_; }
   void noteOff();
   void kill();
@@ -72,6 +72,7 @@ class SampleVoice {
   SampleAgeDSP ageDSP_;
   double position_;
   double step_;
+  double baseStep_=1.0, evolveRatio_=1.0;
   uint32_t stepSampleRate_ = 0;
   float stepPitchCents_ = 0.0f;
   bool stepConfigured_ = false;

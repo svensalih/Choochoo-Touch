@@ -201,6 +201,7 @@ class EvolveMemory {
   // Separate from the outgoing voice, which may end before a Drift hit is due.
   struct PendingStart {
     SampleStart start;
+    int pitchCents;
     uint32_t rate;
     int phrase;
   };
@@ -284,7 +285,7 @@ class EvolveMemory {
     }
     const auto request=pendingStart[t];
     cancelStart(t);
-    const auto frames=voice.noteOn(request.start);
+    const auto frames=voice.noteOn(request.start,request.pitchCents);
     if (request.start.amountMs && active[t].phrasePlusOne==request.phrase+1)
       active[t].lastStartPlusOne=uint16_t(1+(uint64_t(frames)*10000+request.rate/2)/request.rate);
   }
@@ -296,20 +297,22 @@ class EvolveMemory {
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return 1.f;
     const float trim=row.trim();
-    const bool live=(e.velocity || e.startMs) && !e.bypass && e.selected(track.liveStep);
+    const bool live=(e.velocity || e.startMs || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
     const bool fixed=row.dynamics.startMicros && evolveStartEligible(p,row);
-    if (!live && !fixed) return trim;
+    const bool pitched=row.dynamics.pitchCents && evolvePitchEligible(p,row);
+    if (!live && !fixed && !pitched) return trim;
     auto& group=groups[t];
     if (live && group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
       if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return trim;
     const bool moving=live && e.startMs && group.startPosition[track.liveStep];
-    if ((fixed || moving) &&
+    const bool tune=live && e.pitchCents && group.pitchPosition[track.liveStep];
+    if ((fixed || moving || pitched || tune) &&
         track.chordVoiceCount==1 && !track.note.layerGainActive && !track.midiPending &&
         track.mode!=PlaybackMode::none && track.note.volume) {
       // A clean row can still inherit active FX from an earlier event.
       bool clean=true;
-      for (int i=0;i<fxTotalCount;++i) if (track.note.fx[i].isOn && i!=fxSLI) {
+      for (int i=0;i<fxTotalCount;++i) if (track.note.fx[i].isOn && i!=fxSLI && i!=fxSPT) {
         clean=false;
         break;
       }
@@ -320,9 +323,14 @@ class EvolveMemory {
         if (!explicitSlice) clean=false;
       }
       if (clean) {
-        auto start=moving ? evolveSampleStart(e,group,track.liveStep,elapsed[t][id]):SampleStart{};
-        start.baseMicros=row.dynamics.startMicros;
-        pendingStart[t]={start,p.instruments[row.instrument].chip.sample.sampleRate,id};
+        SampleStart start{};
+        if (!track.note.fx[fxSPT].isOn) {
+          if (moving) start=evolveSampleStart(e,group,track.liveStep,elapsed[t][id]);
+          if (fixed) start.baseMicros=row.dynamics.startMicros;
+        }
+        const int movement=tune ? evolvePitch(e,group,track.liveStep,elapsed[t][id]):0;
+        const int cents=combinedPitch(pitched ? row.dynamics.pitchCents:0,movement);
+        pendingStart[t]={start,cents,p.instruments[row.instrument].chip.sample.sampleRate,id};
       }
     }
     return live ? trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]):trim;

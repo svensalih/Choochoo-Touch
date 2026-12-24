@@ -1,6 +1,20 @@
-# Evolve i AMBR 0.3.0 Preview 20
+# Evolve i AMBR 0.3.0 Preview 21
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+## Pitch
+
+Öppna **Phrase → Menu → Evolve** eller dra över radnumren i Phrase och välj **Evolve**. Använd **Play** för att höra förändringar på nästa anslag. Ett tryck på reglagets namn visar hjälp. Alla aktiva reglage delar Duration och Recovery.
+
+1. Använd två anslag med samma engångsljud. Välj Speed 100 %, eget instrument och volym på båda. Stäng av Velocity, Timing, Activity, Sample Start och Recovery. Välj Duration 1 Bar.
+2. Dra Pitch åt höger. **Both**, **Up**, **Down** och **Cents** visas. Tryck på Cents för att växla till **Semi**. Dra Pitch till 12 st. Ett halvtonssteg motsvarar 100 cent.
+3. Tryck Stop, sedan Play. Efter en takt med Both ligger det första valda anslaget en oktav högre och det andra en oktav lägre. Första anslaget spelas dubbelt så snabbt, det andra med halva hastigheten. Båda använder fortfarande samma ljud eller valda chop.
+4. Välj **Up** eller **Down** för att låta anslagen gå åt samma håll. Första anslaget når hela värdet och det andra ungefär hälften. Övriga får egna mål. Välj Cents och prova 15–35 ct för en finare variation. I Semi avrundas stegen till närmaste halvton och ett aktivt reglage har minst en halvton som mål.
+5. Med **Recovery** på återgår tonhöjden och ett nytt förlopp börjar. I Both växlar de första anslagen då riktning. Recovery Off håller målet. Ändringar av Pitch under uppspelning gäller från nästa anslag.
+
+**Apply** behåller rörelsen i alla förekomster av frasen. **Freeze → Apply** sparar ett läge. **Freeze → Save as Phrase (copy)** skapar en fras med fasta förskjutningar. Tryck på ett radnummer i kopian och välj **Reset pitch** för att ta bort en enskild förskjutning. Reset start är oberoende. Den sammanlagda förskjutningen från en kopia och en ny rörelse begränsas till en oktav åt varje håll. Bypass jämför med kopians befintliga tonhöjd.
+
+**Använd Save As** för att behålla det äldre projektet. Spara sedan via Song → Save. Pitch i fras eller kopia kräver Preview 21. För Slice och Pitch FX gäller begränsningarna i [kända problem](../KNOWN_ISSUES.md). Ett instrument som är inställt på loop eller stretch kan ge Pitch N/A.
 
 ## Spara Sample Start
 
@@ -35,7 +49,7 @@ Efter **Apply** syns följande tecken vid radnumren i vanliga Phrase.
 | Tecken | Betydelse |
 | --- | --- |
 | `x` | Slaget vilar i Evolve. Noten finns kvar. |
-| `~` | Evolve ändrar anslagsstyrka, timing eller startläge på det här slaget. |
+| `~` | Evolve ändrar tonhöjd, anslagsstyrka, timing eller startläge på det här slaget. |
 | **Rest** i notcellen | Slaget vilar i en sparad kopia. Tryck på Rest för att väcka det. |
 
 Räknaren gäller de valda slag som Evolve kan nå. Cycle kan upprepa samma slag flera gånger i takten. Nästa not kan behöva ärva ett instruments nummer eller volym. Då kan motorn låta ett markerat slag spela ändå.
@@ -162,7 +176,7 @@ Velocity styr hur stor skillnaden kan bli. **Softest** visar lägsta mål avrund
 | 75 % | 10 % | 100 % |
 | 100 % | 1 % | 100 % |
 
-Dra Sample Start, Velocity, Timing och Activity till 0 och tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
+Dra Pitch, Sample Start, Velocity, Timing och Activity till 0 och tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
 ## Hur förändringen rör sig
 

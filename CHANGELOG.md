@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 21
+
+- Evolve får Pitch för valda anslag, med Both, Up och Down. Cents ger finjustering och Semi ger hela halvtoner. Förändringen följer Duration och Recovery.
+- Tonhöjden tillämpas efter valet av ljudregion. Ett Slice-kommando kan fortsätta välja chop 128. Pitch FX ger grundvärdet när det används.
+- Freeze → Save as Phrase sparar en fast förskjutning per anslag. Reset pitch återställer den på en enskild rad utan att ändra Sample Start.
+- CCT 27 används för fraser som innehåller rörlig eller sparad fast Pitch. Äldre projekt behåller sitt format när övrigt innehåll medger det.
+
 # AMBR 0.3.0 Preview 20
 
 - Sample Start sparas med frasens Evolve-inställningar, markering och eventuellt fryst läge. Apply gäller alla referenser till frasen. Cancel återställer projektets värden.

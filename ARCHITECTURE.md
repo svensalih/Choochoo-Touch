@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 21
+
+## Pitch per anslag
+
+`EvolveGroup` räknar upp egna positioner för Pitch inom Cycle. Ordningen för Activity, Velocity, Timing och Sample Start är oförändrad. `evolvePitch` räknar ut en förskjutning för varje träff utifrån rad, frö, förlopp och riktning. Avrundning sker i cent eller i hela halvtoner innan en eventuell fast förskjutning läggs till. Summan begränsas till ±1 200 cent. Freeze, uppspelning och materialisering av en kopia använder samma beräkning.
+
+Det ordinarie flödet väljer not, eventuell transponering, Slice och Age-region. `EvolveMemory` håller förskjutningen med Sample Start fram till rätt anslag, även under fördröjd Drift. `SampleVoice::noteOn` multiplicerar grundsteget med `2^(cent/1200)`. Förhållandet behålls när rösten konfigureras på nytt under pågående ljud och återställs vid varje nytt anslag. Ingen extra ljudbuffert eller separat oscillator behövs.
+
+CCT 27 lägger till målet i cent, riktning (0–2) och halvtonsläge (0–1) före fryspositionen i `## AMBR evolve`. En fast tonhöjdsändring lagras som ett signerat heltal sist i `hit=`. Formatet väljs om någon fras har Pitch eller en giltig not har fast förskjutning. Enbart Sample Start fortsätter ge CCT 26. NDK-kontrollen för ARM64 visar 10 byte för StepDynamics, 42 för PhraseRow, 36 för EvolveSettings, 5 432 för Phrase och 6 491 712 för Project. Ökningen är 260 KiB per full projektkopia.
+
 # AMBR 0.3.0 Preview 20
 
 **Utkast och projekt.** EvolveSettings.startMs upptar samma byte som Preview 19 använde för tillfällig provlyssning. Apply och RhythmPreview bygger samma urval inklusive giltiga höga Slice-val. Bypass tillhör bara utkastet. Befintliga positioner för Velocity, Timing och Activity beräknas separat. EvolveMarks jämför antalet förskjutna källramar med grundläget innan ett slag markeras med `~`.
