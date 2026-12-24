@@ -4,6 +4,10 @@ Tolv riktade Evolve-tester godkändes med 40 319 kontroller. Ett prov mätte top
 
 Testerna täcker även alla 101 lägen på Velocity, gränsfall för markeringar, Cycle, full återgång, nya mål över 128 förlopp, ny hastighet för en ensam rad, byte av spelbara rader under förhandslyssning, sparande, export och panelens startvärden. Lokala pek- och Java-tester godkändes. Den svenska testlistan provades i Chromium med 320 pixlars bredd. Kryss, räknare, anteckningar, nollställning, lagring och tidsberäkning fungerar där.
 
+Ett separat beräkningsprov med EvolveMemory, ASan och UBSan körde åtta spår med 16 gemensamma fraser under 8 192 takter. Vid 6 291 456 avläsningar kontrollerades fras, tid, riktning samt två anslagsnivåer per avläsning, inklusive byten av starkaste rad och omräkning av urval. Inga avvikelser eller minnesfel rapporterades. Det här provet mäter styrvärden. Uppspelning med åtta samtidiga ljud på telefon behöver provas separat.
+
+Alla 1 563 lokala tester godkändes med 143 400 604 kontroller. Inga fall hoppades över. Även minnestesterna för Stretch och Beads gick igenom. Både [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51558171810) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51558171768) godkändes för `8c457a49`. Ingen Androidemulator eller fysisk telefon har använts i dessa prov.
+
 Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Jämför också [Evolve på telefon](docs/AMBR_EVOLVE.md) med och utan Bypass. Prova sparad fras från Preview 12 med Save As, omstart, en ensam vald rad och flera valda rader. Kontrollera hur kontrasten uppfattas vid låg och hög Volume samt med övriga spår påslagna.
 
 # AMBR 0.3.0 Preview 12
