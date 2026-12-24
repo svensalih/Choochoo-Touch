@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 8
+
+- Samplade instrument har fått [Age](docs/AMBR_AGE.md) under Instr → Sound. Första anslaget är rent, upprepning mjukar upp ljudet och vila låter det återhämta sig.
+- Varje spår och chop har eget minne. Även hela samplingar fungerar. Loopar och övergångar till nästa Phrase behåller historiken.
+- Dra direkt i Age och Recovery under uppspelning. Bypass ger en snabb jämförelse. Vyn visar slitaget när ljudet senast spelades på upp till två spår.
+- Projekt och instrument sparar reglagen. Ny uppspelning startar med tom historik. Age är av i befintliga projekt.
+
 # AMBR 0.3.0 Preview 7
 
 - I Phrase → Menu → Drift har Ahead och Behind fått två nya lägen. Classic behåller inställningarna och uppspelningen från Preview 5 och 6.

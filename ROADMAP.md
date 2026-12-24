@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 7 · Separat testgren
+Android · 0.3.0 Preview 8 · Separat testgren
+
+## Preview 8 • Age i Instrument
+
+Första versionen av [Age](docs/AMBR_AGE.md) ger varje kombination av instrument, spår och chop en egen historik. Utvärdera hörbarhet, återhämtning vid olika tempon och Bypass på telefon. Jämför belastning med och utan Age på åtta spår. Telefonprovet för Preview 7 kan göras samtidigt. Ta ställning till vidare arbete efter lyssningsprovet. Freeze, Print och permanent sparad historik ingår inte i Preview 8.
 
 ## Preview 7 • Rate och Full Cycle
 

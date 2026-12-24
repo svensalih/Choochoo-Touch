@@ -24,6 +24,9 @@ static void importSlot(int slot) {imported=slot;}
 static void chooseType() {assert(false);}
 static void press(int id) {command=id;}
 static struct Screen {void fullRedraw(){}} screen,*currentScreen=&screen,*detailed;
+static bool playing;
+static bool selected(int id) {return id==30 && playing;}
+static void transport(int id) {playing=id==0;}
 #include "touch_sound.inc"
 
 int main() {
@@ -111,5 +114,23 @@ int main() {
   assert(previewDirty && audition);
   soundTap(12,0);
   assert(command==18 && !audition && soundSlot==-1);
-  puts("Instrument sound controls passed");
+  openSound();
+  assert(strstr(soundText(11,1),"Age"));
+  soundTap(11,1);
+  assert(soundGroup==SoundGroup::age && strstr(soundText(3,0),"Off"));
+  changeSound(3,78);
+  changeSound(5,2);
+  assert(s.age.amount==78 && !s.age.bypass && s.age.recovery==2);
+  assert(strstr(soundText(5,0),"4 Bars"));
+  soundTap(4,0);
+  assert(s.age.bypass && s.age.amount==78);
+  soundTap(14,1);
+  assert(playing && strstr(soundText(14,1),"Stop"));
+  soundTap(14,1);
+  assert(!playing);
+  changeSound(3,0);
+  assert(!s.age.amount && !s.age.bypass);
+  soundTap(11,1);
+  assert(soundGroup==SoundGroup::basic);
+  puts("Instrument sound controls and Age passed");
 }

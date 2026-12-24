@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 8
+
+Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Age, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Age*'` från tracker. Åtta Age-tester med 2 695 kontroller har godkänts lokalt. De omfattar separata instrument, spår och regioner, alla 128 regioner, SLI, volym, återhämtning, Mute, loop, omstart, ändrad indelning, CCT/CNI, statusvärden, Drift, WAV-spår, bypass samt rendering vid 44,1 och 48 kHz med olika blockstorlekar. Peklogik och Java-kontroller av simulerade ingångar, WAV och import godkändes.
+
+**Telefonprov återstår.** Följ [Age-guiden](docs/AMBR_AGE.md) med eget ljud. Kontrollera även att ett annat chop är rent, att ljudet återhämtar sig efter paus, att reglagen finns kvar efter sparning och att snabb justering under uppspelning fungerar utan knäppar. Prova att öppna ett projekt från Preview 7 och lyssna med Age av. Ingen fysisk enhet eller emulator har använts för dessa prov.
+
 # AMBR 0.3.0 Preview 7 • Rate och Full Cycle
 
 Kör `make -C tracker -f Makefile.test -j4` från roten. För enbart Drift, kör `ulimit -s 65536` och `build/tests/run_tests -tc='Drift*'` från tracker. De 25 riktade testerna med 83 159 kontroller godkändes lokalt. Automatiska pekprov och Java-kontroller av simulerade ingångar, WAV och import godkändes.

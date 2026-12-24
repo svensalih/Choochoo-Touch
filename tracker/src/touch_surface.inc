@@ -204,10 +204,10 @@ static void enterNote(int action,int value) {
 static const char* number(const char*,int);
 static const char* caption(const char*);
 void chooseType();
+static void transport(int);
 #include "touch_sound.inc"
 #include "touch_track_fx.inc"
 static TrackFXEditor trackFX;
-static void transport(int);
 static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start,bool finish) {
   auto& project=chipnomadState->project;
   auto& step=project.phrases[phrase].rows[row];
@@ -450,6 +450,27 @@ static const char* captureStatus() {
   return text;
 }
 
+// Prefer the current Phrase track. Show a second independent history
+// when this instrument is playing on more than one track.
+static const char* ageReading(int index) {
+  const int row=index;
+  const auto* status=chipnomadGetPlaybackStatus(chipnomadState);
+  if (!status->transportPlaying) return index ? "":"Press Play to hear";
+  for (int n=0;n<PROJECT_MAX_TRACKS;++n) {
+    const int t=(std::clamp(int(*pSongTrack),0,PROJECT_MAX_TRACKS-1)+n)%PROJECT_MAX_TRACKS;
+    const auto& hit=status->lastAge[t];
+    if (hit.instrumentPlusOne!=cInstrument+1 || status->tracks[t].mode==PlaybackMode::stopped)
+      continue;
+    if (index>0) { --index; continue; }
+    static char line[2][48];
+    auto& text=line[row];
+    if (hit.chop) snprintf(text,sizeof(text),"T%d   Chop %d   %d %%",t+1,hit.chop,hit.percent);
+    else snprintf(text,sizeof(text),"T%d   Sample   %d %%",t+1,hit.percent);
+    return text;
+  }
+  return row ? "":"Waiting for a hit";
+}
+
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
@@ -463,6 +484,9 @@ const char* cell(int r,int c) {
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return fxEditor.text(r,c);
   if (!r && hasTabs(v)) return tabNames[c];
   if (v==Page::arrange) return arrangementText(r,c);
+  if (v==Page::sound && soundGroup==SoundGroup::age && (r==8 || r==9) &&
+      p.instruments[cInstrument].type==InstrumentType::Sample && p.instruments[cInstrument].chip.sample.age.amount)
+    return ageReading(r-8);
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return inputListRow(r);
   if (v==Page::slots && r==13) return inputLink();
@@ -572,6 +596,9 @@ bool focus(int r,int c) {
   if (tempoCell(v,r,c)) return tempoPage==v;
   if (v==Page::fxList || v==Page::fxPick || v==Page::fxValue) return r==14 && !c && selected(30);
   if (!r && hasTabs(v)) return tabPages[c]==v || (v==Page::sound && c==4);
+  if (v==Page::sound && soundGroup==SoundGroup::age)
+    return (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
+      (r==4 && chipnomadState->project.instruments[cInstrument].chip.sample.age.bypass);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
@@ -621,6 +648,16 @@ static void returnToStep(const InstrumentReturn&,int);
 
 static int storageSlot=-1;
 void pollImport() {
+  if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
+    static SampleAgeReading previous[PROJECT_MAX_TRACKS]{};
+    static int playing=-1;
+    const auto* reading=chipnomadGetPlaybackStatus(chipnomadState);
+    if (playing!=reading->transportPlaying || memcmp(previous,reading->lastAge,sizeof(previous))) {
+      playing=reading->transportPlaying;
+      memcpy(previous,reading->lastAge,sizeof(previous));
+      touchInvalidate();
+    }
+  }
   if (driftMenu && batchTrack>=0 && chipnomadState) {
     static int previousMs=0,previousSource=0;
     const auto* playing=chipnomadGetPlaybackStatus(chipnomadState);
@@ -991,6 +1028,10 @@ int slider(int r,int c) {
   }
   if (tempoPad(v,r) || tempoCell(v,r,c)) return -1;
   if (v==Page::fxValue && r==4) return fxEditor.sliderPosition();
+  if (v==Page::sound && soundGroup==SoundGroup::age) {
+    const auto field=soundValue(r);
+    return field.label ? scale(field.value-field.low,field.high-field.low+1,255):-1;
+  }
   if (v==Page::sound && r==13 && c==1) {
     auto field=soundValue(soundRow);
     if (!field.label || field.high<=field.low || (soundGroup==SoundGroup::basic && soundRow==3)) return -1;
@@ -1048,6 +1089,14 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     fxEditor.apply(false,finish);
     if (finish) editHistoryGesture(false);
     touchInvalidate();
+    return true;
+  }
+  if (v==Page::sound && soundGroup==SoundGroup::age && (r==3 || r==5)) {
+    const auto field=soundValue(r);
+    if (!field.label) return false;
+    editHistoryGesture(!finish);
+    changeSound(r,field.low+scale(x,w,field.high-field.low));
+    if (finish) editHistoryGesture(false);
     return true;
   }
   if (v==Page::sound && r==13 && c==1 && slider(r,c)>=0) {

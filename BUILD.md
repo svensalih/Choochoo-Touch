@@ -1,3 +1,7 @@
+# AMBR 0.3.0 Preview 8
+
+Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p8`, version `0.3.0-preview8`. Lokal versionskod 77. GitHub Actions använder körningens nummer. Samma byggsteg som för Preview 7. Installera APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview8-arm64` först. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 7 och öppna en kopia av projektet med tillhörande samplingar. Håll dig till samma källa för Preview 8 eftersom de lokala och automatiska byggena använder olika testcertifikat.
+
 # AMBR 0.3.0 Preview 7
 
 Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p7`, kod 76, version `0.3.0-preview7`. Öppna den lokala APK-filen direkt eller packa upp Actions-artefakten `AMBR-0.3.0-preview7-arm64` och öppna APK-filen. Tillåt installation från filhanteraren om Android frågar. Behåll Preview 6. Använd en separat kopia av projektet och dess samplingar.

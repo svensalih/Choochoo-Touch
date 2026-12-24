@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 8
+
+- Age gäller sequencerns vanliga samplade instrument. MIDI-spel, separata lager, syntar och förhandslyssning bygger ingen egen Age-historik i denna version.
+- Displayen visar upp till två spår och första rösten vid ett ackord. Ett värde visas när anslaget schemaläggs och kan föregå ljudet inom en tick. Återhämtning syns vid nästa anslag.
+- Ändrad Recovery används på tiden sedan senaste anslaget. Mute och Bypass låter historiken fortsätta. Export från mitt i låten börjar med tom historik.
+- Äldre versioner kan tappa Age-reglagen vid omsparning. Behåll en separat projektkopia. Lyssning, pekytor och belastning på telefon återstår att kontrollera.
+
 # AMBR 0.3.0 Preview 7
 
 - Full Cycle ger samma fas efter ett helt varv om materialet faktiskt upprepas med den valda längden. För flera olika fraser i en återkommande kedja väljer du Chain. Växlande låtpartier, fristående Phrase Cycle med Continue, Swing eller olika Microtiming kan ge olika anslag vid samma fas.
