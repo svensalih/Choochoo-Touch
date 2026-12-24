@@ -639,14 +639,17 @@ static int storageSlot=-1;
 void pollImport() {
   pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
-    static SampleAgeReading previous[PROJECT_MAX_TRACKS]{};
+    static AgeTarget previous[2];
     static int playing=-1;
     const auto* reading=chipnomadGetPlaybackStatus(chipnomadState);
-    if (playing!=reading->transportPlaying || memcmp(previous,reading->lastAge,sizeof(previous))) {
-      playing=reading->transportPlaying;
-      memcpy(previous,reading->lastAge,sizeof(previous));
-      touchInvalidate();
+    bool changed=playing!=reading->transportPlaying;
+    playing=reading->transportPlaying;
+    for (int row=0;row<2;++row) {
+      const auto target=ageTarget(row);
+      if (!previous[row].sameDisplay(target)) changed=true;
+      previous[row]=target;
     }
+    if (changed) touchInvalidate();
   }
   if (evolveMenu && batchTrack>=0 && chipnomadState) {
     static int previous=-1;

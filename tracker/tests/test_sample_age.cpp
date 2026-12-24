@@ -200,7 +200,7 @@ TEST_CASE_FIXTURE(AgeRig,"Age optional instrument settings survive CCT and CNI, 
   std::remove(cni);
 }
 
-TEST_CASE_FIXTURE(AgeRig,"Age displays independent last attacks and recovery after two bars") {
+TEST_CASE_FIXTURE(AgeRig,"Age displays independent live wear between attacks without changing playback") {
   for (int t=0;t<2;++t) p.phrases[t].length=48;
   for (int i=0;i<16;i+=2) trigger(0,i);
   trigger(1,14);
@@ -211,13 +211,120 @@ TEST_CASE_FIXTURE(AgeRig,"Age displays independent last attacks and recovery aft
   REQUIRE(status);
   CHECK(status->lastAge[0].instrumentPlusOne==1);
   CHECK(status->lastAge[0].chop==0);
-  CHECK(status->lastAge[0].percent==std::lround(100*wear()));
-  CHECK(status->lastAge[0].percent>=65);
-  CHECK(status->lastAge[1].instrumentPlusOne==1);
-  CHECK(status->lastAge[1].percent==0);
   const double after=1.-(1.-wear())*(1.-first);
-  render(32*9000);
+  CHECK(status->lastAge[0].percent==std::lround(100*after));
+  CHECK(status->lastAge[0].wear==doctest::Approx(after));
+  CHECK(status->lastAge[1].instrumentPlusOne==1);
+  CHECK(wear(1)==0);
+  CHECK(status->lastAge[1].wear==doctest::Approx(first));
+  render(16*9000);
+  status=chipnomadGetPlaybackStatus(s.get());
+  CHECK(status->lastAge[0].wear==doctest::Approx(after*.5));
+  CHECK(status->lastAge[1].wear==doctest::Approx(first*.5));
+  render(16*9000);
   CHECK(wear()==doctest::Approx(after*.25));
+  CHECK(chipnomadGetPlaybackStatus(s.get())->lastAge[1].wear==doctest::Approx(first*.25));
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Hits dense retriggers show the small fall and a full rest halves the meter") {
+  auto& inst=p.instruments[0];
+  inst.chip.sample.age={65,2,0};
+  p.phrases[0].length=128;
+  for (int i=0;i<64;i+=2) trigger(0,i);
+  trigger(0,126);
+  begin();
+  render(60*9000+1500);
+  auto target=[&]{ return touch::findAgeTarget(inst,0,*chipnomadGetPlaybackStatus(s.get()),0,0,0); };
+  const auto peak=target();
+  CHECK(peak.tenths()==947);
+  render(11*1500);
+  const auto falling=target();
+  CHECK(falling.wear<peak.wear);
+  CHECK_FALSE(peak.sameDisplay(falling));
+  CHECK(falling.wear==doctest::Approx(peak.wear*std::exp2(-11./384)));
+  render(1500);
+  CHECK(wear()==doctest::Approx(.92639).epsilon(.0001));
+  const auto rest=target();
+  render(192*1500);
+  const auto halfway=target();
+  CHECK(halfway.wear==doctest::Approx(rest.wear*std::sqrt(.5)));
+  touch::AgePrint print;
+  REQUIRE(print.prepare(inst.chip.sample,halfway)==nullptr);
+  CHECK(print.target.wear==halfway.wear);
+  SampleAgeFreeze held{};
+  REQUIRE(chipnomadCaptureAge(s.get(),0,held));
+  CHECK(std::abs(SampleAgeFreeze::wear(held.hit[0][0])-halfway.wear)<.002f);
+  render(192*1500);
+  CHECK(wear()==doctest::Approx(rest.wear*.5));
+  CHECK(target().wear>wear());
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Hits changing Recovery holds the current level and resumes from it") {
+  auto& age=p.instruments[0].chip.sample.age;
+  trigger(0,0);
+  p.phrases[0].length=128;
+  begin();
+  auto meter=[&]{ return chipnomadGetPlaybackStatus(s.get())->lastAge[0].wear; };
+  render(97*1500);
+  CHECK(meter()==doctest::Approx(first*.5));
+  const auto value=meter();
+  age.recovery=9;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(96*1500);
+  CHECK(meter()==value);
+  age.recovery=1;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  render(192*1500);
+  CHECK(meter()==doctest::Approx(value*.5));
+  chipnomadQueuePlaybackStop(s.get());
+  render(48000*3/1000); // Stop renders only the three-millisecond transition.
+  CHECK(meter()==0);
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Hits delayed onset and meter reads leave the next chop attack intact") {
+  auto memory=std::make_unique<SampleAgeMemory>();
+  memory->last[0].instrumentPlusOne=1;
+  memory->last[0].chop=128;
+  REQUIRE(memory->hit(0,0,127,100,0,750,1500)==0);
+  memory->updateReadings(p);
+  CHECK(memory->last[0].wear==doctest::Approx(first));
+  for (int i=1;i<=96;i++) {
+    memory->advance();
+    memory->updateReadings(p);
+    memory->updateReadings(p);
+    CHECK(memory->last[0].wear==doctest::Approx(first*std::exp2(-(i-.5)/96.)));
+  }
+  CHECK(memory->hit(0,0,127,100,0,750,1500)==doctest::Approx(first*.5));
+}
+
+TEST_CASE_FIXTURE(AgeRig,"Age Freeze does not revive fully recovered hits after switching recovery off") {
+  auto memory=std::make_unique<SampleAgeMemory>();
+  memory->hit(0,0,0,100,0,0,0);
+  memory->advance();
+  REQUIRE(memory->hit(0,0,0,100,0,0,0)>0);
+  for (int i=0;i<160*96;i++) memory->advance();
+  auto next=std::make_unique<Project>(p);
+  auto& age=next->instruments[0].chip.sample.age;
+  age.recovery=9;
+  memory->reconcile(p,*next);
+  SampleAgeFreeze held{};
+  REQUIRE(memory->capture(0,held,&age));
+  CHECK(SampleAgeFreeze::wear(held.hit[0][0])==0);
+}
+
+TEST_CASE("Age formats live wear at tenths with a stable width and chop number") {
+  touch::AgeTarget a{7,128,.9467f,44};
+  char line[48];
+  a.format(line,sizeof(line),true);
+  CHECK(std::string(line)=="> T8 Chop 128 Wear  94.7%");
+  auto b=a;
+  b.wear=.9471f;
+  CHECK(a.sameDisplay(b));
+  b.chop=0;
+  CHECK_FALSE(a.sameDisplay(b));
+  b.wear=1.f;
+  b.format(line,sizeof(line),false);
+  CHECK(std::string(line)=="T8 Sample Wear 100.0%");
 }
 
 TEST_CASE_FIXTURE(AgeRig,"Age renders independent track stems with identical histories identically") {
@@ -439,7 +546,7 @@ TEST_CASE_FIXTURE(AgeRig,"Age Freeze pins independent hits and phases across loo
   render(3*9000+1500);
   const auto status=*chipnomadGetPlaybackStatus(s.get());
   auto current=touch::findAgeTarget(inst,0,status,1,0,0);
-  CHECK(current.track==1); CHECK(current.chop==1); CHECK(current.wear==0);
+  CHECK(current.track==1); CHECK(current.chop==1); CHECK(current.wear==doctest::Approx(first));
   const auto second=touch::findAgeTarget(inst,0,status,1,0,1);
   CHECK(second.track==0); CHECK(second.chop==2);
   CHECK(second.wear>0);
@@ -457,7 +564,7 @@ TEST_CASE_FIXTURE(AgeRig,"Age Freeze pins independent hits and phases across loo
   CHECK(one.chop==1);
   REQUIRE(chipnomadQueueProjectRefresh(s.get()));
   render(9000);
-  CHECK(wear()==one.wear); CHECK(wear(1)==0);
+  CHECK(wear()==one.wear); CHECK(std::abs(wear(1)-current.wear)<.002f);
   render(9000);
   CHECK(wear()==choice.wear);
   CHECK(chipnomadGetPlaybackStatus(s.get())->lastAge[0].phaseKey==choice.key);
@@ -486,6 +593,7 @@ TEST_CASE_FIXTURE(AgeRig,"Age Freeze pins independent hits and phases across loo
 
 TEST_CASE("Age Freeze captures the full 8 by 128 grid with no instrument leakage") {
   auto m=std::make_unique<SampleAgeMemory>();
+  const SampleAgeSettings age{100,2,0};
   for (int pass=0;pass<2;++pass) {
     for (int t=0;t<8;++t) for (int c=0;c<128;++c) {
       m->hit(t,127,c,100,2,0,1500);
@@ -493,15 +601,17 @@ TEST_CASE("Age Freeze captures the full 8 by 128 grid with no instrument leakage
     m->advance();
   }
   SampleAgeFreeze f{};
-  CHECK_FALSE(m->capture(126,f));
-  REQUIRE(m->capture(127,f));
+  CHECK_FALSE(m->capture(126,f,&age));
+  REQUIRE(m->capture(127,f,&age));
+  const double decay=std::exp2(-1./384);
+  const double expected=(1.-(1.-first*decay)*(1.-first))*decay;
   for (int t=0;t<8;++t) {
     CHECK(f.last[t]==128);
     for (int c=0;c<128;++c)
-      CHECK(std::abs(SampleAgeFreeze::wear(f.hit[t][c])-first*std::exp2(-1./384))<.002);
+      CHECK(std::abs(SampleAgeFreeze::wear(f.hit[t][c])-expected)<.002);
   }
   m->begin();
-  CHECK_FALSE(m->capture(127,f));
+  CHECK_FALSE(m->capture(127,f,&age));
 }
 
 TEST_CASE_FIXTURE(AgeRig,"Age held state survives CCT and CNI with region 128 and a real WAV") {

@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 13 · Separat testgren
+Android · 0.3.0 Preview 13a · Separat testgren
+
+## Preview 13a • Wear i realtid
+
+[Age i Instrument](docs/AMBR_AGE.md) visar återhämtningen i Hits även mellan anslag. Kontrollera glesa och täta anslag, frys under vila, jämför med Time och följ upp Evolve Timing från Preview 13 på telefonen. Invänta utvärderingen innan nästa uppdatering.
 
 ## Preview 13 • Evolve Timing
 

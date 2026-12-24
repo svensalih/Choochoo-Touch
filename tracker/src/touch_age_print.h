@@ -36,7 +36,16 @@ struct AgeTarget {
   int chop=0; // 0 is an unsliced sample, otherwise one-based
   float wear=0;
   uint32_t key=0;
-  int percent() const { return int(wear*100.f+.5f); }
+  int tenths() const { return int(wear*1000.f+.5f); }
+  bool sameDisplay(const AgeTarget& other) const {
+    return track==other.track && chop==other.chop && tenths()==other.tenths();
+  }
+  void format(char* line,size_t size,bool selected) const {
+    const char* prefix=selected ? "> ":"";
+    const int value=tenths();
+    if (chop) snprintf(line,size,"%sT%d Chop %d Wear %3d.%d%%",prefix,track+1,chop,value/10,value%10);
+    else snprintf(line,size,"%sT%d Sample Wear %3d.%d%%",prefix,track+1,value/10,value%10);
+  }
 };
 
 // Always derive the text and Print destination from the same ordering.

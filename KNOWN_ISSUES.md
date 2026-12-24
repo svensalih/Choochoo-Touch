@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 13a
+
+- Wear uppdateras i transportens takt, 24 gånger per beat. Ett fördröjt anslag kan synas upp till ett tick innan det hörs. Långa återhämtningstider ger ibland samma avrundade värde under flera sekunder.
+- Vid Freeze avrundas den sparade nivån till närmaste av 256 nivåer. Det kan ge ungefär 0,2 procentenheters skillnad. Vid täta anslag i Hits kan Wear pendla inom ett smalt intervall. Välj Time för full återgång under ständig upprepning.
+- Telefonprov och upplevd läsbarhet återstår. Begränsningarna för Evolve Timing i Preview 13 gäller även här.
+
 # AMBR 0.3.0 Preview 13
 
 - Timing 0–30 ms är önskad maximal förskjutning. Motorn begränsar den till mindre än ett tick i vardera riktningen, cirka 31,25 ms vid 80 BPM och 20,83 ms vid 120 BPM. Free delar samma utrymme. Täta slag, stark Drift och redan förskjutna noter kan ge mindre rörelse. Befintliga kollisioner i grundmönstret repareras inte.

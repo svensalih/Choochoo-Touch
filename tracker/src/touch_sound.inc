@@ -121,7 +121,9 @@ static const char* soundText(int r,int c) {
     if (r==6 || (r==7 && a.timed)) {
       const int power=a.timed ? int(a.back)-1:int(a.recovery);
       if (power<0 || power>8) return "Recovery   Off";
-      return power ? number("Recovery   %d Bars",1<<power):"Recovery   1 Bar";
+      snprintf(text,sizeof(text),"Recovery %d %s to %s",1<<power,power ? "Bars":"Bar",
+               a.timed ? "0%":"half");
+      return text;
     }
     if (r==7 || r==12) return !a.amount ? "Drag Age to start":a.bypass ? "Bypassed - hear Age":"Bypass";
     if (r==13) {

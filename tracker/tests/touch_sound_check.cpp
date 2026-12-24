@@ -134,7 +134,8 @@ int main() {
   changeSound(5,78);
   changeSound(6,2);
   assert(s.age.amount==78 && !s.age.bypass && s.age.recovery==2);
-  assert(strstr(soundText(6,0),"4 Bars"));
+  assert(!strcmp(soundText(6,0),"Recovery 4 Bars to half"));
+  changeSound(6,0); assert(!strcmp(soundText(6,0),"Recovery 1 Bar to half"));
   changeSound(6,8); assert(strstr(soundText(6,0),"256 Bars"));
   changeSound(6,9); assert(strstr(soundText(6,0),"Off"));
   touch::Surface modes{320,640,touch::Page::sound};
@@ -144,7 +145,8 @@ int main() {
   assert(s.age.timed && !strcmp(soundValue(6).label,"Duration"));
   assert(strstr(soundText(7,0),"Off") && strstr(soundText(12,0),"Bypass"));
   changeSound(6,6); assert(strstr(soundText(6,0),"64 Bars"));
-  changeSound(7,9); assert(strstr(soundText(7,0),"256 Bars"));
+  changeSound(7,1); assert(!strcmp(soundText(7,0),"Recovery 1 Bar to 0%"));
+  changeSound(7,9); assert(!strcmp(soundText(7,0),"Recovery 256 Bars to 0%"));
   soundTap(12,0); assert(s.age.bypass); soundTap(12,0);
   soundTap(2,1);
   assert(!s.age.timed && s.age.recovery==9 && !s.age.bypass);

@@ -9,11 +9,16 @@ static AgeTarget ageTarget(int rank) {
 
 static const char* ageReading(int row) {
   const auto hit=ageTarget(row);
-  if (hit.track<0) return row ? "":selected(30) ? "Waiting for a hit":"Press Play to hear";
+  if (hit.track<0) {
+    if (!row) return selected(30) ? "Waiting for a hit":"Press Play to hear";
+    const auto& inst=chipnomadState->project.instruments[cInstrument];
+    const auto& s=inst.chip.sample;
+    if (inst.ageFreeze.active(s)) return "Wear frozen";
+    if (s.age.timed) return s.age.back ? "Wear cycles with time":"Holds at full wear";
+    return s.age.recovery==9 ? "Each hit adds wear":"Wear fades between hits";
+  }
   static char line[2][48];
-  const char* prefix=row ? "":" >";
-  if (hit.chop) snprintf(line[row],sizeof(line[row]),"%s T%d Chop %d Wear %d%%",prefix,hit.track+1,hit.chop,hit.percent());
-  else snprintf(line[row],sizeof(line[row]),"%s T%d Sample Wear %d%%",prefix,hit.track+1,hit.percent());
+  hit.format(line[row],sizeof(line[row]),!row);
   return line[row];
 }
 

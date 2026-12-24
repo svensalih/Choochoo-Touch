@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 13a
+
+I Hits läser SampleAgeMemory samma exponentiella kurva för anslag, status och Freeze. Rösten får ingångsvärdet före slaget. Efter att rösterna uppdaterats beräknas nivån för nästa anslag utifrån senaste sparade värde och transporttid. En schemalagd fördröjning inom aktuell tick kan inte ge negativ vilotid. Statusläsningarna påverkar varken klockan, rösten eller kommande anslag.
+
+Ordinarie uppdatering läser högst en region per spår och tick. Pekvyn jämför bara de två visade spåren, valda regioner och tiondels procent. Först när halveringstiden ändras behöver alla aktiva regioner på berört instrument förankras på nytt. Recovery Off håller då aktuell nivå. Freeze använder det befintliga låset och sparar aktuell nivå för varje region med samma åttabitars precision och fasnyckel som tidigare. Print hämtar målet från statuskopian. Inga nya projektfält eller ljudbuffertar behövs.
+
 # AMBR 0.3.0 Preview 13
 
 EvolveSettings har en separat timing i hela millisekunder. enabled() håller frasens klocka aktiv även när enbart Timing används. CCT 21 lägger till ett fält sist i varje Evolve-rad, med 0–30 för Timing. Läsaren kräver minst en aktiv Timing, ett giltigt urval i varje rad och minst ett aktivt reglage per rad. Om alla förskjutningar är noll används det tidigare formatvalet. Bypass är tillfälligt.

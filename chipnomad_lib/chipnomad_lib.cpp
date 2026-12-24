@@ -3041,14 +3041,16 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   // can retain its instrument number when that instrument changes type.
   for (int t = 0; t < state->audioProject.tracksCount; ++t)
     state->playbackState.tracks[t].liveInstrument = EMPTY_VALUE_8;
-  if (transportPlaying && state->audioCommands->listening.track<0) {
+  const bool advanceAge=transportPlaying && state->audioCommands->listening.track<0;
+  if (advanceAge) {
     if (!transportWasPlaying) state->audioCommands->sampleAge.begin();
     else state->audioCommands->sampleAge.advance();
-    state->audioCommands->sampleAge.updateReadings(state->audioProject);
     if (!transportWasPlaying) state->audioCommands->evolve.begin();
     state->audioCommands->evolve.tick(state->audioProject,state->playbackState);
   }
-  updateInstrumentVoices(state, dueMicros,transportPlaying && state->audioCommands->listening.track<0);
+  updateInstrumentVoices(state, dueMicros,advanceAge);
+  // Publish wear after this tick's attacks, even when the next tick is silent.
+  if (advanceAge) state->audioCommands->sampleAge.updateReadings(state->audioProject);
   retireLayerTracks(state);
   for (int t = 0; t < state->audioProject.tracksCount; ++t) {
     PlaybackTrackState& track = state->playbackState.tracks[t];

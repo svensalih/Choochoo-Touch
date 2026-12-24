@@ -22,6 +22,17 @@ class SampleAgeMemory {
   Bank banks_[PROJECT_MAX_TRACKS][PROJECT_MAX_INSTRUMENTS]{};
   uint32_t epoch_=1;
   uint32_t tick_=0; // 24 transport ticks per beat. Independent of pattern position.
+  // Hits stores the wear added by the last attack. A meter read must never
+  // spend that wear or advance its timestamp. The next attack uses the same
+  // curve, with the extra 1/256-tick offset of its actual onset.
+  static float hitsValue(const Entry& e,uint32_t now,int recovery) {
+    if (!e.wear || recovery==9) return e.wear;
+    // A hit staged by Drift may be up to one tick ahead of the meter.
+    // Avoid unsigned underflow while keeping modular clock arithmetic.
+    if (e.when-now<=256u) return e.wear;
+    const uint32_t halfLife=(96u*256u)<<std::clamp(recovery,0,8);
+    return e.wear*std::exp2(-float(now-e.when)/halfLife);
+  }
   // Time uses when as a start tick and wear as a started flag. Each chop
   // has its own origin. Evaluate lazily, without scanning all banks per tick.
   static unsigned rise(const SampleAgeSettings& a) { return 96u<<std::min<int>(8,a.duration); }
@@ -87,8 +98,12 @@ class SampleAgeMemory {
       const auto& inst=project.instruments[i];
       if (inst.type!=InstrumentType::Sample) continue;
       const auto& s=inst.chip.sample;
-      if (!s.age.timed || inst.ageFreeze.active(s)) continue;
-      reading.wear=timeWear(t,i,reading.chop ? reading.chop-1:0,s.age);
+      if (inst.ageFreeze.active(s)) continue;
+      const int region=reading.chop ? reading.chop-1:0;
+      const auto& bank=banks_[t][i];
+      if (bank.epoch!=epoch_) continue;
+      const auto& entry=bank.region[region];
+      reading.wear=s.age.timed ? timedValue(entry,s.age):hitsValue(entry,tick_<<8,s.age.recovery);
       reading.percent=uint8_t(reading.wear*100.f+.5f);
     }
   }
@@ -108,9 +123,12 @@ class SampleAgeMemory {
       for (int r=0;r<PROJECT_SAMPLE_MAX_SLICES;r++) {
         const auto& e=bank.region[r];
         result.hit[t][r]=e.played;
-        if (age && age->timed && e.wear) {
+        // A recovery edit can anchor a fully rested entry at zero. Keep its
+        // phase, but never restore the old attack's packed wear.
+        if (age && (e.wear || e.played)) {
           bool returning=false;
-          const float value=timedValue(e,*age,&returning);
+          const float value=age->timed ? timedValue(e,*age,&returning)
+                                       :hitsValue(e,tick_<<8,age->recovery);
           result.hit[t][r]=SampleAgeFreeze::pack(e.played,value);
           if (returning) result.returning[t][r/32]|=1u<<(r%32);
         }
@@ -158,6 +176,15 @@ class SampleAgeMemory {
             !std::memcmp(x.sliceBounds,y.sliceBounds,sizeof(x.sliceBounds))) {
           if (a.ageFreeze.reset!=b.ageFreeze.reset || x.age.timed!=y.age.timed) clear(i);
           else if (a.ageFreeze.active(x) && !b.ageFreeze.active(y)) resume(i,a.ageFreeze,&y.age);
+          else if (!x.age.timed && x.age.recovery!=y.age.recovery && !b.ageFreeze.active(y)) {
+            // A new recovery slope starts here. Off holds the current value
+            // instead of resurrecting the wear at the last hit.
+            for (auto& track:banks_) if (track[i].epoch==epoch_)
+              for (auto& e:track[i].region) if (e.wear) {
+                e.wear=hitsValue(e,tick_<<8,x.age.recovery);
+                e.when=tick_<<8;
+              }
+          }
           else if (x.age.timed && (x.age.duration!=y.age.duration || x.age.back!=y.age.back)) {
             for (auto& track:banks_) if (track[i].epoch==epoch_)
               for (auto& e:track[i].region) if (e.wear) {
@@ -182,8 +209,7 @@ class SampleAgeMemory {
     bank.recent=region+1;
     auto& e=bank.region[region];
     const uint32_t when=(tick_<<8)+(frames>0 ? uint32_t(256LL*std::clamp(delay,0,frames)/frames):0);
-    const uint32_t halfLife=(96u*256u)<<std::clamp(recovery,0,8);
-    const float prior=recovery==9 ? e.wear:e.wear*std::exp2(-float(when-e.when)/halfLife);
+    const float prior=hitsValue(e,when,recovery);
     const float v=std::min(level,int(PHRASE_VOLUME_MAX))/float(PHRASE_VOLUME_MAX);
     e={when,1.f-(1.f-prior)*std::exp(-.52f*v*v),SampleAgeFreeze::pack(tick_,prior)};
     return prior;

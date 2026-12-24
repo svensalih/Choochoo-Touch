@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 13a
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Riktade prov kan köras från tracker med `ulimit -s 65536 && build/tests/run_tests -tc='Age*'`.
+
+De 31 riktade Age-testerna godkändes med 11 427 kontroller. De omfattar återhämtning under vila, två spår, sena anslag, Off och återaktivering, Print, Freeze för åtta spår med 128 regioner, full vila och formatet för tiondels procent. Pektester och Java-tester för bland annat inspelning, import och filhantering med simulerade enheter godkändes.
+
+Följ [telefonprovet för Hits](docs/AMBR_AGE.md). Jämför en gles fras med åtta jämna anslag per takt. Prova Recovery Off och återaktivering under vila. Kontrollera två spår, växla mellan chops, välj Freeze och Print under vila och återuppta med Unfreeze. Kontrollera att Time med Duration 4 Bars och Recovery 4 Bars fortfarande går till fullt slitage och tillbaka på 24 sekunder vid 80 BPM.
+
 # AMBR 0.3.0 Preview 13
 
 Alla 19 riktade Evolve-tester godkändes med 79 483 kontroller. Korta konstanta PCM-buffertar i minnet användes för att mäta ljudets start. Vid 80 BPM och 8 kHz kontrollerades 1, 8, 18 och 30 ms med Swing och Microtiming. Med 20 ms gav den första raden efter en takt 160 ljudramars fördröjning, efter återgång noll och vid nästa mål 160 ramar tidigare. Täta par med en till sex tick mellan anslagen provades med Cycle Continue och flera Drift-lägen i block om 117 och 250 ramar.

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 13a
+
+- Wear i Hits visar med en decimal hur mycket slitage nästa anslag skulle ha. Första anslaget låter rent. Nivån stiger efter anslaget och sjunker mellan slagen.
+- Recovery anger halvering i Hits och återgång till noll i Time. En kort förklaring visas där det andra spåret annars skulle stå. Ett andra spår har alltid företräde.
+- Ändrad återhämtningstid i Hits gäller framåt från aktuell nivå. Freeze, Print och Undo efter Reset utgår nu från det aktuella slitaget även under vila. Befintliga frysta värden och projektformat är oförändrade.
+
 # AMBR 0.3.0 Preview 13
 
 - Nytt reglage Timing i Phrase → Menu → Evolve. Spelbara, valda anslag kan gradvis gå före eller släpa efter. Velocity och Timing kan användas var för sig eller tillsammans med samma Duration och Recovery.

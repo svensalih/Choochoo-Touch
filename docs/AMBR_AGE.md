@@ -1,6 +1,19 @@
-# Age i AMBR 0.3.0 Preview 11
+# Age i AMBR 0.3.0 Preview 13a
 
 Under **Instr → välj ett samplat instrument → Sound → + Age** finns fyra sätt att låta upprepningar förändra ljudet. Originalsamplet är orört. Du kan blanda typerna under uppspelning.
+
+## När sjunker Wear?
+
+| Du vill att ljudet ska … | Välj | Recovery 4 Bars betyder |
+|---|---|---|
+| Slitas av varje anslag och vila mellan slagen | **Hits** | Fyra takter utan nya anslag halverar slitaget. |
+| Växla mellan slitet och rent under en tät loop | **Time** | När ljudet nått fullt slitage tar det fyra takter att nå noll igen. |
+
+**Hits** visar med en decimal hur mycket slitage nästa slag skulle få. Det första slaget låter rent men tillför slitage direkt. Låt transporten gå. För att vila ljudet lämnar du steg tomma eller spelar en annan chop på samma spår. Mute låter anslagen fortsätta. Stop avslutar förloppet.
+
+**Prova på telefonen.** Använd ett kort sample utan chops. Lägg ett enda anslag med Volume 100 på rad 01 i en 16-stegsfras vid 80 BPM. Välj Hits, Age 65 %, Soft 100 % och Recovery 1 Bar. Tryck Stop och Play. Efter första slaget ska Wear visa ungefär 27,6 %. Strax före nästa slag tre sekunder senare ska nivån vara nära 14 %. Varje nytt slag höjer värdet igen. Byt till Recovery Off under en paus. Nivån stannar där du är tills ett nytt slag höjer den.
+
+Med Volume 100 på vartannat steg och Recovery 4 Bars pendlar Wear efter några varv omkring 93–95 %. Den korta tiden mellan slagen ger bara lite återhämtning. Välj Time om ljudet ska bli helt rent igen medan samma mönster fortsätter.
 
 ## Låt en fyrataktersloop förändras
 
@@ -13,7 +26,7 @@ Time följer låtens tempo. En takt motsvarar fyra beats. Varje chop på varje s
 
 ## Fånga en klang du vill behålla
 
-1. Tryck **Play** i Age. Dra **Age** till 100 % och låt samma ljud återkomma flera gånger. Första anslaget har 0 % Wear.
+1. Dra **Age** till 100 % och tryck **Play** i Age. Låt samma ljud återkomma flera gånger.
 2. När det låter bra trycker du **Freeze**. Då stannar slitaget för hela instrumentet. Varje spår och chop behåller sitt eget värde. Även svajet i Unstable börjar på samma ställe för varje nytt anslag. Du kan fortsätta ändra blandningen.
 3. **>** markerar vad Print kommer att spara. Tryck på den undre Wear-raden för att välja nästa spår. Tryck på den övre raden när instrumentet är fryst för att växla mellan chops med slitage på det spåret.
 4. Tryck **Print**. Läs instrumentnumret i **Printed to Instr …**. Välj det numret i Phrase och lyssna på C4. Originalinstrumentet, dess chops och alla befintliga noter finns kvar. Du kan också använda Print direkt under spelning om du vill fånga aktuell klang utan att frysa. Print sparar nivån i ögonblicket du trycker. För att fånga ett helt tidsförlopp använder du resampling av spåret.
@@ -40,9 +53,9 @@ Print sparar vald chop eller det trimmade samplet som en ny fil under `samples/R
 
 **Age** styr den sammanlagda styrkan. 0 % stänger av effekten och rensar minnet för instrumentet. Nivåerna för de fyra typerna finns kvar. Bypass och avstängning av enskilda typer låter historiken fortsätta medan Age är över noll.
 
-I **Hits** väljer **Recovery** hur lång vila som halverar slitaget. Välj 1–256 takter eller Off för att behålla slitaget mellan anslagen. Täta och starka anslag sliter mer än glesa och svaga anslag.
+I **Hits** väljer **Recovery** hur lång vila som halverar slitaget. Välj 1–256 takter eller Off för att behålla slitaget mellan anslagen. Täta och starka anslag sliter mer än glesa och svaga anslag. Ändrar du tiden fortsätter återhämtningen från aktuell nivå.
 
-**Wear** visar aktuellt slitage i Time och nivån vid senaste anslaget i Hits. I Hits står siffran kvar under pauser tills nästa anslag visar hur mycket ljudet hunnit återhämta sig. Två spår kan visas samtidigt. Välj ett spår i Phrase för att se det först.
+**Wear** visar aktuellt slitage i båda lägena. I Hits behåller en redan klingande ton sitt ljud. I Time kan klangen förändras medan tonen klingar. Freeze och Print utgår från det aktuella värdet. Det frysta värdet kan avrundas något. Två spår kan visas samtidigt. Välj ett spår i Phrase för att se det först.
 
 ## Vad sparas?
 

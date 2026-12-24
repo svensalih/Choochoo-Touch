@@ -741,7 +741,7 @@ struct InstrumentEQ {
 };
 
 // A frozen hit retains the transport phase used by Unstable and the
-// pre-attack wear. Only nonzero entries are written to the project file.
+// current wear at capture. Only nonzero entries are written to the project file.
 struct SampleAgeFreeze {
   uint32_t layout;
   uint32_t hit[PROJECT_MAX_TRACKS][PROJECT_SAMPLE_MAX_SLICES];

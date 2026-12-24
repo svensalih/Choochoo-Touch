@@ -1,3 +1,7 @@
+# AMBR 0.3.0 Preview 13a
+
+Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p13a`, version `0.3.0-preview13a`, lokal versionskod 85. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview13a-arm64`. Packa upp ZIP och öppna APK-filen. Preview 13 kan ligga kvar. Välj samma mapp med samplingar och använd Save As för testkopian. Välj en installationskälla per version eftersom testcertifikaten kan skilja sig.
+
 # AMBR 0.3.0 Preview 13
 
 Android 8 eller senare, ARM64. Paket `se.svensalih.choochootouch.touch030p13`, version `0.3.0-preview13`, versionskod 84. Följ samma byggsteg som för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview13-arm64`. Packa upp ZIP och öppna APK-filen. Preview 12a kan ligga kvar. Välj samma mapp med samplingar och spara projektet under nytt namn med Save As. Välj en installationskälla per version eftersom lokalt bygge och Actions kan använda olika testcertifikat.
