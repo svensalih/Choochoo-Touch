@@ -1,0 +1,81 @@
+# AMBR 0.3.0 Preview 20 / engine 33eca896 / Linux x86_64 / GCC 14.2 -O2
+project_bytes=6225472 age_bytes=2105616
+mode=0 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=2.544% first_us=338.2 p50=117.1 p99=343.1 max=21573.5 cpuMax=13570.3 budget=5333.3 late=1 cpuLate=1 rssKiB=83716/83756/83756 cold=0/0 steady=0/0 peak=0.123894 jump=0.002153 zero=0 ticks=3149 delta=0 age=00 evolve=00 start=0
+mode=1 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=2.801% first_us=216.7 p50=120.2 p99=453.0 max=28745.9 cpuMax=23776.4 budget=5333.3 late=1 cpuLate=1 rssKiB=85180/85180/85180 cold=0/0 steady=0/0 peak=0.123894 jump=0.002153 zero=0 ticks=3149 delta=0 age=00 evolve=00 start=0
+mode=2 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=2.659% first_us=222.1 p50=118.0 p99=393.1 max=13475.1 cpuMax=13481.9 budget=5333.3 late=1 cpuLate=1 rssKiB=85180/85180/85180 cold=0/0 steady=0/0 peak=0.123799 jump=0.002153 zero=0 ticks=3149 delta=0 age=00 evolve=00 start=0
+mode=4 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=5.274% first_us=454.4 p50=241.5 p99=770.5 max=13149.1 cpuMax=13152.6 budget=5333.3 late=6 cpuLate=6 rssKiB=85280/85280/85280 cold=0/0 steady=0/0 peak=0.123548 jump=0.002153 zero=0 ticks=3149 delta=0 age=ff evolve=00 start=0
+mode=8 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=2.646% first_us=269.3 p50=119.4 p99=384.3 max=3717.2 cpuMax=3086.2 budget=5333.3 late=0 cpuLate=0 rssKiB=85324/85324/85324 cold=0/0 steady=0/0 peak=0.123618 jump=0.002153 zero=0 ticks=3149 delta=0 age=00 evolve=ff start=0
+mode=15 hz=48000 bpm=123 block=256 sec=60 calls=11220 cpu=5.217% first_us=247.9 p50=244.7 p99=732.9 max=8452.1 cpuMax=8115.1 budget=5333.3 late=3 cpuLate=2 rssKiB=85368/85368/85368 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=3149 delta=0 age=ff evolve=ff start=0
+mode=31 hz=48000 bpm=123 block=128 sec=120 calls=45000 cpu=5.022% first_us=217.6 p50=117.4 p99=337.9 max=27342.4 cpuMax=22703.7 budget=2666.7 late=5 cpuLate=3 rssKiB=86004/86004/86004 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=6101 delta=0 age=ff evolve=ff start=377
+  regular n=44880 cpu_us p50=117.6 p99=330.1 max=22703.7 late=3
+  draft n=105 cpu_us p50=143.9 p99=580.0 max=1197.2 late=0
+  refresh n=15 cpu_us p50=386.5 p99=1856.0 max=1856.0 late=0
+mode=31 hz=48000 bpm=123 block=256 sec=120 calls=22440 cpu=4.824% first_us=230.3 p50=237.4 p99=493.5 max=23832.1 cpuMax=18705.5 budget=5333.3 late=10 cpuLate=9 rssKiB=87960/87960/87960 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=6101 delta=0 age=ff evolve=ff start=377
+  regular n=22320 cpu_us p50=237.4 p99=480.7 max=18705.5 late=8
+  draft n=105 cpu_us p50=259.9 p99=804.6 max=9428.9 late=1
+  refresh n=15 cpu_us p50=523.9 p99=1531.6 max=1531.6 late=0
+mode=31 hz=48000 bpm=123 block=512 sec=120 calls=11160 cpu=4.892% first_us=309.7 p50=484.4 p99=999.0 max=5530.9 cpuMax=5533.0 budget=10666.7 late=0 cpuLate=0 rssKiB=87960/87960/87960 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=6101 delta=0 age=ff evolve=ff start=377
+  regular n=11040 cpu_us p50=484.6 p99=994.3 max=5533.0 late=0
+  draft n=105 cpu_us p50=507.0 p99=2551.0 max=4363.4 late=0
+  refresh n=15 cpu_us p50=746.3 p99=1328.5 max=1328.5 late=0
+mode=31 hz=48000 bpm=123 block=1024 sec=120 calls=5520 cpu=4.951% first_us=599.9 p50=967.7 p99=2625.4 max=21863.9 cpuMax=21867.3 budget=21333.3 late=1 cpuLate=1 rssKiB=88088/88088/88088 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=6101 delta=0 age=ff evolve=ff start=377
+  regular n=5400 cpu_us p50=967.5 p99=2626.6 max=21867.3 late=1
+  draft n=105 cpu_us p50=973.8 p99=1599.5 max=2356.4 late=0
+  refresh n=15 cpu_us p50=1219.2 p99=1804.1 max=1804.1 late=0
+mode=31 hz=44100 bpm=80 block=256 sec=120 calls=20640 cpu=4.372% first_us=307.8 p50=232.0 p99=504.3 max=6662.8 cpuMax=6665.3 budget=5805.0 late=2 cpuLate=2 rssKiB=88088/88088/88088 cold=0/0 steady=0/0 peak=0.123549 jump=0.002190 zero=0 ticks=3968 delta=0 age=ff evolve=ff start=444
+  regular n=20520 cpu_us p50=232.0 p99=500.8 max=6665.3 late=2
+  draft n=105 cpu_us p50=256.7 p99=388.9 max=610.2 late=0
+  refresh n=15 cpu_us p50=515.5 p99=665.7 max=665.7 late=0
+mode=31 hz=48000 bpm=123 block=256 sec=1800 calls=336600 cpu=4.916% first_us=328.9 p50=241.5 p99=530.4 max=46300.7 cpuMax=46303.1 budget=5333.3 late=31 cpuLate=25 rssKiB=93376/93376/93268 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=88757 delta=-2 age=ff evolve=ff start=495
+  regular n=334800 cpu_us p50=241.6 p99=525.9 max=46303.1 late=23
+  draft n=1575 cpu_us p50=261.8 p99=701.1 max=7919.4 late=1
+  refresh n=225 cpu_us p50=507.6 p99=1630.7 max=5609.8 late=1
+compare mode=0 hz=44100 seconds=32 changed=0/2822400 first=-1 maxDelta=0 stateMismatch=0
+compare mode=15 hz=44100 seconds=32 changed=0/2822400 first=-1 maxDelta=0 stateMismatch=0
+compare mode=31 hz=44100 seconds=32 changed=0/2822400 first=-1 maxDelta=0 stateMismatch=0
+compare mode=0 hz=48000 seconds=32 changed=0/3072000 first=-1 maxDelta=0 stateMismatch=0
+compare mode=15 hz=48000 seconds=32 changed=0/3072000 first=-1 maxDelta=0 stateMismatch=0
+compare mode=31 hz=48000 seconds=32 changed=0/3072000 first=-1 maxDelta=0 stateMismatch=0
+clock model hz=44100 bpm=80 frames_1h=0 frames_8h=0
+clock model hz=44100 bpm=120 frames_1h=0 frames_8h=0
+clock model hz=44100 bpm=123 frames_1h=-6 frames_8h=-47
+clock model hz=44100 bpm=127 frames_1h=-2 frames_8h=-10
+clock model hz=48000 bpm=80 frames_1h=0 frames_8h=0
+clock model hz=48000 bpm=120 frames_1h=0 frames_8h=0
+clock model hz=48000 bpm=123 frames_1h=-3 frames_8h=-22
+clock model hz=48000 bpm=127 frames_1h=1 frames_8h=10
+Age Hits elapsedTicks=96 priorWear=0.1377960
+Age Hits elapsedTicks=16777214 priorWear=0.0000000
+Age Hits elapsedTicks=16777215 priorWear=0.0000000
+Age Hits elapsedTicks=16777216 priorWear=0.0000000
+Age Hits elapsedTicks=16777312 priorWear=0.0000000
+edge=1 chop=108 sliceFX=-1 ordinaryEligible=1 startEligible=1 blocked=0 peakMs=17.000 linkMs=17.000
+edge=2 chop=128 sliceFX=128 ordinaryEligible=0 startEligible=1 blocked=0 peakMs=17.000 linkMs=17.000
+edge=3 chop=108 sliceFX=0 ordinaryEligible=0 startEligible=1 blocked=0 peakMs=17.000 linkMs=17.000
+edge=4 chop=128 sliceFX=128 ordinaryEligible=0 startEligible=1 blocked=0 peakMs=17.000 linkMs=17.000
+edge=5 chop=108 sliceFX=-1 ordinaryEligible=1 startEligible=1 blocked=0 peakMs=17.000 linkMs=17.000
+live chop=108 tick=95 peakMs=17.000 link=ok
+live chop=128 tick=191 peakMs=17.000 link=ok
+live chop=108 tick=287 peakMs=17.000 link=ok
+dense 8x128 bpm=180 edits=1874 calls=11250 cpu_us p50=249.1 p99=566.7 max=6348.2 late=3 alloc=0 free=0 peak=0.123554 jump=0.002153 zero=0
+CCT bytes=3480823 before=preview=after reload=ok
+CCT26 mode=motion chop=128 first=190500 cursor=190501
+CCT26 mode=frozen chop=128 first=190500 cursor=190689
+CCT26 mode=copy chop=128 first=190500 cursor=190689
+# Additional CCT 26 recall and trim checks
+CCT26 hz=8000 selectors=128 offsets=128 trim=128
+CCT26 hz=22050 selectors=128 offsets=128 trim=128
+CCT26 hz=44100 selectors=128 offsets=128 trim=128
+CCT26 hz=48000 selectors=128 offsets=128 trim=128
+CCT26 hz=96000 selectors=128 offsets=128 trim=128
+CCT26 hz=192000 selectors=128 offsets=128 trim=128
+# Linux focused host regression
+[doctest] test cases:     64 |     64 passed | 0 failed | 1557 skipped
+[doctest] assertions: 234145 | 234145 passed | 0 failed |
+[doctest] Status: SUCCESS!
+# Linux full
+Stretch lifetime passed: 32 create/reinitialize/destroy cycles, zero retained allocation bytes
+Beads lifetime passed: 897032 bytes/instance; 0 unused, 18 simultaneous; 300 concurrent edits; zero audio new/delete calls; zero retained instances
+[doctest] test cases:      1621 |      1621 passed | 0 failed | 0 skipped
+[doctest] assertions: 143610112 | 143610112 passed | 0 failed |
+[doctest] Status: SUCCESS!

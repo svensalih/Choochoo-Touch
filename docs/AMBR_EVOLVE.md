@@ -77,14 +77,14 @@ Med **Activity 75 %** och **Duration 4 Bars** tunnas rytmen ut under fyra takter
 
 ## Behåll ett läge med Freeze
 
-1. Spela frasen och öppna **Phrase → Menu → Evolve**. Slå på minst en av Velocity, Timing eller Activity. Låt Bypass vara av. Vid **Waiting for phrase** väntar du tills just den här frasen spelar.
+1. Spela frasen och öppna **Phrase → Menu → Evolve**. Välj minst en av Sample Start, Velocity, Timing eller Activity. Låt Bypass vara av. Vid **Waiting for phrase** väntar du tills just den här frasen spelar.
 2. Tryck **Freeze** bredvid Bypass när du hör en variation du gillar. **Frozen** visar hur långt Evolve hade kommit. **Return** betyder att du frös på väg tillbaka. Lyssna på ett helt varv. Tryck **Bypass** två gånger för att jämföra med originalet och sedan höra det frysta läget igen.
 3. Välj **Apply** för att behålla läget i frasen. **Cancel** tar tillbaka tidigare inställningar. Spara sedan projektet med **Save As**. Den sparade kopian behåller läget även efter att appen stängts.
 4. För att fortsätta, öppna Evolve och tryck **Unfreeze** medan frasen spelar. Förloppet fortsätter från samma tidpunkt och i samma riktning. Tryck **Apply** om du vill att frasen ska förbli rörlig.
 
-Alla förekomster av frasen delar den frysta tidpunkten. För att bara frysa en förekomst, använd **Make unique** i Chain först. Duration och Recovery låses vid Freeze. Du kan fortfarande justera Velocity, Timing och Activity. Drift, Age och effekter fortsätter som vanligt. Freeze i Evolve ändrar varken ljudfilen eller de sparade noterna.
+Alla förekomster av frasen delar den frysta tidpunkten. För att bara frysa en förekomst, använd **Make unique** i Chain först. Duration och Recovery låses vid Freeze. Du kan fortfarande justera Sample Start, Velocity, Timing och Activity. Drift, Age och effekter fortsätter som vanligt. Freeze i Evolve ändrar varken ljudfilen eller de sparade noterna.
 
-Projekt som innehåller minst en fryst fras kräver minst CCT 24 och Preview 16. Efter **Unfreeze → Apply** på alla frysta fraser används åter det format övriga inställningar kräver. Kopior med nya notvärden kräver fortfarande CCT 25.
+Projekt som innehåller minst en fryst fras kräver minst CCT 24 och Preview 16. Efter **Unfreeze → Apply** på alla frysta fraser används åter det format övriga inställningar kräver. Fasta notvärden kräver minst CCT 25. Både rörliga och fasta värden för Sample Start kräver CCT 26.
 
 ### Lyssningsprov
 
@@ -136,7 +136,7 @@ För att bearbeta ljudet i två led, gå till **Mixer → Track FX** och välj s
 
 Timing är ett högsta önskat värde. Vid tät rytm och högre tempo minskar rörelsen för att ge anslagen plats. Ett tick är cirka 31 ms vid 80 BPM och 21 ms vid 120 BPM. Det är gränsen för den lokala rörelsen. Timing kräver normal spårhastighet och sex tick per steg. Drift Link följer fortfarande spårets Drift. Den lokala variationen hör till frasen.
 
-Projekt före Preview 13 öppnas med Timing avstängt. När Timing används utan Activity och Freeze sparas projektet i CCT 21, som kräver Preview 13 eller senare.
+Projekt före Preview 13 öppnas med Timing avstängt. För Timing krävs minst CCT 21 och Preview 13. Andra funktioner i samma projekt kan kräva en nyare version.
 
 ## Hör Velocity efter en takt
 
@@ -162,14 +162,14 @@ Velocity styr hur stor skillnaden kan bli. **Softest** visar lägsta mål avrund
 | 75 % | 10 % | 100 % |
 | 100 % | 1 % | 100 % |
 
-Dra Velocity, Timing och Activity till 0 och tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
+Dra Sample Start, Velocity, Timing och Activity till 0 och tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
 ## Hur förändringen rör sig
 
 - **Duration** väljer 1, 2, 4, 8, 16, 32, 64, 128 eller 256 aktiva takter. En takt motsvarar fyra beats. Med en fyrataktersloop och Duration 16 Bars tar det fyra varv att nå målet. Välj 64 Bars för sexton varv.
 - **Recovery** väljer samma tider för återgången. **Off** håller kvar slutläget. Nya tider tillämpas på den tid som redan gått, så procenttalet kan ändras direkt. **Progress** visar hur långt förloppet har kommit.
 
-Anslagen rör sig i olika takt mot sina mål. Efter en hel återgång får de nya mål. Den svagaste platsen flyttas till nästa spelbara rad i urvalet. Har du valt exakt två anslag växlar de roller. En ensam vald rad når alltid den lägsta nivån och får ny hastighetskurva. Med **Recovery Off** behåller anslagen sina mål tills du startar om eller ändrar inställningarna.
+Med Velocity rör sig anslagen i olika takt mot sina mål. Efter en hel återgång får de nya mål. Den svagaste platsen flyttas till nästa spelbara rad i urvalet. Har du valt exakt två anslag växlar de roller. En ensam vald rad når alltid den lägsta nivån och får ny hastighetskurva. Med **Recovery Off** behåller anslagen sina mål tills du startar om eller ändrar inställningarna.
 
 ## När en fras återkommer
 
@@ -179,4 +179,4 @@ Inställningarna hör till frasen. I rörligt läge är tiden separat på varje 
 
 Kontrollera antalet träffar i panelen. Prova korta engångsljud eller chops med egna instrumentnummer och angiven volym över noll. Låt en vald not återkomma flera gånger innan du bedömer effekten. En ensam not på frasens första steg med en återgång lika lång som halva frasen kan alltid träffa precis när förloppet är tillbaka på noll. Öka i så fall Duration eller välj Recovery Off.
 
-Rader med egna FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. Provlyssning av en enskild cell använder ursprunglig styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.
+Sample Start accepterar ett giltigt Slice-kommando, även för chop 109–128. Övriga rad-FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. För att höra sparade startlägen, använd Play. Provlyssning av en enskild cell använder ljudets vanliga start, styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.

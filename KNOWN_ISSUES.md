@@ -3,7 +3,7 @@
 - **Använd Save As för arbetskopian.** Preview 19a och äldre kan inte öppna CCT 26. Glöm inte att även en fras som ligger kvar i listan utan att spelas kan innehålla Sample Start.
 - Förflyttningen gäller framåtriktade engångsljud och chops med Speed 100 %, eget instrument och positiv volym. En giltig Slice får finnas. Övriga rad-FX, aktiva Tables, modulation, omvänd uppspelning, loopar och stretch är undantagna. Kvarvarande effekter från tidigare slag kan också hindra en förflyttning.
 - En fryst kopia sparar ett läge i varje berörd not. En pågående röst, Drift, Age och effekternas tillstånd ingår inte i kopian. Efter byte till en kortare chop kan AMBR minska förflyttningen för att skydda slutet av ljudet.
-- Uppspelning och installation på telefon samt längre sessioner med åtta spår återstår att verifiera. Tidigare uppmätta toppar i ljudtråden följs fortfarande upp.
+- Installation och längre sessioner med åtta spår återstår att prova på telefon. I [belastningsprovet på Linux](tools/ambr_stability/preview20.txt) överskred 31 av 336 600 buffertar tidsgränsen. Lyssna efter avbrott vid vanlig uppspelning och vid redigering.
 
 # AMBR 0.3.0 Preview 19a
 

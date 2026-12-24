@@ -15,6 +15,20 @@ Börja med **Save As** och behåll originalet i Preview 19a. Använd två noter 
 
 64 riktade tester med 234 145 kontroller godkändes på Linux. De omfattar bland annat en fras med endast chop 128, fördröjda slag, Cycle, transponering, Undo, Freeze, Cancel, felaktiga fält i CCT 26 och export till WAV och separata spår. Kör `make -C tracker -f Makefile.test -j4` för hela sviten.
 
+Hela Linux-sviten godkändes lokalt samt i [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51670211046) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51670211124) för `33eca896` med 1 621 tester och 143 610 112 kontroller. Android-bygget verifierade APK-signaturerna v2 och v3 för versionskod 93. De 64 riktade testerna ingår i totalsiffran. Även JVM-kontroller av ljudimport, projektbyte och WAV samt tester med simulerade Android-ingångar godkändes. Krysslistan provades vid fyra skärmbredder inklusive sparade kryss, anteckningar och återställning.
+
+### Spara och öppna igen
+
+Kör `bash tools/ambr_stability/run.sh edges` för att upprepa gränsfallen. Se [mätvärden](tools/ambr_stability/preview20.txt).
+
+- Alla 128 chopval och fasta startpunkter överensstämde med de frysta lägena efter återläsning vid 8, 22,05, 44,1, 48, 96 och 192 kHz. Vid en förkortning till 5 ms gav skyddsgränsen noll förflyttning.
+- I en ny spelare med inbäddat stereoljud vid 48 kHz startade chop 128 på sin ordinarie position när rörelsen började om. Freeze och Save as Phrase gav båda exakt 188 ljudramars förflyttning i samma prov.
+- Sex jämförelser med olika buffertindelning gav samma resultat för 17 683 200 kanalvärden. Projektfilens innehåll förblev oförändrat vid provlyssning.
+
+### Belastning och kvarstående prov
+
+30 minuter simulerad uppspelning på delad Linux-värd med åtta spår, 48 kHz, 123 BPM, 256 ramar, 1 575 justeringar av Sample Start och 225 uppdateringar av hela projektet. Ljudtråden använde i snitt 4,916 % av en kärna. Inga anrop för allokering eller frigöring upptäcktes under mätningen. Den 99:e percentilen låg på 0,53 ms. 31 av 336 600 buffertar överskred tidsgränsen på 5,33 ms och den längsta tog 46,30 ms. Toppvärdena motiverar fortsatt kontroll på telefon. Varken fysisk telefon eller Android-emulator har testats här.
+
 # AMBR 0.3.0 Preview 19a
 
 **Riktade kontroller på Linux.** 136 tester och 432 922 kontroller godkändes för Drift, Age, Evolve och samplerröster. Testet av Drift Link mäter anslagen och Age-regionen för 128 chops i ordning. Prova också `bash tools/ambr_stability/run.sh full` och `bash tools/ambr_stability/age.sh`. Återhämtning efter lång vila kontrolleras automatiskt med en snabbspolad räknare.

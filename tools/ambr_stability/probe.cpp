@@ -412,6 +412,89 @@ void projectStudy() {
   std::printf("CCT bytes=%zu before=preview=after reload=ok\n",original.size());
 }
 
+// Reload the embedded PCM and a high explicit Slice in a fresh player.
+// Compare the first source frame of a moving, frozen and copied note.
+void reopenStudy() {
+  Fixture f(48000,120,0,Edge::High);
+  auto& ph=f.p.phrases[1];
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.startMs=20;
+  const auto& sample=f.p.instruments[1].chip.sample;
+  const auto first=sample.sliceBounds[127];
+  require(first==190500,"expected high bound");
+  for (int step=0;step<3;++step) {
+    if (step==1) { e.frozen=1; e.frozenTick=48; }
+    if (step==2) {
+      auto& dest=f.p.phrases[8];
+      require(renderFrozenPhrase(f.p,1,e,dest),"freeze 128");
+      require(dest.rows[0].dynamics.startMicros==3917,"188 frames in microseconds");
+      f.p.chains[1].rows[0].phrase=8;
+      e={};
+    }
+    const char* path="reopen.cct";
+    require(projectSave(&f.p,path)==0,"save embedded sample");
+    std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> s{chipnomadCreate(),chipnomadDestroy};
+    auto& p=s->project;
+    require(projectLoad(&p,path)==0,"reload embedded sample");
+    require(p.instruments[1].chip.sample.sliceBounds[127]==first,"stored chop");
+    const auto& saved=p.phrases[p.chains[1].rows[0].phrase];
+    require(touch::chosenChop(saved.rows[0],128)==127,"reopen chop selection");
+    require(saved.evolve.startMs==(step==2 ? 0:20) && saved.evolve.frozen==(step==1),"reopen settings");
+    chipnomadInitChips(s.get(),48000,nullptr);
+    require(chipnomadQueuePlaybackStartSong(s.get(),0,0,1),"restart");
+    float buffer[2]{};
+    require(chipnomadRender(s.get(),buffer,1)==1,"first frame");
+    const auto cursor=s->sampleVoices[1][0]->playbackFrame();
+    std::printf("CCT26 mode=%s chop=128 first=%u cursor=%u\n",
+                step==0 ? "motion":step==1 ? "frozen":"copy",unsigned(first),unsigned(cursor));
+    require(cursor==first+1+(step==0 ? 0:188),"reopened offset");
+  }
+}
+
+// Cover both sides of the pitch-table boundary at several source rates.
+// No WAV output. Compare the reloaded static hit with the original moving
+// request in source frames, after the final crop and the selected chop.
+void recallStudy() {
+  for (int rate:{8000,22050,44100,48000,96000,192000}) {
+    Fixture f(rate,120,0,Edge::High);
+    auto& p=f.p;
+    auto& ph=p.phrases[1];
+    ph.length=128;
+    auto& e=ph.evolve;
+    e.seed=4231; e.startMs=20; e.frozen=1; e.frozenTick=71;
+    for (int i=0;i<128;++i) {
+      auto& row=ph.rows[i];
+      require(touch::writeChop(row,i,1,p.pitchTable.length),"set chop");
+      row.volume=100;
+      e.select(i,true);
+    }
+    EvolveGroup group;
+    group.prepare(p,1);
+    require(group.startCount==128,"all chops selected");
+    require(renderFrozenPhrase(p,1,e,p.phrases[8]),"make fixed phrase");
+    const char* path="chops.cct";
+    require(projectSave(&p,path)==0,"save 128");
+    std::unique_ptr<ChipNomadState,decltype(&chipnomadDestroy)> s{chipnomadCreate(),chipnomadDestroy};
+    auto& loaded=s->project;
+    require(projectLoad(&loaded,path)==0,"reload 128");
+    auto& dest=loaded.phrases[8];
+    const auto& sample=loaded.instruments[1].chip.sample;
+    require(sample.sampleRate==rate && dest.steps()==128 && !dest.evolve.enabled(),"loaded format");
+    for (int i=0;i<128;++i) {
+      const auto& row=dest.rows[i];
+      require(touch::chosenChop(row,128)==i && row.instrument==1,"saved selector");
+      const auto request=evolveSampleStart(e,group,i,e.frozenTick);
+      const auto last=i==127 ? sample.frameCount:sample.sliceBounds[i+1];
+      const auto expected=request.offset(last-sample.sliceBounds[i],rate);
+      const SampleStart fixed{0,0,row.dynamics.startMicros};
+      require(expected && evolveStartFrames(loaded,row,0,fixed)==expected,"saved source frame");
+      require(fixed.offset(rate/200,rate)==0,"cap after trim");
+    }
+    std::printf("CCT26 hz=%d selectors=128 offsets=128 trim=128\n",rate);
+  }
+}
+
 // Only one gesture differs between Low and Back. The outside control
 // places the explicit slice command immediately beyond the reachable cycle.
 void chopStudy() {
@@ -515,6 +598,8 @@ int main(int argc,char** argv) {
     chopStudy();
     dragStudy();
     projectStudy();
+    reopenStudy();
+    recallStudy();
     return 0;
   }
   if (full) {
@@ -530,6 +615,6 @@ int main(int argc,char** argv) {
     for (auto mode:{0,int(Mix),int(Live)}) ok&=compare(hz,123,mode,full ? 32:10);
   }
   clockStudy();
-  if (full) { chopStudy(); dragStudy(); projectStudy(); }
+  if (full) { chopStudy(); dragStudy(); projectStudy(); reopenStudy(); recallStudy(); }
   return ok ? 0:1;
 }

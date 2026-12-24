@@ -4,6 +4,15 @@ Android 8 eller senare på ARM64. Paket `se.svensalih.choochootouch.touch030p20`
 
 Packa upp ZIP och öppna APK-filen. Preview 19a kan ligga kvar. Välj din samplingsmapp. Använd **Save As** för att behålla det äldre projektet. De lokala och GitHub-byggda testversionerna har olika certifikat. Använd en och samma installationskälla för Preview 20.
 
+Den lokala filen `AMBR-0.3.0-Preview-20.zip` väger 24 904 815 byte och innehåller APK-filen och en krysslista för sex telefonprov. Paketnamn, version, ARM64, zipalign för 16 KiB, båda bibliotekens laddningssegment och signaturerna v2/v3 verifierades efter uppackning. Den inbyggda ljudmotorn jämfördes byte för byte med den lokala ARM64-byggnaden.
+
+| Lokal fil | SHA-256 |
+| --- | --- |
+| APK | `3a05db7739f96d469de5b3ddafcb33946ba8a343a0d95d6ed4c7bd7324056d14` |
+| ZIP | `bde6a657a33c171d5dcd719a4710e71d14fba47fc15c4ad9ee6f5967f3abf164` |
+
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51670211124) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51670211124/artifacts/17803075567) från `33eca896`. GitHub-artefakten kräver normalt inloggning och har ett eget testcertifikat.
+
 # AMBR 0.3.0 Preview 19a
 
 Android 8 eller senare, ARM64. Testpaket `se.svensalih.choochootouch.touch030p19a`, version `0.3.0-preview19a`, lokal versionskod 92. Följ byggstegen för Preview 10. Actions-artefakten heter `AMBR-0.3.0-preview19a-arm64`.
