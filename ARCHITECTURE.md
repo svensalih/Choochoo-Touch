@@ -1,3 +1,7 @@
+# AMBR 0.3.0 Preview 10a
+
+Androids Phrase-vy uppdaterar nu antalet rader i ScreenData från den aktuella frasens steps() före omritning. Den gemensamma funktionen screenFullRedraw kontrollerar markörens position innan själva redigeringen skrivs. Den tidigare fasta gränsen på 16 rader flyttade markören till steg 16 även när pekvyn visade senare rader. En tom plats använder fortfarande 16 steg. Cycle påverkar uppspelningen och begränsar aldrig redigeringsytan. Övriga plattformar och projektformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 10
 
 Varje anslag lagrar sitt ingående slitage och sin tidpunkt i SampleAgeMemory. Freeze läser senaste anslag för det valda instrumentets åtta spår och högst 128 regioner per spår under ljudlåset. Det kräver en fast kopia på cirka 4 KiB. För varje region innehåller ett 32-bitarsord åtta bitar för slitage och 24 bitar för transporttick. Tillsammans med spår, instrumentplats och region ger detta samma startfas för Unstable vid upprepning. Ändringar av mix och bypass fungerar även i fryst läge. Minnet kostar cirka 0,5 MiB extra per projektkopia och lika mycket i ljudmotorns historik.

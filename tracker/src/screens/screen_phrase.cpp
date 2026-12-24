@@ -304,7 +304,19 @@ static void drawStatic(void) {
   }
 }
 
+#ifdef ANDROID_BUILD
+static int editorSteps() {
+  return hasPhrase && phraseIdx<PROJECT_MAX_PHRASES && phraseIdx>=0 ?
+    chipnomadState->project.phrases[phraseIdx].steps():DEFAULT_STEPS;
+}
+#endif
+
 static void fullRedraw(void) {
+#ifdef ANDROID_BUILD
+  // The shared redraw validates the cursor against rows before a tap
+  // commits. Use the full phrase length, even when Cycle is shorter.
+  screen.rows = editorSteps();
+#endif
   if (isFxEdit) fxEditRedraw();
   else screenFullRedraw(&screen);
 }
@@ -2182,10 +2194,6 @@ LoopRange phraseScreenGetLoopRange(void) {
 #ifdef ANDROID_BUILD
 bool touchBlankGrid() { return !hasPhrase && !isFxEdit && phraseRows==scratchPhraseRows; }
 int touchPhraseIndex() { return hasPhrase && !isFxEdit ? phraseIdx : -1; }
-static int editorSteps() {
-  return hasPhrase && phraseIdx<PROJECT_MAX_PHRASES && phraseIdx>=0 ?
-    chipnomadState->project.phrases[phraseIdx].steps():DEFAULT_STEPS;
-}
 int touchPhraseRow() { return std::clamp(int(screen.cursorRow),0,editorSteps()-1); }
 void touchSelectStep(int row,int col) {
   screen.cursorRow = std::clamp(row,0,editorSteps()-1);

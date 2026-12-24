@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 10a
+
+Kör `make -C tracker -f Makefile.test -j4`. Det nya testet `Android Phrase keeps the entire step range editable after redraw` kör Androids Phrase-kod med simulerad omritning. Det kontrollerar radgränsen, alla steg för längderna 1, 7, 16, 17, 32, 64 och 128, chopnummer, volym, radering, notinmatning, Undo, Redo och tom fras. Även en kortare Cycle ingår.
+
+Ett separat lokalt prov med Androids redigeringskod och den gemensamma omritningen reproducerade felet på steg 17 i en Phrase med 32 steg i Preview 10. Efter rättningen gick samtliga 1 953 kontroller igenom för längderna 32, 128, 64, 17, 16, 15, 1, 7 och 127.
+
+**Telefonprov återstår**. Öppna en kopia av ett eget projekt med ett choppat instrument. Välj Phrase → Menu → Length → 2 Bars → Apply. Lägg olika chops på steg 16 och 17, ändra volym på steg 17 och kontrollera att steg 16 är orört. Testa även steg 32 och förläng sedan till 8 Bars. Välj en chop på steg 128 och prova Undo, Redo, uppspelning, Save As och återöppning. Stäng av Cycle vid lyssningsprovet.
+
 # AMBR 0.3.0 Preview 10
 
 Kör samma testkommandon som för Preview 9. Alla 19 Age-tester med 7 263 kontroller gick igenom lokalt. De omfattar separata frysta värden för åtta spår och 128 chops, återupptagning, CCT och CNI, startfas, val av mål, manuell och jämn indelning, trim, stereo, WAV och skydd av upptagen plats. Ett test med appens Undo-historik fångade att Reset tappade tidigare slitage. Efter rättningen klarar det både Undo och Redo. Pektestet och Java-tester för ingångar, WAV och ljudimport godkändes.

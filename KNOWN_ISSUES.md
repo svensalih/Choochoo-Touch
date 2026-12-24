@@ -1,3 +1,8 @@
+# AMBR 0.3.0 Preview 10a
+
+- Om en tidigare version redan skrivit över steg 16 kan appen inte avgöra det tidigare värdet. Kontrollera raden och jämför vid behov med en äldre projektkopia.
+- Det återstår att bekräfta radvalet med pekskärm på fysisk Androidtelefon. Kontrollera särskilt gränsen mellan steg 16 och 17 och sista raden efter scrollning.
+
 # AMBR 0.3.0 Preview 10
 
 - Print bearbetar ett enda anslag i originalhastighet. Tonhöjd, stretch, loopar, andra effekter, omslag och mix ingår inte. Använd spårinspelning för hela signalkedjan. Regionen får innehålla högst 8 MiB okomprimerat 16-bitarsljud för att rymmas i Undo. Korta den vid behov.

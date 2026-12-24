@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 10 · Separat testgren
+Android · 0.3.0 Preview 10a · Separat testgren
+
+## Preview 10a • Redigera efter steg 16
+
+Rättat radval i långa Phrases. Prova först två olika chops på steg 16 och 17. Kontrollera sedan sista steget i en åtta takter lång Phrase, Undo och återöppning på telefon. Fortsätt med lyssningsprovet för Age när radvalet fungerar.
 
 ## Preview 10 • Fånga Age
 

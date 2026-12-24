@@ -1,3 +1,8 @@
+# AMBR 0.3.0 Preview 10a
+
+- Rättat ett fel som kunde styra om tryck på steg 17–128 till steg 16 vid redigering i Phrase. Chops, noter, instrument och volym följer nu vald rad genom hela frasen.
+- Samma filformat och ljudmotor som i Preview 10. Projekt som redan sparats med fel värde på steg 16 behöver kontrolleras manuellt.
+
 # AMBR 0.3.0 Preview 10
 
 - **Freeze** bevarar senaste slitaget och fasen för Unstable separat för varje spår och chop på instrumentet. **Unfreeze** låter ljuden utvecklas vidare. Fryst läge följer med vid sparning av projekt och instrument.
