@@ -1,5 +1,9 @@
 # AMBR 0.3.0 Preview 19
 
+- **Drift och chops.** Ett nåbart Slice-kommando kan spärra riktad Drift i hela frasen, även för en följare. Efter 128 → 108 kan SLI 0 ligga kvar. [Granskningen](docs/AMBR_EVOLUTION_STABILITY.md) beskriver när Clear FX kan användas. Ta hänsyn till tidigare Slice-val.
+- **Age Hits.** En region som vilar i cirka 16,8 miljoner transporttick under samma uppspelning kan återfå gammalt slitage. Det motsvarar drygt 97 timmar vid 120 BPM. Återskapat med accelererad räknare.
+- **Ljudbuffertar.** Ett fåtal anrop tog längre tid än buffertens speltid i Linuxprovet. Faktiska ljudavbrott och CPU-kostnad på Android återstår att mäta.
+
 - **Sample Start** gäller under provlyssning i Evolve. Om du stänger menyn försvinner förflyttningen. Den sparas inte i projekt, en fraskopia eller WAV-export. Använd Cancel för att återställa utkastet eller Turn Sample Start off för att arbeta vidare med övriga reglage.
 - Provet gäller framåtriktade engångsljud och chops med Speed 100 %, egen not, instrument och positiv volym. Loop, stretch, modulation, ackord, lager, MIDI, Tables och andra FX än ett giltigt Slice-val undantas. Ärvda aktiva FX kan göra att ytterligare anslag lämnas orörda. Last start visar det senaste berörda anslaget på aktuellt spår. Vid aktiverad Activity visas i stället Now och Peak.
 - Ett kort slag kan förlora sin tydligaste transient. Inledande tystnad kan göra att slaget upplevs tidigare. Lyssning, klick, svarstid, fysisk skärm och belastning med åtta spår återstår att kontrollera på telefon.

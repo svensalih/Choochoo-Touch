@@ -1,5 +1,13 @@
 # AMBR 0.3.0 Preview 19
 
+## Separat stabilitetsgranskning på Linux
+
+Se [metod och resultat](docs/AMBR_EVOLUTION_STABILITY.md) och [mätvärden](tools/ambr_stability/preview19.txt). Kör `bash tools/ambr_stability/run.sh full` för hela mätningen. `short` ger ett kort prov och `edges` isolerar chopval, snabb redigering och CCT.
+
+- 169 av 169 riktade tester godkända, 431 100 kontroller. Sex jämförelser av olika buffertindelningar gav identiska kanalvärden. Kombinationstestet gav identiska CCT-filer före, under och efter provlyssning.
+- Under 30 minuters beräknad uppspelning tog 99 av 336 600 hela buffertar mer än 5,33 ms. Uppföljning behövs på Android. Två funktionella gränsfall finns i [kända problem](KNOWN_ISSUES.md).
+- Ingen ny appversion. Resultaten för hela den tidigare sviten och APK:n står separat nedan.
+
 Bygg och kör `make -C tracker -f Makefile.test -j4` och `bash tools/ambr_sample_start/run.sh`. Riktade prov finns i `test_evolve.cpp` och `test_touch_rhythm.cpp` under `Evolve Sample Start*`. Testa även pekvägen och Androids Java-kontroller enligt arbetsflödet AMBR APK.
 
 ### Automatiska resultat

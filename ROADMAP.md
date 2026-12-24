@@ -2,6 +2,18 @@
 
 Android · 0.3.0 Preview 19 · Separat testgren
 
+## Stabilitetsgranskning efter Preview 19
+
+[Granskningen](docs/AMBR_EVOLUTION_STABILITY.md) omfattar åtta spår, Cycle, Drift Link, Age, Evolve, provlyssning av Sample Start och sparade projekt. Androidprov och lyssning återstår.
+
+**Föreslagen prioritet före nästa funktion, efter klartecken**
+
+1. Återskapa och avgränsa försvunnen Drift vid chop 108 → 128 → 108. Skydda avsiktliga Slice-kommandon, tidigare sparade variationer och länkade spår.
+2. Följ upp långsamma ljudbuffertar och kostnaden för Age på Android. Behåll nuvarande buffertstorlek tills mätningarna är gjorda.
+3. Hantera äldre slitage i Hits vid mycket lång obruten transport. Mät minneskostnaden först.
+
+Sparat Sample Start kvarstår som ett separat beslut efter lyssningsprovet.
+
 ## Preview 19 • Lyssningsprov av Evolve Sample Start
 
 [Guiden](docs/AMBR_EVOLVE.md) beskriver hur två slag kan börja olika långt in i samma ljud och gradvis återfå attacken. Prova med egna ljud. Utvärdera om 5–20 ms ger användbar förändring, om skyddet för korta chops räcker och om anslagen förblir rena under Drift.

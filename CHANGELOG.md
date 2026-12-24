@@ -1,3 +1,8 @@
+# Granskning efter Preview 19
+
+- Ett [fristående mätverktyg](tools/ambr_stability/run.sh) och en [rapport](docs/AMBR_EVOLUTION_STABILITY.md) beskriver samspel mellan Cycle, Drift, Age och Evolve, CPU-tid, minne, buffertar och sparning med åtta spår.
+- Dokumenterade hur ett kvarvarande Slice-kommando kan stoppa riktad Drift och hur slitage i Age Hits kan återkomma efter mycket lång vila. Appen och projektformatet är oförändrade.
+
 # AMBR 0.3.0 Preview 19
 
 - **Phrase → Menu → Evolve → Sample Start** provar en gradvis förflyttning in i ljudet vid varje nytt anslag. Off är utgångsläget. Dra upp till 50 ms och jämför med Bypass. Freeze håller förloppet på plats under provet.
