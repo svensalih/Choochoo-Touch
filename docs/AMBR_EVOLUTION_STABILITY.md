@@ -1,5 +1,7 @@
 # AMBR · Stabilitet i Preview 19
 
+> **Uppföljning i [Preview 19a](../TESTING.md).** Drift vid chopbyte och återkommande slitage efter lång vila är åtgärdade. Enstaka långa beräkningar kvarstår. Rapporten nedan beskriver den tidigare versionen.
+
 **Rekommendation. Åtgärda Drift vid byte av chop före nästa utbyggnad av Evolve.** Ett tidigare val av chop 128 kan lämna kvar en effekt som gör att en hel fras och ett länkat spår slutar driva. Användaren kan möta exakt samma notnummer på skärmen och ändå få olika rytm.
 
 Granskningen gäller AMBR 0.3.0 Preview 19, [motorkod f7f100d0](https://github.com/svensalih/Choochoo-Touch/tree/f7f100d0). Inga ändringar i ljudmotor, app, inställningar eller projektformat. Lyssning och belastningsmätning på Android återstår.

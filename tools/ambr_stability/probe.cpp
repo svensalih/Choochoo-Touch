@@ -436,6 +436,43 @@ void chopStudy() {
       evolveEligible(f.p,row),evolveStartEligible(f.p,row),clock.blocked,
       leader*1000/f.p.tickRate,follower*1000/f.p.tickRate);
   }
+
+  // Reproduce the actual gesture on a running project, not just cold starts.
+  Fixture live(48000,120,Mix,Edge::Low);
+  auto& row=live.p.phrases[1].rows[0];
+  float out[512];
+  uint64_t previousTick=0;
+  for (int chop:{108,128,108}) {
+    if (previousTick) {
+      require(touch::writeChop(row,chop-1,1,live.p.pitchTable.length),"live picker");
+      require(chipnomadQueueProjectRefresh(live.s.get()),"live change");
+    }
+    bool reached=false;
+    double peak=0;
+    for (int n=0;n<375;++n) {
+      live.render(out,256);
+      const auto& status=*chipnomadGetPlaybackStatus(live.s.get());
+      require(status.transportPlaying && status.linkPhaseTicks>=previousTick,"transport reset");
+      previousTick=status.linkPhaseTicks;
+      const auto& a=status.tracks[1].drift;
+      const auto& b=status.tracks[0].drift;
+      require(!a.blocked && !b.blocked && b.following,"live Drift blocked");
+      // Evolve Timing can reserve a tick early on just one track.
+      // Compare both clocks at the same musical tick, not two cursors
+      // that may have consumed different numbers of source ticks.
+      const auto serial=std::min(a.serial,b.serial);
+      require(std::max(a.serial,b.serial)-serial<=1,"live cursor gap");
+      const auto* history=live.s->playbackState.driftTimeline;
+      const double source=a.serial==serial ? a.offset:history[1].history[serial%256];
+      const double linked=b.serial==serial ? b.offset:history[0].history[serial%256];
+      require(std::abs(source-linked)<1e-6,"live link separated");
+      peak=std::max(peak,std::abs(a.offset));
+      reached|=status.lastAge[1].chop==chop;
+    }
+    require(reached && peak>.8,"missing live region or excursion");
+    std::printf("live chop=%d tick=%llu peakMs=%.3f link=ok\n",chop,
+                (unsigned long long)previousTick,peak*1000/live.p.tickRate);
+  }
 }
 
 // Eight full-length selections and a Sample Start edit every six callbacks.

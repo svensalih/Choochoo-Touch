@@ -2,6 +2,29 @@
 
 **Riktade kontroller på Linux.** 136 tester och 432 922 kontroller godkändes för Drift, Age, Evolve och samplerröster. Testet av Drift Link mäter anslagen och Age-regionen för 128 chops i ordning. Prova också `bash tools/ambr_stability/run.sh full` och `bash tools/ambr_stability/age.sh`. Återhämtning efter lång vila kontrolleras automatiskt med en snabbspolad räknare.
 
+### Automatiska resultat
+
+[CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51664401283) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51664401301) godkändes för appkoden i `7d679a55`. Samtliga 1 616 tester och 143 608 766 kontroller klarades lokalt och på GitHub. De 136 riktade testerna ingår i totalsiffran. GitHub verifierade även APK-signaturerna v2 och v3. Ingen installation på telefon eller emulator har verifierats.
+
+- **Drift Link.** Under uppspelning växlade provet mellan chop 108, 128 och 108 på samma rad. Vid varje byte stämde regionen och båda spårens förskjutning vid samma musikaliska tick. Maximal förskjutning låg kvar på 17 ms.
+- **Age Hits.** Efter 16 777 215 tick i vila mättes 0 % tidigare slitage jämfört med 27,56 % i Preview 19. Det större minnet för återhämtning kostar cirka 512 KiB extra per motor. Storleken på projektets datatyper är oförändrad.
+- **Evolve.** Sex prov med olika buffertindelning gav samma resultat för 17 683 200 kanalvärden. Projektfilens 3 480 823 byte var identiska före, under och efter provlyssning av Sample Start. Återöppning godkändes.
+
+### Belastning på delad Linux-värd
+
+30 minuter simulerad uppspelning, åtta spår, 48 kHz, 123 BPM, 256 ramar, 1 575 justeringar av Sample Start och 225 uppdateringar av hela projektet. Se [metod](docs/AMBR_EVOLUTION_STABILITY.md), [Preview 19](tools/ambr_stability/preview19.txt) och [Preview 19a](tools/ambr_stability/preview19a.txt).
+
+| Mått | Preview 19 | Preview 19a |
+| --- | ---: | ---: |
+| Ljudtrådens CPU-tid som andel av en kärna | 5,548 % | 5,007 % |
+| Tid per buffert, 99:e percentilen | 0,857 ms | 0,571 ms |
+| Över 5,33 ms av 336 600 buffertar | 99 | 46 |
+| Längsta tid i halvtimmesprovet | 37,30 ms | 92,14 ms |
+
+40 av de 46 sena buffertarna överskred gränsen även i egen CPU-tid. Inga bevakade minnesallokeringar eller frigöranden i ljudtråden. Enstaka långa beräkningar kvarstår. Mätningen säger inget säkert om hörbara avbrott på Android.
+
+Det isolerade Age-provet gav samma kontrollsummor för varje effekt och alla fyra tillsammans före och efter ändringen. Medianen av tre mätningar med alla fyra effekter gick från 38,26 till 34,73 ns per stereoram med GCC 14.2 och från 38,05 till 38,87 ns med Clang 18.0.3 på x86-64. Hastighetsvinsten beror på byggmiljö och arbetslast. Telefonens ARM64-prestanda återstår att mäta.
+
 ### Telefonprov
 
 1. Välj en egen sampling med 128 chops och en kopia av ett projekt. Sätt ett instrument på varje not i T1 och håll övriga rad-FX samt Tables avstängda.

@@ -2,7 +2,7 @@
 
 - Begränsningen med ett ensamt giltigt SLI i Drift från Preview 19 är åtgärdad, liksom gammalt slitage efter lång vila i Hits. Projekt med ett tidigare blockerat spår kan nu låta annorlunda när Drift är på.
 - Drift kräver fortfarande lämpliga engångsljud och en egen not med instrument. Dubbla eller ogiltiga Slice-val, andra radkommandon och aktiva Tables omfattas inte. Velocity, Timing och Activity i Evolve behåller sina tidigare radval. Sample Start är fortfarande tillfälligt.
-- Androids faktiska ljudbuffertar, CPU, temperatur och lyssning behöver kontrolleras på telefon. Gemensam tickprecision och standardbuffert har lämnats oförändrade.
+- [Belastningsprovet](TESTING.md) gav färre sena buffertar men en längre topp på 92,14 ms under halvtimmen. Androids faktiska ljudbuffertar, CPU, temperatur och lyssning behöver kontrolleras på telefon. Gemensam tickprecision och standardbuffert har lämnats oförändrade.
 
 # AMBR 0.3.0 Preview 19
 

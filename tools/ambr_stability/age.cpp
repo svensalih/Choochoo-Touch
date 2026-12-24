@@ -1,5 +1,15 @@
 // Isolated host measurement. Include the implementation to exercise the
 // inlined per-frame DSP without exporting new symbols from the engine.
+#if defined(__clang__) && defined(__linux__)
+#include <math.h>
+#if defined(__GLIBC__)
+// Clang rejects the conflicting exception specs of glibc and open303's
+// unused exp10. Isolate that declaration in this host benchmark only.
+#define exp10 ambr_open303_exp10
+#include "GlobalFunctions.h"
+#undef exp10
+#endif
+#endif
 #include "sample_voice.cpp"
 #include <algorithm>
 #include <ctime>
