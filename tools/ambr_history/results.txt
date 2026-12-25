@@ -1,0 +1,9 @@
+bytes project=6889056 age=2105616 memory=2115568 interaction=6728 status=186720 playback=762120 evolveReading=140 point=1216 point64=77824
+live 1.00000 0.85000 0.70000 0.55000
+copy 0.55000 0.55000 0.55000 0.55000
+expand cycle=4 bar=1 01@1.00 05@0.85 09@0.70 13@0.55 max_gain_delta=0.00000757
+expand cycle=5 bar=2 05@0.40 10@0.40 15@0.40 max_gain_delta=0.00000003
+expand cycle=7 bar=1 01@1.00 08@0.85 15@0.70 max_gain_delta=0.00000757
+bpm=80 bars=12 values=3456000 replay_diff=0 missing_edit_diff=2553934 replay_cpu_ms=1920.48 ring_reads=10 ring_diff=0 expired=rejected future=rejected freeze_bar=9 restart_frozen_diff=288000/288000
+bpm=120 bars=12 values=2304000 replay_diff=0 missing_edit_diff=1701934 replay_cpu_ms=1338.06 ring_reads=10 ring_diff=0 expired=rejected future=rejected freeze_bar=9 restart_frozen_diff=192000/192000
+PASS

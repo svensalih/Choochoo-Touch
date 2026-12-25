@@ -1,3 +1,8 @@
+## Förstudie av History efter Preview 25a
+
+- [Jämförde Freeze med att spara varje spelat anslag](docs/AMBR_HISTORY.md). I Linuxprovet behöll försöksfraserna skilda nivåer och steg efter sparning och öppning i CCT 31.
+- Lade till en [ljudlös, interaktiv modell](tools/ambr_history/model.html) och reproducerbara motorprov. Appkod, projektformat, versionsnummer och APK är oförändrade.
+
 # AMBR 0.3.0 Preview 25a
 
 - **Unfreeze** låter varje fryst rad fortsätta från sin sparade nivå vid nästa anslag på varje spår, även direkt efter att projektet öppnats. Ett uteblivet slag förbrukar ingen nivå.

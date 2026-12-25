@@ -1,5 +1,12 @@
 # AMBR 0.3.0 Preview 25a
 
+## History • fristående förstudie
+
+- **Godkänt på Linux i två körningar.** [Motorprovet](tools/ambr_history/probe.cpp) jämförde Freeze med en rad per spelat anslag och kontrollerade sparning och öppning med Cycle 4, 5 och 7. Vid 80 och 120 BPM gav omrendering med samma redigering noll avvikelser i totalt 5 760 000 kanalvärden. Tio läsningar per tempo ur en cirkulär ljudbuffert motsvarade referensen. För gamla och framtida läsningar avvisades. [Mätvärden](tools/ambr_history/results.txt) och [avgränsningar](docs/AMBR_HISTORY.md).
+- **Godkänt i Chromium på Linux.** Den ljudlösa modellen provades vid 320, 360, 412 och 768 pixlars bredd. Kontrollerna omfattade taktval, jämförelse med Freeze, redigering av en simulerad kopia, ångring och läsning av rapporten utan horisontell överrinning.
+- **Kör igen** med `bash tools/ambr_history/run.sh` från projektroten på Linux med GNU Make, GCC med C++17, GNU ld och plats för ett separat bygge i TMPDIR. Skapa fristående HTML med Python 3 och Pandoc via `python3 tools/ambr_history/report.py /tmp/AMBR-History.html`.
+- **Återstår.** Ingen History i Androidappen ännu. Varken emulator, telefon, ljudfördröjning på ARM64 eller samtidig läsning och skrivning i appen har testats. Telefonprovet nedan gäller befintlig Preview 25a.
+
 ## Telefonprov med eget projekt
 
 Använd ett kort eget ljud på T1. Lägg två slag i en fras på 16 steg, på rad 01 och 09. Sätt Volume 100 på båda, Speed 100 % och Loop av. Välj ett tomt projekt eller gör en kopia med Save As.

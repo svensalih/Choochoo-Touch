@@ -2,11 +2,17 @@
 
 Android · 0.3.0 Preview 25a · Separat testgren
 
+## History • förstudie genomförd
+
+[Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.
+
+Efter telefonprovet av 25a och nytt klartecken rekommenderas **Extra High** för ett isolerat motorprov. Kontrollera tidsgränser, delade fraser, Interaction och kostnaden på ljudtråden före integration. Exakt återställning av hela ljudmotorn får vänta.
+
 ## Preview 25a • Stabilisering
 
 De tre problemen från [stabiliseringsanalysen](docs/AMBR_STABILITY_PREVIEW25.md) har åtgärdats i motorn. Unfreeze tar hänsyn till ännu ospelade rader, nya Memory-kopior behåller Interaction-styrkan och statusraden visar senast spelad nivå.
 
-**Nästa avstämning.** Genomför [telefonprovet](TESTING.md) på eget material, gärna också under vanlig redigering med flera spår. Bedöm om ljudet är stabilt och om samspelet låter likadant efter sparning. Avvakta med History, nya mål och buffertändringar. Rekommendera nivå och invänta klartecken före nästa uppdatering.
+**Nästa avstämning.** Genomför [telefonprovet](TESTING.md) på eget material, gärna också under vanlig redigering med flera spår. Bedöm om ljudet är stabilt och om samspelet låter likadant efter sparning. Avvakta med att integrera History, nya mål och buffertändringar. Rekommendera nivå och invänta klartecken före nästa uppdatering.
 
 ## Stabilisering efter Preview 25
 

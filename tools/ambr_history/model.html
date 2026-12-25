@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR · History – förstudie</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#15110b;--panel:#30251a;--line:#91632d;--ink:#ffb54d;--hot:#ffd28b;--text:#ffe7c0;background:var(--base);color:var(--text);font:17px/1.48 system-ui,sans-serif}
+body{margin:0 auto;padding:18px clamp(12px,4vw,36px) 2rem;max-width:760px}
+h1,h2,h3{line-height:1.15;text-wrap:balance;color:var(--hot);margin:.65em 0 .4em}
+h1{font-size:clamp(1.7rem,6vw,2.4rem)}
+h2{font-size:1.32rem;margin-top:1.5em}
+header,.spread{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+header{color:var(--ink);font:600 .85rem monospace;letter-spacing:.07em;padding-block:.3rem .8rem;border-bottom:1px solid var(--line)}
+p{margin:.5rem 0 1rem}
+b,strong,a{color:var(--hot)}
+small{font-size:.87rem;color:#ebc799}
+section{margin:1rem auto 1.15rem;max-width:32rem;border-block:1px solid var(--line);font:1rem/1.3 ui-monospace,monospace;color:var(--ink)}
+section>.spread{padding:14px 5px}
+button,input{font:inherit;min-height:48px;color:inherit;cursor:pointer;touch-action:manipulation;accent-color:var(--ink)}
+button{border:none;background:var(--panel);padding:8px;min-width:0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:2px}
+button[aria-pressed=true],button.strong{color:var(--base);background:var(--hot)}
+button[aria-pressed=true] b,button[aria-pressed=true] small{color:inherit}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.pick{width:100%;margin-bottom:3px;display:grid;grid-template-columns:4.7em 1fr 3em;gap:.55rem;align-items:center;text-align:left}
+.pick small{text-align:right}
+.mini,.meter{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;align-items:end;height:1.7rem}
+i{background:currentColor;display:block;height:var(--v);min-height:2px}
+.mini i:nth-child(4n+1){min-height:5px}
+#graph{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.beat{background:var(--panel);padding:6px;min-width:0}
+.beat:nth-child(2n){background:#251c12}
+.beat small{font-size:.79rem}
+.meter{height:5rem;grid-template-columns:repeat(4,1fr);margin:7px 0}
+.val{font-size:1.12rem;color:var(--hot)}
+#explain{min-height:3em;font: .94rem/1.4 system-ui;color:var(--text);margin:.8rem 0}
+#save,#back{width:100%;margin-bottom:.8rem}
+#cells{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:.7rem}
+#cells button{min-height:64px;display:grid;align-content:space-around;justify-items:center}
+#cells span{padding:7px;font-size:.8rem;background:#1f180f}
+#level{width:100%;margin:.3rem 0}
+#editor{margin:.5rem 0}
+[hidden]{display:none!important}
+details{border-top:1px solid var(--line);padding:.75rem 0;overflow-wrap:anywhere}
+summary{font-weight:600;cursor:pointer;color:var(--hot);padding:10px 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:.4em;border-bottom:1px solid var(--line)}
+li{margin:.5rem 0}code{font-size:.9em;color:var(--ink)}
+@media(max-width:365px){section{font-size:.92rem}.pick{gap:5px}.beat{padding:4px}.spread{font-size:.95em}}
+</style>
+<header><span>AMBR / HISTORY</span><span>FÖRSTUDIE</span></header>
+<h1>Behåll takten du gillade</h1>
+<p>Välj ett av tre försök. Jämför <b>History</b> med <b>Freeze</b> och prova att ändra ett enda slag i en kopia.</p>
+<small>Ljudlös modell. Tre separata motorprov vid 80 BPM visas tillsammans. Inget sparas i appen.</small>
+<section lang="en" aria-label="History model">
+<div class="spread"><b id="title">T1 · History</b><span id="tempo">80 BPM</span></div>
+<div id="browse">
+<div id="list"></div>
+<div class="spread"><span id="which"></span><button id="mode" aria-pressed="false">Freeze</button></div>
+<div id="graph"></div>
+<p id="explain" lang="sv" aria-live="polite"></p>
+<button id="save" class="strong">Save as Phrase</button>
+</div>
+<div id="editor" hidden>
+<small lang="sv">Tryck på ett anslag och dra i nivån. De andra slagen behåller sina värden.</small>
+<div id="cells"></div>
+<label class="spread" for="level"><span id="row"></span><b id="value"></b></label>
+<input id="level" type="range" min="1" max="100">
+<button id="back" lang="sv">Tillbaka utan att spara</button>
+</div>
+</section>
+<p><strong>Resultatet.</strong> Med Cycle 4 spelade samma rad fyra gånger. Freeze behöll det sista värdet. Genom att ge varje anslag en egen rad kunde provet återskapa hela nivåförloppet i en redigerbar fras.</p>
+<p>En sådan kopia kan fånga rytm och dynamik. Vill du bevara ljudet av exempelvis Age och efterklangen behövs också en ljudupptagning.</p>
+<!-- REPORT -->
+<script>
+const $=id=>document.getElementById(id);
+const takes=[
+ {cycle:4,bar:1,hits:[[1,100],[5,85],[9,70],[13,55]]},
+ {cycle:5,bar:2,hits:[[5,40],[10,40],[15,40]]},
+ {cycle:7,bar:1,hits:[[1,100],[8,85],[15,70]]}
+];
+let index=0, frozen=false, edit, row;
+function bars(hits,start,count){
+ return Array.from({length:count},(_,n)=>'<i style="--v:'+(hits.find(h=>h[0]===start+n)?.[1]||0)+'%"></i>').join('');
+}
+takes.forEach((take,i)=>{
+ const b=document.createElement('button');b.className='pick';
+ b.innerHTML='<b>Cycle '+take.cycle+'</b><span class="mini" aria-hidden="true">'+bars(take.hits,1,16)+'</span><small>Bar '+take.bar+'</small>';
+ b.onclick=()=>{index=i; frozen=false; draw()};$('list').append(b);
+});
+function draw(){
+ const t=takes[index], last=t.hits[t.hits.length-1][1];
+ Array.from($('list').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+ $('mode').setAttribute('aria-pressed',String(frozen));
+ $('which').textContent=frozen?'Last value':'Played hits';
+ // The comparison holds the historical grid fixed, including Cycle phase.
+ const hits=t.hits.map(([n,v])=>[n,frozen?last:v]);
+ $('graph').innerHTML=Array.from({length:4},(_,i)=>{
+ const h=hits.find(([n])=>Math.floor((n-1)/4)===i);
+ return '<div class="beat"><small>Beat '+(i+1)+'</small><div class="meter" aria-hidden="true">'+bars(hits,4*i+1,4)+'</div><span class="val">'+(h?h[1]+'%':'–')+'</span></div>';
+ }).join('');
+ $('explain').textContent=frozen?'Jämförelse med sista nivån på samma platser. Tryck på Freeze igen för att se förloppet.':
+ index===1?'Cycle 5 fortsatte över taktgränsen. Rad 05, 10 och 15 fick samma nivå.':'Ett anslag per cykel. Rad '+hits.map(([r])=>String(r).padStart(2,'0')).join(', ')+' fick olika nivåer.';
+ $('save').hidden=frozen;
+}
+$('mode').onclick=()=>{frozen=!frozen;draw()};
+function select(n){
+ row=n; $('level').value=edit[row];$('row').textContent='Row '+String(n).padStart(2,'0')+' · Level';
+ for(const el of $('cells').querySelectorAll('button'))el.setAttribute('aria-pressed',String(+el.dataset.row===n));
+ refresh();
+}
+function refresh(){
+ const value=+$('level').value;edit[row]=value;
+ $('value').textContent=value+'%'; $('cells').children[row-1].querySelector('b').textContent=value+'%';
+}
+$('level').oninput=refresh;
+$('save').onclick=()=>{
+ $('browse').hidden=true;$('editor').hidden=false;$('title').textContent='T1 · Phrase copy';
+ edit=Object.fromEntries(takes[index].hits);$('cells').replaceChildren();
+ for(let n=1;n<=16;n++){
+ const el=document.createElement(edit[n]?'button':'span');el.dataset.row=n;
+ el.innerHTML='<small>'+String(n).padStart(2,'0')+'</small>'+(edit[n]?'<b>'+edit[n]+'%</b>':'');
+ if(edit[n])el.onclick=()=>select(n);
+ $('cells').append(el);
+ }
+ select(takes[index].hits[0][0]);$('cells').querySelector('button').focus();
+};
+$('back').onclick=()=>{$('editor').hidden=true;$('browse').hidden=false;$('title').textContent='T1 · History';draw();$('list').children[index].focus()};
+draw();
+</script>
+</html>
