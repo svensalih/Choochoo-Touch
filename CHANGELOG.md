@@ -1,5 +1,6 @@
 ## Planering under telefonproven av Preview 25a
 
+- Lade till en plan för mer lättåtkomliga ändlägen på reglagen och ett telefonprov med Androids gestnavigering.
 - Uppdaterade [utvecklingsplanen](ROADMAP.md) med lyssningsprov för tydligare Velocity, de valbara lägena Wander och Random och neutral start i Evolve. Inga ändringar i appen.
 
 ## Förstudie av History efter Preview 25a
