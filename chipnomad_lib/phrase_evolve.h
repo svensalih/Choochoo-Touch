@@ -291,12 +291,16 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
       d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));
     }
     const float memory=group.memoryPosition[i] ? e.memoryGain(e.heldLoad[i]/240.f):1.f;
-    const float amount=evolveMultiplier(e,group,i,e.frozenTick)*memory;
+    const float velocity=evolveMultiplier(e,group,i,e.frozenTick);
+    const float amount=velocity*memory;
     if (amount<1.f) {
       const auto input=row.hasTrim() ? d.input:uint8_t(row.volume);
       const auto gain=std::clamp<long>(std::lround(row.trim()*amount*65535.f),1,65535);
+      // Preserve the pre-Memory strength even when printing a previous copy.
+      const auto source=std::clamp<long>(std::lround(row.sourceTrim()*velocity*65535.f),1,65535);
       d.input=input;
       d.gain=uint16_t(gain);
+      d.sourceGain=source>gain ? uint16_t(source):0;
       row.volume=d.level();
     }
   }

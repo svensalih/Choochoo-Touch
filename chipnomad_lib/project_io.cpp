@@ -706,7 +706,7 @@ static int projectLoadGrooves(FILE* file, Project* p) {
 
 static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasPitch) {
   int idx;
-  bool hasDynamics=false;
+  bool hasDynamics=false,hasSourceGain=false;
 
   char* line = peekLine(file);
   if (line == NULL) return 1;
@@ -809,10 +809,21 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
           n+=int(count)+int(negative);
           hasPitch|=pitch!=0;
         }
+        unsigned sourceGain=0;
+        if (projectFileVersion>=31) {
+          if (detail[n++]!=',') return 1;
+          const size_t digits=strspn(detail+n,"0123456789");
+          if (!digits || digits>5) return 1;
+          sourceGain=unsigned(strtoul(detail+n,nullptr,10));
+          // The audible trim includes all source attenuation plus Memory.
+          if (sourceGain && (!gain || sourceGain<=gain || sourceGain>65535)) return 1;
+          hasSourceGain|=sourceGain!=0;
+          n+=int(digits);
+        }
         if ((detail[n] && (detail+n!=timing || !step.timing)) ||
             us< -30000 || us>30000 || input>PHRASE_VOLUME_MAX || gain>65535 ||
             bool(input)!=bool(gain) || rest>1) return 1;
-        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest),uint16_t(start),int16_t(pitch)};
+        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest),uint16_t(start),int16_t(pitch),uint16_t(sourceGain)};
         if (!step.dynamics.any() || (gain && !step.hasTrim())) return 1;
         hasDynamics=true;
       }
@@ -832,7 +843,7 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
     }
   }
 
-  return projectFileVersion==25 && !hasDynamics;
+  return (projectFileVersion==25 && !hasDynamics) || (projectFileVersion==31 && !hasSourceGain);
 }
 
 static int projectLoadInstruments(FILE* file, Project* p) {
@@ -1116,7 +1127,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 30.0") == 0) {
+    if (strcmp(version, " 31.0") == 0) {
+      projectFileVersion = 31;
+    } else if (strcmp(version, " 30.0") == 0) {
       projectFileVersion = 30;
     } else if (strcmp(version, " 29.0") == 0) {
       projectFileVersion = 29;
@@ -2338,6 +2351,7 @@ static int projectSavePhrases(FILE* file, Project* project, int format) {
             unsigned(detail.input),unsigned(detail.gain),unsigned(detail.rest));
           if (format>=26) fprintf(file,",%u",unsigned(detail.startMicros));
           if (format>=27) fprintf(file,",%d",int(detail.pitchCents));
+          if (format>=31) fprintf(file,",%u",unsigned(detail.sourceGain));
         }
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
@@ -2436,20 +2450,23 @@ static int projectSaveInternal(FILE* file, Project* project) {
     else if (format<20) format=20;
   }
   for (const auto& ph:project->phrases) {
-    if (format==27) break;
+    if (format==31) break;
     for (int i=0;i<ph.steps();++i) {
       const auto detail=savedDynamics(ph.rows[i],project->pitchTable.length);
-      if (detail.pitchCents) { format=27; break; }
-      if (detail.startMicros) format=26;
+      if (detail.sourceGain) { format=31; break; }
+      if (detail.pitchCents) format=27;
+      if (detail.startMicros && format<26) format=26;
       if (detail.any() && format<25) format=25;
     }
   }
-  for (auto link:project->grooveSettings.interaction) if (link.source) {
-    if (link.activity) { format=29; break; }
-    format=28;
-  }
-  for (const auto& ph:project->phrases) {
-    if (ph.evolve.memory && ph.evolve.any()) { format=30; break; }
+  if (format<31) {
+    for (auto link:project->grooveSettings.interaction) if (link.source) {
+      if (link.activity) { format=29; break; }
+      format=28;
+    }
+    for (const auto& ph:project->phrases) {
+      if (ph.evolve.memory && ph.evolve.any()) { format=30; break; }
+    }
   }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 

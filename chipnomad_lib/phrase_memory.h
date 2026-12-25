@@ -30,7 +30,7 @@ class PhraseMemory {
   struct Charge {
     uint64_t when=0;
     float load=0, paid=0;
-    uint8_t pos=0, heard=0;
+    uint8_t pos=0, heard=0, level=0;
     bool resume=false;
     float missed(const Phrase& ph,uint64_t now) const {
       return now<=when ? 0.f:float(std::max(0.,memoryTurns(ph,pos,now-when)-1.));
@@ -48,13 +48,13 @@ class PhraseMemory {
       heard=uint8_t(std::lround(240*prior));
       resume=e.frozen;
       load=e.frozen ? prior:std::min(1.f,prior+.25f);
-      return e.memoryGain(prior);
+      const float gain=e.memoryGain(prior);
+      level=uint8_t(std::lround(100.f*gain));
+      return gain;
     }
     void edit(const Phrase& ph,const EvolveSettings& from,const EvolveSettings& to,int row,uint64_t now) {
       if (!from.memory || !from.selected(row) || !to.memory || !to.selected(row)) { *this={}; return; }
-      if (from.frozen && !to.frozen) {
-        heard=from.heldLoad[row]; load=heard/240.f; resume=true;
-      } else if (from.healing!=to.healing && !to.frozen && !resume && load) {
+      if (from.healing!=to.healing && !to.frozen && !resume && load) {
         load=read(ph,now,from.healing);
         paid=missed(ph,now);
       }
@@ -99,6 +99,34 @@ class PhraseMemory {
       return out;
     }
   } tracks[PROJECT_MAX_TRACKS]{};
+  // Unfreeze is a one-shot handoff, even on tracks that have not played
+  // this row yet. Keep one shared load and one bit per track. The history
+  // ring may expire while a row is resting, so the handoff lives outside it.
+  struct Handoff {
+    static_assert(PROJECT_MAX_TRACKS<=8);
+    uint8_t load[PHRASE_STEPS]{}, unread[PHRASE_STEPS]{};
+    bool active=false;
+    void edit(const EvolveSettings& from,const EvolveSettings& to) {
+      if (!from.memory || !to.memory || to.frozen) { active=false; return; }
+      if (from.frozen) {
+        active=true;
+        for (int i=0;i<PHRASE_STEPS;++i) {
+          load[i]=from.heldLoad[i];
+          unread[i]=from.selected(i) && to.selected(i) ? (1u<<PROJECT_MAX_TRACKS)-1:0;
+        }
+      } else if (active && memcmp(from.mask,to.mask,sizeof(from.mask))) {
+        for (int i=0;i<PHRASE_STEPS;++i) if (!to.selected(i)) unread[i]=0;
+      }
+    }
+    float hit(Charge& c,int t,const Phrase& ph,const EvolveSettings& e,int row,uint64_t now,int pos) {
+      if (active && (unread[row] & (1u<<t)) && e.memory && e.selected(row)) {
+        c.load=load[row]/240.f;
+        c.resume=true;
+        unread[row]&=~(1u<<t);
+      }
+      return c.hit(ph,e,row,now,pos);
+    }
+  } handoff[PROJECT_MAX_PHRASES]{}, trialHandoff{};
   int preview=-1;
   EvolveSettings original{};
   static bool same(const EvolveSettings& a,const EvolveSettings& b) {
@@ -122,6 +150,8 @@ class PhraseMemory {
   }
  public:
   void begin() {
+    for (auto& h:handoff) h.active=false;
+    trialHandoff.active=false;
     for (auto& t:tracks) {
       std::fill_n(t.head,PROJECT_MAX_PHRASES,0);
       t.last=0; t.recent=-1;
@@ -132,7 +162,8 @@ class PhraseMemory {
     const auto& b=next.evolve;
     if (!a.memory && !b.memory && preview!=id) return;
     const bool opening=preview!=id;
-    if (opening) { preview=id; original=a; }
+    if (opening) { preview=id; original=a; trialHandoff=handoff[id]; }
+    trialHandoff.edit(a,b);
     for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
       auto& bank=tracks[t];
       for (int n=bank.head[id];n;n=bank.entries[n].next) {
@@ -150,6 +181,13 @@ class PhraseMemory {
       const auto& b=next.phrases[id].evolve;
       if (!a.memory && !b.memory && id!=preview) continue;
       const bool cancel=id==preview && same(original,b);
+      auto& h=handoff[id];
+      if (!cancel) {
+        if (id==preview) h=trialHandoff;
+        h.edit(a,b);
+      }
+      if (h.active) for (int row=0;row<PHRASE_STEPS;++row)
+        if (h.unread[row] && changed(before,next,id,row)) h.unread[row]=0;
       for (int t=0;t<PROJECT_MAX_TRACKS;++t) {
         auto& bank=tracks[t];
         for (int n=bank.head[id];n;n=bank.entries[n].next) {
@@ -169,10 +207,10 @@ class PhraseMemory {
   }
   float trigger(int t,int id,const Phrase& ph,int row,int pos,uint64_t now) {
     auto& item=tracks[t].touch(id,row,now);
-    if (preview!=id) return item.saved.hit(ph,ph.evolve,row,now,pos);
+    if (preview!=id) return handoff[id].hit(item.saved,t,ph,ph.evolve,row,now,pos);
     // Keep the original running for Cancel, independently of the audition.
-    item.saved.hit(ph,original,row,now,pos);
-    return item.trial.hit(ph,ph.evolve,row,now,pos);
+    handoff[id].hit(item.saved,t,ph,original,row,now,pos);
+    return trialHandoff.hit(item.trial,t,ph,ph.evolve,row,now,pos);
   }
   void publish(int t,const Project& p,EvolveReading& status) const {
     const int id=status.phrasePlusOne-1;
@@ -188,8 +226,12 @@ class PhraseMemory {
       if (!e.frozen) status.memoryLoad[item.row]=c.heard;
       if (bank.recent==id && c.when==bank.last && (c.load || c.resume)) {
         status.memoryRow=item.row+1;
-        status.memoryLevel=uint8_t(std::lround(100-e.memory*status.memoryLoad[item.row]/240.f));
+        status.memoryLevel=c.level; // Level at noteOn, independent of later slider edits.
       }
     }
+    // A second Freeze before the first hit must preserve pending rows too.
+    const auto& h=preview==id ? trialHandoff:handoff[id];
+    if (h.active && !e.frozen) for (int i=0;i<PHRASE_STEPS;++i)
+      if (h.unread[i] & (1u<<t)) status.memoryLoad[i]=h.load[i];
   }
 };

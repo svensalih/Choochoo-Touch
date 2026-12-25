@@ -311,23 +311,24 @@ class EvolveMemory {
   float sourceGain(Project& p,int t,int id,int row) {
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
-    const auto trim=ph.rows[row].trim();
+    const auto trim=ph.rows[row].sourceTrim();
     if (!e.velocity || e.bypass || !e.selected(row)) return trim;
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
     return trim*evolveMultiplier(e,group,row,atAttack(t,id,0));
   }
-  float attack(Project& p,int t,const PlaybackTrackState& track) {
+  struct AttackGain { float voice=1.f, source=1.f; };
+  AttackGain attack(Project& p,int t,const PlaybackTrackState& track) {
     const int id=soundingPhrase(p,track,t);
-    if (id<0) return 1.f;
+    if (id<0) return {};
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
     const auto& row=ph.rows[track.liveStep];
-    if (row.instrument!=track.note.instrument) return 1.f;
+    if (row.instrument!=track.note.instrument) return {};
     if (memory.listens(id,e,track.liveStep) && track.livePosition>=0 &&
         track.livePosition<ph.steps() && interactionHit(p,track,t))
       pendingMemory[t]=uint16_t(id+1);
-    const float trim=row.trim();
+    const AttackGain trim{row.trim(),row.sourceTrim()};
     const bool live=(e.velocity || e.startMs || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
     const bool fixed=row.dynamics.startMicros && evolveStartEligible(p,row);
     const bool pitched=row.dynamics.pitchCents && evolvePitchEligible(p,row);
@@ -364,7 +365,9 @@ class EvolveMemory {
         pendingStart[t]={start,cents,p.instruments[row.instrument].chip.sample.sampleRate,id};
       }
     }
-    return live ? trim*evolveMultiplier(e,group,track.liveStep,elapsed[t][id]):trim;
+    if (!live) return trim;
+    const float velocity=evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
+    return {trim.voice*velocity,trim.source*velocity};
   }
 };
 
@@ -4407,13 +4410,13 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
       const bool sequenced=transportTick && trackIdx<PROJECT_MAX_TRACKS &&
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
-      const float multiplier=sequenced ?
-        state->audioCommands->evolve.attack(*project,trackIdx,*track):1.f;
+      const auto multiplier=sequenced ?
+        state->audioCommands->evolve.attack(*project,trackIdx,*track):EvolveMemory::AttackGain{};
       if (sequenced && interaction.listens(trackIdx) && sequencedInteractionHit(state,trackIdx))
-        interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier);
+        interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier.voice,multiplier.source);
       for (int slot=0;slot<track->chordVoiceCount;++slot) {
         voices[slot]->stageAge(0.f);
-        voices[slot]->stageEvolve(multiplier);
+        voices[slot]->stageEvolve(multiplier.voice);
       }
     }
     if (transportTick && trackIdx<PROJECT_MAX_TRACKS &&

@@ -179,9 +179,9 @@ class InteractionEngine {
     return mask;
   }
   bool listens(int t) const { return t>=0 && t<count && (active&(1u<<t)); }
-  void collect(int t,int delay,int volume,float gain) {
+  void collect(int t,int delay,int volume,float gain,float sourceGain) {
     if (volume<=0 || delay<0 || delay>=frames) return;
-    hits[t]={delay,std::clamp(volume*gain/PHRASE_VOLUME_MAX,0.f,1.f),gain};
+    hits[t]={delay,std::clamp(volume*sourceGain/PHRASE_VOLUME_MAX,0.f,1.f),gain};
   }
   template<class Stage> void finish(const GrooveSettings& g,Stage stage) {
     if (!active) return;

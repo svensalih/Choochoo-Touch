@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 25a
+
+## Unfreeze och nivåvisning
+
+Vid övergången från Freeze till rörligt minne behåller PhraseMemory en belastning per källrad och en läsbit per spår. Detta är ett komplement till den tidsbegränsade ringbufferten. Första faktiska noteOn per spår och rad hämtar den frysta belastningen även om spåret inte hunnit spela raden. Efter anslaget gäller vanlig ökning och Healing. Förhandslyssning använder en separat kopia. Apply övertar återstående läsbitar. Cancel återgår till det sparade förloppet. Ny transportstart och byte av rad eller sample nollställer berört tillstånd. En ny Freeze före första anslaget får också med väntande värden.
+
+Charge lagrar visad nivå i hela procent när anslaget sker. Reglaget kan därför ändras mellan två slag utan att den senaste nivån räknas om. Den separata belastningen för Freeze behåller upplösningen 1/240. Inga nya lås eller dynamiska allokeringar i ljudtråden. Projektets storlek på Linux ökade med 262 144 byte per projektkopia för StepDynamics.
+
+## Sparad styrnivå och CCT 31
+
+Före kopiering läser Interaction styrkan efter tidigare trim och Evolve Velocity men före Memory. En fast kopia behöver därför både hörbar gain och styrnivå. renderFrozenPhrase behåller den ursprungliga ingångsnivån och beräknar båda faktorerna i samma 16-bitars skala som befintlig trim. Endast ljudnivån inkluderar Memory. Tidigare kopior kan bearbetas igen. Vid uppspelning använder Activitys beslut före notstart och det efterföljande Interaction-minnet samma styrnivå. En mottagares egen ljudnivå använder den hörbara faktorn.
+
+CCT 31 används när minst en sparad rad behöver en separat nivå. Filens hit-fält får ett sjunde decimalt heltal efter pitchCents. Noll innebär samma faktor som hörbar gain. Ett separat värde kräver giltig trim och måste överstiga hörbar gain och vara högst 65535. Läsaren kräver minst en sådan rad i CCT 31 och avvisar felaktiga fält före projektbytet. Övriga fält följer CCT 30. När användaren ersätter Volume rensas båda faktorerna för den raden. Utan separata styrnivåer väljer skrivaren åter det lägsta tidigare format som krävs. Äldre kopior läses med sina tidigare faktorer.
+
 # AMBR 0.3.0 Preview 25
 
 ## Anslagsstyrka per källrad

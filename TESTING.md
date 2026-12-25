@@ -1,3 +1,28 @@
+# AMBR 0.3.0 Preview 25a
+
+## Telefonprov med eget projekt
+
+Använd ett kort eget ljud på T1. Lägg två slag i en fras på 16 steg, på rad 01 och 09. Sätt Volume 100 på båda, Speed 100 % och Loop av. Välj ett tomt projekt eller gör en kopia med Save As.
+
+- [ ] **01 · Frys två lika starka slag** Dra över radnumren 01–09 i Phrase. Välj Evolve → + Parameter → Memory. Välj 60 % och Healing 4 turns. Med bara Memory aktivt, tryck Apply och spela fem varv. När båda slagen nått 40 % kvar, välj Freeze → Apply. Spara med ett nytt namn.
+- [ ] **02 · Släpp efter första slaget** Öppna det sparade projektet. Välj Evolve före Play. Tryck Unfreeze direkt efter 01, innan 09 hörs. Slaget på 09 ska ligga kvar på 40 %. Prova också Cancel. Den sparade frysningen ska finnas kvar.
+- [ ] **03 · Följ nivån medan du drar** Släpp frysningen och välj Apply medan det spelar. När slagen är på 40 %, dra Memory från 60 till 10 % mellan två slag. Reglaget ändras direkt. På raden med % left ska 40 stå kvar till nästa slag, som ska visa 90. Välj Cancel.
+- [ ] **04 · Kontrollera vilan på T2** Öppna den frysta versionen igen. Lägg ett annat ljud på T2 på 01 och 09 med Volume 100. Välj Mixer → Track FX → T2 → Interaction. Välj T1 som källa, Activity, Thinning 80 %, Recovery 0.25 beat och Apply. Lyssna på 09 på T2. Gör Save as Phrase i Evolve på T1. T2 ska fortfarande vila på 09.
+- [ ] **05 · Spara kopian och lyssna igen** Byt T2 till Interaction Velocity med samma källa och 80 %. Jämför T1:s frysta original med kopian vid samma startpunkt. T2 ska dämpas lika mycket. Spara kopian med Save As och öppna igen i 25a. Kontrollera rytm och nivå.
+- [ ] **06 · Lyssna efter avbrott** Spela ett eget projekt med flera spår i två minuter. Lyssna först utan att röra något och därefter medan du drar i Memory. Om ljudet hackar, anteckna spår, rad, ljudutgång och vad du gjorde.
+
+## Resultat på Linux
+
+- Makefile.test med GCC och -O2 gav 1 666 godkända fall av 1 666, 143 787 876 kontroller. Stretch och Beads klarade också sina separata livslängdstester. Det riktade urvalet Memory, Evolve och Interaction gav 110 av 110 fall, 412 229 kontroller.
+- `bash tools/ambr_stability/run.sh review25` kräver nu att de tre avvikelserna från [analysen](docs/AMBR_STABILITY_PREVIEW25.md) uteblir. Två körningar gav identiska mätvärden. Rad 09 fortsatte vid 40 % i alla sex varianterna av Unfreeze. T2 låg kvar på 68,504 % med Velocity och vilade med Activity, före och efter sparning. Statusen bytte från 40 till 90 % vid nästa anslag.
+- De nya testerna täcker delad fras med Cycle, lång vila, radbyte, transportstart, separata styrnivåer på steg 128, trasiga fält, återgång till identiska CCT 27-byte, flera mottagare, omvänd spårordning och en andra kopia med Velocity. De äldre CCT 29- och 30-proven passerade också.
+- Samma 3 840 000 kanalvärden och 320 avläsningar av spårstatus i åttaspårsprovet vid olika blockindelning.
+- `bash tools/ambr_stability/run.sh timing25` kördes tre gånger och gav 158 av 540 000 buffertar över 5,33 ms med 256 ramar. Längsta tid var 75,51 ms. Den 99:e percentilen låg mellan 0,52 och 1,53 ms per pass. Med 128 respektive 512 ramar var 59 av 144 000 respektive 5 av 36 000 buffertar över sina tidsgränser.
+- Utan Memory och Interaction låg 49 av 135 000 över gränsen. Med enbart Memory var det 39 av 135 000, med enbart Interaction 51 av 135 000 och med båda 19 av 135 000. Den tidigare analysen av Preview 25 gav sammanlagt 144 av 540 000. Enstaka toppar förekom även när båda funktionerna var avstängda. Standardbufferten är oförändrad.
+- `bash tools/ambr_stability/run.sh drag25` gav 9 av 22 500 över 5,33 ms vid snabba reglageändringar. Inga uppmätta allokeringar eller frigöringar under renderingen i något tidspass. [Mätvärden](tools/ambr_stability/preview25a.txt). Provet kördes utan samtidig kompilering. Tre mätserier i delad Linuxmiljö räcker inte för slutsatser om ljudavbrott på telefonen.
+- Androidkontrollerna i arbetsflödet passerade lokalt med simulerade ingångar och filhantering, WAV, medieutvinning och projektbyte. Chromium kontrollerade kryss, anteckningar, omladdning och återställning samt sidbredd på 320, 360, 412 och 768 pixlar.
+- Installation, lyssning och gester på fysisk telefon återstår. Ingen Android-emulator har använts.
+
 # AMBR 0.3.0 Preview 25
 
 ## Uppföljande stabiliseringsanalys

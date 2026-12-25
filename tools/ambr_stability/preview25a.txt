@@ -1,0 +1,92 @@
+AMBR Preview 25a, Linux x86_64, 48 kHz stereo. Source engine and test fixtures built with GCC -O2.
+Reference header in preview25_analysis.txt describes counters. Timings are observations.
+
+recheck
+[doctest] doctest version is "2.5.0"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:    110 |    110 passed | 0 failed | 1556 skipped
+[doctest] assertions: 412229 | 412229 passed | 0 failed |
+[doctest] Status: SUCCESS!
+success
+
+validation
+project_bytes=6889056 age_bytes=2105616
+freeze stored=240/240 printed=0.40000/0.40000 source=100/100
+unfreeze path=apply after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=apply after=09 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft after=09 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft+apply after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft+apply after=09 row09=0.400 row01=0.400 next09=0.400
+mode=Velocity input=frozen reopen=0 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=frozen reopen=1 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=copy reopen=0 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=copy reopen=1 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Activity input=frozen reopen=0 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=frozen reopen=1 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=copy reopen=0 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=copy reopen=1 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+grid=64 lastRow=1 shown=40 voiceGain=0.400
+grid=64 lastRow=1 shown=40 voiceGain=0.400
+grid=80 lastRow=1 shown=90 voiceGain=0.900
+mixed changed=0/3840000 stateDiff=0/320 sampled_rest=19 played=21 reduced=40 remembered=ff
+success
+
+timing
+project_bytes=6889056 age_bytes=2105616
+frames=256 memory=0 links=0 n=22500 cpu=5.301 p99_us=881.9 p999_us=3358.0 max_us=33476.7 cpuMax_us=33457.1 late=12 lateCPU=11 switched=4 faults=0 adjacent=3 alloc=0 free=0 5/16596 7/5784 0/105 0/15 indexes=5286,7133,12570,12573,12584,12599,19678,19679,19680,19695,19698,19699,
+frames=256 memory=1 links=0 n=22500 cpu=5.412 p99_us=829.0 p999_us=2801.4 max_us=42101.2 cpuMax_us=40569.4 late=7 lateCPU=7 switched=7 faults=0 adjacent=3 alloc=0 free=0 4/16596 3/5784 0/105 0/15 indexes=3036,3037,3038,9863,9883,9884,9886,
+frames=256 memory=1 links=1 n=22500 cpu=4.971 p99_us=599.3 p999_us=2827.9 max_us=23555.4 cpuMax_us=19662.4 late=4 lateCPU=4 switched=4 faults=0 adjacent=1 alloc=0 free=0 3/16596 1/5784 0/105 0/15 indexes=1490,9244,9245,9248,
+frames=256 memory=0 links=1 n=22500 cpu=5.562 p99_us=1156.5 p999_us=3416.2 max_us=19118.3 cpuMax_us=16548.8 late=12 lateCPU=12 switched=6 faults=0 adjacent=1 alloc=0 free=0 7/16596 5/5784 0/105 0/15 indexes=1140,1141,1144,8350,12847,12855,19995,19998,20132,20169,20688,20697,
+frames=256 memory=0 links=1 n=22500 cpu=5.749 p99_us=1533.4 p999_us=3648.2 max_us=45691.7 cpuMax_us=45675.6 late=10 lateCPU=10 switched=1 faults=0 adjacent=1 alloc=0 free=0 6/16596 4/5784 0/105 0/15 indexes=331,332,632,638,642,1124,1292,3672,9629,11551,
+frames=256 memory=1 links=1 n=22500 cpu=5.241 p99_us=753.2 p999_us=3139.4 max_us=18816.7 cpuMax_us=18872.6 late=8 lateCPU=8 switched=0 faults=0 adjacent=1 alloc=0 free=0 7/16596 1/5784 0/105 0/15 indexes=18711,18718,18726,18733,18739,18747,20645,20646,
+frames=256 memory=1 links=0 n=22500 cpu=5.042 p99_us=569.9 p999_us=2440.9 max_us=21376.8 cpuMax_us=21379.3 late=12 lateCPU=12 switched=1 faults=0 adjacent=0 alloc=0 free=0 9/16596 3/5784 0/105 0/15 indexes=3696,3703,3711,3718,3725,3733,3740,3747,3751,3758,4345,11479,
+frames=256 memory=0 links=0 n=22500 cpu=5.309 p99_us=982.6 p999_us=3554.4 max_us=12419.1 cpuMax_us=12421.9 late=12 lateCPU=11 switched=2 faults=0 adjacent=0 alloc=0 free=0 9/16596 3/5784 0/105 0/15 indexes=2573,3696,13257,13830,14362,16021,16036,17088,17739,18085,18096,20092,
+frames=128 memory=1 links=1 n=24000 cpu=5.182 p99_us=357.4 p999_us=1733.5 max_us=6828.9 cpuMax_us=6831.9 late=11 lateCPU=9 switched=3 faults=0 adjacent=0 alloc=0 free=0 7/20851 4/3085 0/56 0/8 indexes=2516,4331,17183,17698,17713,18017,18812,18827,18843,18858,18872,
+frames=512 memory=1 links=1 n=6000 cpu=5.047 p99_us=1230.5 p999_us=3728.6 max_us=7870.7 cpuMax_us=7863.1 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/2851 0/3085 0/56 0/8 indexes=
+frames=512 memory=1 links=1 n=6000 cpu=4.991 p99_us=1007.7 p999_us=2652.8 max_us=6384.2 cpuMax_us=6386.3 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/2851 0/3085 0/56 0/8 indexes=
+frames=128 memory=1 links=1 n=24000 cpu=5.241 p99_us=369.0 p999_us=2397.4 max_us=3820.9 cpuMax_us=3823.2 late=17 lateCPU=17 switched=0 faults=0 adjacent=1 alloc=0 free=0 14/20851 3/3085 0/56 0/8 indexes=8961,12630,12654,12687,14928,17920,18304,18649,18868,19124,19127,19131,22259,22265,22266,22293,22297,
+success
+
+timing2
+project_bytes=6889056 age_bytes=2105616
+frames=256 memory=0 links=0 n=22500 cpu=5.196 p99_us=750.4 p999_us=3285.6 max_us=21790.7 cpuMax_us=19262.9 late=10 lateCPU=9 switched=4 faults=0 adjacent=4 alloc=0 free=0 7/16596 3/5784 0/105 0/15 indexes=2682,4148,4927,4928,12302,12303,17117,19651,19652,19653,
+frames=256 memory=1 links=0 n=22500 cpu=5.462 p99_us=842.3 p999_us=3216.2 max_us=40358.3 cpuMax_us=31829.9 late=12 lateCPU=12 switched=7 faults=0 adjacent=5 alloc=0 free=0 5/16596 6/5784 1/105 0/15 indexes=3563,3564,10997,10998,10999,11000,11003,12756,12763,13933,17485,17486,
+frames=256 memory=1 links=1 n=22500 cpu=5.086 p99_us=600.1 p999_us=2330.8 max_us=75511.7 cpuMax_us=73391.8 late=4 lateCPU=4 switched=1 faults=0 adjacent=1 alloc=0 free=0 2/16596 2/5784 0/105 0/15 indexes=11531,16185,16186,16189,
+frames=256 memory=0 links=1 n=22500 cpu=5.373 p99_us=815.6 p999_us=3078.5 max_us=53480.3 cpuMax_us=52611.5 late=15 lateCPU=15 switched=5 faults=0 adjacent=6 alloc=0 free=0 10/16596 5/5784 0/105 0/15 indexes=185,186,187,193,194,195,7538,7573,7578,8955,14377,14378,14379,16375,16405,
+frames=256 memory=0 links=1 n=22500 cpu=5.300 p99_us=841.1 p999_us=3646.8 max_us=21693.0 cpuMax_us=21696.0 late=11 lateCPU=11 switched=3 faults=0 adjacent=0 alloc=0 free=0 8/16596 2/5784 0/105 1/15 indexes=429,2928,10893,10900,11196,11516,11825,12303,19616,19619,20252,
+frames=256 memory=1 links=1 n=22500 cpu=5.350 p99_us=781.3 p999_us=2563.7 max_us=32556.3 cpuMax_us=26638.6 late=3 lateCPU=3 switched=2 faults=0 adjacent=0 alloc=0 free=0 1/16596 2/5784 0/105 0/15 indexes=3041,14385,17329,
+frames=256 memory=1 links=0 n=22500 cpu=5.287 p99_us=738.4 p999_us=2373.6 max_us=36045.0 cpuMax_us=23712.4 late=3 lateCPU=2 switched=2 faults=0 adjacent=2 alloc=0 free=0 2/16596 1/5784 0/105 0/15 indexes=1191,1192,1193,
+frames=256 memory=0 links=0 n=22500 cpu=5.387 p99_us=880.2 p999_us=3167.7 max_us=9980.4 cpuMax_us=9983.2 late=4 lateCPU=4 switched=1 faults=0 adjacent=1 alloc=0 free=0 3/16596 1/5784 0/105 0/15 indexes=4242,19275,20234,20235,
+frames=128 memory=1 links=1 n=24000 cpu=5.310 p99_us=390.4 p999_us=1577.2 max_us=34924.6 cpuMax_us=27824.8 late=5 lateCPU=5 switched=1 faults=0 adjacent=0 alloc=0 free=0 3/20851 1/3085 1/56 0/8 indexes=6754,6762,9731,12205,17024,
+frames=512 memory=1 links=1 n=6000 cpu=5.164 p99_us=1422.1 p999_us=3178.4 max_us=11941.0 cpuMax_us=11942.9 late=1 lateCPU=1 switched=0 faults=0 adjacent=0 alloc=0 free=0 1/2851 0/3085 0/56 0/8 indexes=1470,
+frames=512 memory=1 links=1 n=6000 cpu=5.591 p99_us=2525.7 p999_us=4579.0 max_us=6208.5 cpuMax_us=6211.8 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/2851 0/3085 0/56 0/8 indexes=
+frames=128 memory=1 links=1 n=24000 cpu=5.295 p99_us=406.2 p999_us=1753.4 max_us=3930.0 cpuMax_us=3263.6 late=3 lateCPU=2 switched=1 faults=0 adjacent=0 alloc=0 free=0 2/20851 1/3085 0/56 0/8 indexes=354,14082,22905,
+success
+
+timing3
+project_bytes=6889056 age_bytes=2105616
+frames=256 memory=0 links=0 n=22500 cpu=5.283 p99_us=761.8 p999_us=2936.8 max_us=22155.7 cpuMax_us=15439.1 late=8 lateCPU=7 switched=4 faults=0 adjacent=2 alloc=0 free=0 5/16596 3/5784 0/105 0/15 indexes=4377,11375,11376,18758,19357,19358,20397,20406,
+frames=256 memory=1 links=0 n=22500 cpu=5.208 p99_us=711.8 p999_us=2743.9 max_us=20112.4 cpuMax_us=11893.8 late=3 lateCPU=3 switched=2 faults=0 adjacent=1 alloc=0 free=0 3/16596 0/5784 0/105 0/15 indexes=3256,3257,20920,
+frames=256 memory=1 links=1 n=22500 cpu=4.940 p99_us=522.3 p999_us=1920.1 max_us=5312.3 cpuMax_us=4656.7 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/16596 0/5784 0/105 0/15 indexes=
+frames=256 memory=0 links=1 n=22500 cpu=4.987 p99_us=543.9 p999_us=2300.0 max_us=5287.1 cpuMax_us=3831.3 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/16596 0/5784 0/105 0/15 indexes=
+frames=256 memory=0 links=1 n=22500 cpu=4.981 p99_us=546.4 p999_us=2344.9 max_us=7388.2 cpuMax_us=7389.7 late=3 lateCPU=3 switched=0 faults=0 adjacent=0 alloc=0 free=0 1/16596 2/5784 0/105 0/15 indexes=21658,21666,21674,
+frames=256 memory=1 links=1 n=22500 cpu=5.028 p99_us=554.6 p999_us=2186.6 max_us=3488.3 cpuMax_us=3490.5 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/16596 0/5784 0/105 0/15 indexes=
+frames=256 memory=1 links=0 n=22500 cpu=4.959 p99_us=545.9 p999_us=2282.2 max_us=6522.8 cpuMax_us=5743.0 late=2 lateCPU=1 switched=1 faults=0 adjacent=0 alloc=0 free=0 2/16596 0/5784 0/105 0/15 indexes=5815,6424,
+frames=256 memory=0 links=0 n=22500 cpu=4.992 p99_us=587.7 p999_us=2466.1 max_us=42623.8 cpuMax_us=42626.5 late=3 lateCPU=3 switched=0 faults=0 adjacent=1 alloc=0 free=0 2/16596 0/5784 1/105 0/15 indexes=12188,17517,17518,
+frames=128 memory=1 links=1 n=24000 cpu=5.299 p99_us=380.1 p999_us=2186.8 max_us=5149.2 cpuMax_us=5152.8 late=14 lateCPU=14 switched=0 faults=0 adjacent=1 alloc=0 free=0 12/20851 2/3085 0/56 0/8 indexes=1136,1137,1757,2780,2866,2872,4924,9072,15614,19107,19285,19367,19416,19603,
+frames=512 memory=1 links=1 n=6000 cpu=5.305 p99_us=1164.8 p999_us=4055.1 max_us=55653.3 cpuMax_us=55655.8 late=4 lateCPU=4 switched=0 faults=0 adjacent=0 alloc=0 free=0 1/2851 3/3085 0/56 0/8 indexes=2085,2088,2092,3451,
+frames=512 memory=1 links=1 n=6000 cpu=4.937 p99_us=1065.4 p999_us=2672.9 max_us=6440.7 cpuMax_us=3586.0 late=0 lateCPU=0 switched=0 faults=0 adjacent=0 alloc=0 free=0 0/2851 0/3085 0/56 0/8 indexes=
+frames=128 memory=1 links=1 n=24000 cpu=5.368 p99_us=390.7 p999_us=2036.7 max_us=25275.0 cpuMax_us=25277.2 late=9 lateCPU=9 switched=2 faults=0 adjacent=0 alloc=0 free=0 8/20851 1/3085 0/56 0/8 indexes=4194,5094,10422,11521,11535,11549,11563,13050,19082,
+success
+
+drag
+project_bytes=6889056 age_bytes=2105616
+dense60Hz frames=256 memory=1 links=1 n=22500 cpu=5.397 p99_us=649.0 p999_us=2438.3 max_us=21683.8 cpuMax_us=21686.5 late=9 lateCPU=8 switched=2 faults=0 adjacent=0 alloc=0 free=0 7/16596 0/36 2/5868 0/0 indexes=6646,6947,6953,7222,7617,7883,8499,9378,9384,
+success
+
+[doctest] test cases:      1666 |      1666 passed | 0 failed | 0 skipped
+[doctest] assertions: 143787876 | 143787876 passed | 0 failed |
+[doctest] Status: SUCCESS!
+make: Leaving directory '/workspace/Choochoo-Touch/tracker'

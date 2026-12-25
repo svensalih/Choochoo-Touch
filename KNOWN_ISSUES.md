@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 25a
+
+- **Öppna äldre projekt med Save As först.** Projekt med en ny kopia som har separat styrnivå kräver Preview 25a eller senare. En kopia skapad i Preview 25 saknar uppgift om hur stor del av dämpningen som kom från Memory. Gör vid behov en ny kopia från den frysta originalfrasen i 25a.
+- **Procenttalet i Evolve** avser bara Memory. Ljudet kan också påverkas av exempelvis Velocity, Interaction och mixern. Stop → Play börjar om med tomt rörligt minne. En sparad frysning finns kvar.
+- Kopior använder 16-bitars avrundning för båda faktorerna. Testerna täcker de rapporterade exemplen. Extremt nära en tröskel för Activity kan avrundning påverka ett beslut.
+- **Android** behöver fortfarande provas på telefon. Linuxmätningen i [testprotokollet](TESTING.md) kan inte avgöra om en fysisk ljudutgång får avbrott.
+
 # AMBR 0.3.0 Preview 25
 
 - **Unfreeze efter öppning.** Rader som inte hunnit spela kan börja på full nivå. Låt alla frysta rader spela innan du släpper frysningen.

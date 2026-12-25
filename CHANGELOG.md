@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 25a
+
+- **Unfreeze** låter varje fryst rad fortsätta från sin sparade nivå vid nästa anslag på varje spår, även direkt efter att projektet öppnats. Ett uteblivet slag förbrukar ingen nivå.
+- **Save as Phrase** behåller nu hur Memory-frasen styr Velocity och Activity på andra spår. Nya kopior med separat styrnivå sparas i CCT 31. Befintliga filer kan fortfarande öppnas.
+- **Memory** visar senast spelad nivå medan du drar. Procenttalet vid reglaget uppdateras direkt och raden med % left byter nivå vid nästa anslag.
+- [Testprotokoll](TESTING.md) och [formatbeskrivning](ARCHITECTURE.md). Inga nya reglage eller ändringar av standardbufferten.
+
 # AMBR 0.3.0 Preview 25
 
 ## Stabiliseringsanalys av Preview 25

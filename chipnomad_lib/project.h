@@ -455,12 +455,16 @@ struct StepDynamics {
 
   int16_t pitchCents; // Frozen detune, applied after slice selection.
 
+  // Printed Memory attenuates the voice after Interaction has read the hit.
+  // Zero reuses gain, including all projects predating CCT 31.
+  uint16_t sourceGain;
+
   bool any() const { return micros || gain || rest || startMicros || pitchCents; }
   int level() const {
     const int v=(uint32_t(input)*gain+32767u)/65535u;
     return v ? v:1;
   }
-  void clearGain() { input=0; gain=0; }
+  void clearGain() { input=0; gain=0; sourceGain=0; }
 };
 
 struct PhraseRow {
@@ -475,6 +479,9 @@ struct PhraseRow {
   StepDynamics dynamics;
   bool hasTrim() const { return dynamics.gain && dynamics.input && volume==dynamics.level(); }
   float trim() const { return hasTrim() ? dynamics.gain/65535.f:1.f; }
+  float sourceTrim() const {
+    return dynamics.sourceGain && hasTrim() ? dynamics.sourceGain/65535.f:trim();
+  }
   void setLevel(uint16_t value) { volume=value; dynamics.clearGain(); }
 };
 

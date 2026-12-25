@@ -1,3 +1,18 @@
+# AMBR 0.3.0 Preview 25a
+
+Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p25a`, version `0.3.0-preview25a`, lokal versionskod 99. Kan installeras bredvid Preview 25. Uppackad ZIP innehåller APK-filen och en krysslista som kan öppnas i webbläsaren.
+
+Packa upp båda filerna. Öppna APK-filen och tillåt vid behov installation från filhanteraren. Välj din samplingsmapp. Börja med **Save As** för gamla projekt. Filer med separat styrnivå för Interaction kräver Preview 25a eller senare. Testcertifikat är tillfälliga.
+
+Lokalt ARM64-bygge med Makefile.android, NDK 27.2.12479018 och scripts/touch-apk.sh. Kontroller efter uppackning godkände innehåll, signering v2/v3, paketnamn, version, ARM64, zipalign 16 KiB, segmenten i båda biblioteken och bytejämförelse med appbiblioteket. [GitHub Actions](.github/workflows/android.yml) använder artefaktnamnet `AMBR-0.3.0-preview25a-arm64` för källgrenen. Denna ZIP byggdes lokalt. [Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview25a-zip/AMBR-0.3.0-Preview-25a.zip). Filen på den separata grenen `ambr-preview25a-zip` kontrollerades genom nedladdning och bytejämförelse.
+
+ZIP-filen väger 24 925 405 byte.
+
+| Fil | SHA-256 |
+| --- | --- |
+| AMBR-0.3.0-Preview-25a.zip | `b1b4d5a71a3754915060359ff65a5931a99519725dab48736ad5fc409ca656d4` |
+| AMBR-0.3.0-Preview-25a.apk | `8f00c6aaa82ae3fec18905ea41d9774cf5d891d4e67ecbb97332620ce2d51755` |
+
 # AMBR 0.3.0 Preview 25
 
 Android 8 eller senare på ARM64. Paket `se.svensalih.choochootouch.touch030p25`, version `0.3.0-preview25`, lokal versionskod 98. [Androidjobbet](.github/workflows/android.yml) använder artefaktnamnet `AMBR-0.3.0-preview25-arm64` och körnumret som versionskod.

@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 25 · Separat testgren
+Android · 0.3.0 Preview 25a · Separat testgren
+
+## Preview 25a • Stabilisering
+
+De tre problemen från [stabiliseringsanalysen](docs/AMBR_STABILITY_PREVIEW25.md) har åtgärdats i motorn. Unfreeze tar hänsyn till ännu ospelade rader, nya Memory-kopior behåller Interaction-styrkan och statusraden visar senast spelad nivå.
+
+**Nästa avstämning.** Genomför [telefonprovet](TESTING.md) på eget material, gärna också under vanlig redigering med flera spår. Bedöm om ljudet är stabilt och om samspelet låter likadant efter sparning. Avvakta med History, nya mål och buffertändringar. Rekommendera nivå och invänta klartecken före nästa uppdatering.
 
 ## Stabilisering efter Preview 25
 

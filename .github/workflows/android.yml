@@ -71,7 +71,7 @@ jobs:
           VERSION_CODE="$GITHUB_RUN_NUMBER" bash scripts/touch-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AMBR-0.3.0-preview25-arm64
+          name: AMBR-0.3.0-preview25a-arm64
           path: tracker/build/se.svensalih.choochootouch*.apk
           if-no-files-found: error
       - run: make -C tracker -f Makefile.test -j4

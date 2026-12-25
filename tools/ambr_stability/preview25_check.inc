@@ -1,4 +1,4 @@
-// Diagnostic replay of Preview 25. Runs inside probe.cpp's anonymous namespace.
+// Preview 25 reproductions with Preview 25a regression checks. Runs inside probe.cpp's anonymous namespace.
 // Keep it separate from release code. Output only counts, settings and levels.
 void checkFreeze25() {
   constexpr int hz=48000;
@@ -62,6 +62,7 @@ void checkFreeze25() {
     const auto next=gain(s.get());
     std::printf("unfreeze path=%s after=%s row09=%.3f row01=%.3f next09=%.3f\n",
       path==2 ? "draft+apply":path ? "draft":"apply",at<48 ? "01":"09",ninth,first,next);
+    for (float v:{ninth,first,next}) require(std::abs(v-.4f)<.0001f,"unfreeze failed to resume held load");
     if (path==1) {
       require(chipnomadQueueProjectRefresh(s.get()),"cancel");
       ticks(s.get(),48);
@@ -231,6 +232,14 @@ void transfer25() {
     float out[500];
     for (int i=0;i<196;++i) require(chipnomadRender(player,out,250)==250,"transfer render");
     const auto& status=*chipnomadGetPlaybackStatus(player);
+    require(std::abs(player->sampleVoices[0][0]->evolveAtAttack()-.4f)<.0001f,"T1 printed level");
+    if (mode) {
+      require(status.interactionDecision[1]==InteractionLink::rest && status.tracks[1].liveStep==0,
+              "Activity rest lost during transfer");
+    } else {
+      require(std::abs(player->sampleVoices[1][0]->evolveAtAttack()-(1.f-.4f*100.f/127.f))<.0001f,
+              "Velocity changed during transfer");
+    }
     std::printf("mode=%s input=%s reopen=%d T1_gain=%.5f T2_gain=%.5f T2_lastRow=%d decision=%d\n",
        mode ? "Activity":"Velocity",print ? "copy":"frozen",reopen,
        player->sampleVoices[0][0]->evolveAtAttack(), player->sampleVoices[1][0]->evolveAtAttack(),
@@ -257,6 +266,9 @@ void display25() {
     float out[500];
     for(int i=0;i<4*n;++i) f.render(out,250);
     auto reading=chipnomadGetPlaybackStatus(f.s.get())->evolve[0];
+    const float gain=f.s->sampleVoices[0][0]->evolveAtAttack();
+    require(std::abs(gain-(n==95 ? .9f:.4f))<.0001f &&
+      reading.memoryRow==1 && reading.memoryLevel==(n==95 ? 90:40),"display ahead of noteOn");
     std::printf("grid=%llu lastRow=%d shown=%d voiceGain=%.3f\n",
        (unsigned long long)f.s->playbackState.tracks[0].gridStep,
        reading.memoryRow,reading.memoryLevel,f.s->sampleVoices[0][0]->evolveAtAttack());

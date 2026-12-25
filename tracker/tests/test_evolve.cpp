@@ -2183,8 +2183,8 @@ TEST_CASE_FIXTURE(EvolveRig,"Interaction resolves all track pairs in frame order
     for (int dt:{-1,0,1,480}) {
       InteractionEngine engine;
       engine.begin(p,1500);
-      engine.collect(a,500,100,1);
-      engine.collect(b,500+dt,100,.5f);
+      engine.collect(a,500,100,1,1);
+      engine.collect(b,500+dt,100,.5f,.5f);
       float actual=.5f;
       engine.finish(g,[&](int t,float value){ CHECK(t==b); actual=value; });
       const double factor=dt<0 ? 1:1-.4*100/127*(1.-dt/72000.);
@@ -3004,5 +3004,161 @@ TEST_CASE_FIXTURE(EvolveRig,"Memory Apply adopts auditioned hits, replacement re
   CHECK(gain()==doctest::Approx(1));
   ticks(12);
   CHECK(gain()==doctest::Approx(.55));
+}
+}
+
+namespace {
+TEST_CASE("Memory Unfreeze hands each track one held value per row, even across a long rest") {
+  for (bool audition:{false,true}) {
+    EvolveRig x;
+    x.hit(0,0,false); x.hit(0,8,false);
+    auto& ph=x.p.phrases[0];
+    ph.cycle=9; ph.continueCycle=true;
+    memoryOn(ph);
+    ph.evolve.frozen=1;
+    ph.evolve.heldLoad[0]=240;
+    ph.evolve.heldLoad[8]=120;
+    auto& clock=x.s->playbackState;
+    auto bank=std::make_unique<PhraseMemory>();
+    bank->begin();
+    CHECK(bank->trigger(0,0,ph,0,0,0)==doctest::Approx(.4));
+    auto next=std::make_unique<Project>(x.p);
+    auto& live=next->phrases[0];
+    live.evolve.frozen=0;
+    std::fill_n(live.evolve.heldLoad,PHRASE_STEPS,0);
+    if (audition) bank->audition(0,ph,live,clock);
+    else bank->reconcile(x.p,*next,-1,clock);
+    EvolveReading reading{};
+    reading.phrasePlusOne=1;
+    bank->publish(0,*next,reading);
+    CHECK(reading.memoryLoad[0]==240);
+    CHECK(reading.memoryLoad[8]==120);
+    CHECK(bank->trigger(0,0,live,8,8,8)==doctest::Approx(.7));
+    if (audition) bank->reconcile(*next,*next,-1,clock);
+    // Apply after the attack must not spend the same held value twice.
+    CHECK(bank->trigger(0,0,live,8,1,17)==doctest::Approx(.55));
+    // Missing attacks never consume the pending handoff on another track.
+    CHECK(bank->trigger(1,0,live,8,8,8192)==doctest::Approx(.7));
+    CHECK(bank->trigger(1,0,live,8,1,8201)==doctest::Approx(.55));
+    auto edited=std::make_unique<Project>(*next);
+    ++edited->phrases[0].rows[0].note;
+    bank->reconcile(*next,*edited,-1,clock);
+    CHECK(bank->trigger(1,0,edited->phrases[0],0,2,8202)==doctest::Approx(1));
+    bank->begin();
+    CHECK(bank->trigger(2,0,live,8,8,8)==doctest::Approx(1));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory displays the last attack until the next hit during a depth drag") {
+  hit(0,0,false);
+  memoryOn(p.phrases[0]);
+  begin(); ticks(385);
+  REQUIRE(read().memoryLevel==40);
+  auto draft=p.phrases[0];
+  draft.evolve.memory=10;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(1);
+  CHECK(read().memoryLevel==40);
+  CHECK(gain()==doctest::Approx(.4));
+  ticks(95);
+  CHECK(read().memoryLevel==90);
+  CHECK(gain()==doctest::Approx(.9));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory CCT 31 stores distinct source trim only while needed") {
+  constexpr auto path="build/tests/memory31.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  hit(0,127,false);
+  auto& row=ph.rows[127];
+  row.timing=2;
+  row.dynamics.pitchCents=80;
+  const auto base=roundTrip();
+  REQUIRE(base.find("Module 27.0")!=std::string::npos);
+  memoryOn(ph);
+  auto& e=ph.evolve;
+  e.frozen=1; e.heldLoad[127]=240;
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  ph=copy;
+  const auto serial=roundTrip();
+  CHECK(serial.find("Module 31.0")!=std::string::npos);
+  auto& loaded=other.p.phrases[0].rows[127];
+  CHECK(loaded.timing==2);
+  CHECK(loaded.dynamics.pitchCents==80);
+  CHECK(loaded.volume==40);
+  CHECK(loaded.sourceTrim()==doctest::Approx(1));
+  CHECK(loaded.trim()==doctest::Approx(.4));
+  const std::string suffix=",65535 timing=";
+  auto at=serial.find(suffix);
+  REQUIRE(at!=std::string::npos);
+  for (auto bad:{"",",",",65536",",000001",",0",",1",",26214",",-1",",42a"}) {
+    auto text=serial;
+    text.replace(at,6,bad);
+    std::ofstream(path,std::ios::binary)<<text;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.dynamics.sourceGain==65535);
+  }
+  row.setLevel(100);
+  CHECK(row.dynamics.sourceGain==0);
+  CHECK(roundTrip()==base);
+  std::remove(path);
+}
+
+TEST_CASE("Memory Save as Phrase preserves two Interaction receivers during playback") {
+  for (bool reverse:{false,true}) for (bool previousTrim:{false,true}) {
+    EvolveRig x;
+    auto& p=x.p;
+    p.tracksCount=3;
+    const int source=reverse ? 2:0,velocity=1,activity=2-source;
+    p.song[0][2]=2;
+    chainClear(&p.chains[2]);
+    p.chains[2].rows[0].phrase=2;
+    phraseClear(&p.phrases[2]);
+    for (int t:{0,1,2}) for (int row:{0,8}) x.hit(t,row,false);
+    auto& ph=p.phrases[source];
+    if (previousTrim) for (int row:{0,8}) {
+      auto& r=ph.rows[row];
+      r.dynamics.input=100; r.dynamics.gain=60000;
+      r.volume=r.dynamics.level();
+    }
+    memoryOn(ph);
+    auto& e=ph.evolve;
+    e.frozen=1; e.heldLoad[0]=120; e.heldLoad[8]=240;
+    p.grooveSettings.interaction[velocity]={uint8_t(source+1),80,0,0};
+    p.grooveSettings.interaction[activity]={uint8_t(source+1),80,0,1};
+    x.begin();
+    x.ticks(49);
+    const auto heard=x.gain(source),reply=x.gain(velocity);
+    auto decision=[&] { return chipnomadGetPlaybackStatus(x.s.get())->interactionDecision[activity]; };
+    REQUIRE(decision()==InteractionLink::rest);
+    REQUIRE(touch::saveEvolvedPhrase(p,0,source,0,source,e)==touch::UniqueResult::changed);
+    const int dest=p.chains[source].rows[0].phrase;
+    REQUIRE(dest!=source);
+    REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+    x.ticks(96,117);
+    CHECK(x.gain(source)==doctest::Approx(heard).epsilon(.0001));
+    CHECK(x.gain(velocity)==doctest::Approx(reply).epsilon(.0001));
+    CHECK(decision()==InteractionLink::rest);
+    auto& printed=p.phrases[dest];
+    auto second=e;
+    second.velocity=75; second.frozenTick=96; second.duration=0;
+    Phrase again;
+    REQUIRE(renderFrozenPhrase(p,dest,second,again));
+    EvolveGroup group;
+    group.prepare(p,dest,second);
+    for (int row:{0,8}) {
+      const auto v=evolveMultiplier(second,group,row,second.frozenTick);
+      CHECK(std::abs(again.rows[row].sourceTrim()-ph.rows[row].trim()*v)<.00002f);
+      CHECK(std::abs(again.rows[row].trim()-printed.rows[row].trim()*v*second.memoryGain(second.heldLoad[row]/240.f))<.00002f);
+    }
+  }
 }
 }
