@@ -1,6 +1,6 @@
 ## Planering under telefonproven av Preview 25a
 
-- Uppdaterade [utvecklingsplanen](ROADMAP.md) med lyssningsprov för tydligare Velocity, det valbara läget Wander och neutral start i Evolve. Inga ändringar i appen.
+- Uppdaterade [utvecklingsplanen](ROADMAP.md) med lyssningsprov för tydligare Velocity, de valbara lägena Wander och Random och neutral start i Evolve. Inga ändringar i appen.
 
 ## Förstudie av History efter Preview 25a
 
