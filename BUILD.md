@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 24
+
+Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p24`, version `0.3.0-preview24`, versionskod 97. GitHub Actions bygger `AMBR-0.3.0-preview24-arm64` från `codex/ambr-030-preview24` enligt [android.yml](.github/workflows/android.yml). Samma SDK, NDK och paketering som i Preview 23.
+
+Packa upp ZIP-filen och öppna APK-filen. Tillåt vid behov installation från filhanteraren. Välj din samplingsmapp. Preview 23 kan ligga kvar. Välj antingen det lokala bygget eller GitHub-bygget eftersom testcertifikaten skiljer sig. Säkerhetskopiera före eventuell ominstallation. Börja med **Save As** för gamla projekt. CCT 29 kräver Preview 24.
+
 # AMBR 0.3.0 Preview 23
 
 Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p23`, version `0.3.0-preview23`, lokal versionskod 96. GitHub Actions bygger `AMBR-0.3.0-preview23-arm64` från `codex/ambr-030-preview23`. Samma byggsteg som för Preview 22.

@@ -18,6 +18,9 @@ int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead);
 bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead);
 
+// Read the current tick without advancing a second envelope or Evolve clock.
+bool playbackInteractionRest(ChipNomadState* state,int track,const InteractionPending& row);
+
 // Nominal transport length of the selected Drift reference (24 ticks/beat).
 int playbackDriftSpan(Project* p,int song,int track,int row,int end);
 

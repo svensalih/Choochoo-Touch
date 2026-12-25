@@ -4,7 +4,7 @@ struct InteractionEditor {
   int track=0;
   InteractionLink draft{};
   bool bypass=false;
-  int level=0;
+  int level=0, decision=0;
 
   bool allowed(int source) const {
     auto& p=chipnomadState->project;
@@ -17,8 +17,8 @@ struct InteractionEditor {
   void open(int t) {
     track=t;
     draft=chipnomadState->project.grooveSettings.interaction[t];
-    if (!draft.source) draft={0,60,3};
-    level=0;
+    if (!draft.source) draft={0,60,3,0};
+    level=decision=0;
     bypass=false;
     interactionOpen=true;
     audition();
@@ -41,13 +41,17 @@ struct InteractionEditor {
     interactionOpen=false;
   }
   bool poll() {
-    int value=chipnomadGetPlaybackStatus(chipnomadState)->interactionLevel[track];
-    if (value==level) return false;
+    const auto* status=chipnomadGetPlaybackStatus(chipnomadState);
+    const int value=status->interactionLevel[track];
+    const int next=status->interactionDecision[track];
+    if (value==level && next==decision) return false;
     level=value;
+    decision=next;
     return true;
   }
   bool focus(int r,int c) const {
     if (r==3 || r==4) return sourceAt(r,c)==draft.source;
+    if (r==6 && draft.source) return c==draft.activity;
     return (r==5 && !draft.source) || (r==12 && bypass);
   }
   const char* text(int r,int c) const {
@@ -74,17 +78,26 @@ struct InteractionEditor {
         }
       }
       if (r==7) return "Choose a source above";
-      if (r==9) return "Closer hits soften";
-      if (r==10) return "the next sample hit";
+      if (r==9) return "Use another track";
+      if (r==10) return "to shape these hits";
       return "";
     }
-    if (r==6) snprintf(line,sizeof(line),"Max reduction  %d%%",draft.amount);
+    if (r==6) return c ? "Activity":"Velocity";
+    if (r==7) snprintf(line,sizeof(line),draft.activity ? "Thinning  %d%%":"Max reduction  %d%%",draft.amount);
     else if (r==8) {
       static const char* time[]={"0.25 beat","0.5 beat","1 beat","2 beats","4 beats"};
       snprintf(line,sizeof(line),"Recovery  %s",time[draft.recovery]);
     } else if (r==9) snprintf(line,sizeof(line),"T%d > T%d",draft.source,track+1);
+    else if (r==10 && draft.activity) {
+      if (decision==InteractionLink::rest) return "Last hit  Rest";
+      if (decision==InteractionLink::played || decision==InteractionLink::needTwo)
+        return "Last hit  Played";
+      return "Last hit  --";
+    }
     else if (r==10 && level) snprintf(line,sizeof(line),"Last hit  %d%%",level-1);
     else if (r==10) return "Last hit  --";
+    else if (r==11 && draft.activity)
+      return decision==InteractionLink::needTwo ? "Need 2 hits":"Weak hits rest first";
     else if (r==11) return "One-shots and chops";
     else if (r==12) return bypass ? "Bypassed":"Bypass";
     else return "";
@@ -93,10 +106,13 @@ struct InteractionEditor {
   void tap(int r,int c) {
     if (r==14) { if (c) apply(); else cancel(); return; }
     if (r==12 && draft.source) bypass=!bypass;
-    else if (r==5 || r==3 || r==4) {
+    else if (r==6 && draft.source) {
+      draft.activity=uint8_t(c);
+      bypass=false;
+    } else if (r==5 || r==3 || r==4) {
       const int next=r==5 ? 0:sourceAt(r,c);
       if (next && !allowed(next)) return;
-      if (draft.source!=next) level=0;
+      if (draft.source!=next) level=decision=0;
       draft.source=uint8_t(next);
       bypass=false;
     } else return;
@@ -104,15 +120,15 @@ struct InteractionEditor {
   }
   int slider(int r) const {
     if (!draft.source) return -1;
-    if (r==6) return scale(draft.amount,101,255);
+    if (r==7) return scale(draft.amount,101,255);
     if (r==8) return scale(draft.recovery,5,255);
     return -1;
   }
   bool adjust(int r,int x,int width) {
     if (slider(r)<0) return false;
     const int inset=trackFXInset(width);
-    const int value=scale(x-inset,width-2*inset,r==6 ? 100:4);
-    if (r==6) draft.amount=uint8_t(value);
+    const int value=scale(x-inset,width-2*inset,r==7 ? 100:4);
+    if (r==7) draft.amount=uint8_t(value);
     else draft.recovery=uint8_t(value);
     bypass=false;
     audition();

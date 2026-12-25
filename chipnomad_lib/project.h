@@ -413,9 +413,10 @@ struct StepEQ {
 
 // Source is 1..tracks, zero disconnects. Recovery indexes 1/4 to 4 beats.
 struct InteractionLink {
-  uint8_t source, amount, recovery;
+  uint8_t source, amount, recovery, activity;
+  enum Decision : uint8_t { noDecision, played, rest, needTwo };
   bool operator==(const InteractionLink& other) const {
-    return source==other.source && amount==other.amount && recovery==other.recovery;
+    return source==other.source && amount==other.amount && recovery==other.recovery && activity==other.activity;
   }
 };
 

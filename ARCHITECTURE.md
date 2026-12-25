@@ -1,3 +1,19 @@
+# AMBR 0.3.0 Preview 24
+
+## Beslut om vila före notstart
+
+En mottagare väljer antingen Velocity eller Activity. I båda fallen äger `InteractionEngine` ett minne per mottagare och ett separat utkast. `begin` läser pekvyns atomiska begäran en gång före transporttickens sequencervarv. Bit 14 väljer Activity. Source Off, Bypass och noll styrka går förbi gallringen. Velocity är förval. Kopplingar i flera led är spärrade, så en källa behöver aldrig invänta en mottagare.
+
+1. `readRowOrJump` tillämpar den ordinarie tidssättningen, sparade vilor och Evolve. Ett fristående sampleanslag för en aktiv Activity-mottagare kan vänta i en fast plats per spår. Där bevaras raden, dess verkliga frasposition, Cycle-fas och information om ärvda värden. Övriga händelser följer sin vanliga väg.
+2. `playbackNextFrame` gör klart källornas starter inklusive fördröjning inom tick. `playbackInteractionRest` använder samma källvillkor som Velocity. `sourceGain` tar med trim och Evolve vid källans start. `follow` läser en kopia av minnet för att avgöra om källan hunnit fram. Samtidigt räknas som källa först. `finish` för sedan det verkliga minnet framåt en gång, även vid vila.
+3. `resolveInteractionRow` hoppar vid vila över `readPhraseRowDirect` så att tidigare röst, not-EQ, instrument, nivå och Age inte startas om. En tidig vila märks med Song och Chain så att raden förbrukas en gång. Om slaget ska spelas läses det en gång på sin ursprungliga position. Flyttad Drift-tid och ordinarie spårklockor gäller i båda fallen.
+
+## Prioritering och lagring
+
+En separat `EvolveGroup` per spår rangordnar de nåbara raderna efter sparad Volume. Vid lika styrka sprids vilorna över gruppen. Underlaget räknas om vid nytt fras-ID eller publicerad projekt- eller rytmändring. Högst 128 positioner per grupp. Inga nya dynamiska ljudbuffertar eller lås. [Förstudien](docs/AMBR_INTERACTION_ACTIVITY.md) beskriver formeln, avrundningen och gränsfallen. När egen Evolve Activity är aktiv skyddas det första spelbara mottagaranslaget i varje fraspassage. Ett varv inom Cycle börjar inte om skyddet. Ärvda instrument och nivåer skyddas med `suppliesNextHit`.
+
+CCT 29 lägger till ett fält på varje `## AMBR interaction`-rad, 0 för Velocity eller 1 för Activity. Minst en Activity krävs. Länkarna valideras tillsammans före projektbyte. Utan Activity används tidigare format, CCT 28 vid enbart Velocity. Minne och senaste beslut är uppspelningstillstånd. `PlaybackStatus::interactionDecision` skiljer väntande status, Played, Rest och Need 2 hits från Velocity-nivån i procent.
+
 # AMBR 0.3.0 Preview 23
 
 ## Interaction på mottagande spår

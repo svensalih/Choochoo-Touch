@@ -259,6 +259,16 @@ struct StopRange {
   int endPhraseRow;
 };
 
+// A clean sample attack can wait for another track's final timing. Keep
+// its nominal position even if the playhead rolls back after an early read.
+struct InteractionPending {
+  PhraseRow row;
+  int song,chain,step,phrase,sourceStep;
+  CyclePhase phase;
+  int previousElapsed;
+  bool protect;
+};
+
 struct PlaybackState {
   Project* p;
   const PreparedBlends* blends;
@@ -279,6 +289,8 @@ struct PlaybackState {
   uint8_t scaleRoot;
   ScalePreset scalePreset;
   uint8_t scaleFXCommandSeen;
+  uint8_t activityTargets, activityWaiting, activityPlayed;
+  InteractionPending activityRows[PROJECT_MAX_TRACKS];
   uint8_t phraseBoundaryMask;
   uint8_t chainBoundaryMask;
   MidiCCRuntime midiCC[PROJECT_MAX_INSTRUMENTS][16];

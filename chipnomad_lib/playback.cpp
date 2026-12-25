@@ -1,5 +1,6 @@
 #include "playback.h"
 #include "swing_ticks.h"
+#include "phrase_evolve.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -365,6 +366,7 @@ static void resetInstrumentFX(PlaybackTrackState* track) {
 }
 
 static void resetTrack(PlaybackState* state, int trackIdx) {
+  state->activityPlayed&=~(1u<<trackIdx);
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
   // Set specific values that shouldn't be zero
@@ -1350,6 +1352,12 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
         if (skipDelCheck || track->latePending) return false;
         track->phraseRow=0;
       }
+      // Reset on the actual passage, not each Cycle wrap. An early read
+      // of row 0 owns the new passage even before the cursor crosses over.
+      const auto& range=state->loopRange;
+      if (!skipDelCheck && (!track->phraseRow || (range.enabled && track->loop &&
+          track->phraseRow==range.startPhraseRow && track->chainRow==range.startChainRow &&
+          track->songRow==range.startSongRow))) state->activityPlayed&=~(1u<<trackIdx);
       int phraseRow = phrase->sourceStep(track->phraseRow,track->cyclePhase);
       PhraseRow* currentRow = &phrase->rows[phraseRow];
       int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow],track->swingPhase+track->phraseRow);
@@ -1501,6 +1509,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
         }
       }
 
+      const int previousElapsed=track->drift.elapsed;
       if (!track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
             driftHit(p,*track,phrase->rows[phraseRow])))
@@ -1508,13 +1517,27 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
                      (phrase->evolve.timing && !phrase->evolve.bypass && phrase->evolve.selected(phraseRow)));
         else track->drift.elapsed=0;
       }
+      // Only ordinary, self-contained sample rows can wait. The source
+      // never waits (links cannot chain). No second read of conditions,
+      // FX, clocks or Evolve, and no trigger before we know the outcome.
+      const unsigned bit=1u<<trackIdx;
+      const bool defer=engine && !skipDelCheck && (state->activityTargets&bit) &&
+        state->trackEnabled[trackIdx] && !track->sliceBypass &&
+        driftHit(p,*track,*currentRow) && evolveStartEligible(*p,*currentRow) &&
+        evolveStartEligible(*p,phrase->rows[phraseRow]);
       // Only the rendered sample receives the trim. Keep the original level
       // for sticky volume, note accents and Age, exactly as during Freeze.
       if (engine && currentRow->hasTrim() && currentRow->note<p->pitchTable.length &&
           currentRow->instrument<PROJECT_MAX_INSTRUMENTS &&
           p->instruments[currentRow->instrument].type==InstrumentType::Sample)
         currentRow->volume=currentRow->dynamics.input;
-      readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
+      if (defer) {
+        const bool first=evolve.activity && !evolve.bypass && !(state->activityPlayed&bit);
+        state->activityRows[trackIdx]={*currentRow,track->songRow,track->chainRow,
+          track->phraseRow,phraseIdx,phraseRow,track->cyclePhase,previousElapsed,
+          first || suppliesNextHit(p,trackIdx,*track)};
+        state->activityWaiting|=bit;
+      } else readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
     } else {
       // Safeguard for phrase in chain
       resetTrack(state, trackIdx);
@@ -2334,6 +2357,7 @@ void playbackInit(PlaybackState* state, Project* project) {
   state->blendError = BlendError::none;
   state->blendErrorCount = 0;
   state->layerTrackMask = 0;
+  state->activityTargets=state->activityWaiting=state->activityPlayed=0;
   state->phraseBoundaryMask = state->chainBoundaryMask = 0;
   memset(state->liveStickAxes, 0, sizeof(state->liveStickAxes));
   resetLiveStickRate(state);
@@ -2972,20 +2996,50 @@ static void runDriftClock(ChipNomadState* chip,int index,const DriftInput& input
     const double shift=d.offset;
     advanceTrackTick(chip,index);
     if (!d.wide) return; // stopped at a region or song boundary
-    d.elapsed=t.note.noteTriggered ? 0:std::min(3,d.elapsed+1);
+    const bool waiting=state->activityWaiting&(1u<<index);
+    d.elapsed=(waiting || t.note.noteTriggered) ? 0:std::min(3,d.elapsed+1);
     if (!t.speedPhase) d.blocked=!simpleDriftPhrase(state->p,index,t);
     d.currentMs=int(std::clamp(std::round(shift*1000./state->p->tickRate),-2147483647.,2147483647.));
     input.advance(state,index);
-    if (t.note.noteTriggered) {
+    if (waiting || t.note.noteTriggered) {
       // Only a sample attack can be split inside a render callback. Keep
       // any immediately following tick pending until the next callback.
-      if (!d.blocked && t.note.instrument<PROJECT_MAX_INSTRUMENTS &&
-          state->p->instruments[t.note.instrument].type==InstrumentType::Sample)
+      if (!d.blocked && (waiting || (t.note.instrument<PROJECT_MAX_INSTRUMENTS &&
+          state->p->instruments[t.note.instrument].type==InstrumentType::Sample)))
         d.delay=std::clamp(int(std::lround(due*d.tickFrames)),0,d.tickFrames-1);
       break;
     }
   }
   --d.lead;
+}
+
+static void resolveInteractionRow(ChipNomadState* engine,int index) {
+  auto& state=engine->playbackState;
+  auto& track=state.tracks[index];
+  auto& pending=state.activityRows[index];
+  const unsigned bit=1u<<index;
+  state.activityWaiting&=~bit;
+  if (playbackInteractionRest(engine,index,pending)) {
+    if (track.earlyRow>=0) {
+      track.earlyRestSong=pending.song;
+      track.earlyRestChain=pending.chain;
+    }
+    track.drift.delay=0;
+    track.drift.elapsed=track.drift.wide ? std::min(3,pending.previousElapsed+1):pending.previousElapsed;
+    return;
+  }
+  // An early read has restored its old cursor. Re-use the exact nominal
+  // position for transpose, Cycle and liveStep, then return to the clock.
+  std::swap(track.songRow,pending.song);
+  std::swap(track.chainRow,pending.chain);
+  std::swap(track.phraseRow,pending.step);
+  std::swap(track.cyclePhase,pending.phase);
+  readPhraseRowDirect(&state,index,&pending.row,0,1);
+  std::swap(track.songRow,pending.song);
+  std::swap(track.chainRow,pending.chain);
+  std::swap(track.phraseRow,pending.step);
+  std::swap(track.cyclePhase,pending.phase);
+  if (track.note.noteTriggered) state.activityPlayed|=bit;
 }
 
 int playbackNextFrame(ChipNomadState* chipNomadState) {
@@ -3003,6 +3057,23 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
   int chipIdx = 0;
   int chipTracksCount = projectGetChipTracks(p, chipIdx);
   int nextChipTrackIdx = chipTracksCount;
+
+  state->activityWaiting=0;
+  auto finish=[&](int trackIdx,int chipIdx,bool live) {
+    auto* track=&state->tracks[trackIdx];
+    auto& drift=track->drift;
+    if (!live) applyMidiInput(state,trackIdx);
+    nextFrame(state, trackIdx, chipIdx);
+    if (!live && drift.delay && (!track->note.noteTriggered || track->note.noteKilled ||
+        track->note.noteReleased || track->chordVoiceCount!=1 || track->midiHeld ||
+        (!state->trackEnabled[trackIdx] && chipNomadState->stemInteractionSource!=trackIdx+1))) drift.delay=0;
+    syncLayerTracks(state, trackIdx);
+  };
+  auto chipFor=[&](int index) {
+    int owner=0, end=projectGetChipTracks(p,0);
+    while (index>=end && owner+1<p->chipsCount) end+=projectGetChipTracks(p,++owner);
+    return owner;
+  };
 
   DriftInput inputs[PROJECT_MAX_TRACKS];
   prepareDriftInputs(state,inputs);
@@ -3068,12 +3139,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
       } else advanceWithTiming(chipNomadState,trackIdx,frames);
     }
 
-    applyMidiInput(state, trackIdx);
-    nextFrame(state, trackIdx, chipIdx);
-    if (drift.delay && (!track->note.noteTriggered || track->note.noteKilled ||
-        track->note.noteReleased || track->chordVoiceCount!=1 || track->midiHeld ||
-        (!state->trackEnabled[trackIdx] && chipNomadState->stemInteractionSource!=trackIdx+1))) drift.delay=0;
-    syncLayerTracks(state, trackIdx);
+    if (!(state->activityWaiting&(1u<<trackIdx))) finish(trackIdx,chipIdx,false);
 
     // Check if the track is still playing something
     if (track->songRow == EMPTY_VALUE_16) {
@@ -3106,12 +3172,15 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
     restartStructuralLFOs(state, trackIdx, 1, 1);
     skipZeroGrooveRows(state, trackIdx);
     readPhraseRow(state, trackIdx, 0,chipNomadState);
-    int ownerChip = 0, end = projectGetChipTracks(p, 0);
-    while (trackIdx >= end && ownerChip + 1 < p->chipsCount)
-      end += projectGetChipTracks(p, ++ownerChip);
-    nextFrame(state, trackIdx, ownerChip);
-    syncLayerTracks(state, trackIdx);
+    if (!(state->activityWaiting&(1u<<trackIdx))) finish(trackIdx,chipFor(trackIdx),true);
     hasActiveTracks = 1;
+  }
+
+  // Every source now has its final note, gain inputs and intra-tick delay.
+  if (state->activityWaiting) for (int i=0;i<state->p->tracksCount;++i) {
+    if (!(state->activityWaiting&(1u<<i))) continue;
+    resolveInteractionRow(chipNomadState,i);
+    finish(i,chipFor(i),readyTracks&(1u<<i));
   }
 
   // Output registers for all chips

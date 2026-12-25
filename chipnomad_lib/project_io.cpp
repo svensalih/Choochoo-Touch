@@ -1116,7 +1116,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 28.0") == 0) {
+    if (strcmp(version, " 29.0") == 0) {
+      projectFileVersion = 29;
+    } else if (strcmp(version, " 28.0") == 0) {
       projectFileVersion = 28;
     } else if (strcmp(version, " 27.0") == 0) {
       projectFileVersion = 27;
@@ -1740,18 +1742,22 @@ static int projectLoadInternal(FILE* file, Project* project) {
   }
   // Keep the entire optional graph transactional. A v28 file needs at
   // least one valid edge. The on-disk target is zero-based like Drift.
-  bool hasInteraction=false;
+  // v29 records the mode on every link and needs at least one Activity
+  // receiver. Removing the last one recovers the exact v28 encoding.
+  bool hasInteraction=false,hasInteractionActivity=false;
   constexpr char interactionTag[]="## AMBR interaction";
   while ((line=peekLine(file)) && !strncmp(line,interactionTag,sizeof(interactionTag)-1)) {
-    int t,source,amount,recovery;
+    int t,source,amount,recovery,activity=0;
     char check[64];
     auto& g=p.grooveSettings;
     bool valid=projectFileVersion>=28 &&
-      sscanf(line+sizeof(interactionTag)-1," %3d %3d %3d %3d",&t,&source,&amount,&recovery)==4 &&
+      sscanf(line+sizeof(interactionTag)-1," %3d %3d %3d %3d %1d",&t,&source,&amount,&recovery,&activity)==
+        (projectFileVersion==29 ? 5:4) && activity>=0 && activity<=1 &&
       g.canInteract(t,source,p.tracksCount) && !g.interaction[t].source &&
       amount>=0 && amount<=100 && recovery>=0 && recovery<=4;
     if (valid) {
-      snprintf(check,sizeof(check),"%s %d %d %d %d",interactionTag,t,source,amount,recovery);
+      snprintf(check,sizeof(check),projectFileVersion==29 ? "%s %d %d %d %d %d":"%s %d %d %d %d",
+               interactionTag,t,source,amount,recovery,activity);
       valid=!strcmp(check,line);
     }
     if (!valid) {
@@ -1759,11 +1765,12 @@ static int projectLoadInternal(FILE* file, Project* project) {
       projectFree(&p);
       return 1;
     }
-    g.interaction[t]={uint8_t(source),uint8_t(amount),uint8_t(recovery)};
+    g.interaction[t]={uint8_t(source),uint8_t(amount),uint8_t(recovery),uint8_t(activity)};
+    hasInteractionActivity|=activity!=0;
     consumeLine(file);
     hasInteraction=true;
   }
-  if (projectFileVersion==28 && !hasInteraction) {
+  if ((projectFileVersion==28 && !hasInteraction) || (projectFileVersion==29 && !hasInteractionActivity)) {
     snprintf(projectFileError,40,"Missing Interaction");
     projectFree(&p);
     return 1;
@@ -2403,7 +2410,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (detail.any() && format<25) format=25;
     }
   }
-  for (auto link:project->grooveSettings.interaction) if (link.source) format=28;
+  for (auto link:project->grooveSettings.interaction) if (link.source) {
+    if (link.activity) { format=29; break; }
+    format=28;
+  }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2560,7 +2570,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
   }
   if (format>=28) for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
     auto link=gs.interaction[i];
-    if (link.source) fprintf(file,"## AMBR interaction %d %d %d %d\n",i,link.source,link.amount,link.recovery);
+    if (!link.source) continue;
+    fprintf(file,"## AMBR interaction %d %d %d %d",i,link.source,link.amount,link.recovery);
+    if (format>=29) fprintf(file," %d",link.activity);
+    fputc('\n',file);
   }
   auto writeNames=[&](char kind,const auto& items) {
     int id=0;

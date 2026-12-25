@@ -345,7 +345,7 @@ struct Surface {
     if (mode==Page::sampler && r==1) return 4;
     if (r < 2) return 5;
     if (mode==Page::mixer && trackFXOpen && interactionOpen)
-      return r==3 || r==4 ? 4:r==14 ? 2:1;
+      return r==3 || r==4 ? 4:r==6 || r==14 ? 2:1;
     if (mode==Page::mixer && trackFXOpen && r>=4)
       return r==4 || r==13 ? 2:r==14 ? 3:1;
     if (mode==Page::mixer) return 4;

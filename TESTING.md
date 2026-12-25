@@ -1,3 +1,25 @@
+# AMBR 0.3.0 Preview 24
+
+## Telefonprov med eget projekt
+
+Börja med **Save As**. Använd två egna spår med korta samplingar. Välj Speed 100 %, Loop av på instrumentet och eget instrumentnummer och Volume på varje not. Börja utan rad-FX, Tables, Drift och Evolve. Mottagarens fras behöver minst två användbara slag inom Cycle.
+
+- [ ] **01 · Koppla T1 till T2** Öppna Mixer → Track FX. Välj T2 och tryck på Interaction. Under Source for T2 väljer du T1. Växla från Velocity till Activity. Kontrollera att T1 > T2 visas och att båda effektplatserna finns kvar.
+- [ ] **02 · Hör vilka slag som vilar** Välj Thinning 80 % och Recovery 2 beats. Starta med Play. T2 ska lämna mer plats när T1 spelar tätt. Last hit visar Played eller Rest. Med Bypass ska alla vanliga slag komma tillbaka.
+- [ ] **03 · Jämför med Velocity** Stäng av Bypass. Växla mellan lägena medan låten spelar. Velocity sänker styrkan. Activity låter vissa slag vila. Lyssna efter att en lång sampling på T2 får klinga vidare över en vila.
+- [ ] **04 · Prova återhämtningen** Välj Activity och jämför Recovery 0.25 beat med 4 beats. Muta T1. Vid kort Recovery ska T2 få tillbaka sina slag snabbare. Slå på T1 igen. Prova Thinning 0 % och lyssna efter alla ordinarie slag.
+- [ ] **05 · Avbryt och bekräfta** Tryck Cancel och öppna igen. Den tidigare inställningen ska vara kvar. Välj T1, Activity, Thinning 80 % och Apply. Prova Undo och Redo i Track FX. Kontrollera att noterna i Phrase är kvar.
+- [ ] **06 · Spara och öppna** Spara kopian och öppna den i Preview 24. Kontrollera källa, läge, Thinning och Recovery. Testa Source Off → Apply för att koppla loss. Prova även med Drift om du brukar använda det.
+
+## Automatiska kontroller
+
+Kör `bash scripts/test-touch-input.sh` och `make -C tracker -f Makefile.test -j4`. Riktat omprov från tracker efter bygget med `build/tests/run_tests -tc='*Interaction*'`. [Förstudien](docs/AMBR_INTERACTION_ACTIVITY.md) har separata kontroller av jämförelsemodellen.
+
+- Motorproven i test_evolve.cpp jämför vila mot en tom rad med lång svans, insert, Age och not-EQ. De kontrollerar även omvänd spårordning, en ljudram före och efter, ärvda värden, flera mottagare, Evolve, Cycle, 128 steg, chop 128, tidig Chain-övergång, Drift, isolerad WAV och spårinspelning.
+- I kontrollfallet med fyra samtidiga källslag på de första fyra av åtta positioner, Volume 100, Thinning 80 % och Recovery 2 beats från tomt minne spelar mottagaren på plats 1, 3, 5 och 7. Ett enda nåbart slag ger Need 2 hits.
+- Projektprovet kontrollerar blandade länkar i CCT 29, felaktiga fält och återgång till samma CCT 28-fil. test_edit_history.cpp och touch_layout_check.cpp täcker lägesval, båda reglagen, Apply, Cancel, Undo och Redo.
+- Installation, gester, lyssningsprov med egna samplingar och CPU-belastning på telefon återstår. Ingen Android-emulator har använts.
+
 # AMBR 0.3.0 Preview 23
 
 ## Telefonprov med eget projekt

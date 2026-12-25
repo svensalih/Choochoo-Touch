@@ -2317,13 +2317,18 @@ TEST_CASE_FIXTURE(EvolveRig,"Interaction CCT 28 validates the graph, preserves P
 }
 
 #include "track_bounce.h"
+#include "insert_fx.h"
 namespace {
 TEST_CASE("Interaction survives isolated WAV stems and live track bounce without source bleed") {
-  auto measure=[](bool linked,bool bounce) {
+  auto measure=[](bool linked,bool bounce,bool activity=false) {
     EvolveRig x;
     x.p.tracksCount=2;
     x.hit(0,0,false); x.hit(1,0,false);
-    if (linked) x.p.grooveSettings.interaction[1]={1,80,3};
+    if (activity) {
+      x.hit(1,8,false);
+      x.p.phrases[1].rows[0].volume=40;
+    }
+    if (linked) x.p.grooveSettings.interaction[1]={1,80,3,uint8_t(activity)};
     if (bounce) {
       x.begin();
       trackBounceStart(1);
@@ -2346,6 +2351,12 @@ TEST_CASE("Interaction survives isolated WAV stems and live track bounce without
     std::remove(path);
     std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
     REQUIRE(wav.frameCount>0);
+    if (activity) {
+      REQUIRE(wav.frameCount>2000);
+      auto* tail=wav.data+wav.channels*2000;
+      CHECK(*std::max_element(tail,wav.data+wav.channels*wav.frameCount)>0);
+      return int(*std::max_element(wav.data,tail));
+    }
     return int(*std::max_element(wav.data,wav.data+wav.channels*wav.frameCount));
   };
   for (bool bounce:{true,false}) {
@@ -2353,6 +2364,8 @@ TEST_CASE("Interaction survives isolated WAV stems and live track bounce without
     const int dry=measure(false,bounce),wet=measure(true,bounce);
     REQUIRE(dry>0);
     CHECK(double(wet)/dry==doctest::Approx(1.-40./127).epsilon(.005));
+    CHECK(measure(false,bounce,true)>0);
+    CHECK(measure(true,bounce,true)==0);
   }
 }
 
@@ -2402,4 +2415,291 @@ TEST_CASE_FIXTURE(EvolveRig,"Interaction handles chop 128 and preserves resolved
     CHECK(gain(1)==doctest::Approx(trim*(1.-40./127*trim)));
   }
 }
+}
+
+namespace {
+TEST_CASE("Interaction Activity leaves tails, note EQ and Age as an empty row in both track orders") {
+  auto run=[](int dst,bool linked,int block) {
+    EvolveRig x;
+    const int src=1-dst;
+    auto& a=x.p.instruments[0].chip.sample;
+    a.age={100,0,0};
+    insertSelect(&x.p.trackInserts[dst][0],insertDistortion);
+    a.frameCount=14000;
+    free(a.data);
+    a.data=static_cast<int16_t*>(malloc(a.frameCount*sizeof(int16_t)));
+    REQUIRE(a.data);
+    std::fill_n(a.data,a.frameCount,4096);
+    x.hit(dst,0,false); x.hit(dst,8,false);
+    x.hit(src,2,false);
+    if (linked) {
+      x.hit(dst,2,false);
+      auto& row=x.p.phrases[dst].rows[2];
+      row.volume=40;
+      row.noteEQ.hz[0]=300;
+      x.p.grooveSettings.interaction[dst]={uint8_t(src+1),100,3,1};
+    }
+    x.begin();
+    auto out=x.ticks(30,block);
+    auto& track=x.s->playbackState.tracks[dst];
+    CHECK(track.liveStep==0);
+    CHECK(track.note.volume==100);
+    CHECK(track.soundingEQ.hz[0]!=300);
+    CHECK(std::abs(out[2*5000])>.001f);
+    if (linked) CHECK(chipnomadGetPlaybackStatus(x.s.get())->interactionDecision[dst]==InteractionLink::rest);
+    x.ticks(19,block);
+    CHECK(track.liveStep==8);
+    CHECK(x.gain(dst)==doctest::Approx(1));
+    return std::make_pair(out,x.s->sampleVoices[dst][0]->ageAtAttack());
+  };
+  for(int dst:{0,1}) {
+    const auto reference=run(dst,false,250);
+    CHECK(bool(reference==run(dst,true,250)));
+    CHECK(bool(reference==run(dst,true,113)));
+  }
+}
+
+TEST_CASE("Interaction Activity follows exact onset order without moving target timing") {
+  for(int dst:{0,1}) for(int offset:{-125,0,125}) {
+    EvolveRig x;
+    const int src=1-dst;
+    x.hit(src,2,false);x.hit(dst,2,false);x.hit(dst,6,false);
+    x.p.phrases[dst].rows[2].volume=40;
+    x.p.phrases[dst].rows[2].dynamics.micros=offset;
+    x.p.grooveSettings.interaction[dst]={uint8_t(src+1),80,3,1};
+    x.begin();
+    x.ticks(14,79);
+    const auto* reading=chipnomadGetPlaybackStatus(x.s.get());
+    CHECK(reading->interactionDecision[dst]==(offset<0 ? InteractionLink::played:InteractionLink::rest));
+    CHECK(x.s->playbackState.tracks[dst].liveStep==(offset<0 ? 2:-1));
+    CHECK(x.s->playbackState.tracks[src].liveStep==2);
+  }
+}
+
+TEST_CASE("Interaction Activity matches the study and Evolve cannot lose its last hit") {
+  EvolveRig x;
+  for (int i=0;i<8;i++) { x.hit(1,i,false); if (i<4) x.hit(0,i,false); }
+  x.p.grooveSettings.interaction[1]={1,80,3,1};
+  x.begin();
+  for (int i=0;i<8;i++) {
+    x.ticks(i ? 6:1);
+    CHECK(x.s->playbackState.tracks[1].liveStep==i-i%2);
+    CHECK(x.gain(1)==doctest::Approx(1));
+    CHECK(chipnomadGetPlaybackStatus(x.s.get())->interactionDecision[1]==
+          (i%2 ? InteractionLink::rest:InteractionLink::played));
+  }
+  EvolveRig y;
+  for (int i=0;i<2;i++) { y.hit(0,i,false); y.hit(1,i); }
+  auto& e=y.p.phrases[1].evolve;
+  e.velocity=75;e.activity=50;e.followVelocity=1;e.frozen=1;e.frozenTick=96;
+  y.p.grooveSettings.interaction[1]={1,100,3,1};
+  y.begin();
+  for (int lap=0;lap<3;++lap) {
+    y.ticks(lap ? 90:1);
+    CHECK(y.s->playbackState.tracks[1].liveStep!=0);
+    y.ticks(6);
+    CHECK(y.s->playbackState.tracks[1].liveStep==1);
+    CHECK(chipnomadGetPlaybackStatus(y.s.get())->interactionDecision[1]==InteractionLink::played);
+  }
+}
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Interaction Activity never consumes inherited state or changes independent tracks") {
+  p.grooveSettings.interaction[1]={1,100,4,1};
+  p.grooveSettings.interaction[2]={1,100,4,1};
+  p.song[0][2]=2;
+  chainClear(&p.chains[2]);p.chains[2].rows[0].phrase=2;
+  phraseClear(&p.phrases[2]);
+  for (int i=0;i<4;i++) hit(0,i,false);
+  for (int t:{1,2}) {
+    hit(t,0,false);hit(t,1,false);hit(t,3,false);
+    p.phrases[t].rows[1].volume=40;
+  }
+  hit(1,2,false);
+  p.phrases[1].rows[2].instrument=EMPTY_VALUE_8;
+  p.phrases[1].rows[2].volume=EMPTY_VALUE_16;
+  begin();ticks(7);
+  CHECK(s->playbackState.tracks[1].liveStep==1);
+  CHECK(s->playbackState.tracks[2].liveStep==0);
+  ticks(6);
+  CHECK(s->playbackState.tracks[1].note.volume==40);
+  CHECK(s->playbackState.tracks[1].liveStep==2);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Interaction Activity consumes an early rest across Chain boundaries once") {
+  p.grooveSettings.interaction[1]={1,100,4,1};
+  hit(0,15,false);
+  hit(1,0,false);hit(1,8,false);
+  p.phrases[1].rows[0].timing=-2;
+  p.phrases[1].rows[0].volume=40;
+  p.chains[1].rows[1].phrase=1;
+  begin();ticks(95,81);
+  auto& track=s->playbackState.tracks[1];
+  CHECK(track.liveStep==8);
+  CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::rest);
+  ticks(3,81);
+  CHECK(track.chainRow==1);
+  CHECK(track.liveStep==8);
+  CHECK(track.liveChain==0);
+  ticks(47);
+  CHECK(track.liveChain==1);
+}
+
+TEST_CASE("Interaction Activity respects late source timing, source rests, mute and trim") {
+  for (int mode=0;mode<6;mode++) {
+    CAPTURE(mode);
+    EvolveRig x;
+    x.p.grooveSettings.interaction[1]={1,80,3,1};
+    x.hit(0,2,false);
+    x.hit(1,2,false);x.hit(1,5,false);
+    x.p.phrases[1].rows[2].volume=70;
+    auto& row=x.p.phrases[0].rows[2];
+    if (mode==1) row.dynamics.micros=10000;
+    if (mode==2) row.dynamics.rest=1;
+    if (mode==3) {
+      row.dynamics.input=100;row.dynamics.gain=32768;
+      row.volume=row.dynamics.level();
+    }
+    if (mode==4) {
+      auto& e=x.p.phrases[0].evolve;
+      e.select(2,true);e.velocity=75;e.frozen=1;e.frozenTick=96;
+    }
+    x.begin();
+    if (mode==5) {
+      uint8_t enabled[PROJECT_MAX_TRACKS]={0,1};
+      REQUIRE(chipnomadQueueTrackEnabled(x.s.get(),enabled));
+    }
+    x.ticks(14,101);
+    CHECK(x.s->playbackState.tracks[1].liveStep==(mode ? 2:-1));
+    CHECK(chipnomadGetPlaybackStatus(x.s.get())->interactionDecision[1]==
+          (mode ? InteractionLink::played:InteractionLink::rest));
+  }
+}
+
+TEST_CASE("Interaction Activity handles chop 128, preview, bypass, cancel and apply") {
+  EvolveRig x;
+  auto& a=x.p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeAuto,128);
+  for (int i=1;i<128;i++) a.sliceBounds[i]=i*5;
+  for (int i=0;i<8;i++) {
+    x.hit(0,i,false);x.hit(1,i,false);
+    auto& row=x.p.phrases[1].rows[i];
+    REQUIRE(touch::writeChop(row,(i%2) ? 127:0,0,x.p.pitchTable.length));
+    row.volume=(i%2) ? 40:127;
+  }
+  x.begin();
+  const InteractionLink link{1,100,3,1};
+  chipnomadInteractionPreview(x.s.get(),1,link);
+  x.ticks(7);
+  auto& t=x.s->playbackState.tracks[1];
+  REQUIRE(t.liveStep==0);
+  chipnomadInteractionPreview(x.s.get(),1,link,true);
+  x.ticks(12);CHECK(t.liveStep==3);
+  chipnomadInteractionPreview(x.s.get(),-1,{});
+  x.ticks(12);CHECK(t.liveStep==5);
+  CHECK_FALSE(x.p.grooveSettings.interaction[1].source);
+  x.p.grooveSettings.interaction[1]=link;
+  chipnomadInteractionPreview(x.s.get(),1,link,false,true);
+  REQUIRE(chipnomadQueueProjectRefresh(x.s.get()));
+  x.ticks(12);CHECK(t.liveStep==6);
+}
+
+TEST_CASE("Interaction Activity with linked Drift, Age and Cycle is block independent") {
+  auto run=[](int block,int mode) {
+    EvolveRig x;
+    auto& g=x.p.grooveSettings;
+    for (int i=0;i<5;i++) {
+      x.hit(0,i,false);x.hit(1,i,false);
+      x.p.phrases[1].rows[i].volume=(i%2) ? 40:127;
+    }
+    x.p.phrases[1].cycle=5;x.p.phrases[1].continueCycle=true;
+    x.p.instruments[0].chip.sample.age={70,0,0};
+    g.drift[0]={17,1,0,DriftSettings::Behind,0,DriftSettings::Hold};
+    g.links[1]={1,100};
+    if (mode) g.interaction[1]={1,uint8_t(mode==2 ? 0:80),3,1};
+    x.begin();
+    if (mode==3) chipnomadInteractionPreview(x.s.get(),1,g.interaction[1],true);
+    return x.ticks(205,block);
+  };
+  const auto dry=run(250,0);
+  CHECK(bool(dry==run(250,2)));
+  CHECK(bool(dry==run(250,3)));
+  const auto wet=run(250,1);
+  CHECK(bool(wet!=dry));
+  CHECK(bool(wet==run(113,1)));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Interaction Activity CCT 29 keeps mixed links and returns to the original bytes") {
+  const char* path="build/tests/interaction29.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& g=p.grooveSettings;
+  hit(0,0,false);hit(1,1,false);
+  p.phrases[0].rows[0].dynamics.pitchCents=44;
+  g.interaction[7]={1,60,2,0};
+  const auto old=roundTrip();
+  REQUIRE(old.find("Module 28.0")!=std::string::npos);
+  g.interaction[1]={1,90,4,1};
+  const auto active=roundTrip();
+  CHECK(active.find("Module 29.0")!=std::string::npos);
+  const std::string tag="## AMBR interaction 1 1 90 4 1";
+  auto i=active.find(tag);
+  REQUIRE(i!=std::string::npos);
+  CHECK(other.p.grooveSettings.interaction[1]==g.interaction[1]);
+  CHECK(other.p.grooveSettings.interaction[7]==g.interaction[7]);
+  CHECK(other.p.phrases[0].rows[0].dynamics.pitchCents==44);
+  for(auto suffix:{""," 2"," 0"," 1 0"," -1"," 10"," 1x"}) {
+    auto copy=active;
+    copy.replace(i+tag.size()-2,2,suffix);
+    std::ofstream(path,std::ios::binary)<<copy;
+    CHECK(projectLoad(&other.p,path)!=0);
+    REQUIRE(other.p.grooveSettings.interaction[1]==g.interaction[1]);
+  }
+  g.interaction[1]={};
+  CHECK(roundTrip()==old);
+  CHECK_FALSE(other.p.grooveSettings.interaction[1].source);
+  CHECK_FALSE(other.p.grooveSettings.interaction[7].activity);
+  g.interaction[7]={};
+  CHECK(roundTrip().find("Module 27.0")!=std::string::npos);
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Interaction Activity ranks up to 128 hits and protects a single Cycle hit") {
+  p.grooveSettings.interaction[1]={1,100,4,1};
+  auto& ph=p.phrases[1];
+  ph.length=128;
+  hit(0,0,false);
+  for (int i=0;i<128;++i) hit(1,i,false);
+  ph.rows[0].volume=20;
+  ph.rows[127].volume=127;
+  SUBCASE("one reachable hit, including an edited Cycle") {
+    ph.cycle=1;
+    begin();ticks(1);
+    auto& t=s->playbackState.tracks[1];
+    CHECK(t.liveStep==0);
+    CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::needTwo);
+    ph.cycle=0;
+    REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+    // At 6 ticks the source memory can rest 47 of 128 positions.
+    // The second hit is near the middle of the tie break, the fourth
+    // near the last quarter (41 positions still rest at tick 18).
+    ticks(6);
+    CHECK(t.liveStep==1);
+    CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::played);
+    ticks(12);
+    CHECK(t.liveStep==2);
+    CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::rest);
+  }
+  SUBCASE("full phrase with multiple source wraps") {
+    begin();ticks(1);
+    CHECK(s->playbackState.tracks[1].liveStep==-1);
+    ticks(6*127,113);
+    CHECK(s->playbackState.tracks[1].liveStep==127);
+    CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::played);
+  }
 }

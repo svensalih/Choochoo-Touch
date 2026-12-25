@@ -88,6 +88,7 @@ struct EvolveReading {
 };
 
 struct PlaybackStatus {
+  uint8_t interactionDecision[PROJECT_MAX_TRACKS]; // InteractionLink::Decision
   uint8_t interactionLevel[PROJECT_MAX_TRACKS]; // remaining percent + 1, zero until first hit
   EvolveReading evolve[PROJECT_MAX_TRACKS];
   SampleAgeReading lastAge[PROJECT_MAX_TRACKS];

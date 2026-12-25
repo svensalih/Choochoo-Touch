@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 23 · Separat testgren
+Android · 0.3.0 Preview 24 · Separat testgren
 
-## Förstudie • Interaction Activity
+## Preview 24 • Interaction Activity
 
-[Förstudien](docs/AMBR_INTERACTION_ACTIVITY.md) och [den tysta modellen](tools/ambr_interaction_activity/model.html) visar hur källspåret kan påverka vilka slag som får vila. Förslaget prioriterar starka anslag och skyddar det första spelbara när Evolve Activity också gallrar.
+**Implementerad för lyssningsprov.** I Mixer → Track FX → Interaction kan mottagaren välja Velocity eller Activity. Activity ger plats åt ett annat spår genom att låta svaga slag vila först. En tidigare sampling kan klinga vidare. [Användning och bakgrund](docs/AMBR_INTERACTION_ACTIVITY.md) och [tyst jämförelse](tools/ambr_interaction_activity/model.html).
 
-**Nästa beslut.** Utvärdera om samspelet i Preview 23 är musikaliskt användbart. Vid separat klartecken rekommenderas först ett avgränsat motorprov på Extra High. Kontrollera att vila bevarar klingande ljud, att samtidiga slag behandlas lika oavsett spårordning och att Drift ger rätt beslut. Ingen Preview 24 eller ändring av CCT ingår i förstudien.
+**Nästa avstämning.** Gör [telefonprovet](TESTING.md) med egna samplingar. Lyssna särskilt på accenter, långa svansar, övergången vid Drift och återhämtningen efter att källan tystnar. Utvärdera innan fler lägen införs. Nästa uppdatering kräver eget klartecken och en rekommendation om nivå.
 
 ## Preview 23 • Interaction
 

@@ -314,7 +314,7 @@ int main() {
     }
     touch::interactionOpen=true;
     for (int r=0;r<15;++r) {
-      int count=r==0?6:r==1?5:r==3 || r==4?4:r==14?2:1;
+      int count=r==0?6:r==1?5:r==3 || r==4?4:r==6 || r==14?2:1;
       assert(effects.columnsAt(r)==count);
       for (int c=0;c<count;++c) {
         auto box=effects.bounds(r,c);

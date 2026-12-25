@@ -1,5 +1,18 @@
 # Interaction Activity i AMBR
 
+## Användning i Preview 24
+
+**Låt ett spår skapa utrymme för ett annat.** Välj mottagaren T2 i **Mixer → Track FX**, öppna **Interaction**, tryck på källan T1 och välj **Activity**. T1 fortsätter som vanligt. När T1 spelar tätt kan svagare slag på T2 vila. När T1 tystnar kommer fler av T2:s slag tillbaka. Tidigare toner kan klinga vidare. Alla noter ligger kvar i Phrase.
+
+- Börja med två eller fler korta samplingar eller chops i mottagarens fras. Samma instrument går bra. Använd eget instrumentnummer och Volume på varje rad, Speed 100 %, Loop av och inga andra effekter på raderna. Kontrollera även vilka steg Cycle når.
+- Prova **Thinning 80 %** och **Recovery 2 beats**. Thinning anger hur starkt källan påverkar mottagaren. Antalet vilande slag varierar. Längre Recovery ger ett längre minne av källans anslag. **Last hit** visar Played eller Rest för det senaste beslutet. En ensam spelbar rad får alltid spela. Då visas Need 2 hits.
+- Jämför med **Bypass** eller växla till **Velocity** för att höra samma påverkan som sänkt nivå. **Cancel** lämnar inställningarna som de var. **Apply** bekräftar ändringen och **Source Off → Apply** kopplar bort den.
+- Använd **Save As** för en egen kopia. Projekt med Interaction Activity sparas i CCT 29. Enbart Velocity behåller CCT 28. Uppspelningsminnet börjar om vid ny start.
+
+Se [motorbeslut](../ARCHITECTURE.md), [telefonprov och resultat](../TESTING.md) och [begränsningar](../KNOWN_ISSUES.md). Nedan följer den ursprungliga studien av Preview 23. Dess förslag och öppna frågor avser läget före implementationen.
+
+---
+
 **Teknisk förstudie på High · Underlag för beslut efter Preview 23**
 
 [Öppna den tysta modellen](../tools/ambr_interaction_activity/model.html) genom att hämta HTML-filen och öppna den i en webbläsare. Modellen använder inga ljudfiler. Activity mellan spår finns ännu bara i försöket. Appen och dess projektformat är oförändrade.

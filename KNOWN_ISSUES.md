@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 24
+
+- **Need 2 hits** visas när en ensam användbar rad passerar. Om alla rader är olämpliga kan Last hit stå kvar på ett streck. Välj två eller fler fristående one-shots eller chops i mottagarens fras inom Cycle, med eget instrument, positiv Volume, Speed 100 % och normalt sex tick per steg. Undvik Loop, stretch, Tables, modulation och andra radkommandon än ett explicit Slice.
+- Thinning anger känslighet. Vid svag källa, gles rytm, ärvda värden eller egen Evolve Activity kan fler slag skyddas än man väntar sig. Last hit avser det senaste beslutet i Interaction. Källans Mute slutar fylla minnet och Recovery avgör när det är tomt.
+- Cancel återgår till sparade inställningar för kommande slag. Det går inte att spela tidigare vilor i efterhand eller backa den Age-historik som uppstod under provlyssning. Vid Drift kan en enda ljudram avgöra om ett slag vilar.
+- Installation, lyssning och belastning med flera samtidiga spår på fysisk telefon återstår. Börja med Save As eftersom Preview 23 inte kan läsa projekt med Interaction Activity. Växla samtliga sådana länkar till Velocity eller Source Off och bekräfta innan du sparar för en äldre version.
+
 # AMBR 0.3.0 Preview 23
 
 - Lyssningsprov och installation på fysisk telefon återstår. Med Drift kan ett anslag gå från lite tidigare till exakt samtidigt och få en märkbar nivåändring.

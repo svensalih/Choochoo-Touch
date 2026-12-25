@@ -1,5 +1,9 @@
 # Interaction i AMBR
 
+## Användning i Preview 24
+
+**Velocity** sänker nivån på kommande slag. **[Activity](AMBR_INTERACTION_ACTIVITY.md)** låter en del av slagen vila. Välj ett läge per mottagare direkt under Source Off. Enbart Velocity fungerar som i Preview 23. Börja med Save As när du vill prova Activity.
+
 ## Användning i Preview 23
 
 Välj mottagarspår i **Mixer → Track FX → Interaction**. Tryck på ett annat spår under **Source for**. Ett streck visar ett otillgängligt val. Dra på **Max reduction** och **Recovery**. **Last hit 69 %** betyder att 69 % av mottagarens egen nivå blev kvar på det senaste giltiga anslaget. Med **Bypass** kan du jämföra i uppspelning. **Apply** bekräftar länken och **Cancel** lämnar utan att spara. **Source Off → Apply** kopplar loss spåret.

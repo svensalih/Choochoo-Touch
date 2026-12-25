@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 24
+
+- **Mixer → Track FX → Interaction** har två lägen per mottagare. Velocity behåller den tidigare dämpningen. Activity låter svagare slag vila först när källan spelar tätt. Länken använder ingen effektplats.
+- Dra på **Thinning** och **Recovery** under Play. **Last hit** visar Played eller Rest. Med ett enda användbart anslag visas Need 2 hits. Jämför med Bypass, lämna med Cancel eller bekräfta med Apply. Undo och Redo omfattar hela ändringen.
+- Ett vilande anslag låter tidigare ljud klinga vidare och lämnar noterna i Phrase orörda. Samtidiga slag räknas med källan först oavsett spårnummer. Evolve-vilor, Cycle, chop 128, separata WAV-filer och inspelning av spår ingår i motorproven.
+- **Använd Save As för en kopia.** Interaction Activity kräver CCT 29 och Preview 24. Enbart Velocity använder fortfarande CCT 28. Separat Androidpaket med versionskod 97.
+
 # Teknisk förstudie av Interaction Activity
 
 - [Underlag](docs/AMBR_INTERACTION_ACTIVITY.md), [tyst jämförelse](tools/ambr_interaction_activity/model.html) och fristående kontrollprogram för tre sätt att låta anslag vila. Provade särskilt Drift, chop 128 och överlappande vilor från Evolve.
