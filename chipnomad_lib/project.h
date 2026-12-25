@@ -411,12 +411,29 @@ struct StepEQ {
   uint8_t q[3]; // Zero uses the original bandwidth for this band.
 };
 
+// Source is 1..tracks, zero disconnects. Recovery indexes 1/4 to 4 beats.
+struct InteractionLink {
+  uint8_t source, amount, recovery;
+  bool operator==(const InteractionLink& other) const {
+    return source==other.source && amount==other.amount && recovery==other.recovery;
+  }
+};
+
 struct GrooveSettings {
   // 0 inherits. 50..75 are sixteenths, 150..175 are eighths.
   uint8_t global, track[PROJECT_MAX_TRACKS];
   uint8_t masterBypass;
   DriftSettings drift[PROJECT_MAX_TRACKS];
   DriftLink links[PROJECT_MAX_TRACKS];
+  InteractionLink interaction[PROJECT_MAX_TRACKS];
+  // Independent of Drift. A source may drive several targets but cannot
+  // itself be a target. This also excludes self-links and all cycles.
+  bool canInteract(int target,int source,int count) const {
+    if (count>PROJECT_MAX_TRACKS || target<0 || target>=count || source<1 ||
+        source>count || target+1==source || interaction[source-1].source) return false;
+    for (int i=0;i<count;++i) if (interaction[i].source==target+1) return false;
+    return true;
+  }
   bool canFollow(int track,int source,int tracks) const {
     if (tracks>PROJECT_MAX_TRACKS || track<0 || track>=tracks || source<1 ||
         source>tracks || source==track+1 || links[source-1].source) return false;

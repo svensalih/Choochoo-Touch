@@ -88,6 +88,7 @@ struct EvolveReading {
 };
 
 struct PlaybackStatus {
+  uint8_t interactionLevel[PROJECT_MAX_TRACKS]; // remaining percent + 1, zero until first hit
   EvolveReading evolve[PROJECT_MAX_TRACKS];
   SampleAgeReading lastAge[PROJECT_MAX_TRACKS];
   PlaybackTrackState tracks[PROJECT_MAX_TRACKS];
@@ -154,6 +155,9 @@ struct ChipNomadState {
   uint32_t insertResetSeen[PROJECT_MAX_TRACKS];
   uint8_t insertValues[PROJECT_MAX_TRACKS][2][8];
   uint8_t insertActive[PROJECT_MAX_TRACKS];
+  // WAV stem isolation gates audio only. Keep the receiver's source
+  // (1-based, 0 in live playback) available for onset timing and strength.
+  uint8_t stemInteractionSource;
   uint8_t trackMixMask;
   uint8_t audioInputRoutedTrackMask;
   uint8_t audioModTrackMask;
@@ -289,6 +293,10 @@ const float* chipnomadReadSpectrum(ChipNomadState* state);
 
 int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
                                 const GrooveSettings& groove);
+// A single touch editor publishes a small draft without copying the project.
+// A negative track cancels. Apply adopts its running history on publication.
+void chipnomadInteractionPreview(ChipNomadState* state,int track,InteractionLink link,
+                                bool bypass=false,bool apply=false);
 int chipnomadQueueProjectRefresh(ChipNomadState* state);
 // Main-thread control around audio-device pause/reconfiguration.
 void chipnomadRequestClapStop(ChipNomadState* state);

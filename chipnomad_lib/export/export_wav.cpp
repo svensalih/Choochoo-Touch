@@ -90,6 +90,7 @@ ExporterWAV::ExporterWAV(const char* path, Project* project, int startRow, int s
   renderBuffersReady = chipnomadReserveRenderBuffers(chipnomadState, renderFrames) == 0;
 
   if (stems) {
+    chipnomadState->stemInteractionSource = project->grooveSettings.interaction[0].source;
     for (int t = 0; t < PROJECT_MAX_TRACKS; t++) {
       chipnomadState->playbackState.trackEnabled[t] = (t == 0) ? 1 : 0;
     }
@@ -120,6 +121,8 @@ int ExporterWAV::next() {
       if (currentTrack >= fileCount) {
         return -1;
       }
+      chipnomadState->stemInteractionSource =
+        chipnomadState->audioProject.grooveSettings.interaction[currentTrack].source;
       playbackStartSong(&chipnomadState->playbackState, firstSongRow, 0, 0);
       for (int t = 0; t < PROJECT_MAX_TRACKS; t++) {
         chipnomadState->playbackState.trackEnabled[t] = (t == currentTrack) ? 1 : 0;

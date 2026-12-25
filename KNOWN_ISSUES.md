@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 23
+
+- Lyssningsprov och installation på fysisk telefon återstår. Med Drift kan ett anslag gå från lite tidigare till exakt samtidigt och få en märkbar nivåändring.
+- Välj vanliga framåtriktade one-shots eller chops med Speed 100 %, eget instrument och positiv volym på raden. Loop, stretch, lager, ackord, modulation, Tables och andra radkommandon än ett explicit Slice ingår inte. **Last hit** visar kvarvarande andel för senaste giltiga anslaget, även medan en lång ton klingar. Mätaren visar ingen ljudnivå i dB.
+- Källans anslagsstyrka styr minnet. Mute eller Solo som tystar källan stoppar nya bidrag. Ett neddraget volymreglage i Mixer låter kopplingen fortsätta. Förlyssning av en enskild cell driver inte minnet.
+- CCT 28 kräver Preview 23. Behåll originalet med Save As. Efter Source Off och Apply på samtliga mottagare väljer nästa sparning lägsta format som övriga funktioner kräver.
+
 # AMBR 0.3.0 Preview 22
 
 - Test på fysisk Androidtelefon återstår. Kontrollera särskilt korta tryck på namn nära siffrorna och att alla val kan nås på en liten skärm.

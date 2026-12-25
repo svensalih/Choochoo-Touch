@@ -11,6 +11,7 @@
 #include "synth/sample_voice.h"
 #include "synth/sample_age.h"
 #include "phrase_evolve.h"
+#include "interaction.h"
 #include "synth/soundbank_voice.h"
 #include "synth/scwf_voice.h"
 #undef LUT_FM_FREQUENCY_QUANTIZER
@@ -343,6 +344,7 @@ class AudioCommandQueue {
   MidiRecording midiRecording;
   SampleAgeMemory sampleAge;
   EvolveMemory evolve;
+  InteractionEngine interaction;
   struct SendRamps { LiveSendRamp reverb, delay; };
   SendRamps sends[PROJECT_MAX_TRACKS]{};
 
@@ -682,6 +684,7 @@ class AudioCommandQueue {
       }
     }
 #endif
+    interaction.published(snapshot.interactionCommit,snapshot.project.grooveSettings);
     sampleAge.reconcile(state->audioProject,snapshot.project);
     evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
     publishRows(state->audioProject,snapshot.project);
@@ -1044,6 +1047,7 @@ class AudioCommandQueue {
     PlaybackStatus& status = statusSlots_[slot].value;
     memcpy(status.tracks, playback->tracks, sizeof(status.tracks));
     memcpy(status.evolve,evolve.active,sizeof(status.evolve));
+    memcpy(status.interactionLevel,interaction.last,sizeof(status.interactionLevel));
     memcpy(status.lastAge, sampleAge.last, sizeof(status.lastAge));
     for (int track = 0; track < PROJECT_MAX_TRACKS; ++track)
       for (int lane = 0; lane < INSTRUMENT_LAYER_COUNT; ++lane) {
@@ -1083,6 +1087,7 @@ class AudioCommandQueue {
   struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; };
   struct ProjectSnapshot {
     Project project{};
+    uint32_t interactionCommit=0;
     int auditionIndex=-1;
     PreparedBlends blends;
     BeadsPool::Handle beads[BeadsPool::capacity];
@@ -1138,6 +1143,7 @@ class AudioCommandQueue {
     }
     publishRows(projectSlots_[slot].value.project,project);
     projectSlots_[slot].value.auditionIndex=audition ? index:-1;
+    projectSlots_[slot].value.interactionCommit=interaction.publication();
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
     if (groove) snapshot.grooveSettings=*groove;
@@ -2721,6 +2727,10 @@ const float* chipnomadReadSpectrum(ChipNomadState* state) {
   return block ? block->samples:nullptr;
 }
 
+void chipnomadInteractionPreview(ChipNomadState* state,int track,InteractionLink link,bool bypass,bool apply) {
+  if (state && state->audioCommands) state->audioCommands->interaction.edit(track,link,bypass,apply);
+}
+
 int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
                                 const GrooveSettings& groove) {
   return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
@@ -3048,6 +3058,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     chipnomadMidiPanic(state);
     playbackStop(&state->playbackState);
     state->audioCommands->sampleAge.begin();
+    state->audioCommands->interaction.reset();
     state->audioCommands->evolve.begin();
     state->monkPreview->kill();state->sidPreview->kill();state->fourOpPreview->kill();state->dx7Preview->kill();state->opllPreview->kill(); state->oplPreview->kill();state->simpleChipPreview->kill(); state->opllPreviewTrack = -1;
   }
@@ -3118,6 +3129,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   // A natural song end has no Stop command. Clear the clock before the
   // next launch reads its first row and consults Activity in playbackNextFrame.
   if (transportWasPlaying && !transportPlaying) state->audioCommands->evolve.begin();
+  if (transportWasPlaying!=transportPlaying) state->audioCommands->interaction.reset();
   midiRouterMasterTick(state->midiRouter, transportPlaying, dueMicros);
   // Mute/solo changes gate the mix in either direction. Correct their output
   // boundary just like a stop, without altering voice or transport state.
@@ -4282,10 +4294,29 @@ static uint8_t sampleRegion(const PlaybackTrackState& track,int slot,uint8_t cou
   return pitch==EMPTY_VALUE_8 ? 0:pitch%count;
 }
 
+// Inspect the sequencer's resolved hit. Do not rank Activity a second time,
+// infer an attack from a non-empty row, or count a deferred launch twice.
+static bool interactionHit(Project& project,const PlaybackTrackState& track,int t) {
+  const int id=soundingPhrase(project,track,t);
+  if (id<0 || track.midiPending || track.mode==PlaybackMode::none || track.chordVoiceCount!=1 ||
+      track.note.layerGainActive || track.euclidean.active || !track.note.volume) return false;
+  const auto& row=project.phrases[id].rows[track.liveStep];
+  if (row.instrument!=track.note.instrument || !evolveStartEligible(project,row)) return false;
+  for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
+    if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&project,table)) return false;
+  for (int i=0;i<fxTotalCount;++i) if (track.note.fx[i].isOn && i!=fxSLI) return false;
+  const auto& slice=track.note.fx[fxSLI];
+  if (!slice.isOn || !slice.fxValue) return true;
+  for (auto fx:row.fx) if (fx.command==fxSLI && fx.value==slice.fxValue) return true;
+  return false;
+}
+
 static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool transportTick) {
   if (!state->sampleVoices[0][0]) return;
   Project* project = &state->audioProject;
   PlaybackState* playback = &state->playbackState;
+  auto& interaction=state->audioCommands->interaction;
+  if (transportTick) interaction.begin(*project,int(state->frameSampleCounter));
   const int endOwner=scheduledOwner<0 ? voiceOwnerLimit(state):scheduledOwner+1;
   for (int trackIdx=std::max(0,scheduledOwner);trackIdx<endOwner;++trackIdx) {
     if (!voiceOwnerValid(state, trackIdx)) continue;
@@ -4311,6 +4342,10 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
       const float multiplier=sequenced ?
         state->audioCommands->evolve.attack(*project,trackIdx,*track):1.f;
+      if (sequenced && interaction.listens(trackIdx) &&
+          (playback->trackEnabled[trackIdx] || state->stemInteractionSource==trackIdx+1) &&
+          interactionHit(*project,*track,trackIdx))
+        interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier);
       for (int slot=0;slot<track->chordVoiceCount;++slot) {
         voices[slot]->stageAge(0.f);
         voices[slot]->stageEvolve(multiplier);
@@ -4489,6 +4524,11 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
                               track->note.fx[fxSCF].isOn || track->note.fx[fxSRS].isOn);
     }
   }
+  // All tracks have staged their own Evolve and Age. No voice has started
+  // yet. Only replace the pending gain, never the level of a sounding tail.
+  if (transportTick) interaction.finish(project->grooveSettings,[&](int t,float gain) {
+    state->sampleVoices[t][0]->stageEvolve(gain);
+  });
 }
 
 static void updateSCWFVoices(ChipNomadState* state) {

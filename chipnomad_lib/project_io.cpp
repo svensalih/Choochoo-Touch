@@ -1116,7 +1116,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 27.0") == 0) {
+    if (strcmp(version, " 28.0") == 0) {
+      projectFileVersion = 28;
+    } else if (strcmp(version, " 27.0") == 0) {
       projectFileVersion = 27;
     } else if (strcmp(version, " 26.0") == 0) {
       projectFileVersion = 26;
@@ -1735,6 +1737,36 @@ static int projectLoadInternal(FILE* file, Project* project) {
       projectFree(&p);
       return 1;
     }
+  }
+  // Keep the entire optional graph transactional. A v28 file needs at
+  // least one valid edge. The on-disk target is zero-based like Drift.
+  bool hasInteraction=false;
+  constexpr char interactionTag[]="## AMBR interaction";
+  while ((line=peekLine(file)) && !strncmp(line,interactionTag,sizeof(interactionTag)-1)) {
+    int t,source,amount,recovery;
+    char check[64];
+    auto& g=p.grooveSettings;
+    bool valid=projectFileVersion>=28 &&
+      sscanf(line+sizeof(interactionTag)-1," %3d %3d %3d %3d",&t,&source,&amount,&recovery)==4 &&
+      g.canInteract(t,source,p.tracksCount) && !g.interaction[t].source &&
+      amount>=0 && amount<=100 && recovery>=0 && recovery<=4;
+    if (valid) {
+      snprintf(check,sizeof(check),"%s %d %d %d %d",interactionTag,t,source,amount,recovery);
+      valid=!strcmp(check,line);
+    }
+    if (!valid) {
+      snprintf(projectFileError,40,"Invalid Interaction");
+      projectFree(&p);
+      return 1;
+    }
+    g.interaction[t]={uint8_t(source),uint8_t(amount),uint8_t(recovery)};
+    consumeLine(file);
+    hasInteraction=true;
+  }
+  if (projectFileVersion==28 && !hasInteraction) {
+    snprintf(projectFileError,40,"Missing Interaction");
+    projectFree(&p);
+    return 1;
   }
   // Optional footer after all musical sections. Readers without labels
   // finish before this point. Never let a malformed label index select data.
@@ -2371,6 +2403,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (detail.any() && format<25) format=25;
     }
   }
+  for (auto link:project->grooveSettings.interaction) if (link.source) format=28;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2524,6 +2557,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
       }
       fputc('\n',file);
     }
+  }
+  if (format>=28) for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
+    auto link=gs.interaction[i];
+    if (link.source) fprintf(file,"## AMBR interaction %d %d %d %d\n",i,link.source,link.amount,link.recovery);
   }
   auto writeNames=[&](char kind,const auto& items) {
     int id=0;

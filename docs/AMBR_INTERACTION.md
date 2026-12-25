@@ -1,5 +1,13 @@
 # Interaction i AMBR
 
+## Användning i Preview 23
+
+Välj mottagarspår i **Mixer → Track FX → Interaction**. Tryck på ett annat spår under **Source for**. Ett streck visar ett otillgängligt val. Dra på **Max reduction** och **Recovery**. **Last hit 69 %** betyder att 69 % av mottagarens egen nivå blev kvar på det senaste giltiga anslaget. Med **Bypass** kan du jämföra i uppspelning. **Apply** bekräftar länken och **Cancel** lämnar utan att spara. **Source Off → Apply** kopplar loss spåret.
+
+Börja med **Save As**. Projekt med länk använder CCT 28. Se [teknisk beskrivning](../ARCHITECTURE.md) och [telefonprov](../TESTING.md). Nedan följer den ursprungliga studien som låg till grund för implementationen.
+
+---
+
 **Teknisk förstudie på High · Preview 22 · Förslag till lyssningsprov**
 
 [Prova den tysta modellen](../tools/ambr_interaction/model.html) genom att hämta HTML-filen och öppna den i en webbläsare. Varken appen, projektfilerna eller ljudmotorn har ändrats. Alla menyval för Interaction nedan är förslag.

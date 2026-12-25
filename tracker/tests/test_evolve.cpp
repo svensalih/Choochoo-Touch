@@ -2169,3 +2169,237 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch draft changes the next hit only and ke
   CHECK(cursor()==250);
 }
 }
+
+#include "interaction.h"
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Interaction resolves all track pairs in frame order") {
+  auto& g=p.grooveSettings;
+  REQUIRE(p.tracksCount==8);
+  for (int a=0;a<8;++a) for (int b=0;b<8;++b) {
+    CHECK(g.canInteract(b,a+1,8)==(a!=b));
+    if (a==b) continue;
+    g.interaction[b]={uint8_t(a+1),80,3};
+    CHECK_FALSE(g.canInteract(a,b+1,8));
+    for (int dt:{-1,0,1,480}) {
+      InteractionEngine engine;
+      engine.begin(p,1500);
+      engine.collect(a,500,100,1);
+      engine.collect(b,500+dt,100,.5f);
+      float actual=.5f;
+      engine.finish(g,[&](int t,float value){ CHECK(t==b); actual=value; });
+      const double factor=dt<0 ? 1:1-.4*100/127*(1.-dt/72000.);
+      CHECK(actual==doctest::Approx(.5*factor));
+    }
+    g.interaction[b]={};
+  }
+}
+TEST_CASE_FIXTURE(EvolveRig,"Interaction accumulates once per onset and recovers in beats in both track orders") {
+  int src=0;
+  SUBCASE("forward") {}
+  SUBCASE("reverse") { src=1; }
+  const int dst=1-src;
+  p.grooveSettings.interaction[dst]={uint8_t(src+1),80,3};
+  for (int i=0;i<4;i++) { hit(src,i,false); hit(dst,i,false); }
+  hit(dst,7,false);hit(dst,11,false);
+  begin();
+  int now=0;
+  double m=0;
+  for (int i:{0,1,2,3,7,11}) {
+    ticks(i*6+1-now,113);
+    now=i*6+1;
+    if (i<4) { m*=.875; m+=50./127*(1-m); }
+    const double factor=1.-.8*m*(i==11 ? 0:i==7 ? .5:1.);
+    CHECK(gain(src)==doctest::Approx(1));
+    CHECK(gain(dst)==doctest::Approx(factor));
+    CHECK(chipnomadGetPlaybackStatus(s.get())->interactionLevel[dst]==int(factor*100+.5)+1);
+    CHECK(p.phrases[dst].rows[i].volume==100);
+  }
+  chipnomadQueuePlaybackStop(s.get());
+  float stop[500]{};
+  chipnomadRender(s.get(),stop,250);
+  CHECK(chipnomadGetPlaybackStatus(s.get())->interactionLevel[dst]==0);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  ticks(1);
+  CHECK(gain(dst)==doctest::Approx(1.-40./127));
+}
+TEST_CASE_FIXTURE(EvolveRig,"Interaction ignores muted sources, suppressed Activity, row FX and late attacks") {
+  hit(0,0,false);hit(1,0,false);
+  p.grooveSettings.interaction[1]={1,100,0};
+  SUBCASE("source muted") {
+    begin();
+    uint8_t enabled[PROJECT_MAX_TRACKS]={0,1};
+    REQUIRE(chipnomadQueueTrackEnabled(s.get(),enabled));
+    ticks(1);
+  }
+  SUBCASE("skipped source") {
+    hit(0,4,false); hit(1,4,false);
+    auto& ph=p.phrases[0];
+    ph.rows[4].volume=60;
+    auto& e=ph.evolve;
+    e.select(0,true); e.select(4,true); e.activity=50; e.frozen=1; e.frozenTick=96;
+    begin();ticks(25);
+    CHECK(s->playbackState.tracks[0].liveStep==0);
+  }
+  SUBCASE("earlier receiver") {
+    // Row zero is a simultaneous transport launch. Test a scheduled
+    // pair later in the phrase after the first pair has fully recovered.
+    hit(0,2,false); hit(1,2,false);
+    p.phrases[0].rows[2].dynamics.micros=10000;
+    begin();ticks(14,53);
+  }
+  SUBCASE("non-slice FX") {
+    p.phrases[0].rows[0].fx[0].command=fxVOL;
+    p.phrases[0].rows[0].fx[0].value=60;
+    begin();ticks(1);
+  }
+  CHECK(gain(1)==doctest::Approx(1));
+}
+TEST_CASE_FIXTURE(EvolveRig,"Interaction bypass and Cancel preserve history and Apply hands the preview over") {
+  for(int i=0;i<6;i++) {hit(0,i,false);hit(1,i,false);}
+  InteractionLink link{1,80,3};
+  begin();
+  chipnomadInteractionPreview(s.get(),1,link);
+  ticks(1);CHECK(gain(1)==doctest::Approx(1.-40./127));
+  chipnomadInteractionPreview(s.get(),1,link,true);
+  ticks(6);CHECK(gain(1)==doctest::Approx(1));
+  CHECK_FALSE(p.grooveSettings.interaction[1].source);
+  p.grooveSettings.interaction[1]=link;
+  chipnomadInteractionPreview(s.get(),1,link,false,true);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(6);CHECK(gain(1)==doctest::Approx(.429306).epsilon(.0001));
+  chipnomadInteractionPreview(s.get(),1,{});
+  ticks(6);CHECK(gain(1)==doctest::Approx(1));
+  chipnomadInteractionPreview(s.get(),-1,{});
+  ticks(6);CHECK(gain(1)<.38f);
+  p.grooveSettings.interaction[1]={};
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(6);CHECK(gain(1)==doctest::Approx(1));
+}
+TEST_CASE_FIXTURE(EvolveRig,"Interaction CCT 28 validates the graph, preserves Pitch and downgrades") {
+  const char* path="build/tests/interaction28.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& g=p.grooveSettings;
+  const auto original=roundTrip();
+  g.interaction[1]={1,80,3};
+  const auto file=roundTrip();
+  REQUIRE(file.find("Module 28.0")!=std::string::npos);
+  const std::string tag="## AMBR interaction 1 1 80 3";
+  const auto pos=file.find(tag);
+  REQUIRE(pos!=std::string::npos);
+  for (auto bad:{"","1 2 80 3","1 9 80 3","8 1 80 3","1 1 101 3","1 1 80 5",
+                 "1 1 80 3x","1 1 80 3\n## AMBR interaction 1 3 80 4",
+                 "1 1 80 3\n## AMBR interaction 0 2 80 4","1 1 80 3\n## AMBR interaction 2 2 80 4"}) {
+    auto copy=file;
+    copy.replace(pos,tag.size(),*bad ? std::string("## AMBR interaction ")+bad:"");
+    std::ofstream(path,std::ios::binary)<<copy;
+    REQUIRE(projectLoad(&other.p,path)!=0);
+    REQUIRE(other.p.grooveSettings.interaction[1]==g.interaction[1]);
+  }
+  g.interaction[1]={};
+  REQUIRE(roundTrip()==original);
+  CHECK_FALSE(other.p.grooveSettings.interaction[1].source);
+  hit(0,0,false);
+  p.phrases[0].rows[0].dynamics.pitchCents=-121;
+  g.interaction[1]={1,100,4};g.interaction[7]={1,0,0};
+  REQUIRE(roundTrip().find("Module 28.0")!=std::string::npos);
+  CHECK(other.p.grooveSettings.interaction[7]==g.interaction[7]);
+  CHECK(other.p.phrases[0].rows[0].dynamics.pitchCents==-121);
+  g.interaction[1]=g.interaction[7]={};
+  CHECK(roundTrip().find("Module 27.0")!=std::string::npos);
+  std::remove(path);
+}
+}
+
+#include "track_bounce.h"
+namespace {
+TEST_CASE("Interaction survives isolated WAV stems and live track bounce without source bleed") {
+  auto measure=[](bool linked,bool bounce) {
+    EvolveRig x;
+    x.p.tracksCount=2;
+    x.hit(0,0,false); x.hit(1,0,false);
+    if (linked) x.p.grooveSettings.interaction[1]={1,80,3};
+    if (bounce) {
+      x.begin();
+      trackBounceStart(1);
+      x.ticks(2);
+      int16_t samples[1000]{};
+      int n=trackBouncePop(samples,1000);
+      trackBounceStop();
+      REQUIRE(n>0);
+      return int(*std::max_element(samples,samples+n));
+    }
+    ExporterWAV out("build/tests/interaction-stem",&x.p,0,48000,16,1.f,true);
+    int guard=0;
+    while (out.next()!=-1) REQUIRE(++guard<60);
+    REQUIRE(out.finish()==0);
+    std::remove("build/tests/interaction-stem-01.wav");
+    const char* path="build/tests/interaction-stem-02.wav";
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    REQUIRE(wav.frameCount>0);
+    return int(*std::max_element(wav.data,wav.data+wav.channels*wav.frameCount));
+  };
+  for (bool bounce:{true,false}) {
+    CAPTURE(bounce);
+    const int dry=measure(false,bounce),wet=measure(true,bounce);
+    REQUIRE(dry>0);
+    CHECK(double(wet)/dry==doctest::Approx(1.-40./127).epsilon(.005));
+  }
+}
+
+TEST_CASE("Interaction combines with Evolve, Cycle, Age and Drift independently of render block size") {
+  auto run=[](bool enabled,int block,bool bypass=false) {
+    EvolveRig x;
+    for (int t=0;t<2;t++) {
+      auto& ph=x.p.phrases[t];
+      ph.cycle=5; ph.continueCycle=true;
+      for (int i=0;i<4;i++) x.hit(t,i);
+    }
+    x.p.instruments[0].chip.sample.age={70,0,0};
+    auto& g=x.p.grooveSettings;
+    g.drift[0]={17,1,0,DriftSettings::Behind,0,DriftSettings::Hold};
+    g.links[1]={1,80};
+    if (enabled) g.interaction[1]={1,80,3};
+    x.begin();
+    if (bypass) chipnomadInteractionPreview(x.s.get(),1,g.interaction[1],true);
+    return x.ticks(205,block);
+  };
+  const auto dry=run(false,250);
+  CHECK(bool(dry==run(true,250,true)));
+  const auto wet=run(true,250);
+  CHECK(bool(dry!=wet));
+  CHECK(bool(wet==run(true,113)));
+}
+TEST_CASE_FIXTURE(EvolveRig,"Interaction handles chop 128 and preserves resolved Evolve input on both tracks") {
+  for (int t=0;t<2;++t) hit(t,0,false);
+  p.grooveSettings.interaction[1]={1,80,3};
+  SUBCASE("chop 128 on both tracks") {
+    auto& a=p.instruments[0].chip.sample;
+    a.slice=sampleEncodeSlice(sliceModeAuto,128);
+    for (int i=1;i<128;++i) a.sliceBounds[i]=i*5;
+    for(int t=0;t<2;t++) p.phrases[t].rows[0].fx[0]={fxSLI,128};
+    begin();ticks(1);
+    CHECK(gain(1)==doctest::Approx(1.-40./127));
+  }
+  SUBCASE("source and target retain one copy of their own frozen trim") {
+    for (int t=0;t<2;++t) {
+      auto& row=p.phrases[t].rows[0];
+      row.dynamics.input=100;row.dynamics.gain=32768;
+      row.volume=row.dynamics.level();
+    }
+    begin();ticks(1);
+    double trim=32768./65535;
+    CHECK(gain(0)==doctest::Approx(trim));
+    CHECK(gain(1)==doctest::Approx(trim*(1.-40./127*trim)));
+  }
+}
+}

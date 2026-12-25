@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 22 · Separat testgren
+Android · 0.3.0 Preview 23 · Separat testgren
 
-## Förstudie • Interaction
+## Preview 23 • Interaction
 
-[Studien](docs/AMBR_INTERACTION.md) och den [tysta modellen](tools/ambr_interaction/model.html) visar hur källspårets senaste anslag kan dämpa nästa anslag på ett annat spår. Föreslagen placering är på mottagaren i Mixer → Track FX, oberoende av Drift Link och frasens Evolve. Prova Max reduction och Recovery i beats. Ett lyssningsprov behöver särskilt bedöma vad som händer när Drift flyttar två anslag förbi varandra.
+Implementerad för lyssningsprov i Mixer → Track FX. Välj mottagaren, källa, Max reduction och Recovery. [Bakgrund och exempel](docs/AMBR_INTERACTION.md). Inställningarna följer spåret och går att spara i projektet. En koppling använder ingen effektplats.
 
-**Nästa beslut.** Utvärdera modellen och Preview 22. En eventuell Preview 23 kräver separat klartecken. Ingen ny appversion är byggd för förstudien.
+**Nästa beslut.** Utvärdera [telefonprovet](TESTING.md) med egna samplingar. Lyssna särskilt på samtidiga slag och på hur övergången känns när Drift ändrar ordningen. Vänta med fler lägen och nya uppdateringar till separat klartecken.
 
 ## Preview 22 • Förenklad Evolve-vy
 

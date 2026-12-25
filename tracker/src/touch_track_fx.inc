@@ -1,6 +1,9 @@
+#include "touch_interaction.inc"
+
 // Two existing insert slots per track. Only expose modules with a complete
 // touch editor here. Never replace a different module just by visiting it.
 struct TrackFXEditor {
+  InteractionEditor interaction;
   int track=0, slot=0;
   bool removing=false;
 
@@ -15,17 +18,26 @@ struct TrackFXEditor {
   }
   InsertConfig& config() const { return chipnomadState->project.trackInserts[track][slot]; }
   int slider(int r) const {
+    if (interactionOpen) return interaction.slider(r);
     const auto& fx=config();
     if (r<6 || r>9 || !supported(fx.module)) return -1;
     return scale(fx.values[r-6],insertParameterMaximum(fx.module,r-6)+1,255);
   }
   bool focus(int r,int c) const {
+    if (interactionOpen) return interaction.focus(r,c);
     if (r==2 || r==3) return trackAt(r,c)==track;
     if (r==4) return c==slot;
     return r==13 && c==0 && config().bypass;
   }
   const char* text(int r,int c) const {
+    if (interactionOpen) return interaction.text(r,c);
     static char line[64];
+    if (r==12) {
+      const int source=chipnomadState->project.grooveSettings.interaction[track].source;
+      if (!source) return "Interaction";
+      snprintf(line,sizeof(line),"Interaction  T%d > T%d",source,track+1);
+      return line;
+    }
     if (r==2 || r==3) return trackLabel(trackAt(r,c));
     const auto& fx=config();
     if (r==4) {
@@ -77,8 +89,10 @@ struct TrackFXEditor {
     appPublishProjectEdit();
   }
   void tap(int r,int c) {
+    if (interactionOpen) { interaction.tap(r,c); return; }
     const bool confirm=removing;
     removing=false;
+    if (r==12) { interaction.open(track); return; }
     if (r==2 || r==3) {
       int t=trackAt(r,c);
       if (t<chipnomadState->project.tracksCount) track=t;
@@ -95,6 +109,7 @@ struct TrackFXEditor {
     }
   }
   bool adjust(int r,int x,int width,bool finish) {
+    if (interactionOpen) return interaction.adjust(r,x,width);
     if (slider(r)<0) return false;
     removing=false;
     int i=r-6;

@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 23
+
+- **Mixer → Track FX → Interaction** låter en källa dämpa nästa anslag på det valda spåret. Täta, starka anslag ger större verkan. Ett uppehåll låter nästa anslag få tillbaka sin styrka.
+- Välj källa och justera **Max reduction** och **Recovery** under uppspelning. **Last hit** visar procenten som blev kvar. Jämför med Bypass, lämna med Cancel eller bekräfta med Apply. Source Off och Apply tar bort kopplingen.
+- Inställningarna tillhör spåret och ingår i Undo och Redo. Båda effektplatserna, Drift Link och volymvärdena i Phrase kan användas som tidigare.
+- CCT 28 används för projekt med Interaction. Gör en kopia med Save As om du vill kunna återgå till Preview 22.
+
 # Teknisk förstudie av Interaction
 
 - [Beslutsunderlag](docs/AMBR_INTERACTION.md), [tyst jämförelse](tools/ambr_interaction/model.html) och fristående kontrollprogram för samspel mellan spår. Provade anslagsminne, återhämtning och ordning vid fördröjda starter.

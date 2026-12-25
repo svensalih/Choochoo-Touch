@@ -1,3 +1,20 @@
+# AMBR 0.3.0 Preview 23
+
+## Telefonprov med eget projekt
+
+Börja med **Save As**. Använd två egna spår med korta samplingar, exempelvis kick på T1 och hi-hat på T2. Välj Speed 100 %, Loop av och tydliga värden för instrument och volym. Börja utan rad-FX, Tables, Drift och Evolve.
+
+- [ ] **01 · Välj vem som påverkar** Öppna Mixer → Track FX. Välj T2 och tryck på Interaction. Under Source for T2 väljer du T1. Kontrollera att T1 > T2 visas, med Max reduction 60 % och Recovery 2 beats. Båda platserna för effekter ska vara kvar.
+- [ ] **02 · Hör skillnaden** Tryck Play. Dra Max reduction till 80 %. Lyssna på T2 när T1 spelar tätt och när T1 vilar. Jämför med Bypass. T1 ska låta som tidigare. Last hit visar hur mycket av senaste anslagets nivå som blev kvar på T2.
+- [ ] **03 · Kontrollera återhämtningen** Stäng av Bypass. Jämför Recovery 0.25 beat och 4 beats. T2 ska komma tillbaka snabbare vid det korta värdet. Stop och Play ska börja med utvilat minne. En ton som redan klingar ska få fortsätta.
+- [ ] **04 · Avbryt och bekräfta** Tryck Cancel och öppna igen. Den nya länken ska vara borta. Välj T1 igen och tryck Apply. Kontrollera att Interaction visar T1 > T2. Prova Undo och Redo i Track FX.
+- [ ] **05 · Spara och öppna** Spara arbetskopian i Song och öppna den igen. Inställningarna ska finnas kvar. Prova Mute på T1 och lyssna efter hur T2 återhämtar sig. Slå på T1 igen.
+- [ ] **06 · Prova Drift och koppla loss** Prova med Drift om du använder det. Ett tidigt slag på T2 får bara påverkas av tidigare slag på T1. Välj Interaction → Source Off → Apply. Kontrollera att Drift, volymceller och effekter finns kvar.
+
+## Automatiska kontroller
+
+Kör `bash scripts/test-touch-input.sh` och `make -C tracker -f Makefile.test -j4`. För ett riktat omprov, kör `build/tests/run_tests -tc='*Interaction*'` från tracker efter bygget. Testerna finns i test_evolve.cpp, test_edit_history.cpp och touch_layout_check.cpp. Installation, lyssning och gester på fysisk telefon återstår.
+
 # AMBR 0.3.0 Preview 22
 
 ## Telefonprov med eget projekt

@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 23
+
+## Interaction på mottagande spår
+
+`InteractionLink` i `GrooveSettings` anger källa 1–8, maximal dämpning 0–100 och ett index för 0,25 till 4 beats. Källa 0 kopplar från. En källa kan styra flera mottagare. `canInteract` hindrar egenkoppling, kedjor och cirklar. Drift Link är oberoende. `project_io.cpp` validerar alla länkar innan projektet ersätts. En aktiv länk ger CCT 28 med raden `## AMBR interaction <mottagare från 0> <källa från 1> <procent> <index>`. Minnet är tillfälligt.
+
+`updateSampleVoices` samlar spelbara anslag en gång per transporttick efter Activity och Evolve. `InteractionEngine` jämför de två starttiderna i ljudramar inklusive Drift. Vid lika start räknas källan först. Den beräknade faktorn multipliceras med mottagarens egen väntande förstärkning före start. Pågående röster behåller sin nivå. När ljudbufferten når en uppskjuten start görs ingen andra beräkning. Vid separat WAV-export får källans sequencer bidra även när bara mottagaren skrivs till fil.
+
+Minnet avtar linjärt under Recovery räknat med 24 tick per beat. Varje giltigt anslag fyller hälften av återstående utrymme multiplicerat med anslagets styrka efter trim och Evolve. Formeln och exemplen finns i [förstudien](docs/AMBR_INTERACTION.md). Minnet följer spåret över frasgränser. Transportstopp och källbyte nollställer det. Inga nya ljudbuffertar eller lås krävs.
+
+`InteractionEditor` skickar ett packat atomärt värde. Ljudtråden räknar på sparat läge och förlyssning parallellt. Bypass lämnar utkastets minne igång. Cancel och flikbyte släpper utkastet. Apply skapar ett gemensamt historiksteg och kopplar över minnet när rätt projektkopia når ljudtråden. `PlaybackStatus` förmedlar senaste nivå plus ett, med noll för inget anslag. Ingen förlyssning skrivs till frasen eller instrumentet.
+
 # AMBR 0.3.0 Preview 22
 
 ## Kompakt Evolve-panel

@@ -3072,7 +3072,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
     nextFrame(state, trackIdx, chipIdx);
     if (drift.delay && (!track->note.noteTriggered || track->note.noteKilled ||
         track->note.noteReleased || track->chordVoiceCount!=1 || track->midiHeld ||
-        !state->trackEnabled[trackIdx])) drift.delay=0;
+        (!state->trackEnabled[trackIdx] && chipNomadState->stemInteractionSource!=trackIdx+1))) drift.delay=0;
     syncLayerTracks(state, trackIdx);
 
     // Check if the track is still playing something

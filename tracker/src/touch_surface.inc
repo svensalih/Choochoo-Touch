@@ -260,6 +260,10 @@ static void showSavedPhrase(int source) {
 #include "touch_batch.inc"
 
 Page page() {
+  if (trackFXOpen && currentScreen!=&screenMixer) {
+    trackFX.interaction.cancel();
+    trackFXOpen=false;
+  }
   if (arrangement.active) {
     if (currentScreen==&screenSong && chipnomadState &&
         arrangement.matches(chipnomadState->project,*pSongRow,*pSongTrack,*pChainRow))
@@ -657,6 +661,7 @@ static void returnToStep(const InstrumentReturn&,int);
 
 static int storageSlot=-1;
 void pollImport() {
+  if (interactionOpen && chipnomadState && trackFX.interaction.poll()) touchInvalidate();
   pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
     static AgeTarget previous[2];
@@ -783,6 +788,7 @@ static void navigate(int tab) {
   else if (tab!=2 || currentScreen!=&screenSampleSettings) sampleReturn.row=-1;
   silence();
   mixBank=0;
+  trackFX.interaction.cancel();
   trackFXOpen=false;
   resetTracker();
   if (page()==tabPages[tab ? tab+1:0]) return;
@@ -927,7 +933,11 @@ void activate(int r,int c) {
     }
   }
   if (!r && hasTabs(v)) {
-    if (v==Page::mixer && trackFXOpen) { trackFXOpen=false; touchInvalidate(); }
+    if (v==Page::mixer && trackFXOpen) {
+      trackFX.interaction.cancel();
+      trackFXOpen=false;
+      touchInvalidate();
+    }
     if (v==Page::sound) {
       soundSlot=-1;
       if (c==4) { silence(); return; }

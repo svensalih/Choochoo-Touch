@@ -1334,3 +1334,66 @@ TEST_CASE_FIXTURE(HistoryFixture,"Evolve Sample Start undo retains 64 edits and 
   REQUIRE(editHistoryRedo());
   CHECK_FALSE(ph.rows[127].dynamics.startMicros);
 }
+
+namespace touch::trackFXTest {
+TEST_CASE("Interaction touch draft uses both slider ranges, preserves inserts and groups Apply") {
+  HistoryFixture state;
+  auto& p=state.project();
+  p.tracksCount=8;
+  auto& g=p.grooveSettings;
+  g.links[1]={3,80};
+  auto& pair=p.trackInserts[1];
+  insertSelect(&pair[0],insertTape);
+  insertSelect(&pair[1],insertSaturation);
+  TrackFXEditor ui;
+  ui.open(0,1);
+  REQUIRE(!strcmp(ui.text(12,0),"Interaction"));
+  ui.tap(12,0);
+  REQUIRE(interactionOpen);
+  CHECK(ui.focus(5,0));
+  ui.tap(3,1); // self
+  CHECK(ui.focus(5,0));
+  ui.tap(4,3);
+  REQUIRE(ui.focus(4,3));
+  CHECK(std::strstr(ui.text(6,0),"60%")!=nullptr);
+  CHECK(std::strstr(ui.text(8,0),"2 beats")!=nullptr);
+  ui.tap(12,0);
+  CHECK(ui.focus(12,0));
+  CHECK(ui.adjust(6,0,320,false));
+  CHECK_FALSE(ui.focus(12,0));
+  CHECK(ui.slider(6)==0);
+  CHECK(ui.adjust(6,319,320,true));
+  CHECK(ui.slider(6)==255);
+  for (int i=0;i<5;i++) {
+    REQUIRE(ui.adjust(8,16+72*i,320,true));
+    CHECK(ui.interaction.draft.recovery==i);
+  }
+  CHECK_FALSE(g.interaction[1].source);
+  ui.tap(14,0);
+  CHECK_FALSE(interactionOpen);
+  CHECK_FALSE(editHistoryCanUndo());
+  ui.tap(12,0);ui.tap(3,0);
+  ui.adjust(6,319,320,true);
+  ui.tap(14,1);
+  REQUIRE(!interactionOpen);
+  CHECK(g.interaction[1].source==1);
+  CHECK(g.interaction[1].amount==100);
+  CHECK(std::strstr(ui.text(12,0),"T1 > T2")!=nullptr);
+  ui.tap(14,0);
+  CHECK_FALSE(g.interaction[1].source);
+  ui.tap(14,1);
+  CHECK(g.interaction[1].source==1);
+  ui.tap(2,0);ui.tap(12,0);
+  CHECK(std::strstr(ui.text(7,0),"drives")!=nullptr);
+  ui.tap(3,2);
+  CHECK(ui.focus(5,0));
+  ui.interaction.cancel();
+  ui.tap(2,1);ui.tap(12,0);ui.tap(5,0);ui.tap(14,1);
+  CHECK_FALSE(g.interaction[1].source);
+  CHECK(g.links[1].source==3);
+  CHECK(pair[0].module==insertTape);
+  CHECK(pair[1].module==insertSaturation);
+  ui.tap(14,2);
+  CHECK_FALSE(trackFXOpen);
+}
+}
