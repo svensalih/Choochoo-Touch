@@ -1,5 +1,10 @@
 # AMBR 0.3.0 Preview 25
 
+## Stabiliseringsanalys av Preview 25
+
+- Lade till tre Linuxprov och [resultat med förslag på åtgärder](docs/AMBR_STABILITY_PREVIEW25.md). Återskapade avvikelser vid Unfreeze, Save as Phrase med Interaction och visning av Memory under redigering.
+- Appkod, filformat, versionsnummer och installerbar APK är oförändrade.
+
 - **Phrase → Evolve → + Parameter → Memory**. Markerade sampleanslag tappar gradvis i styrka när de upprepas. Varje rad har eget minne på varje spår. **Healing** styr hur snabbt en rad får tillbaka sin styrka när den vilar.
 - Detaljvyn visar den senast spelade raden och hur stor andel av styrkan som återstår efter Memory. Första valet av Memory på en ny markering ersätter förvalet Velocity. Sparade reglage behålls.
 - Freeze fångar senast hörda nivå per rad på det valda spåret. Apply sparar frysningen med frasen. Save as Phrase överför den till en separat kopia. Tillfällig spelhistorik följer aldrig med som rörligt minne i projektfilen.

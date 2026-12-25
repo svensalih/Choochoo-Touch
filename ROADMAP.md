@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 25 · Separat testgren
 
+## Stabilisering efter Preview 25
+
+[Analys genomförd](docs/AMBR_STABILITY_PREVIEW25.md). Föreslagen ordning efter klartecken med rekommenderad nivå för varje uppdatering.
+
+1. Säkerställ samma nivå efter Unfreeze oavsett när pågående uppspelning startade. Pröva även med delade fraser och förhandslyssning.
+2. Bevara hur en kopierad Memory-fras styr Interaction. Utred formatfrågan innan någon ändring av sparade data.
+3. Synkronisera statusraden med senast spelade anslag. Bekräfta ljudstabilitet och redigering på telefon före nästa utökning.
+
 ## Preview 25 • Memory och Healing för anslagsstyrka
 
 **Implementerad för lyssningsprov.** Varje vald rad får eget minne per spår och fras. Upprepade anslag dämpas. Efter uteblivna slag kan en rad återkomma med en accent medan de övriga ligger kvar. [Reglagen](docs/AMBR_EVOLVE.md), [förstudien](docs/AMBR_MEMORY_HEALING.md) och [den ljudlösa jämförelsen](tools/ambr_memory_healing/model.html).

@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/../.."
 case "${1:-short}" in
-  short|full|edges|pitch|memory|memory-pair) ;;
-  *) echo "Usage: $0 [short|full|edges|pitch|memory|memory-pair]" >&2; exit 2 ;;
+  short|full|edges|pitch|memory|memory-pair|review25|timing25|drag25) ;;
+  *) echo "Usage: $0 [short|full|edges|pitch|memory|memory-pair|review25|timing25|drag25]" >&2; exit 2 ;;
 esac
 export LC_ALL=C
 ulimit -s 65536

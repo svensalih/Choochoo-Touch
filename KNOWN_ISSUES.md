@@ -1,5 +1,8 @@
 # AMBR 0.3.0 Preview 25
 
+- **Unfreeze efter öppning.** Rader som inte hunnit spela kan börja på full nivå. Låt alla frysta rader spela innan du släpper frysningen.
+- **Save as Phrase och Interaction.** En kopia av en Memory-fras kan ändra styrkan eller rytmen på mottagarspåret. Behåll Freeze + Apply på källan när samspelet är viktigt. Apply påverkar alla användningar av frasen.
+- **Memory vid dragning.** Visad nivå kan ändras före nästa anslag. [Reproduktion och uppföljande mätningar](docs/AMBR_STABILITY_PREVIEW25.md).
 - **Memory saknas i listan.** Välj ett självständigt sampleanslag inom Cycle. Ange eget instrument, Volume över noll, Speed 100 % och stäng av instrumentets Loop, stretch, modulation och Tables. Ett explicit Slice-kommando går bra. Välj Unfreeze före tillägg. Memory kan redan ligga i huvudlistan i Evolve.
 - **Allt blir bara svagare.** En obruten rad når sitt lägsta värde efter fyra spelade slag. Prova att låta Interaction Activity lämna plats ibland eller växla till en annan fras. Healing räknar från nästa väntade återkomst. Pauser med annan fraslängd kan ge en bråkdel av ett varv. Mute är ingen garanti för vila om motorn fortfarande startar rösten.
 - **Delade fraser.** Minnet under uppspelning är separat per spår. Freeze + Apply sparar det valda spårets radvärden på alla användningar. Använd Save as Phrase för en lokal kopia. Visningen anger senaste anslagets Memory-faktor före andra hörbara nivåskillnader. Cancel kan inte återspela utelämnade anslag.

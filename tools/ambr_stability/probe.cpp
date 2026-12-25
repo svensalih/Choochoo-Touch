@@ -21,6 +21,7 @@
 #include <string>
 #include <new>
 #include <unistd.h>
+#include <sys/resource.h>
 #include <vector>
 
 // Count calls made by linked objects on this thread during render. This
@@ -638,6 +639,7 @@ void dragStudy() {
     edits,callbacks,cpu[callbacks/2],cpu[callbacks*99/100],cpu.back(),late,allocations,frees,
     stats.peak,stats.jump,stats.silent);
 }
+#include "preview25_check.inc"
 } // namespace
 
 int main(int argc,char** argv) {
@@ -645,6 +647,22 @@ int main(int argc,char** argv) {
   bool ok=true;
   const bool full=argc==2 && !std::strcmp(argv[1],"full");
   std::printf("project_bytes=%zu age_bytes=%zu\n",sizeof(Project),sizeof(SampleAgeMemory));
+  if (argc==2 && !std::strcmp(argv[1],"timing25")) {
+    for (int flags:{0,1,3,2,2,3,1,0}) timing25(256,flags&1,flags&2,120);
+    for (int block:{128,512,512,128}) timing25(block,true,true,64);
+    return 0;
+  }
+  if (argc==2 && !std::strcmp(argv[1],"drag25")) {
+    timing25(256,true,true,120,true);
+    return 0;
+  }
+  if (argc==2 && !std::strcmp(argv[1],"review25")) {
+    checkFreeze25();
+    transfer25();
+    display25();
+    replay25();
+    return 0;
+  }
   if (argc==2 && !std::strcmp(argv[1],"memory")) {
     std::printf("memory_bytes=%zu\n",sizeof(PhraseMemory));
     for (int hz:{44100,48000}) ok&=compare(hz,123,Live,32,true);

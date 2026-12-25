@@ -1,5 +1,19 @@
 # AMBR 0.3.0 Preview 25
 
+## Uppföljande stabiliseringsanalys
+
+[Analys och telefonprov](docs/AMBR_STABILITY_PREVIEW25.md) · [Mätvärden](tools/ambr_stability/preview25_analysis.txt). Kör från projektroten på Linux med testmiljön enligt BUILD.md.
+
+```sh
+bash tools/ambr_stability/run.sh review25
+bash tools/ambr_stability/run.sh timing25
+bash tools/ambr_stability/run.sh drag25
+```
+
+- **review25** jämför röster och motorstatus, sparar i en tillfällig katalog och öppnar projekten igen. Jämför särskilt row09, T2_gain, decision och shown med rapporten. De tre kända avvikelserna skrivs ut som observationer. En lyckad körning betyder att provet slutförts. Vid rättning ska de berörda värdena bli automatiska regressionskrav.
+- **timing25** mäter hela ljudbuffertar i tolv pass. **drag25** skickar Memory-utkast omkring 60 gånger per sekund på åtta täta spår. Kör separat från kompilering. Försenade buffertar rapporteras även när programmet avslutas normalt.
+- Inga nya telefon- eller emulatorprov. Kör telefonprovet nedan med en projektkopia.
+
 ## Telefonprov med eget projekt
 
 Börja med **Save As**. Använd ett kort eget ljud på T2. I en fras på 16 steg lägger du samma ljud på rad 01 och 09, med instrumentnummer och Volume 100 på båda. Välj Speed 100 %, stäng av Loop på instrumentet och börja utan rad-FX, Tables eller andra effekter.
