@@ -15,6 +15,15 @@ Börja med **Save As**. Använd två egna spår med korta samplingar, exempelvis
 
 Kör `bash scripts/test-touch-input.sh` och `make -C tracker -f Makefile.test -j4`. För ett riktat omprov, kör `build/tests/run_tests -tc='*Interaction*'` från tracker efter bygget. Testerna finns i test_evolve.cpp, test_edit_history.cpp och touch_layout_check.cpp. Installation, lyssning och gester på fysisk telefon återstår.
 
+### Resultat för aa5b7885
+
+- Linux godkände samtliga 1 640 testfall med 143 678 722 kontroller. Stretch och Beads klarade också sina separata minnestester. Den riktade körningen godkände nio Interaction-fall med 2 235 kontroller.
+- Motortesterna täcker alla 56 ordnade spårpar, tidigare och senare starter, samtidigt anslag, återhämtning, Mute, Activity, återstart, källval, förlyssning, statisk trim, chop 128, export av separat WAV och inspelning av spår. Byte av buffertstorlek gav samma utdata i provet med Age, Cycle, Drift Link och Evolve. Bypass gav samma utdata som avstängd länk.
+- Projektprovet klarade CCT 28 med och utan Pitch, avvisade felaktiga länkar och återgick till äldre format efter bortkoppling. Pektester verifierade träffytor, båda reglagen, avbrott, bekräftelse, ångra och gör om. Den separata beräkningsmodellen i `tools/ambr_interaction/run.sh` klarade sina prov.
+- Androids Java-kontroller för WAV, import, videoljudets WAV-huvud och projektbyte godkändes. Ljudingångarna var simulerade. Den lokala APK-filen klarade [paketkontrollerna](BUILD.md). Krysslistan provades med sex kryss, anteckningar, omladdning och nollställning i Chromium på fyra bredder.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51691591553) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51691591624) godkändes på GitHub. Båda körde 1 640 tester utan fel eller överhoppade fall. Android-jobbet verifierade paket, version och signaturer v2 och v3 före uppladdning. Även web-contract godkändes.
+- Ingen Android-emulator eller fysisk telefon har använts för den här versionen. Lyssningsprovet, installationen och praktisk användning är fortfarande öppna.
+
 # AMBR 0.3.0 Preview 22
 
 ## Telefonprov med eget projekt

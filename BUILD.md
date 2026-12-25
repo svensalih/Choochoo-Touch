@@ -4,6 +4,10 @@ Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030
 
 Packa upp ZIP-filen och öppna APK-filen. Tillåt installation från filhanteraren om Android frågar. Välj samplingsmapp. Preview 22 kan ligga kvar. Välj antingen det lokala bygget eller GitHub-bygget eftersom testcertifikaten skiljer sig. Säkerhetskopiera före eventuell ominstallation. Börja med **Save As** för gamla projekt.
 
+[GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51691591624) byggde [APK för ARM64](https://github.com/svensalih/Choochoo-Touch/actions/runs/51691591624/artifacts/17811580857) från `aa5b7885`. GitHub kräver normalt inloggning för hämtning.
+
+Den lokala ZIP-filen `AMBR-0.3.0-Preview-23.zip` väger 24 914 476 byte inklusive APK och krysslista. SHA-256 för ZIP-filen är `ecae035de8031aec47eb7041d87924d16abb110d0dca99f74b2e27434818d608`. Efter uppackning godkändes signaturerna v2 och v3, paketnamn, version, ARM64, zipalign på 16 KiB och laddningssegmenten för båda biblioteken. Appens bibliotek var identiskt med det lokala ARM64-bygget.
+
 # AMBR 0.3.0 Preview 22
 
 Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p22`, version `0.3.0-preview22`, versionskod 95. Samma byggsteg som Preview 21. GitHub Actions använder grenen `codex/ambr-030-preview22` och artefaktnamnet `AMBR-0.3.0-preview22-arm64`.
