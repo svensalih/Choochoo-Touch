@@ -5,6 +5,7 @@
 #include "synth/sample_age.h"
 #include "touch_note.h"
 #include "phrase_evolve.h"
+#include "phrase_memory.h"
 #include "synth/sample_voice.h"
 
 #include <algorithm>
@@ -86,7 +87,7 @@ struct Fixture {
   int hz, bpm, mode;
   const bool withPitch;
 
-  Fixture(int rate,int tempo,int flags,Edge edge=Edge::None,bool pitch=true)
+  Fixture(int rate,int tempo,int flags,Edge edge=Edge::None,bool pitch=true,bool memory=false)
       :hz(rate),bpm(tempo),mode(flags),withPitch(pitch) {
     projectFree(&p);
     projectInitTouchSong(&p);
@@ -130,6 +131,7 @@ struct Fixture {
       if (mode&Evolve) {
         auto& e=ph.evolve;
         e.velocity=75;
+        if (memory) { e.memory=60; e.healing=2; }
         if (withPitch && (edge==Edge::None || edge==Edge::Dense)) {
           e.pitchCents=700;
           e.pitchDirection=t%3;
@@ -190,6 +192,10 @@ struct Fixture {
     } else {
       auto draft=p.phrases[1];
       draft.evolve.startMs=(second%5+1)*10;
+      if (draft.evolve.memory) {
+        draft.evolve.memory=1+second%EvolveSettings::maxMemory;
+        draft.evolve.healing=second%5;
+      }
       if (withPitch) draft.evolve.pitchCents=(1+second%12)*100;
       require(chipnomadQueueRhythmPreview(s.get(),1,draft,p.grooveSettings),"preview");
     }
@@ -205,7 +211,7 @@ struct Fixture {
 struct Stats {
   float peak=0,jump=0,prev[2]{};
   long silent=0,run=0;
-  unsigned ages=0,evolves=0,start=0;
+  unsigned ages=0,evolves=0,start=0,remembered=0;
   void check(const float* data,int n) {
     for (int i=0;i<2*n;i+=2) {
       for (int c=0;c<2;++c) {
@@ -226,14 +232,15 @@ struct Stats {
       require(status.tracks[t].mode!=PlaybackMode::stopped,"silent track");
       if (status.lastAge[t].percent) ages|=1u<<t;
       if (status.evolve[t].ticks) evolves|=1u<<t;
+      if (status.evolve[t].memoryRow && status.evolve[t].memoryLevel<100) remembered|=1u<<t;
     }
     start=std::max(start,unsigned(status.evolve[1].lastStartPlusOne));
   }
 };
 constexpr int warmup=4;
 long clockError(int hz,int bpm,long ticks);
-void measure(int hz,int bpm,int mode,int block,int seconds,bool pitch=true) {
-  Fixture f(hz,bpm,mode,Edge::None,pitch);
+void measure(int hz,int bpm,int mode,int block,int seconds,bool pitch=true,bool memory=false) {
+  Fixture f(hz,bpm,mode,Edge::None,pitch,memory);
   float out[2048]{};
   Stats stats;
   const double budget=block*1e6/hz;
@@ -305,14 +312,19 @@ void measure(int hz,int bpm,int mode,int block,int seconds,bool pitch=true) {
       k==2 ? "refresh":k==1 ? "draft":"regular",e.size(),e[e.size()/2],e[e.size()*99/100],
       e.back(),long(e.end()-std::upper_bound(e.begin(),e.end(),budget)));
   }
+  if (memory) {
+    require(stats.remembered==255,"Memory coverage");
+    require(!coldAlloc && !coldFree && !allocations && !frees,"Memory allocation in render");
+    require(f.p.phrases[1].evolve.memory==60 && f.p.phrases[1].evolve.healing==2,"Memory draft leak");
+  }
   require(!(mode&Age) || stats.ages==255,"Age coverage");
   require(!(mode&Evolve) || stats.evolves==255,"Evolve coverage");
   require(mode!=Live || stats.start>1,"Sample Start coverage");
 }
 
 // Compare both channels at identical frame indices without storing a take.
-bool compare(int hz,int bpm,int mode,int seconds) {
-  Fixture a(hz,bpm,mode),b(hz,bpm,mode);
+bool compare(int hz,int bpm,int mode,int seconds,bool memory=false) {
+  Fixture a(hz,bpm,mode,Edge::None,true,memory),b(hz,bpm,mode,Edge::None,true,memory);
   std::vector<float> x(2*hz),y(2*hz);
   constexpr int blocks[]={117,512,128,1024,65,257};
   long changed=0,first=-1,phaseErrors=0;
@@ -341,6 +353,9 @@ bool compare(int hz,int bpm,int mode,int seconds) {
       phaseErrors+=left.evolve[t].ticks!=right.evolve[t].ticks ||
         left.tracks[t].liveStep!=right.tracks[t].liveStep ||
         left.lastAge[t].wear!=right.lastAge[t].wear ||
+        left.evolve[t].memoryRow!=right.evolve[t].memoryRow ||
+        left.evolve[t].memoryLevel!=right.evolve[t].memoryLevel ||
+        std::memcmp(left.evolve[t].memoryLoad,right.evolve[t].memoryLoad,PHRASE_STEPS) ||
         left.evolve[t].lastStartPlusOne!=right.evolve[t].lastStartPlusOne;
     }
   }
@@ -630,6 +645,20 @@ int main(int argc,char** argv) {
   bool ok=true;
   const bool full=argc==2 && !std::strcmp(argv[1],"full");
   std::printf("project_bytes=%zu age_bytes=%zu\n",sizeof(Project),sizeof(SampleAgeMemory));
+  if (argc==2 && !std::strcmp(argv[1],"memory")) {
+    std::printf("memory_bytes=%zu\n",sizeof(PhraseMemory));
+    for (int hz:{44100,48000}) ok&=compare(hz,123,Live,32,true);
+    measure(48000,123,Live,256,180,true,true);
+    return ok ? 0:1;
+  }
+  if (argc==2 && !std::strcmp(argv[1],"memory-pair")) {
+    // Same live edits, alternating order. No parallel builds during timing.
+    for (bool on:{false,true,true,false}) {
+      std::printf("memory=%s\n",on ? "on":"off");
+      measure(48000,123,Live,256,180,true,on);
+    }
+    return 0;
+  }
   if (argc==2 && !std::strcmp(argv[1],"pitch")) {
     // Reverse the order in each pair to reduce bias from host load.
     for (bool enabled:{false,true,true,false,false,true,true,false}) {

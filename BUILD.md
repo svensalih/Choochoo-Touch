@@ -1,3 +1,18 @@
+# AMBR 0.3.0 Preview 25
+
+Android 8 eller senare på ARM64. Paket `se.svensalih.choochootouch.touch030p25`, version `0.3.0-preview25`, lokal versionskod 98. [Androidjobbet](.github/workflows/android.yml) använder artefaktnamnet `AMBR-0.3.0-preview25-arm64` och körnumret som versionskod.
+
+Packa upp `AMBR-0.3.0-Preview-25.zip`, öppna APK-filen och tillåt vid behov installation från filhanteraren. Välj din samplingsmapp. Preview 24 kan ligga kvar. Testbyggen på olika maskiner har separata testcertifikat. Säkerhetskopiera före eventuell ominstallation. Börja med **Save As** för gamla projekt eftersom CCT 30 kräver Preview 25. [Krysslistan](TESTING.md) följer också med i ZIP-filen.
+
+## Verifierat lokalt
+
+ZIP-filen är 24 924 630 byte med APK och interaktiv krysslista. Efter uppackning godkändes signering v2/v3, paketnamn, version, ARM64, zipalign 16 KiB, båda bibliotekens laddningssegment och bytejämförelse med det färdiga appbiblioteket. Byggt med Makefile.android och scripts/touch-apk.sh. Ingen installationskontroll på telefon.
+
+| Fil | SHA-256 |
+| --- | --- |
+| AMBR-0.3.0-Preview-25.zip | `467dc9a5512fb30d56156a45642925ee1a4f00a0f2be49fd88bd8202ed17d5f1` |
+| AMBR-0.3.0-Preview-25.apk | `da59ee4646455d5e490d4cca93a07ad98c20242f34b44629dc92dc442a2eaa43` |
+
 # AMBR 0.3.0 Preview 24
 
 Android 8 eller senare på ARM64. Testpaket `se.svensalih.choochootouch.touch030p24`, version `0.3.0-preview24`, versionskod 97. GitHub Actions bygger `AMBR-0.3.0-preview24-arm64` från `codex/ambr-030-preview24` enligt [android.yml](.github/workflows/android.yml). Samma SDK, NDK och paketering som i Preview 23.

@@ -18,7 +18,7 @@ inline bool evolveEligible(Project& project,const PhraseRow& row) {
   return tableIsEmpty(&project,row.instrument);
 }
 
-// Only Start accepts a single explicit slice selector. High chops need SLI
+// Start and Memory accept a single explicit slice selector. High chops need SLI
 // above the pitch table, and returning to a lower chop may leave SLI 0.
 // Keep these rows out of the legacy velocity, timing and rest ordinals.
 inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
@@ -128,7 +128,8 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
   int phrase=-1;
-  int count=0,startCount=0,pitchCount=0;
+  int count=0,startCount=0,pitchCount=0,memoryCount=0;
+  uint8_t memoryPosition[PHRASE_STEPS]{};
   uint8_t position[PHRASE_STEPS]{};
   uint8_t pitchPosition[PHRASE_STEPS]{};
   uint8_t startPosition[PHRASE_STEPS]{};
@@ -142,15 +143,16 @@ struct EvolveGroup {
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
-    startCount=pitchCount=0;
+    startCount=pitchCount=memoryCount=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
       const bool selected=i<limit && settings.selected(i);
       position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
       pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
           ? ++pitchCount:0;
-      startPosition[i]=settings.startMs && selected && evolveStartEligible(project,ph.rows[i])
-          ? ++startCount:0;
+      const bool sample=(settings.startMs || settings.memory) && selected && evolveStartEligible(project,ph.rows[i]);
+      startPosition[i]=settings.startMs && sample ? ++startCount:0;
+      memoryPosition[i]=settings.memory && sample ? ++memoryCount:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
     }
   }
@@ -268,7 +270,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e);
-  if (!group.pitchCount && !group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
+  if (!group.memoryCount && !group.pitchCount && !group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
@@ -282,11 +284,14 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
       const auto frames=evolveStartFrames(p,row,transpose,start);
       d.startMicros=SampleStart::micros(frames,p.instruments[row.instrument].chip.sample.sampleRate);
     }
-    if (!group.position[i]) continue;
-    d.rest=group.rests(e,i,e.frozenTick);
-    const float timing=evolveTimingMs(e,group,i,e.frozenTick);
-    d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));
-    const float amount=evolveMultiplier(e,group,i,e.frozenTick);
+    if (!group.position[i] && !group.memoryPosition[i]) continue;
+    if (group.position[i]) {
+      d.rest=group.rests(e,i,e.frozenTick);
+      const float timing=evolveTimingMs(e,group,i,e.frozenTick);
+      d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));
+    }
+    const float memory=group.memoryPosition[i] ? e.memoryGain(e.heldLoad[i]/240.f):1.f;
+    const float amount=evolveMultiplier(e,group,i,e.frozenTick)*memory;
     if (amount<1.f) {
       const auto input=row.hasTrim() ? d.input:uint8_t(row.volume);
       const auto gain=std::clamp<long>(std::lround(row.trim()*amount*65535.f),1,65535);

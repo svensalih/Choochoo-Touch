@@ -1,5 +1,6 @@
 // Control model only. The sequencer and project format do not call this code.
 #include "interaction.h"
+#include "phrase_memory.h"
 #include "pitch_table_utils.h"
 #include "synth/sample_age.h"
 #include <cassert>
@@ -20,24 +21,7 @@ int gap(const Phrase& ph,int pos) {
   if (ph.continueCycle || pos+c<ph.steps()) return c;
   return ph.steps()-pos+pos%c;
 }
-// Number of nominal returns since a hit, assuming the same phrase repeats.
-// Count whole cycles arithmetically. Only one gap per source row can be
-// irregular on Reset. Interpolate through it while another phrase plays.
-double returns(const Phrase& ph,int lastPos,int64_t deltaSteps) {
-  const int c=spacing(ph), length=ph.steps();
-  if(ph.continueCycle || length%c==0) return double(deltaSteps)/c;
-  const int first=lastPos%c;
-  const int k=1+(length-1-first)/c;
-  const int last=first+(k-1)*c;
-  const int seam=length-last+first;
-  const int64_t absolute=lastPos+deltaSteps;
-  const int pos=int(absolute%length);
-  double turns=(absolute/length)*k-lastPos/c;
-  if(pos<first) return turns+double(pos-first)/seam;
-  if(pos>=last) return turns+k-1+double(pos-last)/seam;
-  return turns+double(pos-first)/c;
-}
-
+// Compare the engine clock to successive gaps predicted independently above.
 void missedTurns() {
   Phrase ph{};
   int total=0, mismatch=0;
@@ -51,13 +35,13 @@ void missedTurns() {
       const double naive=double(second)/spacing(ph);
       low=std::min(low,naive); high=std::max(high,naive);
       mismatch+=naive!=1;
-      assert(returns(ph,pos,first)==1.);
-      assert(returns(ph,pos,first+second)==2.);
-      assert(std::abs(returns(ph,pos,first+second/2)-(1.+double(second/2)/second))<1e-10);
+      assert(memoryTurns(ph,pos,first)==1.);
+      assert(memoryTurns(ph,pos,first+second)==2.);
+      assert(std::abs(memoryTurns(ph,pos,first+second/2)-(1.+double(second/2)/second))<1e-10);
       int elapsed=0;
       for(int i=1;i<=6;++i) {
         elapsed+=gap(ph,(pos+elapsed)%n);
-        assert(returns(ph,pos,elapsed)==i);
+        assert(memoryTurns(ph,pos,elapsed)==i);
       }
       total++;
     }
@@ -65,8 +49,8 @@ void missedTurns() {
   printf("One skipped return: %d / %d inconsistent with fixed divisor (%.5f to %.5f turns). Corrected: 0.\n",
          mismatch,total,low,high);
   ph.length=16;ph.cycle=5;ph.continueCycle=false;
-  assert(returns(ph,10,6)==2.); // 11 -> skip 16 -> 01
-  assert(returns(ph,6,11)==2.); // 07 -> skip 12 -> 02
+  assert(memoryTurns(ph,10,6)==2.); // 11 -> skip 16 -> 01
+  assert(memoryTurns(ph,6,11)==2.); // 07 -> skip 12 -> 02
 }
 
 struct Cell {
@@ -78,7 +62,7 @@ struct Cell {
     assert(heal>0 && now>=lastStep);
     if (!load) return 0.;
     const int64_t delta=now-lastStep;
-    const auto units=mode==afterDueTurns ? returns(ph,lastPos,delta)-1. :
+    const auto units=mode==afterDueTurns ? memoryTurns(ph,lastPos,delta)-1. :
       double(delta-(mode==sinceStart ? 0:gap(ph,lastPos)))*step/bar;
     return std::max(0.,load-std::max(0.,units)/heal);
   }

@@ -11,6 +11,7 @@
 #include "synth/sample_voice.h"
 #include "synth/sample_age.h"
 #include "phrase_evolve.h"
+#include "phrase_memory.h"
 #include "interaction.h"
 #include "synth/soundbank_voice.h"
 #include "synth/scwf_voice.h"
@@ -177,6 +178,7 @@ static int soundingPhrase(Project& p,const PlaybackTrackState& track,int t) {
 }
 
 static float effectiveTrackSend(ChipNomadState*, int, bool);
+static bool interactionHit(Project&,const PlaybackTrackState&,int);
 
 // A live drag changes only the feed into the effect. Do not reset the effect
 // buffer or smooth sequenced hits, which must keep their original attack.
@@ -210,6 +212,8 @@ class EvolveMemory {
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
   int draftFreeze=-1;
  public:
+  PhraseMemory memory;
+  uint16_t pendingMemory[PROJECT_MAX_TRACKS]{};
   EvolveReading active[PROJECT_MAX_TRACKS]{};
   void invalidateGroups() {
     for (auto& group:groups) group.phrase=-1;
@@ -217,6 +221,8 @@ class EvolveMemory {
   }
   void begin() {
     invalidateGroups();
+    for (auto& id:pendingMemory) id=0;
+    memory.begin();
     memset(elapsed,0,sizeof(elapsed));
     memset(active,0,sizeof(active));
   }
@@ -277,9 +283,19 @@ class EvolveMemory {
     return group.rests(p.phrases[id].evolve,row,atAttack(t,id,lookahead));
   }
   void cancelStart(int t) {
-    if (t<PROJECT_MAX_TRACKS) pendingStart[t]={};
+    if (t<PROJECT_MAX_TRACKS) { pendingStart[t]={}; pendingMemory[t]=0; }
   }
-  void trigger(SampleVoice& voice,int t) {
+  void trigger(SampleVoice& voice,int t,ChipNomadState& state) {
+    // All gain contributors have staged their values. Commit at noteOn,
+    // including Drift's split callback. A cancelled launch spends nothing.
+    if (t<PROJECT_MAX_TRACKS && pendingMemory[t]) {
+      const auto& track=state.playbackState.tracks[t];
+      const int id=pendingMemory[t]-1;
+      pendingMemory[t]=0;
+      const auto& ph=state.audioProject.phrases[id];
+      if (soundingPhrase(state.audioProject,track,t)==id && memory.listens(id,ph.evolve,track.liveStep))
+        voice.scalePendingAttack(memory.trigger(t,id,ph,track.liveStep,track.livePosition,track.liveGrid));
+    }
     if (t>=PROJECT_MAX_TRACKS || !pendingStart[t].rate) {
       voice.noteOn();
       return;
@@ -308,6 +324,9 @@ class EvolveMemory {
     const auto& e=ph.evolve;
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return 1.f;
+    if (memory.listens(id,e,track.liveStep) && track.livePosition>=0 &&
+        track.livePosition<ph.steps() && interactionHit(p,track,t))
+      pendingMemory[t]=uint16_t(id+1);
     const float trim=row.trim();
     const bool live=(e.velocity || e.startMs || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
     const bool fixed=row.dynamics.startMicros && evolveStartEligible(p,row);
@@ -555,11 +574,12 @@ class AudioCommandQueue {
     int old=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);
   }
-  void applyRhythm(Project& audio) {
+  void applyRhythm(Project& audio,const PlaybackState& playback) {
     if (rhythmPublished_.load(std::memory_order_acquire)<0) return;
     int slot=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (slot<0) return;
     const auto& edit=rhythmSlots_[slot].value;
+    evolve.memory.audition(edit.index,audio.phrases[edit.index],edit.phrase,playback);
     evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
     evolve.invalidateGroups();
@@ -699,6 +719,7 @@ class AudioCommandQueue {
     interaction.invalidate();
     interaction.published(snapshot.interactionCommit,snapshot.project.grooveSettings);
     sampleAge.reconcile(state->audioProject,snapshot.project);
+    evolve.memory.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex,state->playbackState);
     evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
     publishRows(state->audioProject,snapshot.project);
     state->playbackState.blends = &snapshot.blends;
@@ -1060,6 +1081,8 @@ class AudioCommandQueue {
     PlaybackStatus& status = statusSlots_[slot].value;
     memcpy(status.tracks, playback->tracks, sizeof(status.tracks));
     memcpy(status.evolve,evolve.active,sizeof(status.evolve));
+    if (playback->p) for (int t=0;t<PROJECT_MAX_TRACKS;++t)
+      evolve.memory.publish(t,*playback->p,status.evolve[t]);
     memcpy(status.interactionDecision,interaction.decisions,sizeof(status.interactionDecision));
     memcpy(status.interactionLevel,interaction.last,sizeof(status.interactionLevel));
     memcpy(status.lastAge, sampleAge.last, sizeof(status.lastAge));
@@ -2527,6 +2550,7 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   AudioCommandQueue::joinNewSongTracks(state->playbackState,state->audioProject,state->project);
 #endif
   state->audioCommands->sampleAge.reconcile(state->audioProject,state->project);
+  state->audioCommands->evolve.memory.reconcile(state->audioProject,state->project,-1,state->playbackState);
   state->audioProject = state->project;
   state->playbackState.p = &state->audioProject;
   state->layerVoiceTrackMask = 0;
@@ -3057,7 +3081,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int transportWasPlaying = playbackTransportIsPlaying(&state->playbackState);
   state->audioCommands->applyEQ();
   state->audioCommands->applyProject(state);
-  state->audioCommands->applyRhythm(state->audioProject);
+  state->audioCommands->applyRhythm(state->audioProject,state->playbackState);
   state->playbackState.p = &state->audioProject;
   // Timed playback start: a queued start-at-time fires on the first
   // tick frame at or after its target host time. Uses the frame's
@@ -3452,7 +3476,7 @@ static void renderStereoVoiceTracks(ChipNomadState* state, Voice* const voices[]
           delay-=prefix;
           if (!delay) {
             updateSampleVoices(state,owner);
-            state->audioCommands->evolve.trigger(*voice,owner);
+            state->audioCommands->evolve.trigger(*voice,owner,*state);
           }
         }
       }
@@ -4015,7 +4039,7 @@ static void applyVoiceEvents(ChipNomadState* state, uint64_t dueMicros) {
           voices[slot]->kill();
         else if (track->note.noteTriggered) {
           if constexpr (std::is_same_v<decltype(voices),SampleVoice**>) {
-            state->audioCommands->evolve.trigger(*voices[slot],trackIdx);
+            state->audioCommands->evolve.trigger(*voices[slot],trackIdx,*state);
           } else voices[slot]->noteOn();
         }
         else voices[slot]->noteOff();

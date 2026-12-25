@@ -1,0 +1,44 @@
+AMBR 0.3.0 Preview 25 · Linux, simulerad uppspelning
+
+memory, parallell kompilering
+project_bytes=6626912 age_bytes=2105616
+memory_bytes=1852144
+compare mode=31 hz=44100 seconds=32 changed=0/2822400 first=-1 maxDelta=0 stateMismatch=0
+compare mode=31 hz=48000 seconds=32 changed=0/3072000 first=-1 maxDelta=0 stateMismatch=0
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=5.519% first_us=562.9 p50=275.0 p99=606.0 max=46060.1 cpuMax=18180.3 budget=5333.3 late=14 cpuLate=11 rssKiB=175732/175772/175772 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=275.5 p99=589.7 max=18180.3 late=11
+  draft n=158 cpu_us p50=325.5 p99=524.9 max=628.6 late=0
+  refresh n=22 cpu_us p50=580.9 p99=842.6 max=842.6 late=0
+
+memory, utan parallell kompilering
+project_bytes=6626912 age_bytes=2105616
+memory_bytes=1852144
+compare mode=31 hz=44100 seconds=32 changed=0/2822400 first=-1 maxDelta=0 stateMismatch=0
+compare mode=31 hz=48000 seconds=32 changed=0/3072000 first=-1 maxDelta=0 stateMismatch=0
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=5.021% first_us=270.0 p50=240.7 p99=585.8 max=18910.7 cpuMax=16691.3 budget=5333.3 late=17 cpuLate=14 rssKiB=175668/175708/175708 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=240.7 p99=570.2 max=16691.3 late=14
+  draft n=158 cpu_us p50=267.3 p99=717.1 max=5159.4 late=0
+  refresh n=22 cpu_us p50=529.9 p99=1369.0 max=1369.0 late=0
+
+memory-pair, utan parallell kompilering
+project_bytes=6626912 age_bytes=2105616
+memory=off
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=5.010% first_us=663.6 p50=240.5 p99=605.2 max=36043.4 cpuMax=31113.0 budget=5333.3 late=9 cpuLate=9 rssKiB=88040/88080/88080 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=240.5 p99=585.9 max=27961.5 late=8
+  draft n=158 cpu_us p50=263.5 p99=610.3 max=31113.0 late=1
+  refresh n=22 cpu_us p50=566.1 p99=2709.3 max=2709.3 late=0
+memory=on
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=5.038% first_us=278.1 p50=240.3 p99=640.4 max=29781.9 cpuMax=27599.0 budget=5333.3 late=15 cpuLate=13 rssKiB=89468/89468/89468 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=240.4 p99=624.6 max=27599.0 late=13
+  draft n=158 cpu_us p50=269.5 p99=2574.3 max=3274.2 late=0
+  refresh n=22 cpu_us p50=526.0 p99=1672.7 max=1672.7 late=0
+memory=on
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=5.018% first_us=304.2 p50=241.3 p99=639.3 max=24606.4 cpuMax=18609.8 budget=5333.3 late=8 cpuLate=8 rssKiB=89472/89472/89472 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=241.3 p99=631.2 max=18609.8 late=8
+  draft n=158 cpu_us p50=266.8 p99=595.5 max=2183.5 late=0
+  refresh n=22 cpu_us p50=535.1 p99=1212.0 max=1212.0 late=0
+memory=off
+mode=31 hz=48000 bpm=123 block=256 sec=180 calls=33660 cpu=4.877% first_us=237.8 p50=238.7 p99=514.8 max=39823.6 cpuMax=39825.6 budget=5333.3 late=6 cpuLate=6 rssKiB=89704/89704/89704 cold=0/0 steady=0/0 peak=0.123559 jump=0.002153 zero=0 ticks=9053 delta=-1 age=ff evolve=ff start=401
+  regular n=33480 cpu_us p50=238.7 p99=510.9 max=39825.6 late=6
+  draft n=158 cpu_us p50=264.0 p99=475.9 max=500.7 late=0
+  refresh n=22 cpu_us p50=532.5 p99=2688.5 max=2688.5 late=0

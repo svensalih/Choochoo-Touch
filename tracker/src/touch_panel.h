@@ -151,7 +151,7 @@ struct EvolvePanel {
   enum Action {
     Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
-    Add, Help, Info, Pick=20 // Pick + parameter ID
+    Add, Help, Info, Memory, Healing, Pick=20 // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
@@ -164,7 +164,7 @@ struct EvolvePanel {
     for (int i=0;i<size;++i) if (actions[i]==id) return i;
     return -1;
   }
-  bool removable() const { return detail>=Start && detail<=Activity; }
+  bool removable() const { return (detail>=Start && detail<=Activity) || detail==Memory; }
   int columns(int row) const {
     switch (action(row)) {
     case -1: return 0;

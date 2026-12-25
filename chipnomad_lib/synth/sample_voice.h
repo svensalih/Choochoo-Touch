@@ -29,6 +29,7 @@ class SampleVoice {
   void prepareDelay(const InstrumentSample* incoming);
   // Staging is independent of the outgoing voice during sub-tick Drift.
   void stageEvolve(float gain) { pendingEvolve_=gain; }
+  void scalePendingAttack(float gain) { pendingEvolve_*=gain; }
   float evolveAtAttack() const { return evolveGain_; }
   void stageAge(float wear,uint32_t key=0,int region=-1) {
     pendingAge_=wear; pendingKey_=key; pendingRegion_=region;

@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 24 · Separat testgren
+Android · 0.3.0 Preview 25 · Separat testgren
 
-## Förstudie • Memory och Healing
+## Preview 25 • Memory och Healing för anslagsstyrka
 
-[Studien](docs/AMBR_MEMORY_HEALING.md) och [den interaktiva modellen](tools/ambr_memory_healing/model.html) visar hur en rad som får vila kan återkomma med en accent trots att samma ljud fortsatt spela på andra rader. Starkast användningsfall är återkomsten efter Activity. En helt jämn loop kan bara bli svagare.
+**Implementerad för lyssningsprov.** Varje vald rad får eget minne per spår och fras. Upprepade anslag dämpas. Efter uteblivna slag kan en rad återkomma med en accent medan de övriga ligger kvar. [Reglagen](docs/AMBR_EVOLVE.md), [förstudien](docs/AMBR_MEMORY_HEALING.md) och [den ljudlösa jämförelsen](tools/ambr_memory_healing/model.html).
 
-**Nästa avstämning.** Utvärdera Preview 24. Om återkomsten är musikaliskt intressant rekommenderas Extra High för ett separat motorprov med anslagsnivå per spår, fras och källrad. Kontrollera fördröjda starter, Freeze, export och belastning innan sparning eller gränssnitt ändras. Inget genomförandebeslut är taget.
+**Nästa avstämning.** Prova återkomsten med eget material enligt [telefonprovet](TESTING.md). Jämför särskilt en jämn loop med en där Interaction Activity ibland lämnar plats. Bedöm om Memory 60 % och Healing 4 turns är bra startvärden och hur tydligt Freeze fungerar när flera spår delar en fras. Avvakta med fler mål och History tills användaren utvärderat detta. Ny uppdatering kräver eget klartecken och en rekommendation om nivå.
 
 ## Preview 24 • Interaction Activity
 

@@ -377,6 +377,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   track->swingPhase = 0;
   track->latePending = 0;
   track->liveSong = track->liveChain = track->liveStep = -1;
+  track->livePosition=-1;
   track->songRow = EMPTY_VALUE_16;
   track->chainRow = 0;
   track->phraseRow = 0;
@@ -1079,6 +1080,8 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
       track->liveSong = track->songRow;
       track->liveChain = track->chainRow;
       track->liveStep = playingStep(p,trackIdx,*track);
+      track->livePosition=track->phraseRow;
+      track->liveGrid=track->gridStep+(track->earlyRow>=0);
       track->note.noteTriggered = 1;
       if (track->note.instrument != EMPTY_VALUE_8 &&
           p->instruments[track->note.instrument].type == InstrumentType::AChChid)
@@ -2087,6 +2090,7 @@ static int moveToNextPhraseRow(PlaybackState* state, int trackIdx) {
   struct Project *p = state->p;
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
+  ++track->gridStep;
   // Check phrase-level loop before incrementing
   if (state->loopRange.enabled && state->loopRange.level == 2 && track->loop &&
       track->songRow == state->loopRange.endSongRow &&
@@ -2358,6 +2362,7 @@ void playbackInit(PlaybackState* state, Project* project) {
   state->blendErrorCount = 0;
   state->layerTrackMask = 0;
   state->activityTargets=state->activityWaiting=state->activityPlayed=0;
+  for (auto& track:state->tracks) track.gridStep=track.liveGrid=0;
   state->phraseBoundaryMask = state->chainBoundaryMask = 0;
   memset(state->liveStickAxes, 0, sizeof(state->liveStickAxes));
   resetLiveStickRate(state);

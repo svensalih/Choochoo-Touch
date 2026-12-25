@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 25
+
+- **Phrase → Evolve → + Parameter → Memory**. Markerade sampleanslag tappar gradvis i styrka när de upprepas. Varje rad har eget minne på varje spår. **Healing** styr hur snabbt en rad får tillbaka sin styrka när den vilar.
+- Detaljvyn visar den senast spelade raden och hur stor andel av styrkan som återstår efter Memory. Första valet av Memory på en ny markering ersätter förvalet Velocity. Sparade reglage behålls.
+- Freeze fångar senast hörda nivå per rad på det valda spåret. Apply sparar frysningen med frasen. Save as Phrase överför den till en separat kopia. Tillfällig spelhistorik följer aldrig med som rörligt minne i projektfilen.
+- CCT 30 används vid aktiv Memory. När Memory tas bort väljs format utifrån återstående funktioner. Projekt från tidigare versioner börjar med Memory av. [Användning](docs/AMBR_EVOLVE.md) och [telefonprov](TESTING.md).
+
 # Teknisk förstudie av Memory och Healing
 
 - [Rapport](docs/AMBR_MEMORY_HEALING.md) och [ljudlös modell](tools/ambr_memory_healing/model.html) för anslagsminne per rad. Tre sätt att mäta vila jämförs med samma händelser.

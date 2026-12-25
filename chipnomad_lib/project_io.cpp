@@ -1116,7 +1116,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 29.0") == 0) {
+    if (strcmp(version, " 30.0") == 0) {
+      projectFileVersion = 30;
+    } else if (strcmp(version, " 29.0") == 0) {
       projectFileVersion = 29;
     } else if (strcmp(version, " 28.0") == 0) {
       projectFileVersion = 28;
@@ -1648,10 +1650,12 @@ static int projectLoadInternal(FILE* file, Project* project) {
     }
   }
   if (projectFileVersion>=20) {
-    bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false;
+    bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
       unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0,start=0;
       unsigned pitch=0,direction=0,semitones=0;
+      unsigned memory=0,healing=0;
+      uint8_t held[PHRASE_STEPS]{};
       bool frozen=false;
       uint32_t frozenTick=0;
       int consumed=0;
@@ -1695,6 +1699,29 @@ static int projectLoadInternal(FILE* file, Project* project) {
             tail+=4;
             hasPitch|=pitch!=0;
           }
+          if (projectFileVersion>=30) {
+            // Memory and Healing are present on every v30 Evolve line.
+            // Only a frozen Memory has a packed byte for every source row.
+            if (*tail!=' ') break;
+            ++tail;
+            const size_t digits=strspn(tail,"0123456789");
+            if (!digits || digits>2 || tail[digits]!=' ') break;
+            memory=unsigned(strtoul(tail,nullptr,10));
+            tail+=digits+1;
+            if (memory>EvolveSettings::maxMemory || *tail<'0' || *tail>'4' || tail[1]!=' ') break;
+            healing=unsigned(*tail++-'0');
+            if (!memory && healing) break;
+            if (memory && tail[1]!='-') {
+              ++tail;
+              constexpr char hex[]="0123456789ABCDEF";
+              if (strspn(tail,hex)!=2*PHRASE_STEPS || tail[2*PHRASE_STEPS]!=' ') break;
+              for (auto& level:held) {
+                const auto hi=strchr(hex,*tail++)-hex;
+                level=uint8_t(16*hi+(strchr(hex,*tail++)-hex));
+              }
+              if (tail[1]=='-') break;
+            }
+          }
           if (projectFileVersion>=24) {
             // A dash marks an unfrozen phrase. Tick zero is a valid capture.
             if (*tail!=' ' || !tail[1]) break;
@@ -1715,7 +1742,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
         if (*tail!=' ' || sscanf(tail,"%3u %c",&timing,&extra)!=1 ||
             timing>EvolveSettings::maxTimingMs) break;
       } else if (sscanf(tail," %c",&extra)==1) break;
-      if (!v && !timing && !activity && !start && !pitch) break;
+      if (!v && !timing && !activity && !start && !pitch && !memory) break;
+      hasMemory|=memory!=0;
       hasStart|=start!=0;
       hasTiming|=timing!=0;
       hasActivity|=activity!=0;
@@ -1723,8 +1751,13 @@ static int projectLoadInternal(FILE* file, Project* project) {
       EvolveSettings settings{{words[0],words[1],words[2],words[3]},uint16_t(seed),
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
                               uint8_t(frozen),uint8_t(start),frozenTick,
-                              uint16_t(pitch),uint8_t(direction),uint8_t(semitones)};
+                              uint16_t(pitch),uint8_t(direction),uint8_t(semitones),
+                              uint8_t(memory),uint8_t(healing),{}};
       bool valid=settings.any();
+      for (int i=0;i<PHRASE_STEPS;++i) {
+        if (held[i]>240 || (held[i] && !settings.selected(i))) valid=false;
+        settings.heldLoad[i]=held[i];
+      }
       for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
       if (!valid) break;
       phrase.evolve=settings;
@@ -1734,6 +1767,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
     if ((!found && projectFileVersion<25) || (projectFileVersion==21 && !hasTiming) || (projectFileVersion==22 && !hasActivity) ||
         (projectFileVersion==23 && !hasFollow) || (projectFileVersion==24 && !hasFreeze) ||
         (projectFileVersion==26 && !hasStart) || (projectFileVersion==27 && !hasPitch) ||
+        (projectFileVersion==30 && !hasMemory) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -1752,11 +1786,11 @@ static int projectLoadInternal(FILE* file, Project* project) {
     auto& g=p.grooveSettings;
     bool valid=projectFileVersion>=28 &&
       sscanf(line+sizeof(interactionTag)-1," %3d %3d %3d %3d %1d",&t,&source,&amount,&recovery,&activity)==
-        (projectFileVersion==29 ? 5:4) && activity>=0 && activity<=1 &&
+        (projectFileVersion>=29 ? 5:4) && activity>=0 && activity<=1 &&
       g.canInteract(t,source,p.tracksCount) && !g.interaction[t].source &&
       amount>=0 && amount<=100 && recovery>=0 && recovery<=4;
     if (valid) {
-      snprintf(check,sizeof(check),projectFileVersion==29 ? "%s %d %d %d %d %d":"%s %d %d %d %d",
+      snprintf(check,sizeof(check),projectFileVersion>=29 ? "%s %d %d %d %d %d":"%s %d %d %d %d",
                interactionTag,t,source,amount,recovery,activity);
       valid=!strcmp(check,line);
     }
@@ -2414,6 +2448,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (link.activity) { format=29; break; }
     format=28;
   }
+  for (const auto& ph:project->phrases) {
+    if (ph.evolve.memory && ph.evolve.any()) { format=30; break; }
+  }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2561,6 +2598,14 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (format>=26) fprintf(file," %u",unsigned(e.startMs));
       if (format>=27) fprintf(file," %u %u %u",unsigned(e.pitchCents),
           e.pitchCents ? unsigned(e.pitchDirection):0u,e.pitchCents ? unsigned(e.semitones):0u);
+      if (format>=30) {
+        fprintf(file," %u %u",unsigned(e.memory),e.memory ? unsigned(e.healing):0u);
+        if (e.memory && e.frozen) {
+          fputc(' ',file);
+          for (int j=0;j<PHRASE_STEPS;++j)
+            fprintf(file,"%02X",e.selected(j) ? unsigned(e.heldLoad[j]):0u);
+        }
+      }
       if (format>=24) {
         if (e.frozen) fprintf(file," %u",unsigned(e.frozenTick));
         else fputs(" -",file);

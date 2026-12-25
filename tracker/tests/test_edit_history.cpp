@@ -1417,3 +1417,24 @@ TEST_CASE("Interaction touch draft uses both slider ranges, preserves inserts an
   CHECK_FALSE(trackFXOpen);
 }
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Memory Undo and Redo preserve the frozen load of step 128") {
+  auto& ph=project().phrases[0];
+  ph.length=128;
+  ph.rows[127].note=48;
+  auto& e=ph.evolve;
+  {
+    EditHistoryScope edit("Freeze Memory");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    e.select(127,true);
+    e.memory=60;e.healing=2;e.frozen=1;e.heldLoad[127]=120;
+  }
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(e.enabled());
+  CHECK(e.heldLoad[127]==0);
+  REQUIRE(editHistoryRedo());
+  CHECK(e.memory==60);
+  CHECK(e.frozen);
+  CHECK(e.heldLoad[127]==120);
+  CHECK(e.selected(127));
+}

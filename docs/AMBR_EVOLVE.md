@@ -1,6 +1,6 @@
-# Evolve i AMBR 0.3.0 Preview 22
+# Evolve i AMBR 0.3.0 Preview 25
 
-**Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. Duration och Recovery är gemensamma. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+**Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
 ## Kom igång
 
@@ -17,8 +17,21 @@
 | Pitch | 100 ct, motsvarande 1 st | Both, Up, Down och Cents eller Semi |
 | Sample Start | 10 ms | Börjar längre in i ljudet |
 | Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
+| Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
 
-Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller hela utkastet. De låses vid Freeze.
+Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller alla tidsstyrda parametrar. De låses vid Freeze.
+
+## Memory och Healing
+
+Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma ljud på två rader i en återkommande fras. Dra över radnumren och välj **Evolve → + Parameter → Memory**. På en ny markering tar Memory över det orörda förvalet Velocity när du väljer Memory först. Ett eget värde på Velocity ligger kvar.
+
+- **Memory** är största dämpning, 0–75 %. Dra i värdet. Vid 60 % hör du i tur och ordning 100, 85, 70, 55 och 40 % av nivån om raden spelar varje gång. Därefter ligger den kvar på 40 %. Andra effekter kan också påverka nivån. Volume och samplefilen förblir oförändrade.
+- Tryck på namnet **Memory** för att visa **Healing**. Dra till 1, 2, 4, 8 eller 16 turns. Det är hur många missade återkomster som behövs efter maximal dämpning. En rad som spelats färre gånger behöver kortare vila. En regelbunden rad i en fyrataktersfras kan behöva 16 takters vila vid Healing 4. Prova 1 för snabb återkomst.
+- **Row 09   70 % left** betyder att rad 09 senast spelade med 70 % av nivån efter enbart Memory. Visningen ändras vid anslag. Ett tyst mellanrum mellan två ordinarie slag räknas inte som en missad återkomst. Med Cycle räknas varje gång samma ursprungsrad skulle ha spelats.
+- Välj fristående one-shots eller chops med Speed 100 %, eget instrument och positiv Volume. Låt till exempel **Interaction Activity** ibland hoppa över den ena raden. Efter två missade varv vid full dämpning med inställningarna ovan ska den komma tillbaka på 70 %, medan den andra ligger kvar på 40 %. [Prova steg för steg](../TESTING.md).
+- **Bypass** låter dig höra nivån utan dämpning medan slagen fortsätter räknas. **Apply** behåller inställningarna, **Cancel** tar tillbaka det sparade läget. Stop → Play börjar om med full styrka om frasen är ofryst.
+- **Freeze** tar senast hörda Memory-värde för varje rad på det aktiva spåret. En rad som ännu inte spelat får full styrka. **Apply** sparar den frysta bilden för hela frasen, även dess andra användningar. **Save as Phrase** gör i stället en separat kopia med fasta nivåer. Välj **Unfreeze** för att komma åt Healing och släppa fram rörelsen igen.
+- **Save As** rekommenderas när du vill behålla en äldre fil. Projekt med Memory kräver Preview 25. Ta bort Memory i alla fraser och bekräfta om du behöver spara utan CCT 30.
 
 ## Pitch
 

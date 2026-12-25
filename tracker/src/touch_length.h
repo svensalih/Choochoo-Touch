@@ -60,6 +60,7 @@ struct LengthEdit {
       const bool copy=repeat && value>original;
       ph.rows[i]=copy ? ph.rows[i%original]:blank.rows[0];
       ph.evolve.select(i,copy && ph.evolve.selected(i%original));
+      if (copy) ph.evolve.heldLoad[i]=ph.evolve.heldLoad[i%original];
     }
     if (!ph.evolve.any()) ph.evolve={};
     if (ph.cycle>value) {

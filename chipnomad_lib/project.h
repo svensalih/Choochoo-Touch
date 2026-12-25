@@ -511,9 +511,13 @@ struct EvolveSettings {
   uint16_t pitchCents; // Per-attack maximum, zero keeps the original playback rate.
   uint8_t pitchDirection;
   uint8_t semitones;
+  uint8_t memory, healing; // attenuation 0..75%, log2 missed turns to heal
+  uint8_t heldLoad[PHRASE_STEPS]; // 0..240 per source hit, only when frozen
+  static constexpr int maxMemory=75;
   static constexpr int maxPitch=1200;
   static constexpr int maxTimingMs=30;
-  bool enabled() const { return velocity || timing || activity || startMs || pitchCents; }
+  bool enabled() const { return velocity || timing || activity || startMs || pitchCents || memory; }
+  float memoryGain(float load) const { return bypass ? 1.f:1.f-load*(memory*.01f); }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 
@@ -524,7 +528,7 @@ struct EvolveSettings {
   void select(int i,bool on) {
     if (unsigned(i)>=PHRASE_STEPS) return;
     if (on) mask[i/32]|=1u<<(i%32);
-    else mask[i/32]&=~(1u<<(i%32));
+    else { mask[i/32]&=~(1u<<(i%32)); heldLoad[i]=0; }
   }
   void remove(int i) {
     select(i,false);

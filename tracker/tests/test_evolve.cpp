@@ -2703,3 +2703,306 @@ TEST_CASE_FIXTURE(EvolveRig,"Interaction Activity ranks up to 128 hits and prote
     CHECK(chipnomadGetPlaybackStatus(s.get())->interactionDecision[1]==InteractionLink::played);
   }
 }
+
+#include "phrase_memory.h"
+namespace {
+void memoryOn(Phrase& ph) {
+  auto& e=ph.evolve;
+  e.memory=60; e.healing=2;
+  for (int i=0;i<ph.steps();++i) if(ph.rows[i].instrument==0) e.select(i,true);
+}
+TEST_CASE_FIXTURE(EvolveRig,"Memory follows actual Activity rests by row on the same instrument") {
+  for (int i:{0,8}) hit(1,i,false);
+  memoryOn(p.phrases[1]);
+  hit(0,8,false);
+  phraseClear(&p.phrases[2]);
+  for (int i=0;i<8;i++) {
+    p.chains[0].rows[i].phrase=(i==4 || i==5) ? 0:2;
+    p.chains[1].rows[i].phrase=1;
+  }
+  p.grooveSettings.interaction[1]={1,80,0,1};
+  begin();
+  for (int lap=0;lap<8;lap++) {
+    CAPTURE(lap);
+    ticks(lap ? 48:1,113);
+    CHECK(gain(1)==doctest::Approx(1-.15*std::min(lap,4)));
+    ticks(48,79);
+    if(lap==4 || lap==5) {
+      CHECK(s->playbackState.tracks[1].liveStep==0);
+      CHECK(read(1).memoryRow==1);
+    } else {
+      CHECK(s->playbackState.tracks[1].liveStep==8);
+      CHECK(gain(1)==doctest::Approx(1-.15*(lap>=6 ? lap-4:lap)));
+      CHECK(read(1).memoryRow==9);
+      if (lap==6) {
+        CHECK(read(1).memoryLoad[0]==240);
+        CHECK(read(1).memoryLoad[8]==120);
+        CHECK(read(1).memoryLevel==70);
+      }
+    }
+  }
+  chipnomadQueuePlaybackStop(s.get());
+  float stop[500]{};
+  chipnomadRender(s.get(),stop,250);
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  ticks(1);
+  CHECK(gain(1)==doctest::Approx(1));
+}
+
+TEST_CASE("Memory respects Cycle reset seams, early starts and continued phase") {
+  for (bool carry:{false,true}) for (int timing:{-2,0,2}) {
+    CAPTURE(carry); CAPTURE(timing);
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    ph.cycle=5; ph.continueCycle=carry;
+    x.hit(0,0,false);
+    ph.rows[0].timing=timing;
+    memoryOn(ph);
+    x.begin();
+    int hits=0;
+    for(int i=0;i<38;i++) {
+      x.ticks(i ? 6:4,97);
+      if ((carry ? i:i%16)%5==0) {
+        CHECK(x.gain()==doctest::Approx(1.-.15*std::min(hits,4)));
+        ++hits;
+      }
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory stays independent per track and heals over other phrases") {
+  hit(0,0,false);
+  memoryOn(p.phrases[0]);
+  phraseClear(&p.phrases[2]);
+  for (int i=0;i<7;i++) {
+    p.chains[0].rows[i].phrase=i==4 || i==5 ? 2:0;
+    p.chains[1].rows[i].phrase=i==6 ? 0:2;
+  }
+  begin();ticks(6*96+1,119);
+  CHECK(gain()==doctest::Approx(.7));
+  CHECK(gain(1)==doctest::Approx(1));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory previews are live and Bypass and Cancel preserve the saved history") {
+  hit(0,0,false);
+  memoryOn(p.phrases[0]);
+  begin();ticks(1);
+  auto draft=p.phrases[0];
+  draft.evolve.memory=40; draft.evolve.bypass=1;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(96); CHECK(gain()==doctest::Approx(1));
+  draft.evolve.bypass=0;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(96); CHECK(gain()==doctest::Approx(.8));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96); CHECK(gain()==doctest::Approx(.55));
+  p.phrases[0].evolve={};
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96); CHECK(gain()==doctest::Approx(1));
+  memoryOn(p.phrases[0]);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96); CHECK(gain()==doctest::Approx(1));
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Memory CCT 30 saves frozen rows, mixed links and strictly validates the payload") {
+  const char* path="build/tests/memory30.cct";
+  EvolveRig other;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  hit(0,0,false);hit(0,127,false);hit(1,1);
+  p.phrases[1].evolve.frozen=1;
+  memoryOn(ph);
+  auto& e=ph.evolve;
+  CHECK(roundTrip().find("Module 30.0")!=std::string::npos);
+  CHECK(other.p.phrases[0].evolve.memory==60);
+  CHECK(other.p.phrases[1].evolve.frozen);
+  auto& g=p.grooveSettings;
+  g.interaction[7]={1,60,2,0};
+  g.interaction[1]={1,90,4,1};
+  e={};
+  auto base=roundTrip();
+  CHECK(base.find("Module 29.0")!=std::string::npos);
+  memoryOn(ph);
+  e.frozen=1;e.heldLoad[0]=240;e.heldLoad[127]=15;
+  const auto text=roundTrip();
+  const auto& saved=other.p.phrases[0].evolve;
+  CHECK(saved.frozen);
+  CHECK(saved.heldLoad[0]==240);
+  CHECK(saved.heldLoad[127]==15);
+  CHECK(saved.healing==2);
+  CHECK(other.p.grooveSettings.interaction[1]==g.interaction[1]);
+  CHECK(other.p.grooveSettings.interaction[7]==g.interaction[7]);
+  const std::string prefix=" 60 2 F000";
+  auto i=text.find(prefix);
+  REQUIRE(i!=std::string::npos);
+  for(auto bad:{" 76 2 F000"," 60 5 F000"," 60 2 F100"," 60 2 F001"," 60 2 F00"," 60 2 G000"," 00 0 F000"}) {
+    auto copy=text;
+    copy.replace(i,prefix.size(),bad);
+    std::ofstream(path,std::ios::binary)<<copy;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(saved.heldLoad[127]==15);
+  }
+  e={};
+  CHECK(roundTrip()==base);
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory frozen chop 128 and Save as Phrase retain the last audible level") {
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeAuto,128);
+  for (int i=1;i<128;++i) a.sliceBounds[i]=i*5;
+  auto& ph=p.phrases[0];
+  hit(0,0,false);hit(0,1,false);
+  ph.rows[0].fx[0]={fxSLI,128};
+  memoryOn(ph);
+  auto& e=ph.evolve;
+  e.select(1,false);
+  begin();ticks(193);
+  CHECK(gain()==doctest::Approx(.7));
+  const auto state=read();
+  REQUIRE(state.memoryLoad[0]==120);
+  e.frozen=1;
+  std::copy_n(state.memoryLoad,PHRASE_STEPS,e.heldLoad);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(6);CHECK(gain()==doctest::Approx(1));
+  ticks(90+192);CHECK(gain()==doctest::Approx(.7));
+  Phrase printed;
+  REQUIRE(renderFrozenPhrase(p,0,e,printed));
+  CHECK_FALSE(printed.evolve.enabled());
+  CHECK(printed.rows[0].trim()==doctest::Approx(.7).epsilon(.0001));
+  CHECK(printed.rows[0].fx[0].value==128);
+  CHECK(printed.rows[1].volume==100);
+  CHECK(ph.rows[0].volume==100);
+  e.frozen=0;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);CHECK(gain()==doctest::Approx(.7));
+  ticks(96);CHECK(gain()==doctest::Approx(.55));
+}
+
+TEST_CASE("Memory linked Drift is independent of audio block boundaries and non-destructive") {
+  auto run=[](int block,bool memory,bool bypass) {
+    EvolveRig x;
+    auto& g=x.p.grooveSettings;
+    for (int t:{0,1}) {
+      x.hit(t,0,false);
+      auto& ph=x.p.phrases[t];
+      ph.cycle=5;ph.continueCycle=true;
+      if (memory) { memoryOn(ph);ph.evolve.bypass=bypass; }
+    }
+    g.drift[0]={17,1,0,DriftSettings::Behind,0,DriftSettings::Hold};
+    g.links[1]={1,100};
+    x.begin();
+    auto audio=x.ticks(205,block);
+    for(int t:{0,1}) {
+      CHECK(x.gain(t)==doctest::Approx(memory && !bypass ? .4:1));
+      CHECK(x.p.phrases[t].rows[0].volume==100);
+    }
+    return audio;
+  };
+  auto dry=run(250,false,false);
+  CHECK(bool(dry==run(250,true,true)));
+  auto wet=run(250,true,false);
+  CHECK(bool(wet!=dry));
+  CHECK(bool(wet==run(113,true,false)));
+}
+}
+
+#include "phrase_memory.h"
+namespace {
+TEST_CASE("Memory retention is bounded, handles rollover and preserves distinct keys") {
+  auto bank=std::make_unique<PhraseMemory>();
+  Phrase ph{};
+  phraseClear(&ph);ph.length=128;
+  auto& e=ph.evolve;e.memory=75;e.healing=4;
+  for (int i=0;i<128;++i) e.select(i,true);
+  const uint64_t base=UINT32_MAX-129;
+  for (int j=0;j<4;++j)
+    CHECK(bank->trigger(0,0,ph,0,0,base+128*j)==doctest::Approx(1-.1875*j));
+  CHECK(bank->trigger(0,0,ph,0,0,base+128*(3+16))==doctest::Approx(1.-.75/16));
+  for (int i=0;i<16384;++i) {
+    const auto at=base+32768+i;
+    const int id=i/128;
+    REQUIRE(bank->trigger(0,id,ph,i%128,i%128,at)==1.f);
+  }
+  for (int i=0;i<128;++i)
+    CHECK(bank->trigger(0,127,ph,i,i,base+32768+16384+i)==doctest::Approx(.8125));
+  bank->begin();
+  CHECK(bank->trigger(0,127,ph,0,0,0)==1.f);
+  CHECK(memoryTurns(ph,0,2176)==17);
+  ph.cycle=5;ph.length=16;
+  CHECK(memoryTurns(ph,10,6)==2);
+  CHECK(memoryTurns(ph,15,1)==1);
+}
+
+TEST_CASE("Memory audio levels match in live track bounce and isolated WAV") {
+  auto measure=[](bool bounce) {
+    EvolveRig x;
+    x.p.tracksCount=2;
+    x.hit(1,0,false);
+    auto& ph=x.p.phrases[1];ph.cycle=4;
+    memoryOn(ph);
+    if (bounce) {
+      x.begin();
+      trackBounceStart(1);
+      x.ticks(96);
+      std::vector<int16_t> pcm(48000);
+      int n=trackBouncePop(pcm.data(),24000);
+      trackBounceStop();
+      REQUIRE(n==24000);
+      return pcm;
+    }
+    ExporterWAV out("build/tests/memory-stem",&x.p,0,48000,16,1.f,true);
+    int guard=0;
+    while (out.next()!=-1) REQUIRE(++guard<60);
+    REQUIRE(out.finish()==0);
+    std::remove("build/tests/memory-stem-01.wav");
+    const char* path="build/tests/memory-stem-02.wav";
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    REQUIRE(wav.frameCount>=144000);
+    return std::vector<int16_t>(wav.data,wav.data+wav.channels*144000);
+  };
+  for (bool bounce:{true,false}) {
+    CAPTURE(bounce);
+    const auto pcm=measure(bounce);
+    const int n=pcm.size()/4;
+    const auto peak=*std::max_element(pcm.begin(),pcm.begin()+n);
+    REQUIRE(peak>0);
+    for (int i=1;i<4;i++) {
+      auto a=pcm.begin()+n*i;
+      CHECK(*std::max_element(a,a+n)/double(peak)==doctest::Approx(1-.15*i).epsilon(.005));
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Memory Apply adopts auditioned hits, replacement resets only affected rows") {
+  hit(0,0,false);hit(0,2,false);
+  begin();ticks(13);
+  auto draft=p.phrases[0];
+  memoryOn(draft);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(96*2);
+  CHECK(gain()==doctest::Approx(.85));
+  p.phrases[0]=draft;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);
+  CHECK(gain()==doctest::Approx(.7));
+  p.phrases[0].rows[0].note++;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(84);
+  CHECK(gain()==doctest::Approx(1));
+  ticks(12);
+  CHECK(gain()==doctest::Approx(.55));
+}
+}

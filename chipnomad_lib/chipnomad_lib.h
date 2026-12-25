@@ -85,6 +85,8 @@ struct EvolveReading {
   bool returning;
   uint32_t ticks; // published by the transport, never inferred from the rounded display
   uint16_t lastStartPlusOne; // tenths of a source millisecond. Zero means no eligible hit yet.
+  uint8_t memoryLoad[PHRASE_STEPS]; // last heard load per source row
+  uint8_t memoryRow, memoryLevel; // one-based row, remaining percent
 };
 
 struct PlaybackStatus {

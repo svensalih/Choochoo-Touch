@@ -35,6 +35,8 @@ struct EvolveMarks {
           else if (group.position[i] && (evolveMultiplier(e,group,i,ticks)<1.f ||
                    noteTimingMs(row,evolveTimingMs(e,group,i,ticks))!=noteTimingMs(row,0)))
             change|=StepMask::single(i);
+          else if (group.memoryPosition[i] && (e.frozen ? e.heldLoad[i]:status.evolve[track].memoryLoad[i]))
+            change|=StepMask::single(i);
           else if (group.pitchPosition[i] && evolvePitchEligible(p,row) &&
                    combinedPitch(row.dynamics.pitchCents,evolvePitch(e,group,i,ticks))!=row.dynamics.pitchCents)
             change|=StepMask::single(i);

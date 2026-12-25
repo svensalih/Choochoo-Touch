@@ -1,3 +1,7 @@
+# Från förstudie till Preview 25
+
+Preview 25 genomför alternativ 3 för anslagsstyrka. Det finns ett sätt att räkna vila i appen. De andra två går att jämföra i modellen. Se [användningen](AMBR_EVOLVE.md), [motorn och filformatet](../ARCHITECTURE.md) samt [aktuella testresultat](../TESTING.md). Texten nedan avser förstudien mot Preview 24 och dess öppna frågor vid den tidpunkten.
+
 # Memory och Healing i AMBR
 
 **Teknisk förstudie · High · [Preview 24](https://github.com/svensalih/Choochoo-Touch/tree/18bf22cbf8a2aa19375503e98b77c3025d64cce0)**

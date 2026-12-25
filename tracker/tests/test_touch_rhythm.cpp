@@ -770,7 +770,7 @@ struct EvolveEditor : Editor {
 
 TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit map for every combination") {
   using E=EvolvePanel;
-  // Include all five parameter types even on the tiny sample in this fixture.
+  // Include all six parameter types even on the tiny sample in this fixture.
   batch.evolveStarts=batch.evolvePitches=8;
   auto checkRows=[] {
     REQUIRE(evolvePanel.size<=Surface::count);
@@ -793,24 +793,25 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit 
       CHECK(grid.y(evolvePanel.size)==grid.y(Surface::count));
     }
   };
-  for (int mask=0;mask<32;mask++) for (bool frozen:{false,true}) {
+  for (int mask=0;mask<64;mask++) for (bool frozen:{false,true}) {
     CAPTURE(mask);
     CAPTURE(frozen);
     evolvePanel={};
     batch.evolveFrozen=frozen;
     for (auto param:evolveParameters)
-      rhythmControl(param.id).set((mask & (1<<(param.id-1))) ? param.initial:0);
+      rhythmControl(param.id).set((mask & (param.id==E::Memory ? 32:1<<(param.id-1))) ? param.initial:0);
     checkRows();
-    CHECK((evolvePanel.rowFor(E::Add)>=0)==(mask!=31));
-    if (mask!=31) {
+    const bool more=(mask|(frozen ? 32:0))!=63;
+    CHECK((evolvePanel.rowFor(E::Add)>=0)==more);
+    if (more) {
       evolveTap(evolvePanel.rowFor(E::Add),0);
       checkRows();
       for (auto param:evolveParameters)
-        CHECK((evolvePanel.rowFor(E::Pick+param.id)>=0)==(evolvePanel.rowFor(param.id)<0));
+        CHECK((evolvePanel.rowFor(E::Pick+param.id)>=0)==(evolvePanel.rowFor(param.id)<0 && !(frozen && param.id==E::Memory)));
       evolveTap(evolvePanel.rowFor(E::Add),0);
     }
     for (auto param:evolveParameters) {
-      const bool active=(mask & (1<<(param.id-1)))!=0;
+      const bool active=(mask & (param.id==E::Memory ? 32:1<<(param.id-1)))!=0;
       CHECK((evolvePanel.rowFor(param.id)>=0)==active);
       if (!active) continue;
       evolvePanel.detail=param.id;
@@ -1237,5 +1238,62 @@ TEST_CASE_FIXTURE(Editor,"Evolve Pitch can select a lone high chop, preview, swi
   CHECK_FALSE(batch.evolveOn());
   batchTap(13,0);
   CHECK_FALSE(ph.evolve.enabled());
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Memory appears on demand, first choice replaces default Velocity and Freeze captures the track") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=48000;
+  a.frameCount=1024;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=ph.rows[2].instrument=0;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  SUBCASE("Explicit Velocity stays on") {
+    rhythmControl(E::Velocity).set(33);
+    tap(E::Add);tap(E::Pick+E::Memory);
+    CHECK(batch.evolveVelocity==33);
+    CHECK(evolvePanel.rowFor(E::Duration)>=0);
+    tap(E::Transport,2);
+    CHECK_FALSE(ph.evolve.enabled());
+    return;
+  }
+  CHECK(evolvePanel.rowFor(E::Memory)<0);
+  tap(E::Add);tap(E::Pick+E::Memory);
+  CHECK(batch.evolveVelocity==0);
+  CHECK(batch.evolveMemory==60);
+  CHECK(evolvePanel.rowFor(E::Healing)>0);
+  CHECK(evolvePanel.rowFor(E::Duration)<0);
+  CHECK(std::string(batchText(E::Healing,0))=="Healing  4 turns");
+  rhythmControl(E::Healing).set(4);
+  CHECK(hear().phrase.evolve.healing==4);
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  auto& current=status.evolve[0];
+  current.phrasePlusOne=1;
+  current.memoryRow=3;current.memoryLevel=70;
+  current.memoryLoad[2]=120;current.memoryLoad[0]=240;
+  CHECK(std::string(batchText(E::Progress,0))=="Row 03   70 % left");
+  tap(E::Switches,1);
+  CHECK(evolvePanel.rowFor(E::Healing)<0);
+  CHECK(evolvePanel.rowFor(E::Save)>0);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.frozen);
+  CHECK(ph.evolve.heldLoad[0]==240);
+  CHECK(ph.evolve.heldLoad[2]==120);
+  CHECK(ph.evolve.memory==60);
+  CHECK(ph.evolve.healing==4);
+  CHECK(commits==1);
 }
 }

@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 25
+
+- **Memory saknas i listan.** Välj ett självständigt sampleanslag inom Cycle. Ange eget instrument, Volume över noll, Speed 100 % och stäng av instrumentets Loop, stretch, modulation och Tables. Ett explicit Slice-kommando går bra. Välj Unfreeze före tillägg. Memory kan redan ligga i huvudlistan i Evolve.
+- **Allt blir bara svagare.** En obruten rad når sitt lägsta värde efter fyra spelade slag. Prova att låta Interaction Activity lämna plats ibland eller växla till en annan fras. Healing räknar från nästa väntade återkomst. Pauser med annan fraslängd kan ge en bråkdel av ett varv. Mute är ingen garanti för vila om motorn fortfarande startar rösten.
+- **Delade fraser.** Minnet under uppspelning är separat per spår. Freeze + Apply sparar det valda spårets radvärden på alla användningar. Använd Save as Phrase för en lokal kopia. Visningen anger senaste anslagets Memory-faktor före andra hörbara nivåskillnader. Cancel kan inte återspela utelämnade anslag.
+- Börja med **Save As**. Tidigare versioner läser inte CCT 30. Behåll de ursprungliga projekten. Lyssning, pekgester, installation och belastning på fysisk telefon återstår.
+- I Linuxprovet utan parallell kompilering tog 17 av 33 660 buffertar mer än 5,33 ms. Mätvärdena gäller simulerad uppspelning i en delad byggmiljö. Prova åtta samtidiga spår på telefon och lyssna efter avbrott vid redigering. [Mätningar](TESTING.md).
+
 # AMBR 0.3.0 Preview 24
 
 - **Need 2 hits** visas när en ensam användbar rad passerar. Om alla rader är olämpliga kan Last hit stå kvar på ett streck. Välj två eller fler fristående one-shots eller chops i mottagarens fras inom Cycle, med eget instrument, positiv Volume, Speed 100 % och normalt sex tick per steg. Undvik Loop, stretch, Tables, modulation och andra radkommandon än ett explicit Slice.

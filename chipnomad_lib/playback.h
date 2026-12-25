@@ -126,6 +126,8 @@ struct PlaybackTrackState {
 
   // Origin of the sounding note, independent of the advancing playhead.
   int liveSong, liveChain, liveStep;
+  uint64_t gridStep, liveGrid; // nominal step, independent of Drift and early reads
+  int livePosition; // before Cycle mapping
   StepEQ soundingEQ;
   DriftClock drift;
   int earlyRow;

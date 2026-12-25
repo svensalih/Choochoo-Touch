@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
+#include <cstring>
 
 namespace touch {
 enum class BatchOp { timing, humanize, swing, fill, eq, drift, evolve };
@@ -17,6 +18,9 @@ struct Batch {
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
+  int evolveMemory=0,evolveHealing=2;
+  uint8_t evolveHeldLoad[PHRASE_STEPS]{};
+  bool autoVelocity=false;
   bool evolveFrozen=false;
   uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
@@ -30,6 +34,9 @@ struct Batch {
     evolveBypass=false;
     evolveSeed=e.enabled() ? e.seed:uint16_t(id+1);
     evolveVelocity=e.enabled() ? e.velocity:defaultVelocity;
+    evolveMemory=e.memory;
+    evolveHealing=e.memory ? e.healing:2;
+    std::memcpy(evolveHeldLoad,e.heldLoad,sizeof(evolveHeldLoad));
     evolveTiming=e.timing;
     evolveActivity=e.activity;
     evolveFollow=e.followsVelocity();
@@ -73,22 +80,28 @@ struct Batch {
       evolveRows|=StepMask::single(i);
     }
     if (!evolveCount && !e.enabled()) evolveVelocity=0;
+    autoVelocity=!e.enabled() && evolveVelocity==defaultVelocity;
   }
   bool onlySampleControls() const { return !evolveCount && (evolveStarts || evolvePitches); }
-  bool evolveOn() const { return evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
+  bool onlyMemory() const {
+    return evolveMemory && !evolveVelocity && !evolveTiming && !evolveActivity && !evolveStartMs && !evolvePitch;
+  }
+  bool evolveOn() const { return evolveMemory || evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
     return (evolveReachable && (evolveVelocity || evolveTiming || evolveActivity)) ||
-           (evolveStartMs && evolveStarts) || (evolvePitch && evolvePitches);
+           ((evolveStartMs || evolveMemory) && evolveStarts) || (evolvePitch && evolvePitches);
   }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
     if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
     if (evolvePitch) rows|=evolvePitchRows;
-    if (evolveStartMs) rows|=evolveStartRows;
+    if (evolveStartMs || evolveMemory) rows|=evolveStartRows;
     if (!rows) return {};
     EvolveSettings e{};
     e.seed=evolveSeed;
+    e.memory=uint8_t(evolveMemory);
+    e.healing=uint8_t(evolveMemory ? evolveHealing:0);
     e.startMs=uint8_t(evolveStartMs);
     if (evolvePitch) {
       e.pitchCents=uint16_t(evolvePitch);
@@ -105,7 +118,10 @@ struct Batch {
     e.duration=uint8_t(evolveDuration);
     e.recovery=uint8_t(evolveRecovery);
     e.bypass=preview && (evolveBypass || !evolveOn());
-    for (int i=0;i<PHRASE_STEPS;++i) if (rows.has(i)) e.select(i,true);
+    for (int i=0;i<PHRASE_STEPS;++i) if (rows.has(i)) {
+      e.select(i,true);
+      if (e.frozen && e.memory) e.heldLoad[i]=evolveHeldLoad[i];
+    }
     return e;
   }
   int driftAmount=0,driftSpeed=1,driftReturn=35;

@@ -1,3 +1,34 @@
+# AMBR 0.3.0 Preview 25
+
+## Telefonprov med eget projekt
+
+Börja med **Save As**. Använd ett kort eget ljud på T2. I en fras på 16 steg lägger du samma ljud på rad 01 och 09, med instrumentnummer och Volume 100 på båda. Välj Speed 100 %, stäng av Loop på instrumentet och börja utan rad-FX, Tables eller andra effekter.
+
+- [ ] **01 · Hör minnet byggas upp** Upprepa samma fras på T2. Dra över radnumren 01–09 i Phrase och välj Evolve → + Parameter → Memory. Välj 60 % och Healing 4 turns. Med bara Memory aktivt, tryck Apply och sedan Stop → Play. Slagen ska bli svagare i fyra steg. Öppna Evolve igen. Vid femte varvet ska båda visa 40 % kvar.
+- [ ] **02 · Låt bara ett slag vila** Programmera ett slag på T1 rad 09, Volume 100. Muta T1. Välj Mixer → Track FX → T2 → Interaction. Välj T1 som källa, Activity, Thinning 80 %, Recovery 0.25 beat och Apply. Starta om låten. När båda slagen på T2 nått 40 %, slå på T1 i två varv. Rad 09 på T2 ska tystna medan 01 hörs.
+- [ ] **03 · Lyssna efter accenten** Muta T1 igen. Första gången rad 09 kommer tillbaka ska den vara starkare än 01. Efter exakt två uteblivna slag väntas 70 %, sedan 55 % och 40 %. Tryck på namnet Memory och jämför Healing 1 turn med 16 turns. Kortare tid ger mer kraft efter samma vila.
+- [ ] **04 · Jämför medan det spelar** Tryck Bypass. Jämför med grundnivån. Stäng av Bypass och ändra Memory. Tryck Cancel och öppna igen. Den sparade inställningen ska vara kvar. Kontrollera att båda Volume-cellerna fortfarande visar 100.
+- [ ] **05 · Behåll ett läge** Öppna Evolve på T2. Tryck Freeze när du hör en skillnad mellan slagen. Välj Apply. Med T1 tyst ska nivåerna ligga kvar även efter Stop → Play. Testa Save as Phrase på en kopia. Kontrollera att du kan gå tillbaka till originalfrasen.
+- [ ] **06 · Öppna på nytt** Spara under nytt namn och öppna kopian i Preview 25. Kontrollera Memory, Healing och eventuell Freeze. Välj Unfreeze → Apply och starta om uppspelningen. Nu ska båda slagen börja på full nivå igen.
+
+## Automatiska kontroller
+
+Kör `make -C tracker -f Makefile.test -j4` och `bash scripts/test-touch-input.sh`. Riktat omprov från tracker med `build/tests/run_tests -tc='*Memory*,*Evolve*,*Interaction*'`. Linuxprovet `bash tools/ambr_stability/run.sh memory` jämför ljud och radstatus vid två samplingsfrekvenser. Det kör också åtta samtidiga spår med ändringar i utkast, kontrollerar dynamisk minneshantering under rendering och mäter tider.
+
+- Verifiera varv 7 med 40 % respektive 70 %, samma fras på skilda spår, tidiga och sena starter, Cycle 5 med och utan Continue samt två uteblivna varv efter frasbyte.
+- Jämför blockgränser vid länkad Drift. Kontrollera isolerad WAV och intern spårinspelning, Bypass, Cancel, Apply, utbytt rad, minnesgränsen, frysning av chop 128 och kopians trim.
+- Kontrollera 64 kombinationer av parametrar, Freeze, valmenyn och pekytorna på fyra bredder. Kontrollera Undo och Redo på steg 128, trasiga fält i CCT 30 samt byte för byte samma CCT 29 efter borttagning.
+- Installation, lyssning och gester på telefon återstår. Ingen Android-emulator har använts.
+
+## Resultat på Linux
+
+- Hela sviten i Makefile.test godkändes med 1 662 av 1 662 fall och 143 786 254 kontroller. De separata testerna av livslängden för Stretch och Beads gick också igenom.
+- Riktad körning inklusive Undo och Redo på steg 128 gav 106 godkända fall av 106, 410 607 kontroller. Androidkontrollerna med simulerade ingångar, filkopiering, WAV, medieutvinning och projektbyte godkändes. Krysslistans sex val, anteckningar, omladdning och återställning kontrollerades i Chromium med bredder 320, 360, 412 och 768.
+- Provet med samma sampling på två rader gav 40 % respektive 70 % på varv 7. Fyra ordinarie slag från samma rad gav 100, 85, 70 och 55 % inom testets tolerans vid både spårinspelning och separat WAV. Förstudiens Cycle-kontroll använder nu motorns memoryTurns. Alla 23 040 scenarier i jämförelsen mot webbmodellen stämde.
+- Linux med åtta spår, Cycle, Drift, Age, Evolve och utkast under pågående uppspelning. 32 sekunder vardera vid 44,1 och 48 kHz. Samma 5 894 400 kanalvärden och samma avlästa radstatus vid fasta och varierande blockstorlekar. PhraseMemory upptog 1 852 144 byte per motor på värden.
+- Tre minuter simulerad uppspelning i 48 kHz med Memory och 256 ramar per buffert. Inga uppmätta allokeringar eller frigöringar under rendering. Under samtidig kompilering överskred 14 av 33 660 hela buffertar tiden 5,33 ms. Utan parallell kompilering överskred 17 buffertar tiden. Då var den 99:e percentilen 0,586 ms och maximum 18,91 ms. Dessa mätningar gäller Linux. De visar inget säkert om latens på Android.
+- [Mätvärden](tools/ambr_stability/preview25.txt). Kör `bash tools/ambr_stability/run.sh memory-pair` för fyra prov i följden av, på, på, av. Varje läge omfattade totalt 67 320 hela buffertar. Med Memory överskreds tiden för 23 buffertar, utan Memory för 15. Genomsnittlig CPU-tid för ljudtråden var 5,03 respektive 4,94 % av en kärna. Inga uppmätta allokeringar eller frigöringar i renderingen. Båda lägena hade enstaka tidsöverskridanden och variation mellan mätningarna. Det går inte att säkert avgöra orsaken med detta prov.
+
 # Förstudie av Memory och Healing
 
 Kör från projektroten med C++17 och Node. Experimentet hör till [förstudien](docs/AMBR_MEMORY_HEALING.md) och kräver ingen Androidinstallation.

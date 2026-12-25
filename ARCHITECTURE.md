@@ -1,3 +1,21 @@
+# AMBR 0.3.0 Preview 25
+
+## Anslagsstyrka per källrad
+
+En markering sparas i EvolveSettings. Memory anger högsta dämpning. Healing lagrar en exponent 0–4 för 1–16 missade varv. [PhraseMemory](chipnomad_lib/phrase_memory.h) ägs av ljudmotorn och identifierar ett anslag genom spår, fras och källrad. I uppspelningen räknar gridStep nominella steg. liveGrid och livePosition tar med en eventuell förläsning och positionen före Cycle. Vid Continue gäller den löpande perioden. Vid omstart räknas det verkliga intervallet över frasgränsen. Tid i en annan fras räknas som om den första fortsatt på samma väg.
+
+Varje start läser kvarvarande belastning före anslaget. För varje missad återkomst minskar den med 1 / Healing. Ett spelat slag lägger till 0,25 efter avläsningen, upp till 1. Gain multipliceras med 1 − belastning × Memory / 100. Styrkan kan aldrig överstiga den inkommande nivån. Evolve-gruppens ordning, Interaction-källans bidrag, Age, notdata och klingande röster behåller sitt beteende.
+
+EvolveMemory förbereder bara fristående starter med samma villkor som Interaction. Både vanlig och fördröjd sampling förbrukar förberedelsen vid noteOn efter övriga nivåfaktorer. En utebliven start uppdaterar ingen rad. Ett utkast har egen historik och det sparade läget fortsätter för de anslag som spelas. Bypass passerar signalen. Byte av Healing räknar först av redan intjänad vila med föregående inställning. Ny uppspelning rensar den rörliga historiken. Radbyte, byte av ljuddata, ändrad region, Cycle eller längd kan rensa berörda poster.
+
+Varje spår har 4 096 förallokerade platser, högst en relevant start per nominellt steg. Längsta ordinarie livstiden är (1 + 16) × 128 steg. Ett index per fras leder till en lista med högst 128 källrader. Inga nya lås eller dynamiska ljudbuffertar behövs i uppspelningen. Status innehåller den senaste hörda belastningen per rad i 240 delar. En fjärdedel och samtliga fem hela Healing-intervall kan därmed representeras exakt. Fraktioner vid oregelbundna pauser avrundas vid Freeze.
+
+## Freeze och CCT 30
+
+Freeze tar aktuell spårbild via den publicerade statusen. En fryst bild är en del av den delade frasen. Save as Phrase bakar in nivån med den befintliga trimrepresentationen och lämnar originalet kvar. För vanlig lagring förblir Volume oförändrad.
+
+CCT 30 väljs om minst en markerad fras använder Memory. Varje Evolve-rad får två decimala fält före slutmarkören för fryst tid. De anger dämpning 0–75 och exponent 0–4. Fryst Memory lägger dessutom till 128 byte kodade som 256 hextecken i filen. Omarkerade rader har noll och värden över 240 avvisas. Läsningen kontrollerar urval, längd och frysning innan projektbytet. Interaction använder samma lägesfält som i CCT 29. Länkar är valfria i CCT 30. När sista Memory tas bort återgår skrivaren till det format som övriga data kräver.
+
 # AMBR 0.3.0 Preview 24
 
 ## Beslut om vila före notstart
