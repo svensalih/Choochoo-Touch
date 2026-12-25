@@ -1,3 +1,16 @@
+# Förstudie av Memory och Healing
+
+Kör från projektroten med C++17 och Node. Experimentet hör till [förstudien](docs/AMBR_MEMORY_HEALING.md) och kräver ingen Androidinstallation.
+
+```bash
+bash tools/ambr_memory_healing/run.sh
+bash tools/ambr_memory_healing/run.sh --matrix | node tools/ambr_memory_healing/check.mjs
+```
+
+- Första provet ska ge 40 % på rad 01 och 70 % på rad 09 vid sjunde passagen. Vid ett missat tillfälle ska den korrigerade beräkningen ge noll fel. Andra körningen ska bekräfta 23 040 scenarier.
+- Öppna [modellen](tools/ambr_memory_healing/model.html) lokalt. Välj Spela alla och växla B på varv 5 och 6. Vid fem stegs intervall och återhämtning i fyra takter efter uteblivet slag ska B återkomma med 49 %. Växla till fyra varv och kontrollera 70 %. Återställ prov.
+- Linux godkände 126 av 126 utvalda befintliga tester, 410 883 kontroller. Urvalet kördes från tracker efter värdbygget med `run_tests -tc='*Interaction*,*Evolve*,*Drift*,*sample age*,*Sidechain*,*Chop 128*,*track bounce*'`. Övriga 1 524 fall ingick inte. Studien har ingen inbyggd ljudfunktion att testa på telefon.
+
 # AMBR 0.3.0 Preview 24
 
 ## Telefonprov med eget projekt

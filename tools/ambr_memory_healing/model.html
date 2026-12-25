@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMBR · Memory och Healing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:16px;max-width:620px;background:#15110b;color:#ffe1b3;font:17px/1.45 system-ui,sans-serif}
+header,small,.cols{font:15px/1.45 monospace;color:#ffb54d}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #91632d;padding-bottom:8px}
+h1,h2{font-size:clamp(23px,6vw,32px);line-height:1.16;margin:16px 0 8px}
+h2{font-size:21px}
+p{margin:6px 0 14px}
+button,input,select,summary{cursor:pointer;min-height:48px;color:inherit;font:inherit;accent-color:#ffd28b}
+button,select{background:#30251a;border:1px solid #91632d;border-radius:0;padding:4px 8px;width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.cols,.pair{display:grid;grid-template-columns:52px 1fr 1fr;gap:6px;align-items:center;text-align:center}
+.pair{font:18px monospace;margin:4px 0}
+.pair button,.meter{display:grid;place-items:center;min-height:48px;position:relative;isolation:isolate;border:0;background:#271e14}
+.pair button{outline:1px solid #91632d;outline-offset:-1px}
+.pair button:focus-visible{outline:2px solid #fff}
+.pair button[aria-pressed=false]{background:#15110b;color:#ffb54d;outline-style:dashed}
+.meter i,.pair button i{position:absolute;inset:auto auto 0 0;background:#ffb54d;height:5px}
+.pair.return{color:#ffd28b;font-weight:bold}
+.pair.return button{background:#ffd28b;color:#15110b}
+.pair.return button i{background:#91632d}
+#result{background:#30251a;border-left:4px solid #ffd28b;padding:10px 12px;margin:12px 0}
+strong,summary{color:#ffd28b}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+summary{padding:10px 0}
+details{border-block:1px solid #91632d;margin:12px 0}
+label{display:block;margin:10px 0 16px}
+input,select{display:block;margin:5px 0;width:100%;min-width:0}
+output{float:right;font-weight:bold;color:#ffd28b}
+small{display:block;line-height:1.55}
+</style>
+<main>
+<header><b>AMBR</b><span>FÖRSTUDIE · UTAN LJUD</span></header>
+<h1>Memory och Healing</h1>
+<p>Två rader spelar samma sampling. A spelar varje gång. Tryck i B för att låta ett slag vila eller komma tillbaka.</p>
+<div id="result" aria-live="polite"></div>
+<div class="cols"><span>Varv</span><span>A · spelar</span><span>B · tryck här</span></div>
+<div id="grid"></div>
+<div class="presets"><button id="all">Spela alla</button><button id="reset">Återställ prov</button></div>
+<small>Procenten visar hur mycket av varje anslags egen nivå som blir kvar. Varje ändring räknar om exemplet från början.</small>
+<details>
+<summary>Jämför tre sätt att återhämta sig</summary>
+<label>Räkna vila<select id="clock"><option value="2">Efter väntat slag · i varv</option><option value="1">Efter väntat slag · i takter</option><option value="0">Från förra slaget · i takter</option></select></label>
+<label>Avstånd mellan slagen på en rad<select id="period"><option value="5">5 steg · Cycle Continue</option><option value="16" selected>16 steg · 1 takt</option><option value="64">64 steg · 4 takter</option></select></label>
+<label>Memory <output id="amount" for="depth"></output><input id="depth" type="range" min="0" max="75" step="15" value="60"></label>
+<label>Healing <output id="unit" for="heal"></output><input id="heal" type="range" min="0" max="4" value="2"></label>
+<p id="explain"></p>
+</details>
+<h2>Vad visar provet?</h2>
+<p>Varje spelat slag bygger upp en fjärdedel av radens minne. Memory anger hur mycket nivån kan sjunka. Healing anger hur lång vila som tömmer ett fullt minne.</p>
+<p>Tryck på <strong>Spela alla</strong>. Med identiska upprepningar förändras A och B lika mycket. Låt B vila på varv 5 och 6. Jämför när slaget återkommer.</p>
+<small>Fristående beräkning utifrån Preview 24. Ändrar inga projekt. Reglagen är för studien.</small>
+</main>
+<script id="math">
+function levels(period,mask,depth,heal,clock) {
+  let load=0, due=0;
+  return Array.from({length:8},(_,i)=>{
+    if (!(mask & (1<<i))) return -1;
+    const now=i*period;
+    const elapsed=Math.max(0,now-due);
+    const prior=Math.max(0,load-elapsed/(heal*(clock===2?period:16)));
+    due=now+(clock===0?0:period);
+    load=Math.min(1,prior+0.25);
+    return Math.round(100-depth*prior);
+  });
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+let mask=207;
+const pairs=[];
+for(let i=0;i<8;i++){
+  const row=document.createElement('div');
+  row.className='pair';
+  row.innerHTML='<span></span><div class="meter"></div><button></button>';
+  row.lastChild.onclick=()=>{mask^=1<<i;render()};
+  pairs.push(row);
+  el('grid').appendChild(row);
+}
+function meter(e,n){
+  e.textContent=n<0?'Vila':n+' %';
+  const bar=document.createElement('i');
+  bar.style.width=Math.max(0,n)+'%';
+  e.appendChild(bar);
+}
+function render(){
+  const period=+el('period').value, depth=+el('depth').value, heal=2**+el('heal').value, clock=+el('clock').value;
+  const series=m=>levels(period,m,depth,heal,clock);
+  const a=series(255), b=series(mask);
+  const index=b.findIndex((v,i)=>i>0&&v>=0&&b[i-1]<0&&b.slice(0,i).some(n=>n>=0));
+  for(let i=0;i<8;i++){
+    const row=pairs[i],button=row.lastChild;
+    row.classList.toggle('return',i===index);
+    row.firstChild.textContent=(i===index?'→ ':'')+(i+1);
+    meter(row.children[1],a[i]);
+    meter(button,b[i]);
+    button.setAttribute('aria-pressed',String(b[i]>=0));
+    button.setAttribute('aria-label','Varv '+(i+1)+', B, '+button.textContent+(b[i]<0?', tryck för att spela':', tryck för att vila'));
+  }
+  el('result').textContent=index<0 ?
+    (mask===255?'Båda raderna följer samma förlopp. Prova att låta B vila.':'Låt B spela, vila och sedan spela igen för att jämföra.') :
+    'Varv '+(index+1)+' · A spelar med '+a[index]+' %. B återkommer med '+b[index]+' %.';
+  el('amount').textContent=depth+' %';
+  const duration=heal+' '+(clock===2?'varv':heal===1?'takt':'takter');
+  el('unit').textContent=duration;
+  el('heal').setAttribute('aria-valuetext',duration);
+  el('explain').textContent=(clock===0?'Återhämtningen börjar direkt efter slaget.':'Återhämtningen börjar när nästa väntade slag uteblir.')+
+    ' Här är ett varv '+period+' steg. En takt är 16 steg.';
+}
+el('all').onclick=()=>{mask=255;render()};
+el('reset').onclick=()=>{
+  mask=207;
+  for(const [id,value] of Object.entries({period:16,clock:2,depth:60,heal:2})) el(id).value=value;
+  render();
+};
+for(const item of document.querySelectorAll('input,select')) item.oninput=render;
+render();
+</script>
+</html>

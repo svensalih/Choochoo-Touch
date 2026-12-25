@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 24 · Separat testgren
 
+## Förstudie • Memory och Healing
+
+[Studien](docs/AMBR_MEMORY_HEALING.md) och [den interaktiva modellen](tools/ambr_memory_healing/model.html) visar hur en rad som får vila kan återkomma med en accent trots att samma ljud fortsatt spela på andra rader. Starkast användningsfall är återkomsten efter Activity. En helt jämn loop kan bara bli svagare.
+
+**Nästa avstämning.** Utvärdera Preview 24. Om återkomsten är musikaliskt intressant rekommenderas Extra High för ett separat motorprov med anslagsnivå per spår, fras och källrad. Kontrollera fördröjda starter, Freeze, export och belastning innan sparning eller gränssnitt ändras. Inget genomförandebeslut är taget.
+
 ## Preview 24 • Interaction Activity
 
 **Implementerad för lyssningsprov.** I Mixer → Track FX → Interaction kan mottagaren välja Velocity eller Activity. Activity ger plats åt ett annat spår genom att låta svaga slag vila först. En tidigare sampling kan klinga vidare. [Användning och bakgrund](docs/AMBR_INTERACTION_ACTIVITY.md) och [tyst jämförelse](tools/ambr_interaction_activity/model.html).
@@ -18,7 +24,7 @@ Implementerad för lyssningsprov i Mixer → Track FX. Välj mottagaren, källa,
 
 [Evolve](docs/AMBR_EVOLVE.md) visar aktiva parametrar. Lägg till en via **+ Parameter**, dra direkt på värdet och tryck på namnet för hjälp och extraval. **Freeze** gör det möjligt att spara en fraskopia. Ljudmotorn och projektformatet är oförändrade.
 
-**Nästa avstämning.** Utvärdera med [telefonproven](TESTING.md). Prioritera läsbarhet, kontroll över små ändringar och vägen från en idé till en sparad variation. Length Evolve är uppskjutet. Memory återstår att utreda.
+**Nästa avstämning.** Utvärdera med [telefonproven](TESTING.md). Prioritera läsbarhet, kontroll över små ändringar och vägen från en idé till en sparad variation. Length Evolve är uppskjutet. Den senare [förstudien av Memory](docs/AMBR_MEMORY_HEALING.md) utgår från Preview 24.
 
 ## Preview 21 • Pitch Evolve
 

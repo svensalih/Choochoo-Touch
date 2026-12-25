@@ -1,3 +1,8 @@
+# Teknisk förstudie av Memory och Healing
+
+- [Rapport](docs/AMBR_MEMORY_HEALING.md) och [ljudlös modell](tools/ambr_memory_healing/model.html) för anslagsminne per rad. Tre sätt att mäta vila jämförs med samma händelser.
+- Fristående test av verkliga Cycle-gränser, Interaction-vilor och separata radvärden. Ingen ändring av Preview 24, ljudmotorn eller projektformatet.
+
 # AMBR 0.3.0 Preview 24
 
 - **Mixer → Track FX → Interaction** har två lägen per mottagare. Velocity behåller den tidigare dämpningen. Activity låter svagare slag vila först när källan spelar tätt. Länken använder ingen effektplats.
