@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR · Interaction Activity · Förstudie</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#15110b;--panel:#30251a;--line:#91632d;--amber:#ffb54d;--lit:#ffd28b;--body:#f0d7b4}
+body{background:var(--base);color:var(--body);font:1.04rem/1.48 system-ui,sans-serif;margin:0 auto;max-width:620px;padding:18px clamp(12px,4vw,25px) 36px}
+header,label,summary,.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+header,h1,h2,.line,output,button,summary,select{font-family:ui-monospace,monospace;color:var(--lit)}
+header{font-weight:700;font-size:.93rem;letter-spacing:.085em;color:var(--amber);border-bottom:1px solid var(--line);padding-bottom:10px}
+h1{font-size:clamp(1.25rem,5.95vw,1.8rem);margin:18px 0 7px;line-height:1.22}
+h2{font-size:1.13rem;margin:16px 0 6px}
+p{margin:0 0 12px}
+small,.hint{display:block;color:#dbbf99;font-size:.94rem}
+.line{font-size:1rem;margin:9px 0 5px}
+strong,b,output{color:var(--lit)}
+fieldset{padding:0;margin:13px 0;border:none;min-width:0}
+legend{padding:0 0 6px}
+.group{display:flex;gap:4px}
+button,input,select,summary{min-height:48px;font-size:1rem;cursor:pointer;touch-action:manipulation}
+button,select{background:var(--panel);border:1px solid var(--line);border-radius:0;padding:7px;min-width:0;max-width:100%}
+button{flex:1}
+button[aria-pressed=true]{background:var(--lit);font-weight:bold;color:var(--base);text-decoration:underline;text-underline-offset:.35em}
+input[type=range]{accent-color:var(--amber);width:100%;margin:0}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+figure{margin:16px 0 12px;padding:10px 12px 12px;background:var(--panel);border-left:2px solid var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;font:700 1.15rem/1.25 ui-monospace,monospace;text-align:center}
+.grid span{min-width:0;display:grid;place-items:center;min-height:34px;background:var(--base);color:#ccaf89}
+.grid .hit{color:var(--base);background:var(--lit)}
+#src .hit{background:var(--amber)}
+#idx span{background:none;min-height:16px;font-weight:400;font-size:.84rem}
+#legend{margin-top:8px}
+#compare{margin-top:13px;border-top:1px solid var(--line)}
+#extra{border-bottom:1px solid var(--line)}
+details{border-top:1px solid var(--line)}
+summary{display:list-item;padding:12px 0;color:var(--amber)}
+details label{margin:8px 0 12px}
+#restore{width:100%;margin:18px 0 12px}
+#meaning{min-height:3em;color:var(--lit)}
+</style>
+<header><span>AMBR</span><span>TYST MODELL</span></header>
+<main>
+<h1>Interaction Activity</h1>
+<p>Hur mycket plats ska T2 lämna åt T1? Prova med ett eller flera täta anslag. Ingen ljudfil behövs.</p>
+<figure>
+<div id="idx" class="grid" aria-hidden="true"></div>
+<div class="line"><span>T1 · Källa</span><span id="srcTotal"></span></div>
+<div id="src" class="grid"></div>
+<div class="line"><span>T2 · Mottagare</span><strong id="total" aria-live="polite"></strong></div>
+<div id="dst" class="grid"></div>
+<figcaption id="legend" class="hint">● spelas &nbsp; – vilar &nbsp; · tomt</figcaption>
+</figure>
+<form id="settings">
+<fieldset><legend>Antal anslag på T1</legend>
+<div class="group" id="amounts"><button type="button">0</button><button type="button">1</button><button type="button" aria-pressed="true">4</button><button type="button">8</button></div>
+</fieldset>
+<label for="depth">Gallring på T2 <output id="depthValue" for="depth"></output></label>
+<input id="depth" type="range" min="0" max="100" value="80">
+<label for="time">Återhämtning <output id="timeValue" for="time"></output></label>
+<input id="time" type="range" min="0" max="4" value="3">
+<p id="meaning"></p>
+<details id="extra"><summary>Prova Drift och betoningar</summary>
+<label for="offset">T2 börjar <select id="offset">
+<option value="-1">Precis före T1</option><option value="0" selected>Samtidigt</option><option value="1">Precis efter T1</option>
+</select></label>
+<label for="level">Styrka på T1 <select id="level">
+<option>64</option><option selected>100</option><option>127</option>
+</select></label>
+<label for="accent">Styrka på T2 <select id="accent"><option value="0">Lika starka</option><option value="1">Starkt först</option><option value="2">Svagt först</option></select></label>
+<p id="detail"></p>
+<p class="hint">Före och efter skiljer en ljudram vid 48 kHz. Provet visar gränsen när två anslag byter ordning under Drift. Här flyttas alla lika mycket.</p>
+</details>
+<details id="compare"><summary>Jämför tre metoder</summary>
+<h2>1 · Prioritera starka slag</h2>
+<div class="grid" id="rank"></div>
+<p class="hint">Förslaget ovan. Vid lika styrka sprids vilan ut med samma ordning som i Evolve. Det högst prioriterade slaget är skyddat.</p>
+<h2>2 · Fast gräns</h2>
+<div class="grid" id="gate"></div>
+<p class="hint">Alla slag som når 50 % påverkan vilar. Prova åtta anslag på T1, styrka 127 och gallring 100 %. Hela T2 kan försvinna.</p>
+<h2>3 · Räkna ihop påverkan</h2>
+<div class="grid" id="carry"></div>
+<p class="hint">När summan når 100 % vilar ett slag. Överskott följer med fram till full återhämtning. Även ett starkt slag kan försvinna.</p>
+</details>
+<details><summary>Vad händer när T1 tystnar?</summary>
+<p>På varje plats finns ett möjligt slag på T2. De ligger en fjärdedels beat från varandra. T1 fyller ett minne som sedan avtar. Varje slag på T2 bedöms vid sin egen start.</p>
+<p id="recovery"></p>
+<p>Gallring anger hur känsligt T2 är. 80 % betyder alltså inte att åtta av tio slag alltid tas bort. Alla noter ligger kvar i Phrase.</p>
+</details>
+<button id="restore" type="button">Återställ exemplet</button>
+</form>
+<small>Förstudie på Preview 23. Modellen räknar på åtta möjliga slag utan Evolve. Den spelar inget ljud och ändrar inga projekt.</small>
+</main>
+<script>
+'use strict'
+const el=id=>document.getElementById(id)
+const times=['0,25 beat','0,5 beat','1 beat','2 beats','4 beats']
+const percent=x=>(x*100).toFixed(1).replace('.',',')+' %'
+function priority(i){
+  let key=0
+  for(let b=0;b<7;b++){key=(key<<1)|(i&1);i>>=1}
+  return key
+}
+// Compare unit-gain target events against the C++ oracle. One tick is
+// 1500 frames here, at 48 kHz and 80 BPM. The first target is at frame 750.
+function simulate(n,amount,r,offset,v,accent){
+  const level=i=>!accent?100:((i+accent)%2?120:52)
+  const order=Array.from({length:8},(_,i)=>i).sort((a,b)=>level(b)-level(a)||priority(a)-priority(b))
+  const span=1500*(6<<r),dst=750,src=dst-offset
+  let peak=0,phase=1,credit=0
+  const result={ranked:'',threshold:'',carry:'',d:[]}
+  const move=f=>phase=Math.min(1,phase+f/span)
+  const memory=()=>peak*(1-phase)
+  const fill=()=>{peak=memory()+.5*Math.fround(v/127)*(1-memory());phase=0}
+  for(let i=0;i<12;i++){
+    if(i)for(let k=0;k<5;k++)move(1500)
+    if(i<n && src<=dst){move(src);fill();move(dst-src)}else move(dst)
+    const d=1-Math.fround(1-.01*amount*memory())
+    result.d.push(d)
+    if(i<n && src>dst){move(src-dst);fill();move(1500-src)}else move(1500-dst)
+    const count=Math.min(7,Math.floor((8*Math.round(10000*d)+5000)/10000))
+    result.ranked+=order.indexOf(i%8)<8-count?'X':'-'
+    result.threshold+=d>=.5?'-':'X'
+    credit=d>0?credit+d:0
+    result.carry+=credit>=1?'-':'X'
+    if(credit>=1)credit-=1
+  }
+  return result
+}
+function grid(id,line){
+  const cells=Array.from(line.slice(0,8),(x,i)=>{
+    const span=document.createElement('span')
+    const on=x==='X'
+    span.textContent=on?'●':x==='-'?'–':'·'
+    span.className=on?'hit':''
+    span.setAttribute('aria-label',(i+1)+(on?' spelas':x==='-'?' vilar':' tomt'))
+    return span
+  })
+  el(id).replaceChildren(...cells)
+}
+let count=4
+function update(){
+  const depth=+el('depth').value,r=+el('time').value,v=+el('level').value
+  const result=simulate(count,depth,r,+el('offset').value,v,+el('accent').value)
+  for(const button of el('amounts').children)button.setAttribute('aria-pressed',String(+button.textContent===count))
+  el('depthValue').value=depth+' %'
+  el('timeValue').value=times[r]
+  el('time').setAttribute('aria-valuetext',times[r])
+  el('depth').setAttribute('aria-valuetext',depth+' procent')
+  grid('src','X'.repeat(count)+'.'.repeat(8-count))
+  grid('dst',result.ranked);grid('rank',result.ranked)
+  grid('gate',result.threshold);grid('carry',result.carry)
+  const rests=Array.from(result.ranked.slice(0,8),(x,i)=>x==='-'?i+1:0).filter(Boolean)
+  el('total').textContent=(8-rests.length)+' av 8 spelas'
+  el('srcTotal').textContent=count+' av 8'
+  el('meaning').textContent=rests.length?'T2 vilar på plats '+(rests.length>1?rests.slice(0,-1).join(', ')+' och ':'')+rests.at(-1)+'. Övriga slag behåller sin styrka.':'Alla slag på T2 får plats med de här inställningarna.'
+  el('detail').textContent='Vid andra slaget är påverkan '+percent(result.d[1])+'. T2 '+(result.ranked[1]==='X'?'spelar.':'vilar.')
+  el('recovery').textContent=!count?'Utan källa får alla åtta anslag spelas.':'Vid plats 8 är påverkan '+percent(result.d[7])+'. Ett beat senare, utan fler anslag på T1, är den '+percent(result.d[11])+'.'
+}
+for(let i=1;i<=8;i++){const node=document.createElement('span');node.textContent=i;el('idx').append(node)}
+for(const button of el('amounts').children)button.onclick=()=>{count=+button.textContent;update()}
+el('settings').oninput=update
+el('restore').onclick=()=>{el('settings').reset();count=4;update()}
+update()
+</script>
+</html>

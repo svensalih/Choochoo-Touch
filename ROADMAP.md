@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 23 · Separat testgren
 
+## Förstudie • Interaction Activity
+
+[Förstudien](docs/AMBR_INTERACTION_ACTIVITY.md) och [den tysta modellen](tools/ambr_interaction_activity/model.html) visar hur källspåret kan påverka vilka slag som får vila. Förslaget prioriterar starka anslag och skyddar det första spelbara när Evolve Activity också gallrar.
+
+**Nästa beslut.** Utvärdera om samspelet i Preview 23 är musikaliskt användbart. Vid separat klartecken rekommenderas först ett avgränsat motorprov på Extra High. Kontrollera att vila bevarar klingande ljud, att samtidiga slag behandlas lika oavsett spårordning och att Drift ger rätt beslut. Ingen Preview 24 eller ändring av CCT ingår i förstudien.
+
 ## Preview 23 • Interaction
 
 Implementerad för lyssningsprov i Mixer → Track FX. Välj mottagaren, källa, Max reduction och Recovery. [Bakgrund och exempel](docs/AMBR_INTERACTION.md). Inställningarna följer spåret och går att spara i projektet. En koppling använder ingen effektplats.

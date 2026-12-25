@@ -1,3 +1,8 @@
+# Teknisk förstudie av Interaction Activity
+
+- [Underlag](docs/AMBR_INTERACTION_ACTIVITY.md), [tyst jämförelse](tools/ambr_interaction_activity/model.html) och fristående kontrollprogram för tre sätt att låta anslag vila. Provade särskilt Drift, chop 128 och överlappande vilor från Evolve.
+- Appversion, ljudmotor, pekvyer och projektformat är oförändrade i Preview 23.
+
 # AMBR 0.3.0 Preview 23
 
 - **Mixer → Track FX → Interaction** låter en källa dämpa nästa anslag på det valda spåret. Täta, starka anslag ger större verkan. Ett uppehåll låter nästa anslag få tillbaka sin styrka.
