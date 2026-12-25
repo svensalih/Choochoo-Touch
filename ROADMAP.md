@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 25a · Separat testgren
 
+## Evolve • planerat efter telefonproven av 25a
+
+Telefonproven fortsätter i oförändrad 25a. Invänta nytt klartecken före implementation.
+
+1. **Tydligare dynamik i Velocity, hög prioritet.** Vid lyssning på telefon hördes bara liten skillnad även vid höga värden. Orsaken är öppen. Mät nivån per anslag före och efter mixning. Jämför Bypass och Velocity vid 25, 50, 75 och 100 % på två respektive åtta jämna slag med hi-hat, kick och melodiskt sample. Prova solo och i mix. Målet är tydligt hörbara accenter redan mitt på reglaget, med subtil kontroll nära noll, utan klippning eller ändrad grundvolym.
+2. **Wander som val i Evolve → Velocity.** Låt varje markerat slag gradvis ändra styrka från sitt föregående läge, med egen riktning och takt inom ett begränsat intervall. Ett slag kan bli svagare samtidigt som ett annat återhämtar sig och ett tredje ligger nästan still. Behåll nuvarande beteende för befintliga projekt. Visa valet först när användaren öppnar Velocity. Prova över flera varv med samma fras. Kontrollera reproducerbar uppspelning, Follow Velocity, Memory, Freeze, Save as Phrase och återöppning.
+3. **Neutral start.** Öppna en ny Phrase utan förvald Evolve-parameter. Visa Duration och Recovery endast när minst en tidsstyrd parameter är aktiv. Behåll sparade val.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.

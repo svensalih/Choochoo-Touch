@@ -1,3 +1,7 @@
+## Planering under telefonproven av Preview 25a
+
+- Uppdaterade [utvecklingsplanen](ROADMAP.md) med lyssningsprov för tydligare Velocity, det valbara läget Wander och neutral start i Evolve. Inga ändringar i appen.
+
 ## Förstudie av History efter Preview 25a
 
 - [Jämförde Freeze med att spara varje spelat anslag](docs/AMBR_HISTORY.md). I Linuxprovet behöll försöksfraserna skilda nivåer och steg efter sparning och öppning i CCT 31.
