@@ -20,6 +20,14 @@ Kör `bash scripts/test-touch-input.sh` och `make -C tracker -f Makefile.test -j
 - Projektprovet kontrollerar blandade länkar i CCT 29, felaktiga fält och återgång till samma CCT 28-fil. test_edit_history.cpp och touch_layout_check.cpp täcker lägesval, båda reglagen, Apply, Cancel, Undo och Redo.
 - Installation, gester, lyssningsprov med egna samplingar och CPU-belastning på telefon återstår. Ingen Android-emulator har använts.
 
+### Resultat för 826d9093
+
+- Linux godkände samtliga 1 650 testfall med 143 683 545 kontroller. Den riktade körningen godkände 19 Interaction-fall med 7 058 kontroller. Stretch och Beads klarade också sina separata minnestester.
+- Det första automatprovet av byte från Cycle 1 till 128 nåbara slag förväntade vila på andra slaget. Med aktuell styrka kunde bara 47 av de 128 platserna vila och andra slaget låg nära mitten av rangordningen. Det korrigerade provet kontrollerar att andra slaget spelas, fjärde vilar och sista accenten spelas vid full längd. Motorn behövde ingen justering för det fallet.
+- Pektesterna och Androids Java-kontroller för WAV, import, videoljudets WAV-huvud och projektbyte godkändes. Ljudingångarna var simulerade. [Paketkontrollerna](BUILD.md) godkändes. Krysslistans sex kryss, anteckningar, omladdning och nollställning provades i Chromium. Layouten kontrollerades vid 320, 360, 412 och 768 pixlar.
+- Den fristående förstudien kördes om. HTML och C++ stämde överens i samtliga 2 700 fall med tre metoder. Inga av dessa fall räknas in i motorns testsiffra.
+- [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51715203086) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51715202995) godkändes på GitHub. Båda körde 1 650 tester utan fel eller överhoppade fall. Android-jobbet verifierade paket, version och signaturer v2 och v3 före uppladdning. Även web-contract godkändes.
+
 # AMBR 0.3.0 Preview 23
 
 ## Telefonprov med eget projekt
