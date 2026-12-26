@@ -485,6 +485,16 @@ struct SampleAgeMix {
   }
 };
 
+// Optional source defaults. They never retune a voice or set the song clock.
+// key is 1..12 for C..B major, 13..24 for C..B minor, or zero when unknown.
+struct SampleMusic {
+  uint32_t source, first, milliBpm, key;
+  bool valid() const {
+    return source && key<=24 && (key || milliBpm) && first<UINT32_MAX &&
+           (!milliBpm || (milliBpm>=3000 && milliBpm<=500000));
+  }
+};
+
 struct InstrumentSample : InstrumentVoicePostSettings {
   char path[PROJECT_SAMPLE_PATH_LENGTH + 1];
   uint32_t sampleRate;
@@ -519,6 +529,7 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   uint32_t sliceBounds[PROJECT_SAMPLE_MAX_SLICES];
   // Optional half-open PCM window. Zero end keeps legacy marker semantics.
   uint32_t trimFirst, trimLast;
+  SampleMusic music;
 };
 
 // Playback window mapping: Start/End are stored as 0-255 normalized values;

@@ -231,3 +231,52 @@ TEST_CASE("Root Note leaves original audio, cursor and playback rate unchanged")
   CHECK(render()==before);
   CHECK(x.pcm==pcm);
 }
+
+TEST_CASE("Sample music optional fields round trip CCT and CNI, rejecting malformed metadata") {
+  auto p=std::make_unique<Project>(),q=std::make_unique<Project>();
+  projectInitTouchSong(p.get());
+  projectInitTouchSong(q.get());
+  auto& inst=p->instruments[7];
+  REQUIRE(getInstrumentFunctions(InstrumentType::Sample).init(&inst)==0);
+  auto& s=inst.chip.sample;
+  CHECK_FALSE(s.music.valid());
+  s.rootMidi=54;
+  s.music={4096222333u,740,86425,15};
+  const char* cct="test_source_music.cct";
+  const char* cni="test_source_music.cni";
+  REQUIRE(projectSave(p.get(),cct)==0);
+  REQUIRE(projectLoad(q.get(),cct)==0);
+  const auto& loaded=q->instruments[7].chip.sample;
+  CHECK(loaded.rootMidi==54);
+  CHECK(loaded.music.source==s.music.source);
+  CHECK(loaded.music.first==740);
+  CHECK(loaded.music.milliBpm==86425);
+  CHECK(loaded.music.key==15);
+  REQUIRE(instrumentSave(p.get(),cni,7)==0);
+  REQUIRE(instrumentLoad(q.get(),cni,9)==0);
+  CHECK(q->instruments[9].chip.sample.music.milliBpm==86425);
+  CHECK(q->instruments[9].chip.sample.music.key==15);
+  std::ifstream in(cni);
+  std::string contents((std::istreambuf_iterator<char>(in)),{});
+  in.close();
+  const std::string text="- AMBR music: 4096222333 740 86425 15";
+  auto at=contents.find(text);
+  REQUIRE(at!=std::string::npos);
+  for (auto bad:{"1 0 0 25","123 0 2999 2","0 0 120000 0","123 5 100000 2x",
+                 "123 0 500001 0","4294967296 0 90000 0","-1 0 0 1"}) {
+    auto copy=contents;
+    copy.replace(at,text.size(),std::string("- AMBR music: ")+bad);
+    std::ofstream(cni)<<copy;
+    REQUIRE(instrumentLoad(q.get(),cni,9)==0);
+    CHECK_FALSE(q->instruments[9].chip.sample.music.valid());
+    CHECK(q->instruments[9].chip.sample.rootMidi==54);
+  }
+  s.music={};
+  REQUIRE(instrumentSave(p.get(),cni,7)==0);
+  REQUIRE(instrumentLoad(q.get(),cni,9)==0);
+  CHECK_FALSE(q->instruments[9].chip.sample.music.valid());
+  std::remove(cni);
+  std::remove(cct);
+  projectFree(p.get());
+  projectFree(q.get());
+}

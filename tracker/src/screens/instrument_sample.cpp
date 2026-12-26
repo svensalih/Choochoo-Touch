@@ -91,6 +91,7 @@ static void onSampleLoaded(const char* path) {
     if (firstLoad) instrument->volume=volumeRaw(100);
 #endif
     instrument->chip.sample.rootMidi=0;
+    instrument->chip.sample.music={};
     instrument->chip.sample.trimFirst=instrument->chip.sample.trimLast=0;
     instrument->chip.sample.start = 0;
     instrument->chip.sample.end = 255;

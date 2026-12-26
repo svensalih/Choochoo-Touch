@@ -392,6 +392,7 @@ static int loadInstrumentSoundFont(FILE* file, Instrument* instrument) {
 static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   sample->rootMidi = 0;
+  sample->music={};
   sample->ambrResonance = 0;
   auto& held=instrument->ageFreeze;
   held={};
@@ -401,6 +402,15 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
     char* line = peekLine(file);
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
+    else if (strncmp(line, "- AMBR music: ", 14)==0) {
+      unsigned long long id,first,bpm,key;
+      char extra;
+      if (sscanf(line+14,"%10llu %10llu %10llu %10llu %c",&id,&first,&bpm,&key,&extra)==4 &&
+          id<=UINT32_MAX && first<UINT32_MAX && bpm<=500000 && key<=24) {
+        const SampleMusic value{uint32_t(id),uint32_t(first),uint32_t(bpm),uint32_t(key)};
+        if (value.valid()) sample->music=value;
+      }
+    }
     else if (strncmp(line, "- AMBR root: ", 13)==0) {
       int note;
       char extra;
@@ -1211,6 +1221,10 @@ static int saveInstrumentBraids(FILE* file, Instrument* instrument) {
 static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   fprintf(file, "- Sample path: %s\n", sample->path);
+  const auto& music=sample->music;
+  if (music.valid())
+    fprintf(file,"- AMBR music: %u %u %u %u\n",unsigned(music.source),unsigned(music.first),
+            unsigned(music.milliBpm),unsigned(music.key));
   if (sample->rootMidi>=12 && sample->rootMidi<=119)
     fprintf(file, "- AMBR root: %u\n", unsigned(sample->rootMidi));
   if (sample->age.amount || sample->age.recovery)
