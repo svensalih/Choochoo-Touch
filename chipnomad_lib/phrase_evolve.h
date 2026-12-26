@@ -95,7 +95,7 @@ inline int evolveRestCount(int count,int activity,int protectedCount=0) {
 // Keep the panel and the per-hit decision on the same side of each
 // rounding boundary, even when the displayed percentage hasn't changed.
 inline int evolveRestingAt(int count,const EvolveSettings& e,unsigned ticks,int protectedCount=0) {
-  if (!e.activity || e.bypass || count<2) return 0;
+  if (!e.activity || e.filling() || e.bypass || count<2) return 0;
   bool returning;
   const float progress=evolveProgress(e,ticks,returning);
   return int(evolveRestCount(count,e.activity,protectedCount)*(e.buildActivity ? 1.f-progress:progress)+.5f);
@@ -125,6 +125,8 @@ inline uint32_t evolveHash(uint32_t x) {
 
 // A shallow first tenth keeps small edits subtle. From there the new
 // modes use more of the available range without raising any attack.
+#include "phrase_fill.inc"
+
 inline float velocityFloor(int amount,int mode) {
   if (mode==EvolveSettings::Classic) return evolveFloor(amount);
   constexpr int points[]={0,10,25,50,75,100};
@@ -286,7 +288,7 @@ struct EvolveGroup {
     for (int i=0;i<freeCount;++i) restOrder[keys[i].row]=uint8_t(i+1);
   }
   bool rests(const EvolveSettings& e,int row,unsigned ticks) {
-    if (!e.activity || e.bypass || !e.selected(row) || !position[row] || e.protectedHit(row)) return false;
+    if (!e.activity || e.filling() || e.bypass || !e.selected(row) || !position[row] || e.protectedHit(row)) return false;
     rank(e,ticks);
     return restOrder[row]<=evolveRestingAt(count,e,ticks,protectedCount);
   }
@@ -475,12 +477,15 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e,transpose,key,track);
-  if (!group.memoryCount && !group.pitchCount && !group.startCount &&
-      !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity)) return false;
+  evolveFill::Plan fill;
+  if (e.filling()) fill.prepare(p,p.phrases[id],e.fill.range);
+  if (!fill.count && !group.memoryCount && !group.pitchCount && !group.startCount &&
+      !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity && !e.filling())) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
     auto& row=result.rows[i];
+    if (e.filling() && fill.resolve(p.phrases[id],e,i,e.frozenTick,row)) continue;
     auto& d=row.dynamics;
     if (group.pitchPosition[i])
       d.pitchCents=int16_t(combinedPitch(d.pitchCents,evolvePitch(e,group,i,e.frozenTick)));

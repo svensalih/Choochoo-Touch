@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 38.0") == 0) {
+    if (strcmp(version, " 39.0") == 0) {
+      projectFileVersion = 39;
+    } else if (strcmp(version, " 38.0") == 0) {
       projectFileVersion = 38;
     } else if (strcmp(version, " 37.0") == 0) {
       projectFileVersion = 37;
@@ -1687,7 +1689,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
-    bool hasActivity38=false;
+    bool hasActivity38=false,hasFill=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1737,6 +1739,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       unsigned index,v,d,r,seed,words[4],timing=0,activity=0,start=0;
       uint8_t order=0,build=0;
       uint32_t protection[4]{};
+      FillSettings fill{};
       unsigned pitch=0,direction=0,semitones=0;
       unsigned memory=0,healing=0;
       uint8_t held[PHRASE_STEPS]{};
@@ -1768,6 +1771,24 @@ static int projectLoadInternal(FILE* file, Project* project) {
                   (!activity && protection[j])) { valid=false; break; }
             }
             if (!valid) break;
+          }
+          if (projectFileVersion>=39) {
+            uint32_t count=0,lo=0,hi=0;
+            if (!readUnsigned(tail,count) || count>=PHRASE_STEPS) break;
+            if (count) {
+              if (!activity || !readField(tail,1,fill.ghost) || !readUnsigned(tail,lo) ||
+                  !readUnsigned(tail,hi) || !lo || lo>hi || hi>99) break;
+              fill.extra=uint8_t(count);
+              fill.low=uint8_t(lo);
+              fill.high=uint8_t(hi);
+              bool valid=true;
+              for (int j=0;j<4;++j) {
+                uint32_t word;
+                if (!readUnsigned(tail,word)) { valid=false; break; }
+                fill.range.bits[j/2]|=uint64_t(word)<<(32*(j%2));
+              }
+              if (!valid || !fill.range) break;
+            }
           }
           if (projectFileVersion>=26) {
             if (*tail!=' ') break;
@@ -1893,13 +1914,16 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               uint16_t(pitch),uint8_t(direction),uint8_t(semitones),
                               uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats,pitchMode,ownKey,pitchKey,range,{},
                               {protection[0],protection[1],protection[2],protection[3]},build};
+      settings.fill=fill;
+      hasFill|=settings.filling();
       hasActivity38|=settings.needsActivity38();
       bool valid=settings.any();
       for (int i=0;i<PHRASE_STEPS;++i) {
         if (held[i]>240 || (held[i] && !settings.selected(i))) valid=false;
         settings.heldLoad[i]=held[i];
       }
-      for (int i=phrase.steps();i<PHRASE_STEPS;i++) if (settings.selected(i)) valid=false;
+      for (int i=phrase.steps();i<PHRASE_STEPS;i++)
+        if (settings.selected(i) || settings.fill.range.has(i)) valid=false;
       if (!valid) break;
       phrase.evolve=settings;
       found=true;
@@ -1910,6 +1934,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==26 && !hasStart) || (projectFileVersion==27 && !hasPitch) ||
         (projectFileVersion==30 && !hasMemory) || (projectFileVersion==32 && !hasVelocityMode) ||
         (projectFileVersion==33 && !hasWideTiming) || (projectFileVersion==38 && !hasActivity38) ||
+        (projectFileVersion==39 && !hasFill) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -1924,7 +1949,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       const char* head=valid ? line+15:"";
       uint32_t count=0;
       valid=valid && readUnsigned(head,count) && !*head && count<=2u*PROJECT_MAX_PHRASES*PHRASE_STEPS &&
-            (count || hasRange || hasActivity38);
+            (count || hasRange || hasActivity38 || hasFill);
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
         line=peekLine(file);
@@ -1960,7 +1985,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       // rebuilt on Android when a sample becomes available again.
       uint32_t count=0;
       const char* data=line && !strncmp(line,"## AMBR banks ",14) ? line+13:"";
-      bool valid=(hasTransient || hasBeat || hasActivity38) && readUnsigned(data,count) && !*data &&
+      bool valid=(hasTransient || hasBeat || hasActivity38 || hasFill) && readUnsigned(data,count) && !*data &&
                  count<=PROJECT_MAX_INSTRUMENTS && (hasTransient || !count);
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
@@ -1995,7 +2020,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       // Sparse per-phrase mappings keep the file independent of PCM length.
       uint32_t count=0;
       const char* data=line && !strncmp(line,"## AMBR grids ",14) ? line+13:"";
-      bool valid=(hasBeat || hasActivity38) && readUnsigned(data,count) && !*data && (hasBeat || !count) &&
+      bool valid=(hasBeat || hasActivity38 || hasFill) && readUnsigned(data,count) && !*data && (hasBeat || !count) &&
                  count<=PROJECT_MAX_PHRASES*PROJECT_MAX_INSTRUMENTS;
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
@@ -2744,6 +2769,8 @@ static int projectSaveInternal(FILE* file, Project* project) {
   if (beat) format=37;
   for (const auto& ph:project->phrases)
     if (ph.evolve.needsActivity38() && ph.evolve.any()) { format=38; break; }
+  for (const auto& ph:project->phrases)
+    if (ph.evolve.filling() && ph.evolve.any()) { format=39; break; }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2898,6 +2925,15 @@ static int projectSaveInternal(FILE* file, Project* project) {
         for (int j=0;j<4;++j)
           fprintf(file," %u",e.activity ? unsigned(e.protectedRows[j]&e.mask[j]):0u);
       } else if (format>=23) fprintf(file," %d",int(e.followsVelocity()));
+      if (format>=39) {
+        const auto& f=e.fill;
+        fprintf(file," %u",e.filling() ? unsigned(f.extra):0u);
+        if (e.filling()) {
+          fprintf(file," %u %u %u",unsigned(f.ghost),unsigned(f.low),unsigned(f.high));
+          for (int j=0;j<4;++j)
+            fprintf(file," %u",unsigned(uint32_t(f.range.bits[j/2]>>(32*(j%2)))));
+        }
+      }
       if (format>=26) fprintf(file," %u",unsigned(e.startMs));
       if (format>=27) fprintf(file," %u %u %u",unsigned(e.pitchCents),
           e.pitchCents ? unsigned(e.pitchDirection):0u,e.pitchCents ? unsigned(e.semitones):0u);

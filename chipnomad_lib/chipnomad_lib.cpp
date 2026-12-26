@@ -221,6 +221,15 @@ class EvolveMemory {
   int draftFreeze=-1;
  public:
   PhraseMemory memory;
+  // Only the producer scans the phrase. The render thread receives the plan
+  // with the exact snapshot it describes, including a one-phrase preview.
+  evolveFill::Plan fills[PROJECT_MAX_PHRASES]{};
+  static void planFills(Project& p,evolveFill::Plan* bank) {
+    for (int i=0;i<PROJECT_MAX_PHRASES;++i) {
+      auto& ph=p.phrases[i];
+      if (ph.evolve.filling()) bank[i].prepare(p,ph,ph.evolve.fill.range);
+    }
+  }
   uint16_t pendingMemory[PROJECT_MAX_TRACKS]{};
   EvolveReading active[PROJECT_MAX_TRACKS]{};
   // A local preview affects every track sharing that phrase. Full commits
@@ -355,6 +364,7 @@ class EvolveMemory {
     if (id<0) return {};
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
+    if (track.liveFill) return {track.filledRow.trim(),track.filledRow.sourceTrim()};
     const auto& row=ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return {};
     if (memory.listens(id,e,track.liveStep) && track.livePosition>=0 &&
@@ -630,11 +640,15 @@ class AudioCommandQueue {
 
   // Same single producer as project publication. Full edits supersede any
   // pending drag. Don't let a preview overtake a still pending full edit.
-  int pushRhythm(int index,const Phrase& phrase,const GrooveSettings& groove) {
+  int pushRhythm(Project& project,int index,const Phrase& phrase,const GrooveSettings& groove) {
     if (projectPublished_.load(std::memory_order_acquire)>=0) return 0;
     int slot=findFree(rhythmSlots_);
     if (slot<0) return 0;
-    rhythmSlots_[slot].value={index,phrase,groove};
+    auto& edit=rhythmSlots_[slot].value;
+    edit.index=index;
+    edit.phrase=phrase;
+    edit.groove=groove;
+    if (phrase.evolve.filling()) edit.fill.prepare(project,phrase,phrase.evolve.fill.range);
     rhythmSlots_[slot].state.store(kPublished,std::memory_order_release);
     int old=rhythmPublished_.exchange(slot,std::memory_order_acq_rel);
     if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);
@@ -652,6 +666,7 @@ class AudioCommandQueue {
     evolve.memory.audition(edit.index,audio.phrases[edit.index],edit.phrase,playback);
     evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
+    if (edit.phrase.evolve.filling()) evolve.fills[edit.index]=edit.fill;
     evolve.invalidateGroups(audio.grooveSettings.pitchKey==edit.groove.pitchKey ? edit.index:-1);
     interaction.invalidate();
     audio.grooveSettings=edit.groove;
@@ -792,6 +807,8 @@ class AudioCommandQueue {
     evolve.memory.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex,state->playbackState);
     evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
     publishRows(state->audioProject,snapshot.project);
+    for (int id=0;id<PROJECT_MAX_PHRASES;++id)
+      if (snapshot.project.phrases[id].evolve.filling()) evolve.fills[id]=snapshot.fills[id];
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
     for (auto& handle : snapshot.spatial) handle = {};
@@ -1190,9 +1207,10 @@ class AudioCommandQueue {
   enum { kFree, kPublished, kReading };
   template <typename T> struct Slot { T value; std::atomic<int> state{kFree}; };
   struct Settings { uint64_t trackMask = ~UINT64_C(0); LoopRange loopRange{}; uint8_t loopDirty = 0; };
-  struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; };
+  struct RhythmEdit { int index; Phrase phrase; GrooveSettings groove; evolveFill::Plan fill; };
   struct ProjectSnapshot {
     Project project{};
+    evolveFill::Plan fills[PROJECT_MAX_PHRASES]{};
     uint32_t interactionCommit=0;
     int auditionIndex=-1;
     PreparedBlends blends;
@@ -1253,6 +1271,7 @@ class AudioCommandQueue {
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
     if (groove) snapshot.grooveSettings=*groove;
+    EvolveMemory::planFills(snapshot,projectSlots_[slot].value.fills);
     projectSlots_[slot].value.blends.prepare(snapshot);
     prepareClapRuntimeSet(project, projectSlots_[slot].value.clapInstruments,
       projectSlots_[slot].value.clapInserts, sampleRate, maxFrames);
@@ -2621,6 +2640,7 @@ void chipnomadInitChips(ChipNomadState* state, int sampleRate, ChipFactory facto
   state->audioCommands->sampleAge.reconcile(state->audioProject,state->project);
   state->audioCommands->evolve.memory.reconcile(state->audioProject,state->project,-1,state->playbackState);
   state->audioProject = state->project;
+  EvolveMemory::planFills(state->audioProject,state->audioCommands->evolve.fills);
   state->playbackState.p = &state->audioProject;
   state->layerVoiceTrackMask = 0;
   updateVoiceOwnerCount(state);
@@ -2841,7 +2861,7 @@ void chipnomadInteractionPreview(ChipNomadState* state,int track,InteractionLink
 int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& phrase,
                                 const GrooveSettings& groove) {
   return state && state->audioCommands && index>=0 && index<PROJECT_MAX_PHRASES
-    ? state->audioCommands->pushRhythm(index,phrase,groove) : 0;
+    ? state->audioCommands->pushRhythm(state->project,index,phrase,groove) : 0;
 }
 
 int chipnomadAuditionPhrase(ChipNomadState* state,int index,const Phrase& phrase,
@@ -3137,6 +3157,15 @@ int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,i
   if (!commands || commands->listening.track>=0) return 0;
   float ms=commands->evolve.timingMs(*state->playbackState.p,track,phrase,source,lookahead);
   return int(std::lround(ms*state->sampleRate/1000.));
+}
+
+bool playbackFill(ChipNomadState* state,int t,int id,int source,int lookahead,PhraseRow& result) {
+  if (!state || !state->audioCommands || state->audioCommands->listening.track>=0 ||
+      unsigned(id)>=PROJECT_MAX_PHRASES) return false;
+  const auto& ph=state->playbackState.p->phrases[id];
+  if (!ph.evolve.filling() || ph.evolve.bypass) return false;
+  auto& memory=state->audioCommands->evolve;
+  return memory.fills[id].resolve(ph,ph.evolve,source,memory.atAttack(t,id,lookahead),result);
 }
 
 bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead) {
@@ -4414,7 +4443,7 @@ static bool interactionHit(Project& project,const PlaybackTrackState& track,int 
   const int id=soundingPhrase(project,track,t);
   if (id<0 || track.midiPending || track.mode==PlaybackMode::none || track.chordVoiceCount!=1 ||
       track.note.layerGainActive || track.euclidean.active || !track.note.volume) return false;
-  const auto& row=project.phrases[id].rows[track.liveStep];
+  const auto& row=track.liveFill ? track.filledRow:project.phrases[id].rows[track.liveStep];
   if (row.instrument!=track.note.instrument || !evolveStartEligible(project,row)) return false;
   for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
     if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&project,table)) return false;
@@ -4442,7 +4471,8 @@ bool playbackInteractionRest(ChipNomadState* state,int t,const InteractionPendin
   if (src<0 || src>=project.tracksCount) return false;
   const auto& from=tracks[src];
   const bool hit=sequencedInteractionHit(state,src);
-  const float gain=hit ? state->audioCommands->evolve.sourceGain(
+  const float gain=hit && from.liveFill ? from.filledRow.sourceTrim():
+    hit ? state->audioCommands->evolve.sourceGain(
     project,src,soundingPhrase(project,from,src),from.liveStep):1.f;
   return interaction.rests(project,t,pending.phrase,pending.sourceStep,tracks[t].drift.delay,
                            pending.protect,from.drift.delay,hit ? from.note.volume:0,gain);

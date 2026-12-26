@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 33 · Fill, Repeat och Ghost Notes
+
+- Under **Phrase → Menu → Evolve → Activity** kan Fill lägga till ett exakt antal extraslag. Repeat utgår från föregående skrivna samplenot i markeringen. Ett enda giltigt slag med ledigt utrymme räcker.
+- Ghost Notes ger varje extraslag en fast andel av källans styrka. Förvalet är 15–45 %. Av ger full grundstyrka. Duration bygger upp rytmen och Recovery tar bort extraslagen igen.
+- Liveändringar, Bypass, Cancel, Apply, Freeze, Save as Phrase och ljudexport använder samma placering. Thin, Build och Protect finns kvar.
+- Projekt med levande Fill använder CCT 39. Separat Androidpaket med versionskod 116. [Guide](docs/AMBR_EVOLVE.md#fill-33) · [Prov](TESTING.md#preview-33)
+
 ## Förstudie inför Preview 33 · Fill, Repeat och Ghost Notes
 
 - [Studie av tillfälliga extraslag](docs/AMBR_EVOLVE_FILL.md) med [mobilmodell](tools/ambr_fill_study/model.html), jämförelse av två placeringsmetoder och mätning av hur svaga slag påverkar nästa ärvda not.

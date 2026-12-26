@@ -4633,3 +4633,264 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity CCT 38 validates mode, Build and Pr
   std::remove(path);
 }
 }
+
+namespace {
+void enableFill(Phrase& ph,int extra=4) {
+  auto& e=ph.evolve;
+  e.velocity=0; e.seed=1123; e.activity=50;
+  e.fill={StepMask{},uint8_t(extra),1,15,45};
+  for (int i=0;i<ph.steps();++i) e.fill.range|=StepMask::single(i);
+  e.duration=0; e.recovery=1;
+}
+float fillPeak(const std::vector<float>& audio,int step) {
+  float peak=0;
+  for (int i=step*1500;i<step*1500+220;i++) peak=std::max(peak,std::abs(audio[2*i]));
+  return peak;
+}
+TEST_CASE_FIXTURE(EvolveRig,"Fill uses the written donor, protects barriers and includes the end of a long selection") {
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;i+=4) hit(0,i);
+  enableFill(ph);
+  auto& e=ph.evolve;
+  evolveFill::Plan plan;
+  plan.prepare(p,ph,e.fill.range);
+  CHECK(plan.sources==4);
+  CHECK(plan.count==12);
+  int order=0;
+  for (int row:{2,10,6,14,1,9,5,13,3,11,7,15}) CHECK(plan.rank[row]==++order);
+  for (int tick=0;tick<=96;tick++) {
+    CHECK(plan.active(e,tick)==plan.active(e,192-tick));
+    CHECK(plan.active(e,tick)==(tick*4+48)/96);
+  }
+  e.fill.extra=12;
+  ph.rows[1].fx[1].value=3;
+  ph.rows[5].dynamics.rest=1;
+  ph.rows[9].note=NOTE_OFF;
+  ph.rows[13].noteEQ.q[1]=7;
+  plan.prepare(p,ph,e.fill.range);
+  CHECK(!plan.count);
+  phraseClear(&ph); ph.length=128;
+  hit(0,0); hit(0,64); enableFill(ph,127);
+  e.fill.range^=StepMask::single(12);
+  plan.prepare(p,ph,e.fill.range);
+  CHECK(plan.count==74);
+  CHECK_FALSE(plan.from[13]);
+  CHECK(plan.from[127]==65);
+  ph.cycle=12;
+  plan.prepare(p,ph,e.fill.range);
+  CHECK(plan.count==11);
+  CHECK_FALSE(plan.from[127]);
+  ph.cycle=0;
+  p.instruments[0].chip.sample.slice=sampleEncodeSlice(sliceModeEqual,128);
+  ph.rows[64].fx[2]={fxSLI,128};
+  plan.prepare(p,ph,e.fill.range);
+  PhraseRow dst{};
+  REQUIRE(plan.resolve(ph,e,127,96,dst));
+  CHECK(dst.fx[2].command==fxSLI);
+  CHECK(dst.fx[2].value==128);
+  CHECK(dst.hasTrim());
+  CHECK(dst.dynamics.input==100);
+  CHECK(dst.volume>=15);
+  CHECK(dst.volume<=45);
+  CHECK(ph.rows[127].note==EMPTY_VALUE_8);
+  ph.rows[127].timing=-2;
+  CHECK_FALSE(plan.resolve(ph,e,127,96,dst));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Fill auditions under transport and cancels while protecting inherited volume") {
+  auto& ph=p.phrases[0];
+  p.instruments[0].chip.sample.frameCount=64;
+  hit(0,0,false);
+  ph.rows[2].note=48;
+  auto draft=ph;
+  draft.evolve.select(0,true);
+  enableFill(draft,1);
+  auto& e=draft.evolve;
+  e.fill.low=e.fill.high=25;
+  e.frozen=1; e.frozenTick=96;
+  begin();
+  const auto initial=ticks(96);
+  REQUIRE(fillPeak(initial,2)>.001);
+  auto preview=[&] {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return ticks(96,117);
+  };
+  auto wet=preview();
+  CHECK(fillPeak(wet,1)/fillPeak(initial,0)==doctest::Approx(.25).epsilon(.001));
+  CHECK(fillPeak(wet,2)==doctest::Approx(fillPeak(initial,2)));
+  CHECK(fillPeak(wet,3)<.0001f);
+  e.fill.ghost=0;
+  CHECK(fillPeak(preview(),1)==doctest::Approx(fillPeak(initial,0)));
+  e.bypass=1;
+  CHECK(fillPeak(preview(),1)<.0001f);
+  e.bypass=0;
+  CHECK(fillPeak(preview(),1)>.001f);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(fillPeak(ticks(96),1)<.0001f);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(ph.rows[1].note==EMPTY_VALUE_8);
+}
+
+TEST_CASE("Fill and Ghost Notes match full and frozen copies, Cycle, Recovery and different render blocks") {
+  auto render=[](int block,bool frozen,bool printed,int cycle,bool swing) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    x.p.instruments[0].chip.sample.frameCount=64;
+    for (int i=0;i<16;i+=4) x.hit(0,i);
+    enableFill(ph,12);
+    auto& e=ph.evolve;
+    ph.cycle=cycle; ph.continueCycle=cycle!=0;
+    e.frozen=frozen; e.frozenTick=frozen ? 96:0;
+    if (swing) x.p.grooveSettings.global=62;
+    if (printed) {
+      auto original=ph;
+      REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+      REQUIRE(!memcmp(&ph,&original,sizeof(ph)));
+      const auto id=x.p.chains[0].rows[0].phrase;
+      REQUIRE(id>0);
+      REQUIRE_FALSE(x.p.phrases[id].evolve.enabled());
+      CHECK(x.p.phrases[id].rows[1].hasTrim());
+    }
+    x.begin();
+    return x.ticks(384,block);
+  };
+  for (int c:{0,11}) for (bool swing:{false,true}) {
+    auto dynamic=render(250,false,false,c,swing);
+    CHECK(dynamic==render(117,false,false,c,swing));
+    if (!c && !swing) {
+      int count=0;
+      for (int i=0;i<16;++i) count+=fillPeak(dynamic,i)>.0001f;
+      CHECK(count==10);
+      for (int i=0;i<32;++i) CHECK(fillPeak(dynamic,i)==doctest::Approx(fillPeak(dynamic,i+32)));
+    }
+    auto real=render(64,true,false,c,swing);
+    auto copy=render(512,true,true,c,swing);
+    float delta=0.f;
+    for (size_t i=0;i<real.size();i++) delta=std::max(delta,std::abs(real[i]-copy[i]));
+    CHECK(delta<.00002f);
+    CHECK(evolveOnsets(real,.0001f).size()==64);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Fill CCT 39 preserves Beat, Memory, mixed phrases, bounds and old formats") {
+  const char* path="build/tests/fill39.cct";
+  EvolveRig other;
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i:{0,64,126}) hit(0,i);
+  hit(1,0);
+  enableFill(ph,120);
+  auto& e=ph.evolve;
+  e.protect(0,true); e.frozen=1; e.frozenTick=4000000000u;
+  e.memory=60; e.healing=2; e.heldLoad[64]=220;
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=roundTrip();
+  REQUIRE(text.find("Module 39.0")!=std::string::npos);
+  const auto& loaded=other.p.phrases[0].evolve;
+  REQUIRE(loaded.fill==e.fill);
+  CHECK_FALSE(other.p.phrases[1].evolve.filling());
+  CHECK(loaded.protectedHit(0));
+  CHECK(loaded.heldLoad[64]==220);
+  CHECK(loaded.frozenTick==e.frozenTick);
+  const std::string needle=" 120 1 15 45 4294967295 4294967295 4294967295 4294967295 ";
+  REQUIRE(text.find(needle)!=std::string::npos);
+  for (auto bad:{" 128 1 15 45 1 0 0 0 "," 3 2 15 45 1 0 0 0 "," 3 0 15 9 1 0 0 0 ",
+                 " 3 1 0 45 1 0 0 0 "," 1 1 15 100 1 0 0 0 "," 1 1 15 45 0 0 0 0 "}) {
+    std::ofstream(path,std::ios::binary)<<std::string(text).replace(text.find(needle),needle.size(),bad);
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.fill==e.fill);
+  }
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,4};
+  e.beats[0]={101,20,127350};
+  roundTrip();
+  CHECK(loaded.beats[0].milliBpm==127350);
+  e.fill={};
+  CHECK(roundTrip().find("Module 38.0")!=std::string::npos);
+  CHECK_FALSE(loaded.filling());
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE("Fill renders the same eight hits in frozen and printed WAVs and stems") {
+  for (bool stems:{false,true}) {
+    auto output=[&](bool printed) {
+      EvolveRig x;
+      x.p.tracksCount=1;
+      x.p.instruments[0].chip.sample.frameCount=64;
+      auto& ph=x.p.phrases[0];
+      for (int i=0;i<16;i+=4) x.hit(0,i);
+      enableFill(ph);
+      ph.evolve.frozen=1; ph.evolve.frozenTick=96;
+      ph.evolve.fill.low=ph.evolve.fill.high=25;
+      if (printed) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,ph.evolve)==touch::UniqueResult::changed);
+      const char* base=stems ? "build/tests/fill-stem":"build/tests/fill.wav";
+      const char* path=stems ? "build/tests/fill-stem-01.wav":base;
+      ExporterWAV out(base,&x.p,0,48000,16,1.f,stems);
+      int guard=0;
+      while (out.next()!=-1) REQUIRE(++guard<40);
+      REQUIRE(out.finish()==0);
+      InstrumentSample wav{};
+      char error[128]{};
+      REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+      std::remove(path);
+      std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+      std::vector<int> peaks;
+      int last=-48000;
+      for (int i=0;i<int(wav.frameCount);++i) if (pcm.get()[2*i]>40) {
+        if (i-last>4800) peaks.push_back(0);
+        peaks.back()=std::max(peaks.back(),int(pcm.get()[2*i]));
+        last=i;
+      }
+      REQUIRE(peaks.size()==8);
+      for (int i=0;i<8;i+=2) CHECK(std::abs(4*peaks[i+1]-peaks[i])<=5);
+      return peaks;
+    };
+    auto held=output(false),copy=output(true);
+    for (int i=0;i<8;++i) CHECK(std::abs(held[i]-copy[i])<=2);
+  }
+}
+}
+
+namespace {
+TEST_CASE("Fill preserves the attack grid on a shared phrase with directed Drift and an Interaction follower") {
+  auto run=[](DriftSettings drift,int block,bool printed) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    x.p.instruments[0].chip.sample.frameCount=64;
+    for (int i=0;i<16;i+=4) x.hit(0,i);
+    enableFill(ph);
+    auto& e=ph.evolve;
+    e.frozen=1; e.frozenTick=96;
+    auto& g=x.p.grooveSettings;
+    g.drift[0]=drift;
+    g.global=58;
+    g.interaction[1]={1,80,3};
+    if (printed) {
+      Phrase copy;
+      REQUIRE(renderFrozenPhrase(x.p,0,e,copy));
+      ph=copy;
+    }
+    x.p.chains[1].rows[0].phrase=0;
+    x.begin();
+    return x.ticks(384,block);
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{12,0,35},
+       DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold},
+       DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold}}) {
+    CAPTURE(int(drift.direction)); CAPTURE(drift.amount);
+    const auto live=run(drift,117,false);
+    for (bool print:{false,true}) {
+      auto ref=run(drift,250,print);
+      float delta=0.f;
+      for (size_t i=0;i<ref.size();++i) delta=std::max(delta,std::abs(ref[i]-live[i]));
+      CHECK(delta<.00002f);
+    }
+  }
+}
+}

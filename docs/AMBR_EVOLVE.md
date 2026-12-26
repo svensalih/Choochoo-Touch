@@ -1,6 +1,32 @@
-# Evolve i AMBR 0.3.0 Preview 32
+# Evolve i AMBR 0.3.0 Preview 33
 
-**Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+**Activity** kan låta egna anslag vila eller fylla luckor med extraslag. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="fill-33"></a>
+
+## Från fyra hi-hats till åtta
+
+Börja med en 16-stegsfras vid 80 BPM. Stäng av Cycle. Skriv en kort hi-hat på **01, 05, 09 och 13** med samma instrument och Volume 100 på varje rad. Låt övriga rader vara tomma.
+
+1. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Om Activity redan finns, tryck på namnet och välj Fill. Finns bara en användbar källnot med ledigt utrymme går Activity direkt till Fill.
+2. Dra **Fill** till **+4 hits**. **Repeat 4 > 8 hits** betyder fyra egna anslag och åtta vid målet. Repeat hämtar not, instrument och eventuell chop från föregående skrivna slag. Det sker automatiskt.
+3. Välj **Duration 1 Bar** och **Recovery Off - hold**. Tryck Stop och Play. Efter tre sekunder har du nått målet. Lyssna på nästa hela takt.
+
+| Steg | 01 | 03 | 05 | 07 | 09 | 11 | 13 | 15 |
+|---|---|---|---|---|---|---|---|---|
+| Ursprung | Eget | Extra | Eget | Extra | Eget | Extra | Eget | Extra |
+| Ghost Notes On | 100 | 15–45 | 100 | 15–45 | 100 | 15–45 | 100 | 15–45 |
+| Ghost Notes Off | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+
+**Hur starka blir slagen?** Tryck på Ghost Notes för att jämföra. Med On kan du dra Low och High mellan 1 och 99 %. Värdena gäller källans skrivna styrka. Med 25 % på båda och källa 80 får du 20. Olika gränser ger stabil variation mellan de nya stegen. Samma extra får samma andel i nästa varv. Den skrivna notens egen EQ, Timing, Pitch och Evolve-rörelse kopieras inte.
+
+**Hur får jag variation?** Välj Recovery 1 Bar. På en takt tillkommer slag och på nästa försvinner de igen. Höj till +12 för att vid målet fylla alla luckor i exemplet. De största luckorna fylls först. Now och Target gäller den valda delen inom Cycle i detta ögonblick. Continue kan spela samma källrad flera gånger. Dra till noll och släpp för att ta bort Activity. Thin och Build använder egna slag och har kvar sina skydd när du växlar tillbaka.
+
+**Hur begränsar jag Fill?** Dra över radnumren 09–16 och öppna Evolve i markeringen för att bara fylla andra halvan. Ta med både källnoter och tomma steg. Ett tomt steg före första källan, en rad utanför urvalet, Note Off eller en rad med bara volym, timing eller FX kan inte fyllas. Repeat letar aldrig bakåt över en sådan gräns eller runt frasens slut.
+
+**No gaps?** Kontrollera att en helt tom rad följer direkt efter en laddad samplenot med eget instrument, positiv volym och Speed 100 %. Använd ett engångsljud utan loop, stretch, aktiv Table, modulation eller sparad dynamik. Ett enda giltigt Slice-kommando fungerar, även för chop 128. Andra rad-FX utesluter källan. Ett extra startar om ljudet på samma spår, så en lång ton kan kapas.
+
+**Behålla eller ångra.** Bypass jämför med originalet. Cancel lämnar utkastet. Apply bekräftar inställningarna och de tomma rutorna i grundfrasen förblir tomma. Freeze håller förloppet vid samma tid. Välj Save as Phrase när du vill få egna redigerbara noter i en ny fras på samma plats i Chain. Den ursprungliga frasen finns kvar. Båda använder samma instrument. Använd **Save As** för en separat projektfil. Projekt med Fill använder CCT 39 som Preview 32 inte kan öppna.
 
 <a id="harmony"></a>
 
@@ -58,10 +84,10 @@ Smart Beat söker åt båda håll inom högst 40 ms eller en femtedel av närmas
 | Timing | Rotate ±10 ms | Riktning, rörelse, ms eller Beats |
 | Pitch | Rotate ±5 st | Riktning, rörelse, tonart och Cents eller Semi |
 | Sample Start | 10 ms | Äldre grundläge, Current, All Chops eller Whole Sample |
-| Activity | 50 % | [Thin, Build, sex urval och Protect](#activity-32) |
+| Activity | 50 % för Thin eller Build | [Fill och Ghost Notes](#fill-33) · [Thin, Build, sex urval och Protect](#activity-32) |
 | Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
 
-Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller alla tidsstyrda parametrar. De låses vid Freeze.
+Listan visar bara val som kan läggas till. **Thin och Build** behöver minst två nåbara anslag. **Fill** behöver en godkänd samplenot med en ledig rad efter sig. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller alla tidsstyrda parametrar. De låses vid Freeze.
 
 ## Välj hur Velocity rör sig
 

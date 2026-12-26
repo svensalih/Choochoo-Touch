@@ -45,6 +45,16 @@ struct Batch {
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
   bool buildActivity=false;
+  bool fillMode=false,ghostNotes=true;
+  int fillExtra=0,ghostLow=15,ghostHigh=45;
+  StepMask fillRange,fillSources;
+  evolveFill::Plan fillPlan;
+  bool filling() const { return evolveActivity && fillMode; }
+  int fillGoal() const { return std::min(fillExtra,fillPlan.count); }
+  void startFill() {
+    fillMode=true;
+    if (!fillExtra) fillExtra=std::min(fillPlan.sources,fillPlan.count);
+  }
   uint8_t activityMode=EvolveSettings::Weakest;
   StepMask activityRows,protectedRows;
   int protectedCount() const {
@@ -111,6 +121,22 @@ struct Batch {
     evolveActivity=e.activity;
     activityMode=e.activityMode;
     buildActivity=e.buildActivity;
+    fillMode=e.filling();
+    fillExtra=e.fill.extra;
+    ghostNotes=!fillMode || e.fill.ghost;
+    ghostLow=fillMode ? e.fill.low:15;
+    ghostHigh=fillMode ? e.fill.high:45;
+    fillRange=fillSources=0;
+    for (int i=0;i<ph.steps();++i) {
+      // Recover empty steps as well as notes. A saved Fill may include
+      // temporarily unavailable rows beyond the current Cycle.
+      if (selection ? mask.has(i):fillMode ? e.fill.range.has(i):
+          !e.enabled() || e.selected(i) || evolveFill::blank(ph.rows[i])) {
+        fillRange|=StepMask::single(i);
+        if (evolveFill::usable(p,ph.rows[i])) fillSources|=StepMask::single(i);
+      }
+    }
+    fillPlan.prepare(p,ph,fillRange);
     activityRows=protectedRows=0;
     evolveFrozen=e.frozen;
     evolveFrozenTick=e.frozenTick;
@@ -135,7 +161,7 @@ struct Batch {
     evolveStartRows=0;
     evolveRows=0;
     evolveCount=evolveTotal=evolveReachable=evolveOutsideCycle=0;
-    evolveReplacing=false;
+    evolveReplacing=selection && fillMode && fillRange!=e.fill.range;
     for (int i=0;i<ph.steps();++i) {
       const auto& row=ph.rows[i];
       if (row.note>=p.pitchTable.length) continue;
@@ -179,13 +205,14 @@ struct Batch {
   }
   bool evolveOn() const { return evolveMemory || evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
-    return (velocityHits() && evolveVelocity) || (timingHits() && evolveTiming) || (evolveReachable && evolveActivity) ||
+    return (velocityHits() && evolveVelocity) || (timingHits() && evolveTiming) || (evolveActivity && (fillMode ? fillPlan.count>0:evolveReachable>0)) ||
            ((evolveStartMs || evolveMemory) && evolveStarts) || (evolvePitch && evolvePitches);
   }
-  bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
+  bool canFollowVelocity() const { return evolveVelocity && evolveActivity && !filling(); }
   EvolveSettings evolveValues(bool preview) const {
     if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
+    if (filling()) rows|=fillSources;
     if ((evolveVelocity && evolveMode!=EvolveSettings::Classic) || (evolveTiming && timingMode)) rows|=evolveVelocityRows;
     if (evolvePitch) rows|=evolvePitchRows;
     if (evolveStartMs || evolveMemory) rows|=evolveStartRows;
@@ -219,8 +246,12 @@ struct Batch {
       e.timingBeats=timingBeats;
     }
     e.activity=uint8_t(evolveActivity);
-    e.activityMode=activityOrder();
-    e.buildActivity=evolveActivity && buildActivity;
+    if (filling()) {
+      if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh)};
+      else e.activity=0;
+    }
+    e.activityMode=e.activity ? activityOrder():uint8_t(EvolveSettings::Weakest);
+    e.buildActivity=e.activity && buildActivity;
     e.frozen=evolveFrozen && evolveOn();
     e.frozenTick=e.frozen ? evolveFrozenTick:0;
     e.duration=uint8_t(evolveDuration);

@@ -527,6 +527,34 @@ struct CyclePhase {
   uint8_t period, offset;
 };
 
+struct StepMask {
+  uint64_t bits[2];
+  constexpr StepMask(uint64_t low=0) : bits{low,0} {}
+  static StepMask single(int i) {
+    StepMask m;
+    if (unsigned(i)<PHRASE_STEPS) m.bits[i/64]=uint64_t(1)<<(i%64);
+    return m;
+  }
+  bool has(int i) const {
+    return unsigned(i)<PHRASE_STEPS && (bits[i/64] & (uint64_t(1)<<(i%64)));
+  }
+  explicit operator bool() const { return bits[0] || bits[1]; }
+  bool operator==(StepMask b) const { return bits[0]==b.bits[0] && bits[1]==b.bits[1]; }
+  bool operator!=(StepMask b) const { return !(*this==b); }
+  uint64_t operator&(uint64_t low) const { return bits[0]&low; }
+  StepMask& operator|=(StepMask b) { bits[0]|=b.bits[0]; bits[1]|=b.bits[1]; return *this; }
+  StepMask& operator^=(StepMask b) { bits[0]^=b.bits[0]; bits[1]^=b.bits[1]; return *this; }
+};
+
+// Keep the full editing range separate from the selected, written notes.
+struct FillSettings {
+  StepMask range;
+  uint8_t extra,ghost,low,high;
+  bool operator==(const FillSettings& b) const {
+    return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high;
+  }
+};
+
 // Shared by every reference to this phrase. Runtime time belongs to the player.
 // Keep a fixed-width, trivially copyable mask for Undo and audio snapshots.
 struct EvolveSettings {
@@ -564,6 +592,9 @@ struct EvolveSettings {
   BeatSource beats[PROJECT_MAX_INSTRUMENTS];
   uint32_t protectedRows[4];
   uint8_t buildActivity;
+  FillSettings fill;
+  // Retain the Thin/Build amount and protection while auditioning Fill.
+  bool filling() const { return activity && fill.extra; }
   bool protectedHit(int i) const {
     return unsigned(i)<PHRASE_STEPS && (protectedRows[i/32] & (1u<<(i%32)));
   }
@@ -638,25 +669,6 @@ struct Phrase {
     if (!continueCycle || !cycle || cycle>steps()) return {};
     return {cycle, uint8_t(sourceStep(steps(),incoming))};
   }
-};
-
-struct StepMask {
-  uint64_t bits[2];
-  constexpr StepMask(uint64_t low=0) : bits{low,0} {}
-  static StepMask single(int i) {
-    StepMask m;
-    if (unsigned(i)<PHRASE_STEPS) m.bits[i/64]=uint64_t(1)<<(i%64);
-    return m;
-  }
-  bool has(int i) const {
-    return unsigned(i)<PHRASE_STEPS && (bits[i/64] & (uint64_t(1)<<(i%64)));
-  }
-  explicit operator bool() const { return bits[0] || bits[1]; }
-  bool operator==(StepMask b) const { return bits[0]==b.bits[0] && bits[1]==b.bits[1]; }
-  bool operator!=(StepMask b) const { return !(*this==b); }
-  uint64_t operator&(uint64_t low) const { return bits[0]&low; }
-  StepMask& operator|=(StepMask b) { bits[0]|=b.bits[0]; bits[1]|=b.bits[1]; return *this; }
-  StepMask& operator^=(StepMask b) { bits[0]^=b.bits[0]; bits[1]^=b.bits[1]; return *this; }
 };
 
 // Chains

@@ -1,3 +1,10 @@
+## Preview 33 · Fill
+
+- Ett nytt slag startar om rösten på samma spår. Lyssna särskilt efter avbrutna utklingningar och klick på längre ljud. Telefonprov med flera spår, pekreglage och äldre projekt återstår.
+- [Källkrav och avgränsning](docs/AMBR_EVOLVE.md#fill-33). En avsiktlig paus ser ut som en ledig ruta. Begränsa markeringen för att behålla pausen. Räknaren avser valbara källrader inom Cycle i det aktuella ögonblicket.
+- Freeze håller förloppet på plats. Redigering av rytmen eller samplet kan förändra resultatet. Använd Save as Phrase för en fristående rytm. Den delar instrument med originalet. Ärvt spår-FX, Age, Drift och Interaction kan påverka vad som hörs.
+- Preview 32 kan inte öppna CCT 39. Använd Save As på en kopia innan du sparar Fill.
+
 ## Preview 32 · Evolve Activity
 
 - Telefonprov av ljud, pekytor och äldre projekt återstår. Spara som projektkopia. CCT 38 kan inte öppnas av 31g. Testpaketen installeras parallellt.

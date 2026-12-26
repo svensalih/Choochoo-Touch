@@ -1,3 +1,13 @@
+<a id="preview-33"></a>
+
+# Preview 33 · Fill, Repeat och Ghost Notes
+
+[Spelguide och första lyssningsprov](docs/AMBR_EVOLVE.md#fill-33) · [Förstudie](#preview-33-study)
+
+- Bygg värdproven i tracker med `make -f Makefile.test build`. Kör `ulimit -s 65536` och `build/tests/run_tests -tc="Fill*,Evolve Activity*"`. 26 prov med 85 969 kontroller godkända på Linux.
+- Omfattar bland annat förhandslyssning, Cancel, Apply, Ghost, skydd, urval, chop 128, Cycle, Swing, delad fras med Drift och Interaction, Freeze, Save as Phrase, WAV och separata spår, CCT 39 och felaktiga fält.
+- Telefonprov återstår. Använd en kopia av projektet och kontrollera särskilt övergångar på långa ljud, pekytorna och att den tidigare versionen fortfarande öppnar originalfilen.
+
 <a id="preview-33-study"></a>
 
 # Förstudie inför Preview 33 · Fill, Repeat och Ghost Notes

@@ -1,3 +1,13 @@
+## Preview 33 · Fill, Repeat och Ghost Notes
+
+**Urval.** EvolveSettings har en separat FillSettings med områdesmask som även innehåller luckor. Den vanliga notmasken används för övriga Evolve-parametrar. Fill utesluter Thin och Build under uppspelning. Deras tidigare val och skydd kan återanvändas. Cycle begränsar källraderna. En omarkerad eller upptagen rad bryter kedjan tills nästa godkända samplenot.
+
+**Plan och uppspelning.** [Plan](chipnomad_lib/phrase_fill.inc) förbereder två tabeller med högst 128 positioner, källa och rang. Ursprungliga noter delar upp luckorna. Steget med störst avstånd till närmaste gräns väljs först. EvolveBeatPriority avgör lika avstånd. Beräkningen är kvadratisk vid ändring och sker hos producenten i projekt- eller förhandskön. Ljudtråden får planen ihop med rätt fras. Vid uppspelning räcker ett uppslag, ett gränsvärde från spårets Evolve-tid och en lokal rad. Inga nya PCM-kopior eller heapallokeringar per slag.
+
+**Ljud.** En temporär rad går genom sequencern efter Cycle och före groove. Repeat hämtar skriven not, instrument, grundnivå och eventuellt SLI. En stabil funktion av frö och målrad anger Ghost-nivån. StepDynamics skiljer ursprunglig ingång från hörbar förstärkning, så nästa ärvda not behåller grundnivån. Spåret behåller en egen kopia för uppskjutna anslag och Interaction. Extraslagen påverkar den spelade rösten och kan vara källa till Interaction. De räknas inte som nya valda rader för Memory, Pitch, Start, Timing eller Velocity. Freeze använder fryst tid. Save as Phrase räknar från oförändrad källa och skriver resultatet i en kopia.
+
+**Format.** CCT 39 utökar Evolve efter fälten för CCT 38. Noll innebär ingen Fill på frasen. Annars följer efter antalet 1–127 en Ghost-flagga, två ordnade gränser 1–99 och fyra decimala 32-bitarsord för området, lägsta stegen först. Ogiltiga intervall, tom mask och bitar bortom längden avvisas. Utan Fill väljs tidigare minsta format.
+
 ## Preview 32 · Evolve Activity
 
 EvolveSettings använder ett enda fält för ordningen. 0 och 1 återger tidigare val utan konvertering av notdata. CCT 38 utökar fältet med 2–5 för Random, Rotate, Wander och Wave, följt av Build och fyra 32-bitars skyddsmasker i decimalform. Läsaren kräver att skydden ingår i frasens markering och avvisar otillåtna kombinationer innan projektet ersätts. Tomma sampleavsnitt är giltiga även när enbart Activity kräver 38. Utan nya uppgifter väljs lägsta format enligt befintliga regler.

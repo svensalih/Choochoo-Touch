@@ -2512,3 +2512,135 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve Activity Protect scrolls through 128 step
   }
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Fill touch editor offers a single donor, bounded levels, live edits, Cancel and Apply") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  phraseClear(&ph);
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=64; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(64,sizeof(int16_t)));
+  ph.rows[0].note=48; ph.rows[0].instrument=0; ph.rows[0].volume=100;
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  auto open=[] {
+    tools=Dock::selection;
+    batch.mask=StepMask(255);
+    openBatch(int(BatchOp::evolve));
+    REQUIRE(evolveMenu);
+  };
+  open();
+  CHECK(batch.fillPlan.count==7);
+  tap(E::Add); tap(E::Pick+E::Activity);
+  REQUIRE(batch.filling());
+  CHECK(batch.fillGoal()==1);
+  CHECK(evolvePanel.rowFor(E::Order)<0);
+  CHECK(evolvePanel.rowFor(E::ActivityModes)<0);
+  CHECK(evolvePanel.rowFor(E::Protect)<0);
+  CHECK(activityFocus(E::ActivityDirection,2));
+  for (int w:{320,390,591,1080}) {
+    Surface panel{w,w*2,Page::batch};
+    int row=evolvePanel.rowFor(E::ActivityDirection);
+    REQUIRE(row>=0);
+    CHECK(evolvePanel.columns(row)==3);
+    CHECK(panel.hit(w*5/6,panel.y(row)+1)==100+8*row+2);
+    CHECK(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    bool dragging=false;
+    const auto rail=waveArea(w);
+    REQUIRE(adjustEvolve(evolvePanel.rowFor(E::Activity),rail.left+rail.width-1,
+                         rail.left+rail.width-1,w,2*w,true,dragging));
+    CHECK(batch.fillExtra==7);
+  }
+  rhythmControl(E::GhostLow).set(67);
+  CHECK(batch.ghostHigh==67);
+  rhythmControl(E::GhostHigh).set(27);
+  CHECK(batch.ghostLow==27);
+  auto draft=hear().phrase.evolve;
+  CHECK(draft.fill.low==27);
+  CHECK(draft.fill.range==StepMask(255));
+  CHECK(draft.fill.extra==7);
+  CHECK_FALSE(ph.evolve.enabled());
+  tap(E::Ghost);
+  CHECK_FALSE(hear().phrase.evolve.fill.ghost);
+  CHECK(evolvePanel.rowFor(E::GhostLow)<0);
+  tap(E::Transport,2);
+  CHECK_FALSE(commits);
+  open();
+  tap(E::Add); tap(E::Pick+E::Activity);
+  rhythmControl(E::Activity).set(3);
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  CHECK(ph.evolve.fill.extra==3);
+  CHECK(ph.evolve.fill.range==StepMask(255));
+  tools=Dock::menu;
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(batch.fillPlan.count==7);
+  rhythmControl(E::Activity).set(0);
+  CHECK_FALSE(batch.evolveOn());
+  tap(E::Apply);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK_FALSE(ph.evolve.fill.extra);
+}
+
+TEST_CASE_FIXTURE(Editor,"Fill keeps Thin, Build and Protect independent and reopens high chops") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  phraseClear(&ph);
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=8192; sample.sampleRate=48000;
+  sample.data=static_cast<int16_t*>(calloc(8192,sizeof(int16_t)));
+  for (int i=0;i<16;i+=4) {
+    ph.rows[i].note=48; ph.rows[i].instrument=0; ph.rows[i].volume=100;
+  }
+  tools=Dock::menu;
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(5).set(75);
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  evolvePanel.detail=E::Activity;
+  layoutEvolve();
+  tap(E::Protect); tap(E::ProtectGrid); tap(E::ProtectDone,1);
+  tap(E::ActivityDirection,2);
+  REQUIRE(batch.filling());
+  CHECK(batch.fillGoal()==4);
+  CHECK(hear().phrase.evolve.protectedHit(0));
+  CHECK(std::string(batchText(E::Info,0))=="Repeat  4 > 8 hits");
+  tap(E::ActivityDirection,1);
+  CHECK(batch.buildActivity);
+  CHECK_FALSE(batch.filling());
+  CHECK(batch.evolveActivity==75);
+  CHECK(batch.protectedCount()==1);
+  tap(E::ActivityDirection,2);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.filling());
+  REQUIRE(ph.evolve.protectedHit(0));
+  phraseClear(&ph);
+  sample.slice=sampleEncodeSlice(sliceModeEqual,128);
+  ph.rows[0].note=48; ph.rows[0].volume=100; ph.rows[0].instrument=0;
+  ph.rows[0].fx[1]={fxSLI,128};
+  tools=Dock::menu;
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(batch.evolveReachable==0);
+  tap(E::Add); tap(E::Pick+E::Activity);
+  REQUIRE(batch.filling());
+  tap(E::Apply);
+  CHECK(ph.evolve.selected(0));
+  CHECK(ph.evolve.fill.extra==1);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+}
+}

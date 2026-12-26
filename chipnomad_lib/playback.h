@@ -127,6 +127,8 @@ struct PlaybackTrackState {
   // Origin of the sounding note, independent of the advancing playhead.
   int liveSong, liveChain, liveStep;
   uint64_t gridStep, liveGrid; // nominal step, independent of Drift and early reads
+  bool liveFill;
+  PhraseRow filledRow;
   int livePosition; // before Cycle mapping
   StepEQ soundingEQ;
   DriftClock drift;
@@ -269,6 +271,7 @@ struct InteractionPending {
   CyclePhase phase;
   int previousElapsed;
   bool protect;
+  bool generated;
 };
 
 // Source-grid reservations live on the transport, never in the saved phrase.

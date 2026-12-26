@@ -1,6 +1,7 @@
 // Activity details share the Evolve draft. Protect uses source row numbers,
 // so repeated hits under Cycle always refer to the same lock.
 static const char* activityHint() {
+  if (batch.filling()) return "Repeat last hit";
   switch (batch.activityOrder()) {
     case EvolveSettings::FollowVelocity: return "Follows accents";
     case EvolveSettings::RestRandom: return "New each cycle";
@@ -35,7 +36,8 @@ static void layoutProtect(EvolvePanel& panel) {
 
 static bool activityFocus(int id,int c) {
   using E=EvolvePanel;
-  if (id==E::ActivityDirection) return c==int(batch.buildActivity);
+  if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
+  if (id==E::Ghost) return batch.ghostNotes;
   if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
   if (id<E::ProtectGrid || id>E::ProtectLast) return false;
   const int i=evolvePanel.protectRow(id,c);
@@ -45,7 +47,12 @@ static bool activityFocus(int id,int c) {
 static const char* activityText(int id,int c) {
   using E=EvolvePanel;
   static char buf[64];
+  if (id==E::Ghost) return batch.ghostNotes ? "Ghost Notes  On":"Ghost Notes  Off";
+  if (id==E::GhostLow) return number("Low  %d %%",batch.ghostLow);
+  if (id==E::GhostHigh) return number("High  %d %%",batch.ghostHigh);
   if (id==E::ActivityDirection) {
+    if (c==2) return batch.fillPlan.count || batch.filling() ? "Fill":"No gaps";
+    if (batch.filling() || batch.evolveReachable<2) return c ? "Build":"Thin";
     const int n=batch.evolveReachable, sparse=batch.sparseHits();
     snprintf(buf,sizeof(buf),c ? "Build %d>%d":"Thin %d>%d",c ? sparse:n,c ? n:sparse);
     return buf;
@@ -99,7 +106,16 @@ static void activityTap(int id,int c) {
     panel.protectTop=std::clamp(panel.protectTop+(c-1)*8,0,panel.protectLimit());
     return;
   }
-  if (id==E::ActivityDirection) batch.buildActivity=c!=0;
+  if (id==E::ActivityDirection) {
+    if (c==2) {
+      if (!batch.fillPlan.count) { screenMessage(MESSAGE_TIME,"Need gaps after a hit"); return; }
+      batch.startFill();
+    } else {
+      if (batch.evolveReachable<2) { screenMessage(MESSAGE_TIME,"Select 2 or more hits"); return; }
+      batch.fillMode=false;
+      batch.buildActivity=c!=0;
+    }
+  } else if (id==E::Ghost) batch.ghostNotes=!batch.ghostNotes;
   else if (id==E::ActivityModes) batch.activityMode=uint8_t(EvolveSettings::RestRandom+c);
   else if (id==E::ProtectDone) {
     // Don't erase protection temporarily hidden by a shorter Cycle.

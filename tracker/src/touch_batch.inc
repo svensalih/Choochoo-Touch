@@ -67,7 +67,7 @@ static bool originalBatch() {
       e.timingMode==next.timingMode && e.timingDirection==next.timingDirection && e.timingBeats==next.timingBeats &&
       e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
       e.activity==next.activity && e.activityMode==next.activityMode && e.duration==next.duration &&
-      e.buildActivity==next.buildActivity && !memcmp(e.protectedRows,next.protectedRows,sizeof(e.protectedRows)) &&
+      e.fill==next.fill && e.buildActivity==next.buildActivity && !memcmp(e.protectedRows,next.protectedRows,sizeof(e.protectedRows)) &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
   if (driftMenu) {
@@ -236,7 +236,11 @@ struct RhythmControl {
         evolvePanel.cutOpen=false;
       }
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
-      if (finish && field==&batch.evolveActivity && !v) {
+      if (field==&batch.ghostLow) batch.ghostHigh=std::max(v,batch.ghostHigh);
+      if (field==&batch.ghostHigh) batch.ghostLow=std::min(v,batch.ghostLow);
+      if (finish && (field==&batch.evolveActivity || field==&batch.fillExtra) && !v) {
+        batch.fillMode=false;
+        batch.fillExtra=batch.evolveActivity=0;
         batch.activityMode=EvolveSettings::Weakest;
         batch.buildActivity=false;
         batch.protectedRows=0;
@@ -276,8 +280,12 @@ static RhythmControl rhythmControl(int r) {
       return {&batch.evolveStartMs,0,batch.startPlan.scope?100:SampleStart::maxMs};
     }
     if (r==2 && (batch.evolvePitches || batch.evolvePitch || shown)) return {&batch.evolvePitch,0,EvolveSettings::maxPitch};
+    if (r==EvolvePanel::GhostLow) return {&batch.ghostLow,1,99};
+    if (r==EvolvePanel::GhostHigh) return {&batch.ghostHigh,1,99};
+    if (r==EvolvePanel::Activity && batch.filling())
+      return {&batch.fillExtra,0,std::max(1,batch.fillPlan.count)};
     if (!shown && batch.onlySampleControls() && ((r==3 && !batch.evolveVelocity && !batch.evolveVelocityHits) ||
-        (r==4 && !batch.evolveTiming && !batch.evolveVelocityHits) || (r==5 && !batch.evolveActivity))) return {};
+        (r==4 && !batch.evolveTiming && !batch.evolveVelocityHits) || (r==5 && !batch.evolveActivity && !batch.fillPlan.count))) return {};
     if (r==3) return {&batch.evolveVelocity,0,100};
     if (r==4) return {&batch.evolveTiming,0,!batch.timingMode ? EvolveSettings::legacyTimingMs:
         batch.timingBeats ? EvolveSettings::maxBeatIndex:EvolveSettings::maxTimingMs};
@@ -343,7 +351,7 @@ static bool canAddEvolve(int id) {
   if (!control.field || control.value()) return false;
   if (id==EvolvePanel::Velocity) return batch.velocityHits()>0;
   if (id==EvolvePanel::Timing) return batch.timingHits()>0;
-  if (id==EvolvePanel::Activity) return batch.evolveReachable>=2;
+  if (id==EvolvePanel::Activity) return batch.evolveReachable>=2 || batch.fillPlan.count;
   if (id==EvolvePanel::Memory) return batch.evolveStarts>0 && !batch.evolveFrozen;
   if (id==EvolvePanel::Start) return batch.evolveStarts>0;
   if (id==EvolvePanel::Pitch) return batch.evolvePitches>0;
@@ -394,6 +402,14 @@ static void layoutEvolve() {
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
     if (id==E::Activity) {
       panel.append(E::ActivityDirection);
+      if (batch.filling()) {
+        panel.append(E::Ghost);
+        if (batch.ghostNotes) {
+          panel.append(E::GhostLow);
+          panel.append(E::GhostHigh);
+        }
+        return;
+      }
       panel.append(E::Order);
       panel.append(E::ActivityModes);
       panel.append(E::Protect);
@@ -464,6 +480,10 @@ static const char* evolveHint(int row) {
   }
 }
 static int evolvePlaying(const PlaybackStatus& status) {
+  if (batch.filling()) {
+    if (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase)) return -1;
+    return batch.fillPlan.sources+batch.fillPlan.active(batch.evolveValues(true),status.evolve[batchTrack].ticks);
+  }
   if (!batch.evolveOn() || !batch.evolveReachable ||
       (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase))) return -1;
   const auto e=batch.evolveValues(true);
@@ -479,6 +499,15 @@ static const char* evolveStatus(char* buf,size_t size) {
     const int value=int(status.evolve[batchTrack].lastStartPlusOne)-1;
     if (value<0) return "Waiting for a hit";
     snprintf(buf,size,"Last start  %d.%d ms",value/10,value%10);
+    return buf;
+  }
+  if (batch.filling()) {
+    if (!batch.fillPlan.count) return "No gaps after hits";
+    const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
+    const int src=batch.fillPlan.sources, target=src+batch.fillGoal();
+    if (batch.evolveBypass) return number(src==1 ? "Bypass  %d hit":"Bypass  %d hits",src);
+    if (now<0) snprintf(buf,size,"Repeat  %d > %d hits",src,target);
+    else snprintf(buf,size,"Now %d  Target %d",now,target);
     return buf;
   }
   if (batch.evolveActivity && n<2) return "Select 2 or more hits";
@@ -500,7 +529,8 @@ static int evolveHits(int id) {
   if (id==E::Pitch) return batch.evolvePitches;
   if (id==E::Velocity) return batch.velocityHits();
   if (id==E::Timing) return batch.timingHits();
-  if (id==E::Activity) return batch.evolveReachable;
+  if (id==E::Activity) return batch.filling() || (batch.evolveReachable<2 && batch.fillPlan.count) ?
+    batch.fillPlan.sources:batch.evolveReachable;
   return batch.evolveTotal;
 }
 static const char* batchText(int r,int c) {
@@ -541,7 +571,9 @@ static const char* batchText(int r,int c) {
       } else snprintf(buf,sizeof(buf),"Timing  %s%d ms",sign,batch.evolveTiming);
       return buf;
     }
-    case 5: return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
+    case 5:
+      if (batch.filling()) return number(batch.fillGoal()==1 ? "Fill  +%d hit":"Fill  +%d hits",batch.fillGoal());
+      return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
     case EvolvePanel::Direction: {
       static constexpr const char* directions[]={"Both","Up","Down"};
       return c<3 ? directions[c]:batch.evolveSemitones ? "Semi":"Cents";
@@ -605,6 +637,7 @@ static const char* batchText(int r,int c) {
     case EvolvePanel::Save: return canSaveEvolvedPhrase() ? "Save as Phrase (copy)":"";
     case EvolvePanel::Info: {
       if (batch.evolveReplacing) return "Replaces prior selection";
+      if (batch.filling() && evolvePanel.detail==EvolvePanel::Activity) return evolveStatus(buf,sizeof(buf));
       if (!batch.evolveOn()) {
         if (batch.evolveOutsideCycle) {
           snprintf(buf,sizeof(buf),"%d/%d hits inside Cycle",batch.evolveTotal-batch.evolveOutsideCycle,batch.evolveTotal);
@@ -1025,7 +1058,7 @@ static void batchTap(int r,int c) {
         batch.evolveFrozenTick=0;
         batch.evolveBypass=false;
       } else {
-        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveVelocity && !batch.evolveTiming && !batch.evolveStartMs && !batch.evolvePitch && !batch.evolveMemory) || batch.evolveBypass) {
+        if (!batch.evolveOn() || (!batch.filling() && !batch.evolveCount && !batch.evolveVelocity && !batch.evolveTiming && !batch.evolveStartMs && !batch.evolvePitch && !batch.evolveMemory) || batch.evolveBypass) {
           screenMessage(MESSAGE_TIME,"Enable Evolve first");
           return;
         }
@@ -1206,6 +1239,7 @@ static void evolveTap(int physical,int c) {
       evolvePanel.picking=false;
       evolvePanel.detail=param.id;
       if (param.id==E::Pitch) batch.evolveSemitones=true;
+      if (param.id==E::Activity && batch.evolveReachable<2) batch.startFill();
       rhythmControl(param.id).set(param.initial);
       return;
     }

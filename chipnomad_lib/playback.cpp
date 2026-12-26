@@ -379,6 +379,7 @@ static void resetTrack(PlaybackState* state, int trackIdx) {
   track->latePending = 0;
   track->liveSong = track->liveChain = track->liveStep = -1;
   track->livePosition=-1;
+  track->liveFill=false;
   track->songRow = EMPTY_VALUE_16;
   track->chainRow = 0;
   track->phraseRow = 0;
@@ -862,7 +863,7 @@ static int rnnLastValueChanged(PlaybackTrackState* track, uint8_t value) {
   return track->rnnLastValue != value;
 }
 
-void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRow, int skipDelCheck, int resolved) {
+void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRow, int skipDelCheck, int resolved, bool generated) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
   if (track->midiHeld) return;
   Project* p = state->p;
@@ -1082,6 +1083,12 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
       track->liveChain = track->chainRow;
       track->liveStep = playingStep(p,trackIdx,*track);
       track->livePosition=track->phraseRow;
+      track->liveFill=generated;
+      if (generated) {
+        track->filledRow=*phraseRow;
+        // Restore the displayed level after the inherited input was set.
+        if (phraseRow->dynamics.gain) track->filledRow.volume=phraseRow->dynamics.level();
+      }
       track->liveGrid=track->gridStep+(track->earlyRow>=0);
       track->note.noteTriggered = 1;
       if (track->note.instrument != EMPTY_VALUE_8 &&
@@ -1366,6 +1373,13 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
           track->songRow==range.startSongRow))) state->activityPlayed&=~(1u<<trackIdx);
       int phraseRow = phrase->sourceStep(track->phraseRow,track->cyclePhase);
       PhraseRow* currentRow = &phrase->rows[phraseRow];
+      PhraseRow extra;
+      // Use the source row after Cycle mapping. A generated event stays
+      // private to this track even when another track shares the phrase.
+      const bool generated=phrase->evolve.filling() && !skipDelCheck && !scheduled &&
+        !track->midiHeld && !track->midiPending && !track->euclidean.active &&
+        playbackFill(engine,trackIdx,phraseIdx,phraseRow,track->earlyRow>=0,extra);
+      if (generated) currentRow=&extra;
       int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow],track->swingPhase+track->phraseRow);
       if (!scheduled && !skipDelCheck && engine && track->earlyRow<0 &&
           deferTiming(engine,trackIdx,phraseIdx,phraseRow,offset)) return false;
@@ -1395,7 +1409,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       const auto& evolve=phrase->evolve;
       const bool savedRest=currentRow->dynamics.rest;
       if (engine && !skipDelCheck && (savedRest ||
-          (evolve.activity && !evolve.bypass && evolve.selected(phraseRow)))
+          (evolve.activity && !evolve.filling() && !evolve.bypass && evolve.selected(phraseRow)))
           && dynamicsHit(p,*track,*currentRow)) {
         const auto& drift=track->drift;
         const int ahead=drift.wide ? std::clamp(int(std::floor(drift.due()+1e-9)),-1,1)
@@ -1520,7 +1534,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       const int previousElapsed=track->drift.elapsed;
       if (!scheduled && !track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
-            driftHit(p,*track,phrase->rows[phraseRow])))
+            driftHit(p,*track,generated ? extra:phrase->rows[phraseRow])))
           limitDrift(p,trackIdx,*track,offset,currentRow->dynamics.micros ||
                      (phrase->evolve.timing && !phrase->evolve.bypass && phrase->evolve.selected(phraseRow)));
         else track->drift.elapsed=0;
@@ -1532,7 +1546,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       const bool defer=engine && !skipDelCheck && (state->activityTargets&bit) &&
         state->trackEnabled[trackIdx] && !track->sliceBypass &&
         driftHit(p,*track,*currentRow) && evolveStartEligible(*p,*currentRow) &&
-        evolveStartEligible(*p,phrase->rows[phraseRow]);
+        (generated || evolveStartEligible(*p,phrase->rows[phraseRow]));
       // Only the rendered sample receives the trim. Keep the original level
       // for sticky volume, note accents and Age, exactly as during Freeze.
       if (engine && currentRow->hasTrim() && currentRow->note<p->pitchTable.length &&
@@ -1543,9 +1557,9 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
         const bool first=evolve.activity && !evolve.bypass && !(state->activityPlayed&bit);
         state->activityRows[trackIdx]={*currentRow,track->songRow,track->chainRow,
           track->phraseRow,phraseIdx,phraseRow,track->cyclePhase,previousElapsed,
-          first || suppliesNextHit(p,trackIdx,*track)};
+          first || suppliesNextHit(p,trackIdx,*track),generated};
         state->activityWaiting|=bit;
-      } else readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1);
+      } else readPhraseRowDirect(state, trackIdx, currentRow, skipDelCheck, 1,generated);
     } else {
       // Safeguard for phrase in chain
       resetTrack(state, trackIdx);
@@ -2771,8 +2785,13 @@ static void advanceTrackTick(ChipNomadState* engine,int trackIdx) {
       } else if (track->latePending) {
         // A delayed hit takes priority over an overlapping early hit.
         if (drift.nextShift<0 && track->speedPhase+1==uint32_t(track->latePending)) {
+          int source=0;
           auto* row=phraseRowAt(state->p,trackIdx,track->songRow,track->chainRow,
-                                track->phraseRow,track->cyclePhase);
+                                track->phraseRow,track->cyclePhase,&source);
+          PhraseRow extra;
+          if (row && row->note==EMPTY_VALUE_8 && playbackFill(engine,trackIdx,
+              playbackResolvePhraseAt(state->p,track->songRow,trackIdx,track->chainRow),source,0,extra))
+            row=&extra;
           if (row && driftHit(state->p,*track,*row))
             drift.delay=drift.tickFrames+drift.nextShift;
         }
@@ -2792,6 +2811,10 @@ static void advanceTrackTick(ChipNomadState* engine,int trackIdx) {
         const bool valid=nextTimingPosition(audio,trackIdx,*track,song,chain,next);
         const auto phase=valid && !next ? followingPhase(audio,trackIdx,*track) : track->cyclePhase;
         auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
+        PhraseRow extra;
+        if (row && row->note==EMPTY_VALUE_8 && drift.nextShift<0 &&
+            playbackFill(engine,trackIdx,playbackResolvePhraseAt(audio,song,trackIdx,chain),source,1,extra))
+          row=&extra;
         if (row && engine->frameSampleCounter>=2) {
           const int id=playbackResolvePhraseAt(audio,song,trackIdx,chain);
           if (timingOwns(state->timing[trackIdx],track->gridStep+1,song,chain,next) ||
@@ -3054,7 +3077,7 @@ static void resolveInteractionRow(ChipNomadState* engine,int index) {
   std::swap(track.chainRow,pending.chain);
   std::swap(track.phraseRow,pending.step);
   std::swap(track.cyclePhase,pending.phase);
-  readPhraseRowDirect(&state,index,&pending.row,0,1);
+  readPhraseRowDirect(&state,index,&pending.row,0,1,pending.generated);
   std::swap(track.songRow,pending.song);
   std::swap(track.chainRow,pending.chain);
   std::swap(track.phraseRow,pending.step);

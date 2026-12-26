@@ -1,14 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 32 · Separat testgren
+Android · 0.3.0 Preview 33 · Separat testgren
 
-## Inför Preview 33 · Fill, Repeat och Ghost Notes
+## Preview 33 · Fill, Repeat och Ghost Notes
 
-**Förstudie klar på High.** [Teknisk analys](docs/AMBR_EVOLVE_FILL.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-study-zip/AMBR-Preview-33-Forstudie.zip) · [Prov](TESTING.md#preview-33-study). Appen är kvar på Preview 32.
+[Spelguide](docs/AMBR_EVOLVE.md#fill-33) · [Förstudie](docs/AMBR_EVOLVE_FILL.md) · [Prov](TESTING.md#preview-33)
 
-Föreslaget första steg är Fill i Activity med exakt antal extraslag. Repeat hämtar not, instrument och chop från föregående egna slag i markeringen. Ghost Notes ger varje extraslag en stabil relativ styrka. Prova 15–45 % och dämpning per anslag. Prioritera korta one-shots. Lyssna även på längre samplingar som kan brytas av omstarten.
+**Nästa utvärdering på telefon.** Prova först fyra korta slag som växer till åtta. Byt mellan svaga och jämnstarka extraslag. Jämför ett längre ljud, två olika chops och en markerad del av frasen. Prova Freeze och Save as Phrase samt en projektkopia. Testa också Thin, Build och Protect från Preview 32, där telefonproven sköts upp.
 
-Före implementationen återstår telefonproven i Preview 32 nedan och ett nytt klartecken. Rekommenderad nivå är Extra High för att samordna uppspelning, timing, Freeze, Undo och projektfiler. Existing, Mutation och Scale ligger kvar för senare bedömning.
+Bedöm hur placeringen upplevs och om det går tillräckligt snabbt att ställa antal och nivå. Existing, Mutation, Scale och skydd av enskilda tomma steg ligger kvar för senare bedömning. Nästa uppdatering kräver nytt klartecken.
 
 ## Preview 32 · Evolve Activity
 
