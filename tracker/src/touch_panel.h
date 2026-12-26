@@ -131,12 +131,14 @@ void resetSampleTools();
 inline bool processOpen=false, chopOpen=false, wideWave=false, sampleActions=false;
 inline Page volumePad=Page::detail;
 inline bool thresholdOpen=false, beatChopOpen=false;
+inline bool chopHome=false, harmonyOpen=false, harmonyGrid=false;
 inline Page tempoPage=Page::detail;
 inline bool trimOpen=false, manualOpen=false, returnToPhrase=false;
 inline int sampleReturnRow() { return sampleActions ? 12:13; }
 inline int waveBottom() {
   if (tempoPage==Page::sampler) return 10;
   if (!chopOpen) return returnToPhrase ? sampleReturnRow():sampleActions ? 13:14;
+  if (harmonyOpen) return harmonyGrid ? 12:13;
   if (manualOpen) return 13;
   return trimOpen ? 14:wideWave ? 12:10;
 }
@@ -313,7 +315,9 @@ struct Surface {
     if (mode!=Page::detail && volumePad==mode && r>=11 && r<=13) return r==13?3:5;
     if (mode==Page::sampler && r==3 && !chopOpen) return 2;
     if (tempoPad(mode,r)) return r==13 ? 2:tappingTempo ? 1:5;
-    if (mode==Page::sampler && beatChopOpen && r>=13) return 2;
+    if (mode==Page::sampler && chopHome && r==10) return 3;
+    if (mode==Page::sampler && harmonyOpen && r==12) return 1;
+    if (mode==Page::sampler && (beatChopOpen || harmonyOpen) && r>=13) return 2;
     if (mode==Page::sampler && thresholdOpen && (r==10 || r==11)) return 1;
     if (tempoFooter(mode) && r==14) return mode==Page::instruments ? 3:4;
     if (mode==Page::sampler && !chopOpen && returnToPhrase && r==sampleReturnRow()) return 1;

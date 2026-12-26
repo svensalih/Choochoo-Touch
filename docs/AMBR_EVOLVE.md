@@ -1,6 +1,20 @@
-# Evolve i AMBR 0.3.0 Preview 31e
+# Evolve i AMBR 0.3.0 Preview 31f
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="harmony"></a>
+
+## Dela en inspelning när klangen ändras
+
+1. Välj ett ljud i **Sample**. Prova gärna piano eller stråkar med flera ackord. Tryck **Chop → Harmony**. Medan **Analysing...** visas går det att avbryta med **Cancel**.
+2. **Strict** letar efter en tydlig övergång mellan två enkla dur- eller mollklanger. **More cuts** reagerar på fler förändringar och kan även dela upp en melodi eller bas. Namnet beskriver hur känsligt läget är. Antalet snitt kan vara detsamma. Båda förslagen beräknas vid öppning.
+3. Tryck i en del av vågformen för att höra den. **Loop** upprepar den. **Play** spelar hela det trimmade området. Nyp för att förstora. Dra inre linjer till önskad start. Vid täta snitt, zooma först.
+4. Om **Follow beat** visas kan du flytta förslagen högst 50 ms till närmaste hela slag från ljudets första slag. Det är avstängt från början. Vid fel tempo, välj Cancel och Done. Tryck sedan på BPM till höger om namnet i Sample och kontrollera källtempo och första slag. Välj Apply i Sample info och öppna Harmony igen.
+5. Varje kombination av analysläge och Follow beat kommer ihåg dina egna dragningar så länge Harmony är öppen. Växla för att jämföra. **Apply** sparar den synliga varianten som vanliga chops för alla fraser med instrumentet. Det stänger av Stretch precis som Beat och Equal. **Undo** i Sample återställer föregående snitt och Stretch i samma session. **Cancel** lämnar dem orörda.
+
+Om inga byten hittas kan du prova det andra läget eller Manual. Apply visas bara vid 2–128 delar. Harmony behöver minst en sekund och högst 60 sekunder inom 16 MiB kopierad PCM. I stereo är gränsen 60 s vid 48 kHz, 43 s vid 96 kHz och 21 s vid 192 kHz. Vid för långt ljud visas längsta tillåtna antal sekunder. Använd Trim för att välja avsnittet. Ändrad trim kan kräva ny kontroll av källans BPM.
+
+Chopnumren följer ljudets ordning. Välj dem som vanligt i Phrase. Harmony ändrar inga tonarter eller toner i frasen. Gamla noter som använder samma instrument kan spela andra delar när du ersätter snitten. Använd Save As för att behålla det gamla arrangemanget.
 
 <a id="beat-chop"></a>
 

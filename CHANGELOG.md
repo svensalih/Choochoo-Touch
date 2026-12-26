@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 31f · Harmonic Chop
+
+- **Sample → Chop → Harmony** söker klangbyten i det trimmade ljudet. Växla mellan Strict och More cuts. När källans BPM är känt kan Follow beat flytta snitt högst 50 ms till närmaste slag. Grundläget är av.
+- Lyssna, loopa, zooma och dra inre markörer i vågformen. Justeringarna finns kvar vid växling mellan förslagen under samma redigering. Cancel behåller tidigare chops. Apply ersätter dem som en enda ångringsbar ändring.
+- Analys på egen tråd med kopierade ljuddata och gräns på 60 s eller 16 MiB. Stöd för upp till 128 vanliga chops. Samma projektformat, ljudmotor, tonart och Evolve. Separat Android-testpaket med versionskod 113. [Guide](docs/AMBR_EVOLVE.md#harmony).
+
 ## Förstudie inför Preview 31f · Harmonic Chop
 
 - [Teknisk analys och fristående lyssningsprov](docs/AMBR_HARMONIC_CHOP.md) för egna WAV-filer. Jämför en försiktig analys, friare snitt och ett manuellt slagrutnät.

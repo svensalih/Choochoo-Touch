@@ -1,6 +1,6 @@
 // Alternate controls under the existing waveform. Never modify the source PCM.
 struct ChopEditor {
-  enum Mode { closed, home, trim, equal, threshold, lazy, manual, process, beatChop } mode=closed;
+  enum Mode { closed, home, trim, equal, threshold, lazy, manual, process, beatChop, harmonic } mode=closed;
   int owner=-1,selected=0,level=50;
   const int16_t* data=nullptr;
   MarkHistory history;
@@ -8,8 +8,26 @@ struct ChopEditor {
   bool repeat=false, singleChop=false;
   OnsetList onsets;
   BeatChop beats;
+  #include "touch_harmony.inc"
+  bool draftCuts() const { return mode==beatChop || mode==harmonic; }
+  void finishCuts(InstrumentSample& s,bool apply) {
+    silence();
+    singleChop=false;
+    selected=0;
+    if (!apply || pending.data!=s.data || sampleSliceBoundCount(&pending)<2) {
+      mode=home;
+      touchChopRedraw(0);
+    } else {
+      remember(s);
+      s.slice=pending.slice;
+      s.stretchMode=0;
+      std::memcpy(s.sliceBounds,pending.sliceBounds,sizeof(s.sliceBounds));
+      mode=closed;
+      changed(s);
+    }
+  }
   bool choosingTool() const { return mode==home && active(); }
-  bool staged() const { return mode==trim || mode==threshold || mode==beatChop; }
+  bool staged() const { return mode==trim || mode==threshold || draftCuts(); }
   void setBeat(const InstrumentSample& s,int choice,bool smart) {
     silence();
     selected=0;
@@ -158,6 +176,8 @@ struct ChopEditor {
     touchInvalidate();
   }
   const char* text(const InstrumentSample& s,int r,int c) const {
+    if (mode==harmonic) return harmonyText(s,r,c);
+    if (mode==home && r==10 && c==2) return "Harmony";
     if (mode==beatChop) return beatText(r,c);
     if (mode==threshold) {
       if (r==3) return number("Chops   %d",sampleSliceBoundCount(&pending));
@@ -217,7 +237,7 @@ struct ChopEditor {
     if (full || mode==trim) { play(s); return; }
     silence();
     singleChop=s.slice!=0;
-    if (singleChop && (repeat || mode==threshold || mode==beatChop)) {
+    if (singleChop && (repeat || mode==threshold || draftCuts())) {
       auto cut=part(s);
       audition=playEditorRegion(&cut,repeat);
       touchInvalidate();
@@ -252,32 +272,22 @@ struct ChopEditor {
     selected=0;
     for (int i=1;i<sampleDecodeSliceCount(s.slice);++i)
       if (boundary(s,i)<=frame) selected=i;
-    if (mode==threshold || mode==beatChop) touchDraftMarkers(s,selected);
+    if (mode==threshold || draftCuts()) touchDraftMarkers(s,selected);
     else touchChopRedraw(selected);
     preview(s);
   }
   void tap(InstrumentSample& s,int r,int c) {
+    if (mode==home && r==10 && c==2) { startHarmony(s); return; }
+    if (mode==harmonic) { tapHarmony(s,r,c); return; }
     if (mode==beatChop) {
       if (r>=10 && r<=12) {
         int i=(r-10)*2+c;
         if (i!=beats.division) setBeat(s,i,beats.smart);
       } else if (r==13 && bool(c)!=beats.smart) setBeat(s,beats.division,c);
       else if (r==14 && (c || beats.valid())) {
-        silence();
-        singleChop=false;
-        selected=0;
-        if (c || pending.data!=s.data || source::identity(s)!=beats.music.source) {
-          mode=home;
-          touchChopRedraw(0);
-          if (!c) screenMessage(MESSAGE_TIME,"Sample changed");
-        } else {
-          remember(s);
-          s.slice=pending.slice;
-          s.stretchMode=0;
-          std::memcpy(s.sliceBounds,pending.sliceBounds,sizeof(s.sliceBounds));
-          mode=closed;
-          changed(s);
-        }
+        const bool valid=!c && pending.data==s.data && source::identity(s)==beats.music.source;
+        finishCuts(s,valid);
+        if (!c && !valid) screenMessage(MESSAGE_TIME,"Sample changed");
       }
       return;
     }

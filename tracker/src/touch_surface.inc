@@ -10,7 +10,7 @@
 #include <climits>
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
-#include "touch_beat_chop.h"
+#include "touch_harmony.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
 #include "touch_evolve_view.h"
@@ -313,6 +313,9 @@ Page page() {
       sampleActions=chop.history.limit || sampleTrimmed(sample);
     } else chop.data=nullptr;
   }
+  chopHome=chop.mode==ChopEditor::home;
+  harmonyOpen=chop.mode==ChopEditor::harmonic;
+  harmonyGrid=harmonyOpen && chop.canAlign();
   beatChopOpen=chop.mode==ChopEditor::beatChop;
   thresholdOpen=chop.mode==ChopEditor::threshold;
   chopOpen=chop.mode!=ChopEditor::closed;
@@ -584,6 +587,7 @@ const char* cell(int r,int c) {
     if (const char* status=captureStatus()) return status;
     if (const char* status=gestureReadout()) return status;
     auto& inst=p.instruments[cInstrument];
+    if (harmonyOpen) return chop.harmonyText(inst.chip.sample,r,c);
     if (beatChopOpen) return chop.beatText(r,c);
     if (thresholdOpen) return "Threshold Chop";
     if (v==Page::sampler && chop.active() && inst.chip.sample.slice) {
@@ -622,6 +626,8 @@ const char* cell(int r,int c) {
 bool focus(int r,int c) {
   auto v=page();
   if (v==Page::sampleInfo) return sampleMusicFocus(r,c);
+  if (v==Page::sampler && harmonyOpen && r>=12 && !tempoPad(v,r))
+    return chop.harmonyReady() && ((r==13 && c==int(chop.more)) || (r==12 && chop.aligned));
   if (v==Page::sampler && beatChopOpen && r>=10 && !tempoPad(v,r)) return chop.beatFocus(r,c);
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
@@ -721,6 +727,7 @@ static int storageSlot=-1;
 void pollImport() {
   pollRoot();
   pollSampleMusic();
+  chop.pollHarmony();
   if (interactionOpen && chipnomadState && trackFX.interaction.poll()) touchInvalidate();
   pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
@@ -969,7 +976,7 @@ void activate(int r,int c) {
     auto& inst=p.instruments[cInstrument];
     auto& sample=inst.chip.sample;
     if (r==2 && c && musicRow) { openSampleMusic(); return; }
-    if ((thresholdOpen || beatChopOpen) && r==2) return;
+    if ((thresholdOpen || beatChopOpen || harmonyOpen) && r==2) return;
     if (r==2 && sample.data && !trimOpen) {
       silence();
       if (processOpen) chop.mode=ChopEditor::closed;

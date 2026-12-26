@@ -324,6 +324,18 @@ int main() {
     assert(touch::waveBottom()==10);
     assert(mainSample.hit(0,mainSample.y(10))==180);
     assert(mainSample.hit(l.width-1,mainSample.y(10))==181);
+    touch::chopHome=true;
+    for (int c=0;c<3;c++)
+      assert(mainSample.hit(l.width*(2*c+1)/6,mainSample.y(10))==180+c);
+    touch::chopHome=false;
+    touch::harmonyOpen=true;
+    assert(touch::waveBottom()==13);
+    touch::harmonyGrid=true;
+    assert(touch::waveBottom()==12 && mainSample.columnsAt(12)==1);
+    assert(mainSample.hit(l.width-1,mainSample.y(12))==196);
+    assert(mainSample.hit(l.width-1,mainSample.y(13))==205);
+    assert(mainSample.hit(l.width-1,mainSample.y(14))==213);
+    touch::harmonyGrid=touch::harmonyOpen=false;
     touch::beatChopOpen=true;
     for (int r=10;r<=14;++r) {
       assert(mainSample.columnsAt(r)==2);

@@ -2,9 +2,10 @@
 #include "touch_panel.h"
 #include "touch_tempo.h"
 #include "touch_wave_edit.h"
-#include "touch_beat_chop.h"
+#include "touch_harmony.h"
 #include "screen_project.h"
 #include <vector>
+#include <thread>
 
 // Run the Android gesture and editor code with synthetic SDL contacts.
 // Only platform I/O, preview dispatch, and bitmap rendering are mocked.
@@ -62,6 +63,8 @@ static bool touchProcessWave(int op,InstrumentSample& previous) {
 }
 static void touchChopRedraw(int) {}
 static void touchDraftMarkers(const InstrumentSample&,int) {}
+static uint64_t testRevision=0;
+static uint64_t editHistoryRevision() { return testRevision; }
 static int requestedBeat=-1;
 static void openSampleMusic(int mode) { requestedBeat=mode; }
 #include "touch_chop.inc"
@@ -514,6 +517,225 @@ TEST_CASE_FIXTURE(Fixture,"Lazy inserts a cut at the playing cursor without inte
 }
 
 namespace touch::testSurface {
+struct HarmonyFixture: Fixture {
+  HarmonyFixture(){
+    currentScreen=&screenSampleSettings;
+    source::library.reset();
+    projectModified=0;
+    s.sampleRate=24000;
+    chop.snap=false;
+  }
+  ~HarmonyFixture() {
+    chop.analysis.cancel();
+    currentScreen=nullptr;
+  }
+  void tones(int change,bool extra=false) {
+    for (int i=0;i<int(s.frameCount);++i) {
+      double z=0;
+      for(double f:{220.,277.18,329.63})
+        z+=std::sin(f*music::detail::tau*i/s.sampleRate*(i<change?1:std::exp2(5./12)));
+      if (extra) z+=std::sin((i<change?390.:415.)*music::detail::tau*i/s.sampleRate);
+      s.data[i*s.channels]=int16_t(z*5200);
+      if (s.channels==2) s.data[2*i+1]=-s.data[2*i];
+    }
+  }
+  void start() {
+    chop.tap(s,10,2);
+    REQUIRE(chop.mode==ChopEditor::harmonic);
+    CHECK(chop.analysis.busy());
+    CHECK_FALSE(*chop.text(s,14,0));
+    CHECK(std::strcmp(chop.text(s,14,1),"Cancel")==0);
+  }
+  void wait() {
+    for (int tries=0;tries<5000 && chop.analysis.busy();++tries) {
+      chop.pollHarmony();
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    REQUIRE_FALSE(chop.analysis.busy());
+  }
+};
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony auditions drafts, preserves independent marker edits and commits once") {
+  tones(24000);
+  s.stretchMode=1;
+  s.music={source::identity(s),0,120000,5};
+  const auto saved=pcm;
+  CHECK(std::strcmp(chop.text(s,10,2),"Harmony")==0);
+  start();
+  wait();
+  REQUIRE(chop.harmonyReady());
+  REQUIRE(sampleSliceBoundCount(&chop.pending)==2);
+  CHECK(chop.pending.sliceBounds[1]==24000);
+  CHECK(chop.canAlign());
+  CHECK(chop.analysis.music.milliBpm==120000);
+  chop.toggleLoop(s);
+  tap(300,100);
+  CHECK(repeating);
+  CHECK(firstFrame==24000);
+  CHECK(lastFrame==48000);
+  send(Contact::down,200,200);
+  send(Contact::motion,225,230);
+  send(Contact::up,225,265);
+  CHECK(chop.pending.sliceBounds[1]==27000);
+  CHECK(firstFrame==27000);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK(chop.history.depth==0);
+  CHECK_FALSE(projectModified);
+  chop.tap(s,13,1);
+  CHECK(chop.more);
+  CHECK(chop.pending.sliceBounds[1]==24000);
+  chop.tap(s,13,0);
+  CHECK(chop.pending.sliceBounds[1]==27000);
+  chop.tap(s,12,0);
+  CHECK(chop.aligned);
+  CHECK(chop.pending.sliceBounds[1]==24000);
+  chop.tap(s,12,0);
+  CHECK(chop.pending.sliceBounds[1]==27000);
+  chop.tap(s,14,0);
+  REQUIRE(chop.mode==ChopEditor::closed);
+  CHECK(projectModified);
+  CHECK(chop.history.depth==1);
+  CHECK(s.sliceBounds[1]==27000);
+  CHECK(s.stretchMode==0);
+  CHECK(s.music.key==5);
+  CHECK(pcm==saved);
+  chop.tap(s,13,0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK(s.stretchMode==1);
+  chop.tap(s,13,1);
+  CHECK(s.sliceBounds[1]==27000);
+  CHECK(sampleSliceBoundCount(&s)==2);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony detects stereo in opposite polarity and respects absolute trim and a pickup") {
+  pcm.resize(2*s.frameCount);
+  s.data=pcm.data(); s.channels=2;
+  s.trimFirst=1200; s.trimLast=46500;
+  tones(25200+960);
+  s.music={source::identity(s),1200,120000,2};
+  chop.open(s);
+  start(); wait();
+  REQUIRE(sampleSliceBoundCount(&chop.pending)==2);
+  CHECK(chop.pending.sliceBounds[0]==1200);
+  CHECK(chop.pending.sliceBounds[1]==26160);
+  chop.tap(s,12,0);
+  CHECK(chop.pending.sliceBounds[1]==25200);
+  chop.tap(s,14,1);
+  CHECK(chop.mode==ChopEditor::home);
+  CHECK(chop.history.depth==0);
+  CHECK(s.trimFirst==1200);
+  CHECK(s.trimLast==46500);
+  CHECK(s.music.first==1200);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK_FALSE(projectModified);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony can decline in Strict and still find a broader change without BPM") {
+  tones(24000,true);
+  start(); wait();
+  REQUIRE(chop.harmonyReady());
+  CHECK_FALSE(chop.canAlign());
+  CHECK_FALSE(*chop.text(s,12,0));
+  CHECK_FALSE(*chop.text(s,14,0));
+  chop.tap(s,14,0);
+  CHECK(chop.mode==ChopEditor::harmonic);
+  chop.tap(s,13,1);
+  REQUIRE(sampleSliceBoundCount(&chop.pending)==2);
+  CHECK(std::abs(int(chop.pending.sliceBounds[1])-24000)<=1200);
+  chop.tap(s,14,0);
+  CHECK(sampleSliceBoundCount(&s)==2);
+  CHECK(!s.music.milliBpm);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony leaves existing slices on silence or short material") {
+  start(); wait();
+  for (int c:{0,1}) {
+    chop.tap(s,13,c);
+    CHECK_FALSE(chop.proposed().valid());
+    CHECK(chop.pending.slice==0);
+    chop.tap(s,14,0);
+    CHECK(chop.mode==ChopEditor::harmonic);
+  }
+  chop.tap(s,14,1);
+  s.trimLast=23999;
+  chop.tap(s,10,2);
+  CHECK(chop.mode==ChopEditor::home);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK_FALSE(projectModified);
+  CHECK(chop.history.depth==0);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony cancels stale scans and rejects edits after verification") {
+  tones(24000);
+  start(); chop.pollHarmony();
+  REQUIRE(chop.analysis.state==harmony::Analysis::working);
+  chop.tap(s,14,1);
+  CHECK_FALSE(chop.analysis.busy());
+  start(); chop.pollHarmony();
+  // Between identity probes. All copied PCM must be checked before publishing.
+  pcm[170]++;
+  wait();
+  CHECK(chop.mode==ChopEditor::home);
+  start(); chop.pollHarmony();
+  s.trimFirst=300; s.trimLast=48000;
+  wait();
+  CHECK(chop.mode==ChopEditor::home);
+  start(); wait();
+  REQUIRE(chop.harmonyReady());
+  ++testRevision;
+  chop.tap(s,14,0);
+  CHECK(chop.mode==ChopEditor::home);
+  start();
+  currentScreen=nullptr;
+  chop.pollHarmony();
+  CHECK(chop.mode==ChopEditor::closed);
+  CHECK_FALSE(chop.analysis.busy());
+  CHECK_FALSE(projectModified);
+  CHECK(sampleSliceBoundCount(&s)==4);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony checks input size, stages large clips and validates the last block") {
+  using A=harmony::Analysis;
+  pcm.resize(500000);
+  s.data=pcm.data();
+  s.frameCount=pcm.size();
+  s.sampleRate=8000;
+  chop.open(s);
+  CHECK(chop.analysis.begin(0,s,testRevision)==A::tooLong);
+  CHECK(chop.analysis.seconds==60);
+  s.sampleRate=48000;
+  start();
+  chop.pollHarmony();
+  CHECK(chop.analysis.state==A::copying);
+  chop.tap(s,14,1);
+  REQUIRE(chop.analysis.state==A::idle);
+  start();
+  for (int i=0;i<4;i++) chop.pollHarmony();
+  REQUIRE(chop.analysis.state==A::working);
+  pcm[pcm.size()-2]=1;
+  wait();
+  CHECK(chop.mode==ChopEditor::home);
+  CHECK(sampleSliceBoundCount(&s)==4);
+}
+
+TEST_CASE_FIXTURE(HarmonyFixture,"Harmony guards count overflow and never snaps to a trim edge") {
+  std::vector<harmony::Candidate> c;
+  harmony::Cuts cuts;
+  for (unsigned i=1;i<128;++i) c.push_back({i*9000u,.5});
+  cuts.collect(c,24000,0);
+  CHECK(cuts.valid());
+  CHECK(cuts.count==128);
+  c.push_back({128*9000,.5});
+  cuts.collect(c,24000,0);
+  CHECK_FALSE(cuts.valid());
+  CHECK(cuts.count>128);
+  cuts.collect({{11800,.5},{23900,.6},{47500,.6}},24000,0);
+  cuts.render(s,{1,0,120000,0},true);
+  CHECK(s.sliceBounds[1]==12000);
+  CHECK(s.sliceBounds[2]==24000);
+  CHECK(s.sliceBounds[3]==47500);
+}
+
 TEST_CASE_FIXTURE(Fixture,"Beat Chop suggests a bar for eight bars and reaches the last of 128 slices") {
   s.sampleRate=44100;
   s.frameCount=std::lround(44100.*32*60/85);

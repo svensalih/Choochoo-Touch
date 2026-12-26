@@ -129,6 +129,7 @@ static WaveTap previousWave;
 // recycled the previous PCM address for the same instrument slot.
 void resetSampleTools() {
   if (audition) silence();
+  chop.analysis.cancel();
   chop.history.clear();
   chop.singleChop=chop.repeat=false;
   chop.mode=ChopEditor::closed;
@@ -177,7 +178,7 @@ void directCancel() {
 
 static void waveTap(InstrumentSample& s,unsigned now) {
   auto& g=direct;
-  if (chop.mode==ChopEditor::threshold || chop.mode==ChopEditor::beatChop) {
+  if (chop.mode==ChopEditor::threshold || chop.draftCuts()) {
     chop.hear(chop.pending,g.window.frame(g.startX-g.area.left,g.area.width));
     return;
   }
@@ -279,7 +280,7 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
       g.marker=hitMarker(g.draft,g.window,x-g.area.left,g.area.width,g.area.grip,
                          y>=panel.y(waveBottom())-grip,y<panel.y(4)+grip);
       if (chop.mode==ChopEditor::threshold ||
-          (chop.mode==ChopEditor::beatChop && g.marker<=0)) g.marker=waveBody;
+          (chop.draftCuts() && g.marker<=0)) g.marker=waveBody;
       if (chop.mode==ChopEditor::trim && (g.marker>0 || g.marker==waveLoop)) g.marker=waveBody;
     }
     if (g.kind!=G::wave) previousWave={};
@@ -344,9 +345,10 @@ bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned
         const bool changed=moveMarker(g.draft,g.marker,target,chop.snap);
         if (g.marker==waveStart || g.marker==waveEnd) { chop.singleChop=false; chop.follow(g.draft); }
         if (release) {
-          if (changed && chop.mode==ChopEditor::beatChop) {
+          if (changed && chop.draftCuts()) {
             chop.pending=g.draft;
-            chop.beats.edited=true;
+            if (chop.mode==ChopEditor::harmonic) chop.rememberHarmonyDrag();
+            else chop.beats.edited=true;
             if (!chop.singleChop) chop.selected=g.marker;
             chop.follow(chop.pending);
             touchDraftMarkers(chop.pending,chop.selected);

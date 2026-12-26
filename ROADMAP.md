@@ -1,12 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31e · Separat testgren
+Android · 0.3.0 Preview 31f · Separat testgren
+
+## Preview 31f · Harmonic Chop
+
+**För telefonprov.** Sample → Chop → Harmony ger två förslag från samma analys. Strict kräver ett tydligt klangbyte. More cuts reagerar även på andra tonförändringar. Follow beat är valfritt när källans tempo är känt. De befintliga snitten ändras först vid Apply. [Guide](docs/AMBR_EVOLVE.md#harmony)
+
+Jämför med Beat och Smart Beat på egna inspelningar. Bedöm hur många manuella rättningar som behövs, särskilt vid stark bas, ackord med fler än tre toner och mjuka övergångar. Fortsatt arbete med Activity och tidigare lyssningsprov står kvar. Automatisk namngivning och urval i Evolve väntar.
 
 ## Inför Preview 31f · Harmonic Chop
 
 [Förstudie, källor och mätvärden](docs/AMBR_HARMONIC_CHOP.md) · [Fristående WAV-prov och PDF](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31f-study-zip/AMBR-Preview-31f-Forstudie.zip)
 
-**Förstudien är genomförd.** Jämför Försiktig och Fler snitt med Beat och 31e:s Smart Beat på egna inspelningar. Gå vidare med en begränsad prototyp i Sample om förslagen sparar tid. Avvakta med automatiskt chopval i Evolve och identifiering av tonartsbyten. Activity är nästa prioritet om nyttan är liten. Appen är kvar på 31e.
+Den fristående förstudien gjordes på 31e. Den finns kvar för jämförelse. Försiktig motsvarar Strict i 31f och Fler snitt motsvarar More cuts.
 
 ## Preview 31e · Beat Chop och Smart Beat
 
