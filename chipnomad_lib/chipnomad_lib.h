@@ -88,7 +88,7 @@ struct EvolveReading {
   uint8_t memoryLoad[PHRASE_STEPS]; // last heard load per source row
   SampleCut cuts[PHRASE_STEPS]; // Committed at noteOn only.
   StartPattern pattern;
-  uint32_t cutRevision;
+  uint32_t cutRevision,beatStamp;
   uint8_t memoryRow, memoryLevel; // one-based row, remaining percent
 };
 

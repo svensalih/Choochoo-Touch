@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 36.0") == 0) {
+    if (strcmp(version, " 37.0") == 0) {
+      projectFileVersion = 37;
+    } else if (strcmp(version, " 36.0") == 0) {
       projectFileVersion = 36;
     } else if (strcmp(version, " 35.0") == 0) {
       projectFileVersion = 35;
@@ -1682,7 +1684,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   }
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
-    bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false;
+    bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1811,6 +1813,12 @@ static int projectLoadInternal(FILE* file, Project* project) {
                 range.transient=uint8_t(sensitivity);
                 hasTransient|=range.transient!=0;
               }
+              if (projectFileVersion>=37) {
+                uint32_t units;
+                if (!readUnsigned(tail,units) || units>32) break;
+                range.grid=uint8_t(units);
+                hasBeat|=range.grid!=0;
+              }
               if (!range.valid() || (range.active() && start)) break;
               hasRange|=range.active();
             }
@@ -1868,7 +1876,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
                               uint8_t(frozen),uint8_t(start),frozenTick,
                               uint16_t(pitch),uint8_t(direction),uint8_t(semitones),
-                              uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats,pitchMode,ownKey,pitchKey,range};
+                              uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats,pitchMode,ownKey,pitchKey,range,{}};
       bool valid=settings.any();
       for (int i=0;i<PHRASE_STEPS;++i) {
         if (held[i]>240 || (held[i] && !settings.selected(i))) valid=false;
@@ -1935,7 +1943,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
       // rebuilt on Android when a sample becomes available again.
       uint32_t count=0;
       const char* data=line && !strncmp(line,"## AMBR banks ",14) ? line+13:"";
-      bool valid=hasTransient && readUnsigned(data,count) && !*data && count<=PROJECT_MAX_INSTRUMENTS;
+      bool valid=(hasTransient || hasBeat) && readUnsigned(data,count) && !*data &&
+                 count<=PROJECT_MAX_INSTRUMENTS && (hasTransient || !count);
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
         line=peekLine(file);
@@ -1961,6 +1970,36 @@ static int projectLoadInternal(FILE* file, Project* project) {
       line=peekLine(file);
       if (!valid || (line && (!strncmp(line,"## AMBR peaks",13) || !strncmp(line,"## AMBR banks",13)))) {
         snprintf(projectFileError,40,"Invalid Evolve transients");
+        projectFree(&p);
+        return 1;
+      }
+    }
+    if (projectFileVersion>=37) {
+      // Sparse per-phrase mappings keep the file independent of PCM length.
+      uint32_t count=0;
+      const char* data=line && !strncmp(line,"## AMBR grids ",14) ? line+13:"";
+      bool valid=hasBeat && readUnsigned(data,count) && !*data &&
+                 count<=PROJECT_MAX_PHRASES*PROJECT_MAX_INSTRUMENTS;
+      if (valid) consumeLine(file);
+      for (uint32_t j=0;valid && j<count;++j) {
+        line=peekLine(file);
+        data=line && !strncmp(line,"## AMBR grid ",13) ? line+12:"";
+        uint32_t phrase,slot;
+        BeatSource b{};
+        if (!readUnsigned(data,phrase) || phrase>=PROJECT_MAX_PHRASES ||
+            !readUnsigned(data,slot) || slot>=PROJECT_MAX_INSTRUMENTS ||
+            !readUnsigned(data,b.source) || !readUnsigned(data,b.first) ||
+            !readUnsigned(data,b.milliBpm) || *data || !b.valid() ||
+            !p.phrases[phrase].evolve.range.grid || p.phrases[phrase].evolve.beats[slot].source) {
+          valid=false;
+          break;
+        }
+        p.phrases[phrase].evolve.beats[slot]=b;
+        consumeLine(file);
+      }
+      line=peekLine(file);
+      if (!valid || (line && !strncmp(line,"## AMBR grid",12))) {
+        snprintf(projectFileError,40,"Invalid Beat grid");
         projectFree(&p);
         return 1;
       }
@@ -2667,10 +2706,11 @@ static int projectSaveInternal(FILE* file, Project* project) {
     return row.dynamics.held;
   };
   unsigned cutCount=0;
-  bool transient=false,saveBank[PROJECT_MAX_INSTRUMENTS]{};
+  bool beat=false,transient=false,saveBank[PROJECT_MAX_INSTRUMENTS]{};
   for (const auto& ph:project->phrases) {
     if (ph.evolve.range.active() && ph.evolve.any()) {
       format=35;
+      beat|=ph.evolve.range.grid!=0;
       if (ph.evolve.range.transient) {
         transient=true;
         for (int i=0;i<ph.steps();++i) if (ph.evolve.selected(i)) {
@@ -2684,6 +2724,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
   }
   if (cutCount) format=35;
   if (transient) format=36;
+  if (beat) format=37;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2851,6 +2892,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
                 unsigned(s.amount),unsigned(s.unit),unsigned(s.eachHit),unsigned(s.low),
                 unsigned(s.high),unsigned(s.length));
         if (format>=36) fprintf(file," %u %u",unsigned(s.transient),unsigned(s.natural));
+        if (format>=37) fprintf(file," %u",unsigned(s.grid));
       }
       if (format>=30) {
         fprintf(file," %u %u",unsigned(e.memory),e.memory ? unsigned(e.healing):0u);
@@ -2888,6 +2930,22 @@ static int projectSaveInternal(FILE* file, Project* project) {
       for (unsigned j=0;j<bank.count;++j) fprintf(file," %u %u",bank.frame[j],unsigned(bank.strength[j]));
       fputc('\n',file);
     }
+  }
+  if (format>=37) {
+    auto eachBeat=[&](auto emit) {
+      for (unsigned i=0;i<PROJECT_MAX_PHRASES;++i) {
+        const auto& e=project->phrases[i].evolve;
+        if (!e.range.grid || !e.range.active() || !e.any()) continue;
+        for (unsigned j=0;j<PROJECT_MAX_INSTRUMENTS;++j)
+          if (e.beats[j].valid()) emit(i,j,e.beats[j]);
+      }
+    };
+    unsigned entries=0;
+    eachBeat([&](unsigned,unsigned,BeatSource){++entries;});
+    fprintf(file,"## AMBR grids %u\n",entries);
+    eachBeat([&](unsigned i,unsigned j,BeatSource b) {
+      fprintf(file,"## AMBR grid %u %u %u %u %u\n",i,j,b.source,b.first,b.milliBpm);
+    });
   }
   if (format>=28) for (int i=0;i<PROJECT_MAX_TRACKS;++i) {
     auto link=gs.interaction[i];

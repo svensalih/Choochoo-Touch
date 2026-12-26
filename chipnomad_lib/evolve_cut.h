@@ -167,6 +167,15 @@ inline U starts(const OnsetBank& bank,const StartPattern& cfg,Window area,U leng
   }
   return n;
 }
+// Pick a different reachable index without retrying on the audio thread.
+inline U another(U begin,U last,U base,U selected,Move m) {
+  const U radius=U(std::llround(double(last-begin)*std::clamp(m.amount,0,100)*std::clamp(m.progress,0.,1.)/100.));
+  const U lo=base-std::min(base-begin,radius),hi=base+std::min(last-base,radius);
+  if (lo==hi) return selected;
+  U alt=lo+U(Wide(evolveHash(key(m)^0x85ebca6bu))*(hi-lo)>>32);
+  return alt+(alt>=selected);
+}
+#include "beat_grid.h"
 inline Window transientChop(const OnsetBank& bank,const StartPattern& cfg,Window area,
                             U anchor,U length,Move m,U previous) {
   U frames[OnsetBank::capacity];
@@ -176,14 +185,7 @@ inline Window transientChop(const OnsetBank& bank,const StartPattern& cfg,Window
   while (base+1<n && Wide(frames[base])+frames[base+1]<Wide(anchor)*2) ++base;
   U selected=pick(0,n-1,base,m);
   if (m.eachHit && m.mode==EvolveSettings::Scatter && frames[selected]==previous) {
-    // Redraw uniformly from the reachable indices excluding the last attack.
-    // No retry loop and no global PRNG state on the audio thread.
-    const U radius=U(std::llround(double(n-1)*m.amount*m.progress/100.));
-    const U lo=base-std::min(base,radius),hi=std::min(n-1,base+radius);
-    if (lo<hi) {
-      U alt=lo+U(Wide(evolveHash(key(m)^0x85ebca6bu))*(hi-lo)>>32);
-      selected=alt+(alt>=selected);
-    }
+    selected=another(0,n-1,base,selected,m);
   }
   const U start=frames[selected];
   const U end=cfg.natural ? (selected+1<n ? frames[selected+1]:area.last):start+length;
@@ -222,6 +224,12 @@ inline SampleCut resolve(const InstrumentSample& s,const PhraseRow& row,U origin
   } else {
     const auto area=search(whole,cfg);
     const U bpm10=tickRate>0 && tickRate<100000?U(std::lround(25.*tickRate)):0;
+    if (cfg.grid) {
+      if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return fixed;
+      auto gridMap=BeatGrid::make(s,e.beats[row.instrument],cfg,whole,bpm10);
+      w=gridMap.choose(base.first,m,previous);
+      return w.valid()?SampleCut{w.first,w.last,signature(s,row)}:fixed;
+    }
     const U length=duration(cfg.length,cfg.unit,bpm10,s.sampleRate,area.length());
     if (cfg.transient && bank && bank->source==onsetSource(s))
       w=transientChop(*bank,cfg,area,base.first,length,m,previous);

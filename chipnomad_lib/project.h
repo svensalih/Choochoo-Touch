@@ -559,6 +559,17 @@ struct EvolveSettings {
   uint8_t pitchMode, ownKey;
   EvolveKey pitchKey;
   StartPattern range;
+  BeatSource beats[PROJECT_MAX_INSTRUMENTS];
+  uint32_t beatStamp() const {
+    if (!range.grid) return 0;
+    uint32_t h=2166136261u;
+    for (const auto& b:beats) {
+      h=(h^b.source)*16777619u;
+      h=(h^b.first)*16777619u;
+      h=(h^b.milliBpm)*16777619u;
+    }
+    return h ? h:1;
+  }
   bool starts() const { return startMs || range.active(); }
   EvolveKey key(EvolveKey global) const {
     return !pitchMode ? EvolveKey{}:ownKey ? pitchKey:global;

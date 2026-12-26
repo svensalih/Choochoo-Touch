@@ -211,6 +211,8 @@ class EvolveMemory {
     int row;
     bool report;
     int onsetInstrument;
+    uint32_t beatStamp;
+    StartPattern pattern;
   };
   struct PreviousOnset { int instrument; uint32_t first; };
   PreviousOnset lastOnset[PROJECT_MAX_TRACKS]{};
@@ -266,7 +268,9 @@ class EvolveMemory {
       display.phrasePlusOne=id+1;
       if (e.range.active() && !e.bypass) {
         display.pattern=e.range;
-        if (previous.phrasePlusOne==display.phrasePlusOne && previous.pattern==e.range) {
+        display.beatStamp=e.beatStamp();
+        if (previous.phrasePlusOne==display.phrasePlusOne && previous.pattern==e.range &&
+            previous.beatStamp==display.beatStamp) {
           memcpy(display.cuts,previous.cuts,sizeof(display.cuts));
           display.cutRevision=previous.cutRevision;
         }
@@ -323,6 +327,7 @@ class EvolveMemory {
     cancelStart(t);
     const auto frames=voice.noteOn(request.start,request.pitchCents,request.cut);
     if (request.report && active[t].phrasePlusOne==request.phrase+1 && request.cut.valid() &&
+        request.beatStamp==active[t].beatStamp && request.pattern==active[t].pattern &&
         voice.active() && voice.playbackFrame()==request.cut.first) {
       lastOnset[t]={request.onsetInstrument,request.cut.first};
       active[t].cuts[request.row]=request.cut;
@@ -413,7 +418,7 @@ class EvolveMemory {
         const bool report=moving && e.range.active() &&
             (!e.range.transient || e.frozen || p.onsets[row.instrument].source==sampleMotion::onsetSource(sample));
         pendingStart[t]={start,cents,sample.sampleRate,id,cut,track.liveStep,
-                         report,e.range.transient?int(row.instrument):-1};
+                         report,(e.range.transient || e.range.grid)?int(row.instrument):-1,e.beatStamp(),e.range};
       }
     }
     if (!live) return trim;

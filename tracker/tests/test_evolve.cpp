@@ -4251,3 +4251,140 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Transient CCT 36 restores ranked peaks and f
   std::remove(path);
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Beat maps all six grids independently of song tempo, respects trim and fixed time") {
+  using namespace sampleMotion;
+  auto& a=p.instruments[0].chip.sample;
+  a.frameCount=8*8000;
+  free(a.data);
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  auto whole=fromSample(a);
+  BeatSource src{onsetSource(a),0,120000};
+  StartPattern cfg{0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,4};
+  for (int unit:{1,2,4,8,16,32}) {
+    cfg.grid=unit;
+    auto g=BeatGrid::make(a,src,cfg,whole,800);
+    REQUIRE(g.count()==64u/unit);
+    CHECK(BeatGrid::make(a,src,cfg,whole,1600).count()==g.count());
+    for (int mode=1;mode<=5;++mode) {
+      U prev=UINT32_MAX;
+      for (U j=0;j<64;++j) {
+        Move m{mode,j%4,j%4,4,1,j/16,j*24,1.,false,mode==2,100};
+        auto w=g.choose(0,m,prev);
+        CHECK(w.valid());
+        CHECK(w.length()==1000u*unit);
+        CHECK(w.first%w.length()==0);
+        CHECK(w.last<=a.frameCount);
+        if (mode==2) CHECK(w.first!=prev);
+        prev=w.first;
+      }
+    }
+  }
+  cfg.grid=4;
+  src.first=1;
+  CHECK(BeatGrid::make(a,src,cfg,whole,800).count()==16);
+  CHECK(BeatGrid::make(a,src,cfg,whole,800).cell(15).last==64000);
+  cfg.high=999900;
+  CHECK(BeatGrid::make(a,src,cfg,whole,800).count()==15);
+  cfg.low=100000;
+  auto g=BeatGrid::make(a,src,cfg,whole,800);
+  CHECK(g.cell(g.begin).first==8001);
+  cfg.natural=0;
+  CHECK(BeatGrid::make(a,src,cfg,whole,800).cell(2).length()==3000);
+  CHECK(BeatGrid::make(a,src,cfg,whole,1600).cell(2).length()==1500);
+  cfg.unit=0; cfg.length=175000;
+  CHECK(BeatGrid::make(a,src,cfg,whole,800).cell(2).length()==1400);
+  cfg.high=100001;
+  CHECK_FALSE(BeatGrid::make(a,src,cfg,whole,800).count());
+  cfg.high=1000000;
+  src.source^=1;
+  CHECK_FALSE(BeatGrid::make(a,src,cfg,whole,800).count());
+  cfg.grid=3;
+  CHECK_FALSE(cfg.valid());
+  cfg.grid=4;
+  cfg.transient=1;
+  CHECK_FALSE(cfg.valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Beat starts at the anchor, updates during playback and freezes heard frames") {
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  auto& a=p.instruments[0].chip.sample;
+  for (int i=0;i<4;i++) { hit(0,i,false); e.select(i,true); }
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,1};
+  e.beats[0]={sampleMotion::onsetSource(a),10,240000};
+  begin();
+  ticks(1);
+  auto heard=read();
+  REQUIRE(heard.cutRevision);
+  CHECK(heard.cuts[0].first==10);
+  CHECK(heard.cuts[0].last==510);
+  auto draft=ph;
+  draft.evolve.beats[0].first=80;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(7);
+  auto next=read();
+  CHECK(next.beatStamp!=heard.beatStamp);
+  CHECK_FALSE(next.cuts[0].valid());
+  CHECK(next.cuts[1].first==80);
+  CHECK(next.cuts[1].last==580);
+  CHECK(e.beats[0].first==10);
+  auto held=draft.evolve;
+  held.frozen=1;
+  held.frozenTick=next.ticks;
+  Phrase copy{};
+  REQUIRE(renderFrozenPhrase(p,0,held,copy,0,nullptr,0,next.cuts));
+  CHECK(copy.rows[1].dynamics.cut==next.cuts[1]);
+  CHECK_FALSE(copy.evolve.enabled());
+  CHECK_FALSE(ph.rows[1].dynamics.cut.valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Beat CCT 37 stores independent sources, reads Transient and rejects malformed grids") {
+  const char* path="build/tests/beat37.cct";
+  EvolveRig other;
+  for (int i=0;i<2;++i) {
+    hit(i,0,false);
+    auto& e=p.phrases[i].evolve;
+    e.select(0,true);
+    e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,4};
+    e.beats[0]={101u+unsigned(i),20,127350u+unsigned(i)};
+  }
+  auto& e=p.phrases[0].evolve;
+  e.beats[127]={303,17,80000};
+  e.frozen=1;
+  p.phrases[0].rows[0].dynamics.held={21,60,101};
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=save();
+  REQUIRE(text.find("Module 37.0")!=std::string::npos);
+  REQUIRE(text.find("## AMBR grids 3")!=std::string::npos);
+  CHECK(other.p.phrases[0].evolve.beats[127].milliBpm==80000);
+  CHECK(other.p.phrases[1].evolve.beats[0].milliBpm==127351);
+  CHECK(other.p.phrases[0].rows[0].dynamics.held.first==21);
+  const std::string marker="## AMBR grid 0 0 101 20 127350";
+  for (auto bad:{"0 0 0 20 127350","0 0 101 20 500001","0 128 101 20 127350",
+                 "0 0 101 20 0","0 0 101 4294967295 127350","0 127 101 20 127350"}) {
+    auto broken=text;
+    REQUIRE(broken.find(marker)!=std::string::npos);
+    broken.replace(broken.find(marker),marker.size(),std::string("## AMBR grid ")+bad);
+    std::ofstream(path,std::ios::binary)<<broken;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(other.p.phrases[0].evolve.beats[0].milliBpm==127350);
+  }
+  e.range.grid=0;
+  e.range.transient=66;
+  p.onsets[0]={101,{50,150},{100,30},2};
+  CHECK(save().find("Module 37.0")!=std::string::npos);
+  CHECK(other.p.onsets[0].count==2);
+  CHECK(other.p.phrases[1].evolve.beats[0].source==102);
+  p.phrases[1].evolve={};
+  CHECK(save().find("Module 36.0")!=std::string::npos);
+  CHECK_FALSE(other.p.phrases[0].evolve.beats[0].valid());
+  std::remove(path);
+}
+}

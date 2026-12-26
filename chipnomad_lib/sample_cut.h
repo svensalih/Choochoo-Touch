@@ -19,6 +19,13 @@ struct OnsetBank {
   uint8_t strength[capacity],count;
 };
 
+// Source time belongs to a phrase and instrument. Never change the song clock.
+// Keep these values trivially copyable for audio snapshots, Duplicate and Undo.
+struct BeatSource {
+  uint32_t source,first,milliBpm;
+  bool valid() const { return source && first<UINT32_MAX && milliBpm>=3000 && milliBpm<=500000; }
+};
+
 struct StartPattern {
   enum Scope : uint8_t { Classic, Current, Chops, Whole };
   // Current: microseconds or hundredths of a percent. Chops: one-based
@@ -28,9 +35,11 @@ struct StartPattern {
   uint8_t eachHit;
   // 0 keeps Preview 31 Free behaviour. 1..101 represents 0..100%.
   uint8_t transient,natural;
+  uint8_t grid; // 0 off, otherwise 1,2,4,8,16,32 quarter-beats. natural = one cell.
   bool active() const { return scope && amount; }
   bool valid() const {
-    if (transient>101 || natural>1 || (natural && !transient) ||
+    if (grid && (transient || scope!=Whole || grid>32 || (grid&(grid-1)))) return false;
+    if (transient>101 || natural>1 || (natural && !transient && !grid) ||
         (transient && scope!=Whole)) return false;
     if (!scope) return !(low || high || length || motion || amount || unit || eachHit);
     if (!motion || motion>5 || !amount || amount>100 || unit>1 || eachHit>1 || low>high ||
@@ -42,6 +51,6 @@ struct StartPattern {
   bool operator==(const StartPattern& b) const {
     return low==b.low && high==b.high && length==b.length && scope==b.scope &&
       motion==b.motion && amount==b.amount && unit==b.unit && eachHit==b.eachHit &&
-      transient==b.transient && natural==b.natural;
+      transient==b.transient && natural==b.natural && grid==b.grid;
   }
 };
