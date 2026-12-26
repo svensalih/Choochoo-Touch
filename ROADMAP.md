@@ -87,7 +87,15 @@ Tryck på Activity för att välja hur markerade anslag prioriteras, riktning oc
 - **Protect** låter användaren trycka på enskilda noter för att skydda dem från vila i Evolve Activity. Markera skyddet med en symbol. Behåll minst ett av de valda slagen och alla skyddade slag även vid 100 %. Lämna omarkerade noter orörda. Skyddet påverkar inte andra processer som Mute eller Interaction.
 - **Prov.** Testa alla sex lägen i båda riktningarna med åtta hi-hats och skydd på 01 och 09. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
 
-**Utredningsidé, ej beslutad för implementation.** Nya slag på tomma steg kan prövas separat efter Build. Jämför först med att förbereda fler noter via Autofill. Ett eventuellt tillval bör skapa tillfälliga anslag från en vald källnot på helt tomma markerade steg. Bevara källans instrument och chop, respektera avsiktliga Rest och FX och lämna originalet intakt. Testa om extraslag avbryter tidigare ljud på samma spår. Skriv endast in nya noter vid uttryckligt val av Save as Phrase i en ny kopia.
+#### Activity • nya anslag, planerat efter Thin och Build
+
+- **Fill** lägger gradvis till anslag på helt tomma steg inom markeringen. Behåll de programmerade slagen.
+- **Ghost Notes** ger extraslagen individuellt varierande, lägre styrka inom ett justerbart intervall relativt källans nivå. Prova 15–45 % som utgångspunkt.
+- **Mutation** kombinerar tillfälliga vilor på befintliga noter med nya slag på tomma steg. Respektera Protect, avsiktliga Rest, FX och markeringens gränser.
+
+Visa **Source** och styrka för nya anslag när Fill eller Mutation används. **Repeat** upprepar föregående programmerade not med dess instrument och eventuell chop. **Existing** väljer bland befintliga kombinationer av noter, instrument och chops i markeringen. **Scale** väljer en melodisk ton inom projektets skala eller frasens undantag med hänsyn till Root Note. Bevara chopval vid tonhöjdsändring.
+
+Prioritera Fill med Repeat och Ghost Notes, följt av Existing, Mutation och Scale. Håll nya slag tillfälliga under uppspelning. Freeze ska hålla kvar variationen. Först Save as Phrase skriver in slagen i en ny redigerbar kopia. Kontrollera reproducerbarhet, Cancel, Undo, öppning efter sparning, tomma urval, täta slag, långa ljud på samma spår och samspelet med Memory och Healing.
 
 ## History • förstudie genomförd
 
