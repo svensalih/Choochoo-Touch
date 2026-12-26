@@ -1,6 +1,21 @@
-# Evolve i AMBR 0.3.0 Preview 33
+# Evolve i AMBR 0.3.0 Preview 34
 
 **Activity** kan låta egna anslag vila eller fylla luckor med extraslag. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="existing-34"></a>
+
+## Fill med Existing
+
+**Vill du ha samma rytm med andra ljud?** Repeat lägger in en repris av närmast föregående skrivna slag. Existing lånar ljud bland de skrivna slagen i markeringen, även från steg som kommer senare. Placeringen och antalet extraslag följer samma regler i båda lägena.
+
+1. Använd tre korta, tydligt olika chops ur ett instrument. Kalla dem A, B och C. Skriv **A på 01, B på 05, C på 09 och A på 13**. Ange instrument och Volume 100 på alla fyra. Börja med 16 steg, 80 BPM, Speed 100 % och Cycle av.
+2. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Om Activity redan finns, tryck på namnet. Välj **+4 hits**, **Ghost Notes Off**, **Duration 1 Bar** och **Recovery Off - hold**. Starta uppspelningen och vänta en takt.
+3. Med **Repeat** hör du A A B B C C A A. Tryck på **Existing** under uppspelning. På **03, 07, 11 och 15** lånar extraslagen ljud ur frasen. Ett möjligt resultat är A B B C C A A B. Vilket ljud som hamnar var beror på frasens frö och innehåll. Lyssna några varv. Valen ska ligga kvar.
+4. Slå på **Ghost Notes** för svagare extraslag. Minska antalet och höj det igen. Samma lucka får tillbaka samma ljud. Välj **Apply** för att behålla förloppet. **Freeze → Save as Phrase** ger i stället en ny fras där du kan redigera varje slag.
+
+**Vilka ljud får vara med?** Existing försöker ge varje kombination av instrument och ton eller chop lika många extraslag. En volymändring skapar ingen ny ljudkälla. Vid lika antal prioriteras ett annat ljud än Repeat. Markeringens gränser och oanvändbara rader delar upp urvalet. Om nästa rad kan ärva instrument, volym eller Slice begränsas bytet. Det gäller även i slutet av frasen. Därför kan vissa slag bli samma i båda lägena.
+
+**Repeat only** betyder att inget ljudbyte är möjligt. Prova två olika chops och en helt tom rad mellan dem. **Try +N to vary** visar hur många extraslag som behövs för första skillnaden. Källkrav, nivåer och sparande beskrivs nedan.
 
 <a id="fill-33"></a>
 
@@ -26,7 +41,7 @@ Börja med en 16-stegsfras vid 80 BPM. Stäng av Cycle. Skriv en kort hi-hat på
 
 **No gaps?** Kontrollera att en helt tom rad följer direkt efter en laddad samplenot med eget instrument, positiv volym och Speed 100 %. Använd ett engångsljud utan loop, stretch, aktiv Table, modulation eller sparad dynamik. Ett enda giltigt Slice-kommando fungerar, även för chop 128. Andra rad-FX utesluter källan. Ett extra startar om ljudet på samma spår, så en lång ton kan kapas.
 
-**Behålla eller ångra.** Bypass jämför med originalet. Cancel lämnar utkastet. Apply bekräftar inställningarna och de tomma rutorna i grundfrasen förblir tomma. Freeze håller förloppet vid samma tid. Välj Save as Phrase när du vill få egna redigerbara noter i en ny fras på samma plats i Chain. Den ursprungliga frasen finns kvar. Båda använder samma instrument. Använd **Save As** för en separat projektfil. Projekt med Fill använder CCT 39 som Preview 32 inte kan öppna.
+**Behålla eller ångra.** Bypass jämför med originalet. Cancel lämnar utkastet. Apply bekräftar inställningarna och de tomma rutorna i grundfrasen förblir tomma. Freeze håller förloppet vid samma tid. Välj Save as Phrase när du vill få egna redigerbara noter i en ny fras på samma plats i Chain. Den ursprungliga frasen finns kvar. Båda använder samma instrument. Använd **Save As** för en separat projektfil. Projekt med enbart Repeat i Fill använder CCT 39. När någon fras använder Existing sparas projektet som CCT 40. Behåll originalet om du vill kunna öppna det i Preview 33.
 
 <a id="harmony"></a>
 

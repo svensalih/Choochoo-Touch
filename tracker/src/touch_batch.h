@@ -45,7 +45,8 @@ struct Batch {
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
   bool buildActivity=false;
-  bool fillMode=false,ghostNotes=true;
+  bool fillMode=false,ghostNotes=true,fillExisting=false;
+  int firstExisting=0; // earliest extra whose written source can safely change
   int fillExtra=0,ghostLow=15,ghostHigh=45;
   StepMask fillRange,fillSources;
   evolveFill::Plan fillPlan;
@@ -122,6 +123,7 @@ struct Batch {
     activityMode=e.activityMode;
     buildActivity=e.buildActivity;
     fillMode=e.filling();
+    fillExisting=fillMode && e.fill.existing;
     fillExtra=e.fill.extra;
     ghostNotes=!fillMode || e.fill.ghost;
     ghostLow=fillMode ? e.fill.low:15;
@@ -137,6 +139,9 @@ struct Batch {
       }
     }
     fillPlan.prepare(p,ph,fillRange);
+    // The UI needs only the available count and the first audible choice.
+    // The render queue and printed copies prepare their own selected plan.
+    firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed);
     activityRows=protectedRows=0;
     evolveFrozen=e.frozen;
     evolveFrozenTick=e.frozenTick;
@@ -247,7 +252,7 @@ struct Batch {
     }
     e.activity=uint8_t(evolveActivity);
     if (filling()) {
-      if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh)};
+      if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh),uint8_t(fillExisting)};
       else e.activity=0;
     }
     e.activityMode=e.activity ? activityOrder():uint8_t(EvolveSettings::Weakest);

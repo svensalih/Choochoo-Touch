@@ -1,3 +1,15 @@
+<a id="preview-34"></a>
+
+# Preview 34 · Existing
+
+[Spelguide och lyssningsprov](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md)
+
+- Riktad körning av `Existing*,Fill*,Evolve Activity*` på Linux gav 36 godkända fall och 93 507 kontroller. Inkluderar redigering, rangordning, gränser, ärvda inställningar, Cycle, chop 128, förhandskö, fryst kopia, delad Chain, Undo och Redo, export och CCT 39/40.
+- Jämförelse med studiens fristående algoritm gav samma val i 78 016 konfigurationer med 288 545 lånade slag. Kör från roten med `make -C tracker -f Makefile.test -f ../tools/ambr_existing_study/study.mk existing ARGS=--integrated` efter värdbygget.
+- Lokal APK för ARM64 kontrollerad med apksigner, paketinfo, arkivtest och jämförelse av ljudbiblioteket. Pektester med simulerade indata, fyra Java-körningar och fyra lagringstester godkända.
+
+**Telefonprov återstår.** Börja med korta chops enligt spelguiden och Ghost Notes av. Lyssna även med längre ljud, delade fraser och flera spår. Kontrollera återöppning av en ny projektkopia. Ingen emulator eller fysisk telefon har använts för dessa resultat.
+
 <a id="preview-34-study"></a>
 
 # Förstudie inför Preview 34 · Existing

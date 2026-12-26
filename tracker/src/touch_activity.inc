@@ -1,7 +1,10 @@
 // Activity details share the Evolve draft. Protect uses source row numbers,
 // so repeated hits under Cycle always refer to the same lock.
 static const char* activityHint() {
-  if (batch.filling()) return "Repeat last hit";
+  if (batch.filling()) {
+    if (!batch.firstExisting) return "Repeat only";
+    return batch.fillExisting ? "Borrow selected hits":"Repeat last hit";
+  }
   switch (batch.activityOrder()) {
     case EvolveSettings::FollowVelocity: return "Follows accents";
     case EvolveSettings::RestRandom: return "New each cycle";
@@ -37,6 +40,7 @@ static void layoutProtect(EvolvePanel& panel) {
 static bool activityFocus(int id,int c) {
   using E=EvolvePanel;
   if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
+  if (id==E::FillSource) return c==int(batch.fillExisting);
   if (id==E::Ghost) return batch.ghostNotes;
   if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
   if (id<E::ProtectGrid || id>E::ProtectLast) return false;
@@ -47,6 +51,7 @@ static bool activityFocus(int id,int c) {
 static const char* activityText(int id,int c) {
   using E=EvolvePanel;
   static char buf[64];
+  if (id==E::FillSource) return c==2 ? "Remove":c ? "Existing":"Repeat";
   if (id==E::Ghost) return batch.ghostNotes ? "Ghost Notes  On":"Ghost Notes  Off";
   if (id==E::GhostLow) return number("Low  %d %%",batch.ghostLow);
   if (id==E::GhostHigh) return number("High  %d %%",batch.ghostHigh);
@@ -115,6 +120,9 @@ static void activityTap(int id,int c) {
       batch.fillMode=false;
       batch.buildActivity=c!=0;
     }
+  } else if (id==E::FillSource) {
+    if (c==2) { rhythmControl(E::Activity).set(0); return; }
+    batch.fillExisting=c==1;
   } else if (id==E::Ghost) batch.ghostNotes=!batch.ghostNotes;
   else if (id==E::ActivityModes) batch.activityMode=uint8_t(EvolveSettings::RestRandom+c);
   else if (id==E::ProtectDone) {

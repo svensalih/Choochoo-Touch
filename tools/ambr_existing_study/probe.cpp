@@ -361,11 +361,68 @@ void persistence(Project& p) {
   }
   puts("24 static snapshots saved and reopened via real projectSave and projectLoad. No live Existing fields.");
 }
+// Compare the integrated source choice with the independent Preview 34 study.
+void integrated(Project& p) {
+  auto& ph=p.phrases[0];
+  unsigned patterns=0,hits=0;
+  auto check=[&](StepMask range,unsigned seed) {
+    auto e=settings(127,seed);
+    e.fill.range=range;
+    Plan model; model.prepare(p,ph,range,e.seed);
+    evolveFill::Plan plan;
+    plan.prepareFor(p,ph,e);
+    assert(plan.count==model.repeat.count);
+    assert(!memcmp(plan.from,model.repeat.from,sizeof(plan.from)));
+    e.fill.existing=1;
+    plan.prepareFor(p,ph,e);
+    assert(!memcmp(plan.rank,model.chosen.rank,sizeof(plan.rank)));
+    assert(!memcmp(plan.from,model.chosen.from,sizeof(plan.from)));
+    for (int i=0;i<ph.steps();++i) if (plan.from[i]) {
+      PhraseRow r{};
+      assert(plan.resolve(ph,e,i,96,r));
+      const auto& src=ph.rows[model.chosen.from[i]-1];
+      assert(r.note==src.note && r.instrument==src.instrument && r.dynamics.input==src.volume);
+      assert(sliceFX(r)==sliceFX(src));
+      ++hits;
+    }
+    ++patterns;
+  };
+  for (int bits=0;bits<256;++bits) {
+    phraseClear(&ph); ph.length=8;
+    for (int i=0;i<8;i++) if (bits>>i&1) hit(ph,i,48+i%3);
+    for (int m=0;m<256;m++) check(StepMask(m),bits*256+m);
+  }
+  unsigned state=42;
+  for (int t=0;t<4096;++t) {
+    state=1664525u*state+1013904223u;
+    layout(ph,state&0x7fffffffu);
+    check(all(),t+1);
+  }
+  auto& s=p.instruments[0].chip.sample;
+  s.frameCount=8192;
+  s.slice=sampleEncodeSlice(sliceModeEqual,128);
+  for (int n=1;n<=128;++n) {
+    phraseClear(&ph);ph.length=n;
+    StepMask range;
+    for (int i=0;i<n;++i) {
+      if (i%37!=13) range|=StepMask::single(i);
+      if (i%17==0) {hit(ph,i,0);ph.rows[i].fx[1]={fxSLI,128};}
+      else if (i%23==0) ph.rows[i].volume=43;
+      else if (i%7==0) hit(ph,i,48+i%5,i%2,70+i%17);
+    }
+    for (int k=0;k<=n;++k) {
+      ph.cycle=k;
+      check(range,91*k+n);
+    }
+  }
+  printf("Integrated and study choices match on %u configurations and %u borrowed hits.\n",patterns,hits);
+}
 }
 int main(int argc,char** argv) {
   setbuf(stdout,nullptr);
   auto s=fresh();
   auto& p=s->project;
+  if (argc>1 && !strcmp(argv[1],"--integrated")) {integrated(p); return 0;}
   if (argc>1 && !strcmp(argv[1],"--catalog")) {catalog(p); return 0;}
   compare(p); exhaustive(p); fences(p); inherit(); chops(); boundaryAndTail(); memory(p); persistence(p);
   puts("PASS. Preview 33 engine and offline study plans.");

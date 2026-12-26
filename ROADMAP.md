@@ -1,14 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 33 · Separat testgren
+Android · 0.3.0 Preview 34 · Separat testgren
 
-## Inför Preview 34 · Existing
+## Preview 34 · Existing
 
-**Förstudie klar på High.** [Analys](docs/AMBR_EVOLVE_EXISTING.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview34-study-zip/AMBR-Preview-34-Forstudie.zip) · [Prov](TESTING.md#preview-34-study)
+[Spelguide](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md) · [Prov](TESTING.md#preview-34)
 
-Föreslaget nästa steg är ett källval i Fill. Repeat behåller dagens beteende. Existing fördelar extraslagen mellan befintliga noter, instrument och chops i samma markerade område. Behåll valen under upprepning och återgång. Undvik att ändra instrument och nivå som nästa skrivna not kan ärva.
+Fill har nu två källval. Repeat är förval. Existing väljer bland skrivna toner, instrument och chops i den markerade delen av frasen. Den tidigare planen för placering, förlopp och Ghost Notes används i båda lägena.
 
-Prova gärna med egna ljud och jämför en tät loop med en fras med sällsynta accenter. Telefonproven för 32 och 33 återstår. En implementation kräver nytt klartecken. Rekommenderad nivå är Extra High för att testa liveändringar och frysta kopior tillsammans med sparformatet. Mutation och Scale ligger kvar för senare bedömning.
+**Nästa utvärdering på telefon.** Prova tre egna chops på fyra steg, växla källa under uppspelning och jämför ett fryst läge med Save as Phrase. Bedöm om ovanliga accenter blir för framträdande. Jämför med en ensam hi-hat och med längre ljud. Kontrollera även projektsparande på en separat kopia. Telefonproven för 32 och 33 återstår. Mutation, Scale och skydd av enskilda luckor ligger kvar för senare bedömning. Nästa uppdatering kräver nytt klartecken.
 
 ## Preview 33 · Fill, Repeat och Ghost Notes
 

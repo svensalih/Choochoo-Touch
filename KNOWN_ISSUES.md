@@ -1,3 +1,9 @@
+## Preview 34 · Existing
+
+- Vissa luckor får samma ljud som Repeat. Nästa ofullständiga rad eller fras kan ärva instrument, styrka eller Slice. I dessa fall tillåts endast källor med motsvarande värden. Ljud med samma not och instrument räknas tillsammans även vid olika volym. Två olika instrumentnummer kan låta likadant.
+- Längre ljud kan kapas när ett nytt slag startar på samma spår. Kontroll på telefon återstår, särskilt vid snabba byten under uppspelning och vid delade fraser.
+- Preview 33 kan inte läsa CCT 40. Använd **Save As** och behåll originalet. En fras med Existing i Bypass räknas fortfarande. Byt alla sådana fraser till Repeat för att spara ett projekt med Fill som CCT 39.
+
 ## Preview 33 · Fill
 
 - Ett nytt slag startar om rösten på samma spår. Lyssna särskilt efter avbrutna utklingningar och klick på längre ljud. Telefonprov med flera spår, pekreglage och äldre projekt återstår.

@@ -4894,3 +4894,299 @@ TEST_CASE("Fill preserves the attack grid on a shared phrase with directed Drift
   }
 }
 }
+
+namespace {
+void existingPattern(EvolveRig& x,int id=0) {
+  auto& ph=x.p.phrases[id];
+  for (int i=0;i<4;i++) {
+    x.hit(id,i*4);
+    ph.rows[i*4].note=48+i%3;
+  }
+  enableFill(ph);
+  auto& e=ph.evolve;
+  e.seed=1; e.fill.existing=1;
+  e.frozen=1; e.frozenTick=96;
+}
+TEST_CASE_FIXTURE(EvolveRig,"Existing keeps all Fill ranks and changes only the borrowed sound") {
+  auto& ph=p.phrases[0];
+  existingPattern(*this);
+  auto e=ph.evolve;
+  auto original=ph;
+  evolveFill::Plan repeat,plan;
+  repeat.prepare(p,ph,e.fill.range);
+  plan.prepareFor(p,ph,e);
+  REQUIRE(plan.count==12);
+  REQUIRE(plan.sources==4);
+  // A,B,C,A with seed 1 in the offline study gives B,C,A,B.
+  int notes[]={49,50,48,49};
+  for (int i=0;i<16;++i) {
+    CHECK(plan.rank[i]==repeat.rank[i]);
+    if (i%4!=2) continue;
+    PhraseRow r{},ref{};
+    REQUIRE(plan.resolve(ph,e,i,96,r));
+    REQUIRE(repeat.resolve(ph,e,i,96,ref));
+    CHECK(r.note==notes[i/4]);
+    CHECK(r.dynamics.gain==ref.dynamics.gain);
+    CHECK(r.dynamics.input==100);
+  }
+  e.frozen=0;
+  for (int amount=1;amount<=12;++amount) {
+    e.fill.extra=amount;
+    for (int t:{0,24,48,72,96,120,144,168,192}) {
+      evolveFill::Plan changed;
+      changed.prepareFor(p,ph,e);
+      CHECK(!memcmp(changed.from,plan.from,sizeof(plan.from)));
+      CHECK(changed.active(e,t)==repeat.active(e,t));
+      CHECK(changed.active(e,t)==plan.active(e,t+192));
+    }
+  }
+  e.fill.extra=4; e.fill.ghost=0;
+  PhraseRow full{};
+  REQUIRE(plan.resolve(ph,e,2,96,full));
+  CHECK(full.note==49);
+  CHECK(full.volume==100);
+  CHECK_FALSE(full.hasTrim());
+  CHECK(!memcmp(&ph,&original,sizeof(ph)));
+  ph.rows[6].timing=-1;
+  plan.prepareFor(p,ph,e);
+  CHECK(!plan.from[6]);
+  CHECK(!plan.from[7]);
+  for (int i:{1,2,3,5}) CHECK(plan.from[i]<=5);
+  for (int i:{9,10,11,13,14,15}) CHECK(plan.from[i]>=9);
+  e.fill.range=StepMask(255);
+  plan.prepareFor(p,ph,e);
+  for (int i=8;i<16;i++) CHECK(!plan.from[i]);
+  ph.cycle=4;
+  plan.prepareFor(p,ph,e);
+  REQUIRE(plan.count==3);
+  for (int i=1;i<=3;i++) CHECK(plan.from[i]==1);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Existing uses the saved source from the draft, live preview, Bypass and Cancel") {
+  auto& ph=p.phrases[0];
+  existingPattern(*this);
+  auto& sample=p.instruments[0].chip.sample;
+  sample.frameCount=64;
+  auto& e=ph.evolve;
+  e.fill.existing=0;
+  e.fill.low=e.fill.high=25;
+  ph.rows[4].volume=40;
+  begin();
+  const auto dry=ticks(96);
+  const float base=fillPeak(dry,2);
+  REQUIRE(base>.0001f);
+  auto draft=ph;
+  auto preview=[&] {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return ticks(96,117);
+  };
+  draft.evolve.fill.existing=1;
+  auto wet=preview();
+  CHECK(fillPeak(wet,2)/base==doctest::Approx(.40).epsilon(.004));
+  for (int i:{0,4,8,12}) CHECK(fillPeak(dry,i)==doctest::Approx(fillPeak(wet,i)).epsilon(.001));
+  draft.evolve.bypass=1;
+  CHECK(fillPeak(preview(),2)<.00001f);
+  draft.evolve.bypass=0;
+  draft.evolve.fill.ghost=0;
+  CHECK(fillPeak(preview(),2)/base==doctest::Approx(1.6).epsilon(.006));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(fillPeak(ticks(96),2)==doctest::Approx(base));
+  CHECK_FALSE(ph.evolve.fill.existing);
+  CHECK(ph.rows[2].note==EMPTY_VALUE_8);
+}
+
+TEST_CASE("Existing preserves instrument and volume before an inherited hit and next phrase") {
+  auto heard=[](bool fill,bool across,bool ghost) {
+    EvolveRig x;
+    auto& p=x.p;
+    auto& ph=p.phrases[0];
+    p.instruments[0].chip.sample.frameCount=64;
+    auto& inst=p.instruments[1];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    inst.volume=160;
+    auto& a=inst.chip.sample;
+    a.channels=1;a.sampleRate=8000;a.frameCount=64;
+    a.attack=a.decay=a.release=0;a.sustain=255;
+    a.data=static_cast<int16_t*>(malloc(64*sizeof(int16_t)));
+    REQUIRE(a.data);
+    std::fill_n(a.data,64,-4096);
+    x.hit(0,0);x.hit(0,4);
+    ph.rows[0].instrument=1;ph.rows[0].volume=40;
+    p.song[0][1]=EMPTY_VALUE_16;
+    if (across) {
+      p.chains[0].rows[1].phrase=1;
+      p.phrases[1].rows[0].note=48;
+    } else ph.rows[8].note=48;
+    if (fill) {
+      enableFill(ph,14);
+      auto& e=ph.evolve;
+      e.frozen=1; e.frozenTick=96;
+      e.fill.ghost=ghost; e.fill.existing=1;
+      evolveFill::Plan a; a.prepareFor(p,ph,e);
+      for (int i=5;i<(across?16:8);i++) CHECK(a.from[i]==5);
+    } else ph.evolve={};
+    x.begin();
+    auto pcm=x.ticks(120,117);
+    const int pos=across?16:8;
+    const auto it=pcm.begin()+pos*3000;
+    return *std::max_element(it,it+320);
+  };
+  for (bool across:{false,true}) {
+    const float ref=heard(false,across,false);
+    REQUIRE(ref>.0001f);
+    for (bool ghost:{false,true}) CHECK(heard(true,across,ghost)==doctest::Approx(ref));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Existing CCT 40 saves mixed sources, rejects malformed flags and falls back to 39") {
+  EvolveRig other;
+  existingPattern(*this,0);
+  existingPattern(*this,1);
+  auto& a=p.phrases[0].evolve;
+  auto& b=p.phrases[1].evolve;
+  a.fill.existing=0;
+  b.protect(0,true);
+  b.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,4};
+  b.beats[0]={101,20,127350};
+  b.memory=40; b.healing=2; b.heldLoad[8]=192;
+  const char* path="build/tests/existing40.cct";
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=roundTrip();
+  REQUIRE(text.find("Module 40.0")!=std::string::npos);
+  const auto& loaded=other.p.phrases[1].evolve;
+  CHECK(loaded.fill==b.fill);
+  CHECK(loaded.frozenTick==96);
+  CHECK(loaded.protectedHit(0));
+  CHECK(loaded.heldLoad[8]==192);
+  CHECK(loaded.beats[0].milliBpm==127350);
+  CHECK(other.p.phrases[0].evolve.fill==a.fill);
+  const std::string field=" 4 1 15 45 65535 0 0 0 1 ";
+  const auto start=text.find(field);
+  REQUIRE(start!=std::string::npos);
+  for (auto v:{"2","-1","0","99999999999","x"}) {
+    auto bad=text;
+    bad.replace(start+field.size()-2,1,v);
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.fill==b.fill);
+  }
+  b.fill.existing=0;
+  REQUIRE(roundTrip().find("Module 39.0")!=std::string::npos);
+  CHECK(!loaded.fill.existing);
+  a.fill.existing=1;
+  REQUIRE(roundTrip().find("Module 40.0")!=std::string::npos);
+  CHECK(!loaded.fill.existing);
+  CHECK(other.p.phrases[0].evolve.fill.existing==1);
+  std::remove(path);
+}
+}
+
+namespace {
+void existingChops(EvolveRig& x,bool printed,int cycle=0) {
+  existingPattern(x);
+  x.p.phrases[0].cycle=cycle;
+  x.p.phrases[0].continueCycle=cycle!=0;
+  auto& ph=x.p.phrases[0];
+  auto& e=ph.evolve;
+  e.fill.low=e.fill.high=25;
+  auto& sample=x.p.instruments[0].chip.sample;
+  sample.frameCount=256;
+  sample.slice=sampleEncodeSlice(sliceModeEqual,4);
+  for (int i=0;i<4;i++) std::fill_n(sample.data+64*i,64,2048<<(i%3));
+  if (printed) {
+    Phrase copy;
+    REQUIRE(renderFrozenPhrase(x.p,0,e,copy));
+    ph=copy;
+  }
+}
+TEST_CASE("Existing two tracks with shared chops, Swing, Drift and Interaction match the frozen copy") {
+  auto run=[](bool printed,int block,DriftSettings drift) {
+    EvolveRig x;
+    existingChops(x,printed,11);
+    x.p.chains[1].rows[0].phrase=0;
+    auto& g=x.p.grooveSettings;
+    g.global=58;g.drift[0]=drift;g.interaction[1]={1,80,3};
+    x.begin();
+    return x.ticks(384,block);
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold},
+                   DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold}}) {
+    auto pcm=run(false,117,drift), ref=run(true,250,drift);
+    float delta=0.f;
+    for (size_t i=0;i<pcm.size();++i) delta=std::max(delta,std::abs(pcm[i]-ref[i]));
+    CHECK(delta<.00002f);
+  }
+}
+TEST_CASE("Existing plays a borrowed explicit chop 128 at the frozen gain in live and printed audio") {
+  auto run=[](bool printed,int block) {
+    EvolveRig x;
+    existingPattern(x);
+    auto& ph=x.p.phrases[0];
+    ph.evolve.fill.low=ph.evolve.fill.high=25;
+    auto& sample=x.p.instruments[0].chip.sample;
+    sample.frameCount=8192;
+    sample.slice=sampleEncodeSlice(sliceModeEqual,128);
+    std::free(sample.data);
+    sample.data=static_cast<int16_t*>(calloc(8192,sizeof(int16_t)));
+    REQUIRE(sample.data);
+    std::fill_n(sample.data+127*64,64,4096);
+    for (int i=0;i<16;i+=4) ph.rows[i].note=0;
+    ph.rows[4].fx[2]={fxSLI,128};
+    ph.rows[8].fx[0]={fxSLI,0};
+    if (printed) {
+      Phrase copy;
+      REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,copy));
+      REQUIRE(copy.rows[2].fx[2].command==fxSLI);
+      CHECK(copy.rows[2].fx[2].value==128);
+      ph=copy;
+    }
+    x.begin();
+    return x.ticks(192,block);
+  };
+  auto pcm=run(false,64),ref=run(true,512);
+  REQUIRE(fillPeak(pcm,4)>.0001f);
+  CHECK(fillPeak(pcm,2)/fillPeak(pcm,4)==doctest::Approx(.25).epsilon(.0001));
+  CHECK(fillPeak(pcm,0)<.00001f);
+  CHECK(fillPeak(pcm,8)<.00001f);
+  CHECK(pcm==ref);
+}
+TEST_CASE("Existing WAV and stem export borrow the expected chops and match the printed phrase") {
+  for (bool stems:{false,true}) {
+    auto render=[&](bool printed) {
+      EvolveRig x;
+      x.p.tracksCount=1;
+      existingChops(x,printed);
+      const char* base=stems ? "build/tests/existing-stem":"build/tests/existing.wav";
+      const char* path=stems ? "build/tests/existing-stem-01.wav":base;
+      ExporterWAV out(base,&x.p,0,48000,16,1.f,stems);
+      int guard=0;
+      while (out.next()!=-1) REQUIRE(++guard<40);
+      REQUIRE(out.finish()==0);
+      InstrumentSample wav{};
+      char error[128]{};
+      REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+      std::remove(path);
+      std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+      std::vector<int> peaks;
+      int last=-48000;
+      for (int i=0;i<int(wav.frameCount);++i) if (pcm.get()[2*i]>40) {
+        if (i-last>4800) peaks.push_back(0);
+        peaks.back()=std::max(peaks.back(),int(pcm.get()[2*i]));
+        last=i;
+      }
+      REQUIRE(peaks.size()==8);
+      // A +B B +C C +A A +B. Each ghost is relative to its own donor.
+      int donor[]={2,4,0,2};
+      for (int i=0;i<4;++i) CHECK(std::abs(4*peaks[2*i+1]-peaks[donor[i]])<=6);
+      return peaks;
+    };
+    auto live=render(false),copy=render(true);
+    for (int i=0;i<8;i++) CHECK(std::abs(live[i]-copy[i])<=2);
+  }
+}
+}

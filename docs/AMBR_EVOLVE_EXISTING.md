@@ -1,5 +1,7 @@
 # Förstudie inför Preview 34 · Existing
 
+> Förstudien nedan beskriver läget före implementation. För den färdiga funktionen i Preview 34, se [spelguiden](AMBR_EVOLVE.md#existing-34).
+
 [PDF och mobilmodell i en ZIP-fil](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview34-study-zip/AMBR-Preview-34-Forstudie.zip) · [Provprotokoll](../TESTING.md#preview-34-study) · [Mätvärden](../tools/ambr_existing_study/results.txt)
 
 **Rekommendation.** Behåll Repeat som förval. Ge Fill ytterligare ett val, **Existing**. Behåll placeringen av extraslagen och använd ljud som redan finns på de markerade stegen. Fördela extraslagen jämnt mellan ljuden. Låt valen ligga kvar när frasen upprepas. Prova detta med en egen sampling innan beslut om implementation.

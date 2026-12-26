@@ -1,3 +1,11 @@
+## Preview 34 · Källor till Fill
+
+[Plan::prepareFor](chipnomad_lib/phrase_fill.inc) förbereder Repeat först. Existing behåller samma rangordning och byter endast källindex. Varje sammanhängande område inom urval och Cycle får egna grupper per instrument och not eller effektiv chop. Giltig Slice har företräde. För varje extraslag i aktiveringsordning väljs den minst använda tillåtna gruppen. Vid lika antal prioriteras ett annat ljud än Repeat och därefter ett stabilt val från frö och steg. Närmaste källrad i vald grupp ger styrkan. För samma grupp som Repeat behålls dess källrad. Ghost Notes skalas på målsteget.
+
+En baklängespassage markerar luckor före en ofullständig rad eller slutgräns. Här måste instrument, ursprunglig volym och Slice-kommando matcha Repeat så att nästa rad kan ärva rätt inställningar. Urvalet tar kvadratisk tid och linjärt temporärt utrymme för högst 128 steg på producentsidan. Ljudtråden använder samma två fasta tabeller som i 33. Editorn beräknar första rang med ett alternativ för att kunna visa källvalet. Förhandskön, projektkön och Save as Phrase utgår från samma algoritm. Freeze låser tiden. Projektet sparar regler och frö. Efter ändringar av underlaget beräknas källorna på nytt.
+
+**CCT 40.** För varje sparad Fill med positivt antal följer en flagga för ljudval efter de fyra intervallorden. 0 betyder Repeat och 1 Existing. Utan Fill skrivs ingen sådan flagga. En fil märkt 40 måste ha minst en fras med Existing. Äldre format ger Repeat. När bara Repeat används av Fill kan skrivaren välja 39 igen.
+
 ## Preview 33 · Fill, Repeat och Ghost Notes
 
 **Urval.** EvolveSettings har en separat FillSettings med områdesmask som även innehåller luckor. Den vanliga notmasken används för övriga Evolve-parametrar. Fill utesluter Thin och Build under uppspelning. Deras tidigare val och skydd kan återanvändas. Cycle begränsar källraderna. En omarkerad eller upptagen rad bryter kedjan tills nästa godkända samplenot.

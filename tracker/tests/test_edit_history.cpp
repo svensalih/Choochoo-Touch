@@ -1222,6 +1222,51 @@ TEST_CASE_FIXTURE(HistoryFixture,"Age Reset undo restores a live capture as froz
 }
 
 #include "touch_evolve_save.h"
+TEST_CASE_FIXTURE(HistoryFixture,"Existing freezes an independent copy in a shared chain and Undo restores the link") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;
+  p.song[8][1]=p.song[4][0]=7;
+  p.chains[7].rows[0].phrase=42;
+  engine(0,InstrumentType::Sample);
+  auto& sample=p.instruments[0].chip.sample;
+  sample.frameCount=800;
+  sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(sample.frameCount,sizeof(int16_t)));
+  auto& ph=p.phrases[42];
+  phraseClear(&ph);
+  auto& e=ph.evolve;
+  for (int i=0;i<4;i++) {
+    auto& r=ph.rows[4*i];
+    r.note=48+i%3; r.instrument=0; r.volume=100;
+    e.select(4*i,true);
+  }
+  e.seed=1; e.frozen=1; e.frozenTick=96; e.activity=50;
+  e.fill={StepMask(65535),4,1,25,25,1};
+  const auto original=ph;
+  REQUIRE(touch::saveEvolvedPhrase(p,8,1,0,42,e)==touch::UniqueResult::changed);
+  const int ref=p.song[8][1],id=touch::barValue(p,ref,0);
+  REQUIRE(ref!=7);
+  REQUIRE(id>=0);
+  REQUIRE(id<PROJECT_MAX_PHRASES);
+  REQUIRE(id!=42);
+  CHECK(p.song[4][0]==7);
+  auto& copy=p.phrases[id];
+  CHECK_FALSE(copy.evolve.enabled());
+  CHECK(copy.rows[2].note==49);
+  CHECK(copy.rows[2].volume==25);
+  CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
+  REQUIRE(editHistoryUndo());
+  CHECK(!editHistoryCanUndo());
+  CHECK(p.song[8][1]==7);
+  CHECK(phraseIsEmpty(&p,id));
+  CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[8][1]==ref);
+  CHECK(copy.rows[2].note==49);
+  CHECK(copy.rows[2].volume==25);
+  CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
+}
+
 TEST_CASE_FIXTURE(HistoryFixture,"Evolve Save as Phrase detaches one occurrence with a single Undo and Redo") {
   auto& p=project();
   p.viewMode=ViewMode::classic;

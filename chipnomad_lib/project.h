@@ -549,9 +549,9 @@ struct StepMask {
 // Keep the full editing range separate from the selected, written notes.
 struct FillSettings {
   StepMask range;
-  uint8_t extra,ghost,low,high;
+  uint8_t extra,ghost,low,high,existing; // 0 repeats, 1 borrows a written hit in the selection
   bool operator==(const FillSettings& b) const {
-    return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high;
+    return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high && existing==b.existing;
   }
 };
 

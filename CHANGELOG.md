@@ -1,3 +1,10 @@
+## 0.3.0 Preview 34 · Existing
+
+- I **Evolve → Activity → Fill** väljer du Repeat eller Existing på samma rad. Existing lånar andra ljud ur markeringen och behåller valen vid upprepning. Med enbart ett möjligt ljud visas Repeat only.
+- Samma plan för förhandslyssning, uppspelning, export och Save as Phrase. Vid risk för ärvda inställningar begränsas ljudvalet.
+- Projekt med Existing sparas som CCT 40. Repeat använder fortsatt CCT 39. Separat Androidpaket touch030p34, versionskod 117.
+- [Spelguide](docs/AMBR_EVOLVE.md#existing-34) och [prov](TESTING.md#preview-34).
+
 ## Förstudie inför Preview 34 · Existing
 
 - [Teknisk analys](docs/AMBR_EVOLVE_EXISTING.md), [mobilmodell](tools/ambr_existing_study/model.html) och [provresultat](TESTING.md#preview-34-study) för fyra sätt att välja källor till extraslag.

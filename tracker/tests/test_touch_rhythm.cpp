@@ -2644,3 +2644,132 @@ TEST_CASE_FIXTURE(Editor,"Fill keeps Thin, Build and Protect independent and reo
   CHECK(originalBatch());
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+struct ExistingEditor:Editor {
+  using E=EvolvePanel;
+  Project& p=chipnomadState->project;
+  Phrase& ph=p.phrases[0];
+  ExistingEditor() {
+    phraseClear(&ph);
+    auto& inst=p.instruments[0];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    auto& sample=inst.chip.sample;
+    sample.frameCount=8192; sample.sampleRate=48000;
+    sample.data=static_cast<int16_t*>(calloc(8192,sizeof(int16_t)));
+    for (int i=0;i<16;i+=4) {
+      auto& row=ph.rows[i];
+      row.note=48+(i/4)%3; row.instrument=0; row.volume=100;
+    }
+  }
+  void open(bool selection=false) {
+    tools=selection ? Dock::selection:Dock::menu;
+    openBatch(int(BatchOp::evolve));
+    REQUIRE(evolveMenu);
+  }
+  void tap(int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  }
+  void fill() {
+    tap(E::Add);tap(E::Pick+E::Activity);tap(E::ActivityDirection,2);
+    REQUIRE(batch.filling());
+  }
+  void details() {
+    evolvePanel.detail=E::Activity;
+    layoutEvolve();
+  }
+};
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Existing source row is direct, preserves Remove and switches without committing") {
+  open(); fill();
+  REQUIRE(batch.firstExisting==1);
+  CHECK(!batch.fillExisting);
+  const int row=evolvePanel.rowFor(E::FillSource);
+  REQUIRE(row>=0);
+  REQUIRE(evolvePanel.columns(row)==3);
+  CHECK(evolvePanel.rowFor(E::Help)<0);
+  CHECK(std::string(evolveCell(row,0))=="Repeat");
+  CHECK(std::string(evolveCell(row,1))=="Existing");
+  CHECK(std::string(evolveCell(row,2))=="Remove");
+  for (int w:{320,390,591,1080}) {
+    Surface panel{w,2*w,Page::batch};
+    for (int c=0;c<3;c++) {
+      const int x=panel.x(row,c),end=panel.x(row,c+1);
+      CHECK(end-x>=48);
+      CHECK(panel.hit((x+end)/2,panel.y(row)+1)==100+8*row+c);
+    }
+  }
+  tap(E::FillSource,1);
+  CHECK(activityFocus(E::FillSource,1));
+  CHECK(!activityFocus(E::FillSource,0));
+  CHECK(hear().phrase.evolve.fill.existing==1);
+  CHECK(std::string(batchText(E::Info,0))=="Existing  4 > 8 hits");
+  CHECK_FALSE(ph.evolve.enabled());
+  tap(E::ActivityDirection,0);
+  CHECK_FALSE(hear().phrase.evolve.fill.existing);
+  tap(E::ActivityDirection,2);
+  CHECK(hear().phrase.evolve.fill.existing);
+  tap(E::Ghost);
+  CHECK_FALSE(hear().phrase.evolve.fill.ghost);
+  tap(E::Transport,2);
+  CHECK(!commits);
+  CHECK_FALSE(ph.evolve.enabled());
+  open(); fill();
+  CHECK(!batch.fillExisting);
+  tap(E::FillSource,1);
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  REQUIRE(ph.evolve.fill.existing==1);
+  CHECK(ph.rows[2].note==EMPTY_VALUE_8);
+  open();
+  CHECK(originalBatch());
+  details();
+  tap(E::FillSource,0);
+  CHECK_FALSE(originalBatch());
+  CHECK(!hear().phrase.evolve.fill.existing);
+  tap(E::FillSource,1);
+  CHECK(originalBatch());
+  tap(E::FillSource,2);
+  CHECK(!batch.evolveOn());
+  tap(E::Apply);
+  CHECK(!ph.evolve.enabled());
+  CHECK(!ph.evolve.fill.existing);
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Existing marks only the selected steps and retains saved fallback") {
+  batch.mask=StepMask(255);
+  open(true);fill();
+  tap(E::FillSource,1);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.fill.range==StepMask(255));
+  REQUIRE(ph.evolve.fill.existing);
+  ph.rows[4].note=48;
+  open(); details();
+  CHECK(batch.firstExisting==0);
+  CHECK(batch.fillExisting);
+  CHECK(std::string(batchText(E::Info,0))=="Repeat only");
+  tap(E::FillSource,0);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.filling());
+  REQUIRE_FALSE(ph.evolve.fill.existing);
+  open();details();
+  CHECK(evolvePanel.rowFor(E::FillSource)<0);
+  REQUIRE(evolvePanel.rowFor(E::Help)>=0);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Help),0))=="Repeat only");
+  tap(E::Transport,2);
+  ph.rows[4].note=49;
+  open(); details();
+  tap(E::FillSource,1);
+  for (int frozen:{0,1}) for (int ghost:{0,1}) {
+    batch.evolveFrozen=frozen;
+    batch.ghostNotes=ghost;
+    layoutEvolve();
+    CHECK(evolvePanel.size<=Surface::count);
+    CHECK(evolvePanel.rowFor(E::FillSource)>=0);
+    CHECK(evolvePanel.rowFor(E::Apply)>=0);
+    CHECK(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+  }
+}
+}

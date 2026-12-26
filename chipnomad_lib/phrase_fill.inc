@@ -62,6 +62,96 @@ struct Plan {
     }
   }
 
+  // Choose only on the producer side, once after prepare(). Each key
+  // represents the written sound, not an occurrence, volume or PCM copy.
+  // Return the first rank where Existing and Repeat actually differ.
+  int chooseExisting(Project& p,const Phrase& ph,StepMask range,unsigned seed) {
+    if (sources<2 || !count) return 0;
+    const int n=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
+    struct Source {
+      int region=0,key=-1;
+      unsigned slice=0;
+      bool guarded=false;
+    };
+    struct Sound {
+      int first=0,nearest=-1,uses=0;
+      unsigned identity=0;
+    };
+    Source rows[PHRASE_STEPS]{};
+    Sound sounds[PHRASE_STEPS]{};
+    int target[PHRASE_STEPS]{},region=1,keys=0;
+    for (int i=0;i<n;++i) {
+      auto& info=rows[i];
+      const auto& r=ph.rows[i];
+      if (!range.has(i)) { ++region; continue; }
+      if (!blank(r)) {
+        if (!usable(p,r)) { ++region; continue; }
+        for (auto fx:r.fx) if (fx.command==fxSLI) info.slice=fx.value;
+        const int slices=sampleDecodeSliceCount(p.instruments[r.instrument].chip.sample.slice);
+        const unsigned tone=slices ? (info.slice ? info.slice-1:r.note%slices):r.note;
+        const unsigned identity=(unsigned(r.instrument)<<8)|tone;
+        int k=0;
+        while (k<keys && (rows[sounds[k].first].region!=region || sounds[k].identity!=identity)) ++k;
+        if (k==keys) {
+          sounds[k].first=i;
+          sounds[k].identity=identity;
+          ++keys;
+        }
+        info.key=k;
+      }
+      info.region=region;
+      if (rank[i]) target[rank[i]-1]=i;
+    }
+    // A following partial command or a boundary may inherit state. Match
+    // Repeat's instrument, input level and slice command in that case.
+    bool nextComplete=false;
+    for (int i=n-1;i>=0;--i) {
+      if (!blank(ph.rows[i])) nextComplete=rows[i].key>=0;
+      rows[i].guarded=!nextComplete;
+    }
+    int firstChange=0;
+    for (int k=0;k<count;++k) {
+      const int i=target[k],anchor=from[i]-1;
+      const auto& base=ph.rows[anchor];
+      for (int j=0;j<keys;++j) sounds[j].nearest=-1;
+      for (int j=0;j<n;++j) {
+        const auto& src=rows[j];
+        if (src.key<0 || src.region!=rows[i].region) continue;
+        const auto& r=ph.rows[j];
+        if (rows[i].guarded && (r.instrument!=base.instrument || r.volume!=base.volume ||
+                                src.slice!=rows[anchor].slice)) continue;
+        int& closest=sounds[src.key].nearest;
+        if (closest<0 || std::abs(j-i)<std::abs(closest-i)) closest=j;
+      }
+      // Fewest uses wins. On ties prefer a different sound, then the
+      // phrase seed. Work in activation order so a change of amount,
+      // recovery or Ghost Notes never re-rolls an earlier hit.
+      int best=2*PHRASE_STEPS+2,donor=anchor;
+      unsigned tie=0;
+      for (int j=0;j<keys;++j) {
+        const auto& sound=sounds[j];
+        if (sound.nearest<0) continue;
+        const bool same=j==rows[anchor].key;
+        const int cost=2*sound.uses+int(same);
+        if (cost>best) continue;
+        const unsigned h=evolveHash(seed ^ (0x9e3779b9u*unsigned(i+1)) ^
+                                   (0x85ebca6bu*unsigned(sound.first+1)));
+        if (cost<best || h<tie) {
+          best=cost; tie=h;
+          donor=same ? anchor:sound.nearest;
+        }
+      }
+      if (!firstChange && donor!=anchor) firstChange=k+1;
+      from[i]=uint8_t(donor+1);
+      ++sounds[rows[donor].key].uses;
+    }
+    return firstChange;
+  }
+
+  void prepareFor(Project& p,const Phrase& ph,const EvolveSettings& e) {
+    prepare(p,ph,e.fill.range);
+    if (e.fill.existing) chooseExisting(p,ph,e.fill.range,e.seed);
+  }
 
   int active(const EvolveSettings& e,uint32_t ticks) const {
     if (!e.filling() || e.bypass) return 0;

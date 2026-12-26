@@ -478,7 +478,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   EvolveGroup group;
   group.prepare(p,id,e,transpose,key,track);
   evolveFill::Plan fill;
-  if (e.filling()) fill.prepare(p,p.phrases[id],e.fill.range);
+  if (e.filling()) fill.prepareFor(p,p.phrases[id],e);
   if (!fill.count && !group.memoryCount && !group.pitchCount && !group.startCount &&
       !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity && !e.filling())) return false;
   result=p.phrases[id];

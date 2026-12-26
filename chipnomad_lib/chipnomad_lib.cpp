@@ -227,7 +227,7 @@ class EvolveMemory {
   static void planFills(Project& p,evolveFill::Plan* bank) {
     for (int i=0;i<PROJECT_MAX_PHRASES;++i) {
       auto& ph=p.phrases[i];
-      if (ph.evolve.filling()) bank[i].prepare(p,ph,ph.evolve.fill.range);
+      if (ph.evolve.filling()) bank[i].prepareFor(p,ph,ph.evolve);
     }
   }
   uint16_t pendingMemory[PROJECT_MAX_TRACKS]{};
@@ -648,7 +648,7 @@ class AudioCommandQueue {
     edit.index=index;
     edit.phrase=phrase;
     edit.groove=groove;
-    if (phrase.evolve.filling()) edit.fill.prepare(project,phrase,phrase.evolve.fill.range);
+    if (phrase.evolve.filling()) edit.fill.prepareFor(project,phrase,phrase.evolve);
     rhythmSlots_[slot].state.store(kPublished,std::memory_order_release);
     int old=rhythmPublished_.exchange(slot,std::memory_order_acq_rel);
     if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);

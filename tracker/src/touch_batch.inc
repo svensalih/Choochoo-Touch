@@ -239,7 +239,7 @@ struct RhythmControl {
       if (field==&batch.ghostLow) batch.ghostHigh=std::max(v,batch.ghostHigh);
       if (field==&batch.ghostHigh) batch.ghostLow=std::min(v,batch.ghostLow);
       if (finish && (field==&batch.evolveActivity || field==&batch.fillExtra) && !v) {
-        batch.fillMode=false;
+        batch.fillMode=batch.fillExisting=false;
         batch.fillExtra=batch.evolveActivity=0;
         batch.activityMode=EvolveSettings::Weakest;
         batch.buildActivity=false;
@@ -383,7 +383,9 @@ static void layoutEvolve() {
   auto appendControl=[&](int id) {
     panel.append(id);
     if (id!=panel.detail) return;
-    panel.append(E::Help);
+    const bool chooseSource=id==E::Activity && batch.filling() &&
+                            (batch.firstExisting || batch.fillExisting);
+    panel.append(chooseSource ? E::FillSource:E::Help);
     if (id==E::Start) panel.append(E::CutScope);
     if (id==E::Velocity) panel.append(E::Motion);
     if (id==E::Timing) {
@@ -506,7 +508,10 @@ static const char* evolveStatus(char* buf,size_t size) {
     const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
     const int src=batch.fillPlan.sources, target=src+batch.fillGoal();
     if (batch.evolveBypass) return number(src==1 ? "Bypass  %d hit":"Bypass  %d hits",src);
-    if (now<0) snprintf(buf,size,"Repeat  %d > %d hits",src,target);
+    if (batch.fillExisting && !batch.firstExisting) return "Repeat only";
+    if (batch.fillExisting && batch.fillGoal()<batch.firstExisting)
+      return number("Try +%d to vary",batch.firstExisting);
+    if (now<0) snprintf(buf,size,"%s  %d > %d hits",batch.fillExisting ? "Existing":"Repeat",src,target);
     else snprintf(buf,size,"Now %d  Target %d",now,target);
     return buf;
   }
