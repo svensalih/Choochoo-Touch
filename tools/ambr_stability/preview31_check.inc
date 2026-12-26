@@ -72,6 +72,13 @@ void tempo31() {
     const auto read=chipnomadGetPlaybackStatus(f.s.get())->evolve[0];
     const auto grid=sampleMotion::BeatGrid::make(sample,e.beats[0],e.range,sampleMotion::fromSample(sample),
                                                 unsigned(std::lround(25*p.tickRate)));
+    if (!grid.count()) {
+      require(!read.cutRevision && !read.cuts[0].valid(),"expired Song beats marker");
+      require(furthest>19680,"original plays past old marker");
+    } else {
+      require(read.cutRevision && read.cuts[0].first==480 && read.cuts[0].last==grid.cell(0).last,
+              "fresh Song beats marker");
+    }
     std::printf("tempo=%.1f cells=%u revision=%u last=%u..%u furthest=%u\n",2.5*p.tickRate,grid.count(),
                 read.cutRevision,read.cuts[0].first,read.cuts[0].last,furthest);
   }

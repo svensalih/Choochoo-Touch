@@ -223,8 +223,10 @@ class EvolveMemory {
   PhraseMemory memory;
   uint16_t pendingMemory[PROJECT_MAX_TRACKS]{};
   EvolveReading active[PROJECT_MAX_TRACKS]{};
-  void invalidateGroups() {
-    for (auto& group:groups) group.phrase=-1;
+  // A local preview affects every track sharing that phrase. Full commits
+  // and a project key change must rebuild all pitch plans.
+  void invalidateGroups(int phrase=-1) {
+    for (auto& group:groups) if (phrase<0 || group.phrase==phrase) group.phrase=-1;
     for (auto& start:pendingStart) start={};
   }
   void begin() {
@@ -268,7 +270,7 @@ class EvolveMemory {
       display.phrasePlusOne=id+1;
       if (e.range.active() && !e.bypass) {
         display.pattern=e.range;
-        display.beatStamp=e.beatStamp();
+        display.beatStamp=sampleMotion::readingStamp(e,p.tickRate);
         if (previous.phrasePlusOne==display.phrasePlusOne && previous.pattern==e.range &&
             previous.beatStamp==display.beatStamp) {
           memcpy(display.cuts,previous.cuts,sizeof(display.cuts));
@@ -418,7 +420,7 @@ class EvolveMemory {
         const bool report=moving && e.range.active() &&
             (!e.range.transient || e.frozen || p.onsets[row.instrument].source==sampleMotion::onsetSource(sample));
         pendingStart[t]={start,cents,sample.sampleRate,id,cut,track.liveStep,
-                         report,(e.range.transient || e.range.grid)?int(row.instrument):-1,e.beatStamp(),e.range};
+                         report,(e.range.transient || e.range.grid)?int(row.instrument):-1,sampleMotion::readingStamp(e,p.tickRate),e.range};
       }
     }
     if (!live) return trim;
@@ -641,7 +643,7 @@ class AudioCommandQueue {
     evolve.memory.audition(edit.index,audio.phrases[edit.index],edit.phrase,playback);
     evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
-    evolve.invalidateGroups();
+    evolve.invalidateGroups(audio.grooveSettings.pitchKey==edit.groove.pitchKey ? edit.index:-1);
     interaction.invalidate();
     audio.grooveSettings=edit.groove;
     rhythmSlots_[slot].state.store(kFree,std::memory_order_release);

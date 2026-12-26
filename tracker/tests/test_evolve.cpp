@@ -4388,3 +4388,78 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Beat CCT 37 stores independent sources, read
   std::remove(path);
 }
 }
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Beat song tempo expires the old marker and resumes on the next usable hit") {
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  auto& a=p.instruments[0].chip.sample;
+  free(a.data);
+  a.frameCount=4000;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  REQUIRE(a.data);
+  std::fill_n(a.data,a.frameCount,2048);
+  hit(0,0,false);
+  e.select(0,true);
+  e.range={0,1000000,960,StartPattern::Whole,2,100,1,1,0,0,4};
+  e.beats[0]={sampleMotion::onsetSource(a),80,120000};
+  p.tickRate=60;
+  begin();
+  ticks(1);
+  REQUIRE(read().cuts[0].first==80);
+  REQUIRE(read().cuts[0].last==3280);
+  p.tickRate=32;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(3);
+  CHECK_FALSE(read().cuts[0].valid());
+  CHECK(read().cutRevision==0);
+  ticks(108);
+  CHECK_FALSE(read().cuts[0].valid());
+  p.tickRate=72;
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(65);
+  CHECK(read().cuts[0].first==80);
+  CHECK(read().cuts[0].last==2747);
+}
+
+TEST_CASE("Evolve Beat only moving song-relative lengths depend on project tempo") {
+  EvolveSettings e{};
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,0,4};
+  auto depends=[&] { return sampleMotion::readingStamp(e,32)!=sampleMotion::readingStamp(e,60); };
+  CHECK(depends());
+  e.frozen=1;
+  CHECK_FALSE(depends());
+  e.frozen=0; e.range.natural=1;
+  CHECK_FALSE(depends());
+  e.range.grid=0; e.range.transient=50;
+  CHECK_FALSE(depends());
+  e.range.natural=0; e.range.unit=0;
+  CHECK_FALSE(depends());
+  e.range.unit=1;
+  CHECK(depends());
+  e.range.transient=0;
+  CHECK(depends());
+  e.range.scope=StartPattern::Current;
+  CHECK_FALSE(depends());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve preview updates both tracks sharing a phrase when the selected row changes") {
+  hit(0,0); hit(0,1,false);
+  p.chains[1].rows[0].phrase=0;
+  auto& e=p.phrases[0].evolve;
+  e.velocityMode=EvolveSettings::Classic;
+  e.frozen=1;
+  e.frozenTick=96;
+  begin();
+  ticks(1);
+  const float first=gain();
+  REQUIRE(first<.5f);
+  CHECK(gain(1)==first);
+  auto draft=p.phrases[0];
+  draft.evolve.select(0,false);
+  draft.evolve.select(1,true);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(7);
+  CHECK(gain()==first);
+  CHECK(gain(1)==first);
+  CHECK_FALSE(p.phrases[0].evolve.selected(1));
+}

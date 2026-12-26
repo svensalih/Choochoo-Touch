@@ -21,6 +21,18 @@ inline U duration(U amount,bool beats,U bpm10,U rate,U available) {
   return U(std::min<Wide>(available,std::max<Wide>(frames,(Wide(rate)+199)/200)));
 }
 
+inline U songTempo(float tickRate) {
+  return tickRate>0 && tickRate<100000 ? U(std::lround(25.*tickRate)):0;
+}
+// Song-relative cuts depend on the project clock as well as the source.
+// A frozen take, Grid, Natural and fixed milliseconds keep their source frames.
+inline U readingStamp(const EvolveSettings& e,float tickRate) {
+  const auto& cfg=e.range;
+  const U map=e.beatStamp();
+  if (e.frozen || cfg.scope!=StartPattern::Whole || !cfg.unit || cfg.natural) return map;
+  return map^(songTempo(tickRate)*0x9e3779b9u);
+}
+
 struct Move {
   int mode; // EvolveSettings::Turn .. Together
   U row, slot, count, seed, cycle;
@@ -223,7 +235,7 @@ inline SampleCut resolve(const InstrumentSample& s,const PhraseRow& row,U origin
     w=select(s,cfg.low-1,std::min(cfg.high,n)-1,original,m).w;
   } else {
     const auto area=search(whole,cfg);
-    const U bpm10=tickRate>0 && tickRate<100000?U(std::lround(25.*tickRate)):0;
+    const U bpm10=songTempo(tickRate);
     if (cfg.grid) {
       if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return fixed;
       auto gridMap=BeatGrid::make(s,e.beats[row.instrument],cfg,whole,bpm10);
