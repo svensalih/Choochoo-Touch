@@ -50,6 +50,9 @@ static bool writeBatch(Batch& b,int) {
   else b.apply(p.phrases[0].rows,p.pitchTable.length);
   return true;
 }
+static uint32_t beatFirst,beatLast;
+static void previewBeat(const InstrumentSample& s) { beatFirst=sampleFirst(s); beatLast=sampleLast(s); }
+static void stopBeatPreview() { beatFirst=beatLast=0; }
 #include "touch_batch.inc"
 
 struct Editor {
@@ -1780,5 +1783,172 @@ TEST_CASE_FIXTURE(Editor,"Evolve Transient editor filters cached markers while d
   CHECK(a.slice==sampleEncodeSlice(sliceModeEqual,8));
   tap(E::Transport,2);
   CHECK_FALSE(ph.evolve.enabled());
+}
+}
+
+#include "tempo_fixture.h"
+#include <thread>
+namespace touch::rhythm_test {
+TEST_CASE("Evolve Beat tempo worker reports measured pulse or an explicit manual correction") {
+  std::atomic<bool> stop(false);
+  for (int rate:{8000,44100,48000,96000,192000}) {
+    tempo_fixture::Signal clip(rate,9,2);
+    clip.pulses(86.4,.137);
+    const auto result=beat::analyse(tempo::Input::copy(clip.s),stop);
+    CHECK(result.state==beat::Suggested);
+    CHECK(std::abs(int(result.milliBpm)-86400)<100);
+    CHECK(std::abs(result.first/double(rate)-.137)<.005);
+  }
+  tempo_fixture::Signal silent(8000,3),shortClip(8000,1.3);
+  CHECK(beat::analyse(tempo::Input::copy(silent.s),stop).state==beat::Unclear);
+  CHECK(beat::analyse(tempo::Input::copy(shortClip.s),stop).state==beat::Short);
+  tempo_fixture::Signal tempoChange(44100,12);
+  tempoChange.pulses(120,.137,6);
+  tempoChange.pulses(90,6.137,12);
+  CHECK(beat::analyse(tempo::Input::copy(tempoChange.s),stop).state==beat::Variable);
+  beat::Worker task;
+  for (int k=0;k<3;++k) {
+    auto& a=tempoChange.s;
+    const auto sig=sampleMotion::onsetSource(a);
+    BeatSource b{sig,0,0};
+    beat::Draft d{beat::Working,false};
+    task.start(a,0,0,sig);
+    if (!k) task.cancel();
+    if (k==1) a.data[301]=a.data[301]?0:1;
+    if (k==2) { b.milliBpm=160000; d.state=beat::Manual; }
+    for (int i=0;i<2000 && !task.finish(&a,b,d);++i)
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    CHECK_FALSE(task.busy());
+    CHECK(b.milliBpm==(k==2?160000:0));
+    CHECK(d.state==(k==2?beat::Manual:beat::Idle));
+  }
+}
+
+TEST_CASE_FIXTURE(Editor,"Evolve Beat touch analysis, dragging, decimal entry, count and cancellation") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  tempo_fixture::Signal clip(8000,8);
+  clip.pulses(120);
+  a.channels=1; a.sampleRate=8000; a.frameCount=clip.s.frameCount;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  std::copy(clip.pcm.begin(),clip.pcm.end(),a.data);
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=0;
+  batch.mask=1;
+  const auto original=p.tickRate;
+  openBatch(int(BatchOp::evolve));
+  auto tap=[&](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    REQUIRE(c<evolvePanel.columns(row));
+    evolveTap(row,c);
+  };
+  tap(E::Add); tap(E::Pick+E::Start); tap(E::CutScope,2); tap(E::CutType,2);
+  REQUIRE(evolvePanel.size==15);
+  CHECK(evolvePanel.rowFor(E::Transport)==14);
+  CHECK(batch.startPlan.grid==4);
+  CHECK(batch.startPlan.natural==1);
+  tap(E::Apply);
+  CHECK(commits==0);
+  for (int i=0;i<1000 && !beatReady(false);++i) {
+    beatTick();
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  REQUIRE(beatReady(false));
+  REQUIRE(batch.beatDraft[0].state==beat::Suggested);
+  CHECK(std::abs(int(batch.beats[0].milliBpm)-120000)<100);
+  auto graph=cutGraph();
+  CHECK(graph.count==16);
+  auto rail=waveArea(400);
+  const Surface view{400,800,Page::batch,Dock::closed};
+  int x=rail.left,y=view.y(evolvePanel.rowFor(E::CutGraph))+3;
+  REQUIRE(cutContact(Contact::down,5,x,y,400,800));
+  REQUIRE(cutContact(Contact::motion,5,x+rail.width/4,y,400,800));
+  REQUIRE(cutContact(Contact::up,5,x+rail.width/4,y,400,800));
+  CHECK(batch.beats[0].first==graph.beatOne+16000);
+  CHECK(batch.startPlan.low==0);
+  CHECK(batch.startPlan.high==1000000);
+  tap(E::CutBeat,1);
+  CHECK(evolvePanel.rowFor(E::Transport)==14);
+  tap(E::CutAnchor);
+  tap(E::CutKeys1,0); tap(E::CutKeys1,2); tap(E::CutKeys3,0);
+  tap(E::CutEnter,1);
+  CHECK(batch.beats[0].first==1096);
+  tap(E::CutTempo);
+  tap(E::CutKeys2,1);
+  tap(E::CutEnter,0);
+  tap(E::CutTempo);
+  tap(E::CutKeys1,0);tap(E::CutKeys1,1);tap(E::CutKeys4,1);
+  tap(E::CutKeys4,0);tap(E::CutKeys2,1);tap(E::CutEnter,1);
+  CHECK(batch.beats[0].milliBpm==120500);
+  tap(E::CutListen);
+  CHECK(beatFirst==1096);
+  CHECK(beatLast==1096+3983);
+  tap(E::CutRatio,0);
+  CHECK(beatLast==0);
+  CHECK(batch.beats[0].milliBpm==60250);
+  tap(E::CutRatio,2);
+  CHECK(batch.beats[0].milliBpm==120500);
+  tap(E::CutGridA,1);
+  CHECK(batch.startPlan.grid==2);
+  CHECK(cutGraph().count==31);
+  CHECK(batch.evolveValues(true).beats[0].first==1096);
+  tap(E::CutUnit,1);
+  CHECK(batch.startPlan.natural==0);
+  tap(E::CutUnit,3);
+  CHECK(batch.startPlan.natural==1);
+  CHECK(p.tickRate==original);
+  tap(E::Transport,2);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==0);
+}
+
+TEST_CASE_FIXTURE(Editor,"Evolve Beat touch setup on short samples, multiple instruments and dense waveform") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  for (int i=0;i<2;++i) {
+    auto& inst=p.instruments[i];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    auto& a=inst.chip.sample;
+    a.channels=1; a.sampleRate=8000; a.frameCount=i?8000:8000*180;
+    a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+    ph.rows[i].instrument=i;
+  }
+  batch.mask=3;
+  openBatch(int(BatchOp::evolve));
+  auto tap=[&](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  tap(E::Add); tap(E::Pick+E::Start); tap(E::CutScope,2); tap(E::CutType,2);
+  tap(E::CutBeat);tap(E::CutTempo);
+  tap(E::CutKeys1,0);tap(E::CutKeys1,1);tap(E::CutKeys4,1);
+  tap(E::CutEnter,1);
+  tap(E::CutDone);
+  auto graph=cutGraph();
+  CHECK(beatGrid(cutSource()).count()==360);
+  CHECK(graph.count<=128);
+  CHECK(graph.count>100);
+  CHECK_FALSE(beatReady(false));
+  tap(E::Apply);
+  CHECK(commits==0);
+  CHECK(cutEditor.row==1);
+  tap(E::CutBeat);tap(E::CutTempo);
+  tap(E::CutKeys3,1);tap(E::CutKeys4,1);
+  tap(E::CutEnter,1);
+  tap(E::CutGridB,2);
+  CHECK_FALSE(beatReady(false));
+  tap(E::CutBeat);tap(E::CutGridA,2);
+  REQUIRE(beatReady(false));
+  tap(E::Apply);
+  CHECK(commits==1);
+  CHECK(ph.evolve.beats[0].milliBpm==120000);
+  CHECK(ph.evolve.beats[1].milliBpm==80000);
+  CHECK(ph.evolve.range.grid==4);
 }
 }

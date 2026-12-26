@@ -43,6 +43,7 @@ static bool validBatch() {
 
 static void cancelBatch() {
   if (!batchOpen) return;
+  stopBeatPreview();
   if (eqMenu) { closeEQ(); eqMenu=false; }
   batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
@@ -56,6 +57,7 @@ static bool originalBatch() {
     if (next.frozen && next.range.active()) for (int i=0;i<PHRASE_STEPS;++i)
       if (next.selected(i) && !(chipnomadState->project.phrases[batchPhrase].rows[i].dynamics.held==batch.heard[i])) return false;
     return !batch.evolveBypass && e.range==next.range && e.pitchCents==next.pitchCents &&
+      (!e.range.grid || !memcmp(e.beats,next.beats,sizeof(e.beats))) &&
       e.memory==next.memory && e.healing==next.healing &&
       !memcmp(e.heldLoad,next.heldLoad,sizeof(e.heldLoad)) &&
       e.pitchDirection==next.pitchDirection && e.semitones==next.semitones &&
@@ -498,7 +500,7 @@ static const char* batchText(int r,int c) {
     case 1:
       if (!batch.evolveStarts && !batch.evolveStartMs) return "Sample Start  N/A";
       if (batch.startPlan.scope) return number(evolvePanel.cutOpen ? "Amount  %d %%":
-        batch.startPlan.transient ? "Transient  %d %%":
+        batch.startPlan.grid ? "Beat  %d %%":batch.startPlan.transient ? "Transient  %d %%":
         batch.startPlan.scope==StartPattern::Whole ? "Free Chop  %d %%":
         batch.startPlan.scope==StartPattern::Chops ? "All Chops  %d %%":"Sample Start  %d %%",batch.evolveStartMs);
       return batch.evolveStartMs ? number("Sample Start  %d ms",batch.evolveStartMs):"Sample Start  Off";
@@ -935,10 +937,11 @@ static bool adjustEvolve(int physical,int startX,int x,int w,int h,bool finish,b
 static void batchTap(int r,int c) {
   if (!validBatch() || (!r && !eqMenu) || (r==14 && c==2)) { cancelBatch(); return; }
   if (r!=13) confirmGrooveStop=false;
-  if (r==14) { transport(c); return; }
+  if (r==14) { stopBeatPreview(); transport(c); return; }
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (evolveMenu && !batch.evolveFrozen && !beatReady(true)) return;
     if (evolveMenu && batch.startPlan.transient && !batch.evolveFrozen && !cutReady()) {
       screenMessage(MESSAGE_TIME,"Analysing sample");
       return;
@@ -1015,12 +1018,13 @@ static void batchTap(int r,int c) {
           screenMessage(MESSAGE_TIME,"Play this phrase first");
           return;
         }
+        if (!beatReady(true)) return;
         if (batch.startPlan.transient && !cutReady()) {
           screenMessage(MESSAGE_TIME,"Analysing sample");
           return;
         }
         if (batch.startPlan.scope>=StartPattern::Chops && batch.evolveStartMs) {
-          if (!(now.pattern==batch.evolveValues(true).range) || !now.cutRevision) {
+          if (!cutCurrent(now) || !now.cutRevision) {
             screenMessage(MESSAGE_TIME,"Wait for a sample hit");
             return;
           }

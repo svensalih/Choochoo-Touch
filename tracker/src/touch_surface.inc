@@ -263,6 +263,16 @@ static void showSavedPhrase(int source) {
   screenMessage(MESSAGE_TIME,"Phrase %d saved as %d",source,touchPhraseIndex());
   touchInvalidate();
 }
+static bool playingBeat;
+static void stopBeatPreview() {
+  if (playingBeat) silence();
+  playingBeat=false;
+}
+static void previewBeat(const InstrumentSample& region) {
+  silence();
+  audition=playingBeat=playEditorRegion(&region,false);
+  if (!playingBeat) screenMessage(MESSAGE_TIME,"Cannot preview beat");
+}
 #include "touch_batch.inc"
 
 Page page() {

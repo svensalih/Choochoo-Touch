@@ -1481,6 +1481,7 @@ void androidStorage(int,const char*);
 static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
+  touch::beatTick();
   static touch::onsets::Scanner scanner;
   if (audioProjectDirty || (touch::evolveMenu && touch::rhythmDirty)) {
     const bool editing=touch::batchOpen && touch::evolveMenu;
@@ -1502,7 +1503,8 @@ static void publishPlaybackSnapshot() {
   if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {
     int index=touch::batchPhrase;
     touch::RhythmPreview edit(chipnomadState->project,index,touch::batchTrack,
-                              touch::batch,touch::originalBatch());
+                              touch::batch,touch::originalBatch() ||
+                              (touch::evolveMenu && !touch::batch.evolveFrozen && !touch::beatReady(false)));
     // A simultaneous project change (including Play) needs a full refresh.
     // Continuous drags only send the edited phrase and groove.
     int queued=audioProjectDirty ?

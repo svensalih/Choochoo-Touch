@@ -195,7 +195,8 @@ inline double refine(const std::array<Hits,3>& hits,double period) {
 }
 } // namespace detail
 
-inline Result detect(const Input& in,const std::atomic<bool>& cancel) {
+inline Result detect(const Input& in,const std::atomic<bool>& cancel,
+                     std::array<detail::Hits,3>* keep=nullptr) {
   if (!in.parts || cancel.load() || in.rate<8000 || in.rate>192000 ||
       (in.parts!=1 && in.parts!=3) || (in.channels!=1 && in.channels!=2) ||
       in.frames<in.rate*3/2 || in.frames>std::min(in.rate*24u,2304000u) ||
@@ -218,6 +219,7 @@ inline Result detect(const Input& in,const std::atomic<bool>& cancel) {
   const double period=all.period();
   if (!period) return {State::unclear};
   const double bpm=60/detail::refine(hits,period);
+  if (keep) *keep=std::move(hits);
   return {State::found,bpm};
 }
 } // namespace touch::tempo

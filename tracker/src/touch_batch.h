@@ -1,6 +1,7 @@
 #pragma once
 #include "project.h"
 #include "touch_key_input.h"
+#include "touch_beat.h"
 #include "phrase_evolve.h"
 #include "swing_ticks.h"
 #include "synth/instrument_eq.h"
@@ -51,6 +52,8 @@ struct Batch {
   // Legacy uses milliseconds. In range mode the surface slider is Amount.
   int evolveStartMs=0,evolveStarts=0;
   StartPattern startPlan{};
+  BeatSource beats[PROJECT_MAX_INSTRUMENTS]{};
+  beat::Draft beatDraft[PROJECT_MAX_INSTRUMENTS]{};
   int sensitivity=65;
   SampleCut heard[PHRASE_STEPS]{};
   void setHeldCuts(Phrase& ph) const {
@@ -104,6 +107,8 @@ struct Batch {
     evolvePitches=0;
     evolvePitchRows=0;
     startPlan=e.range;
+    std::memcpy(beats,e.beats,sizeof(beats));
+    std::fill_n(beatDraft,PROJECT_MAX_INSTRUMENTS,beat::Draft{});
     sensitivity=startPlan.transient ? startPlan.transient-1:65;
     evolveStartMs=startPlan.active()?startPlan.amount:e.startMs;
     for (int i=0;i<PHRASE_STEPS;++i) heard[i]=ph.rows[i].dynamics.held;
@@ -168,6 +173,7 @@ struct Batch {
     e.healing=uint8_t(evolveMemory ? evolveHealing:0);
     if (startPlan.scope && evolveStartMs) {
       e.range=startPlan;
+      if (startPlan.grid) std::memcpy(e.beats,beats,sizeof(beats));
       e.range.amount=uint8_t(evolveStartMs);
     } else e.startMs=uint8_t(evolveStartMs);
     if (evolvePitch) {

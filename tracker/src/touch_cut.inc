@@ -38,15 +38,21 @@ static CutSource cutSource(bool next=false,bool sliced=false) {
   }
   return {};
 }
+#include "touch_beat.inc"
 static void layoutCut(EvolvePanel& panel) {
   using E=EvolvePanel;
   panel.cutHit=batch.startPlan.motion==2 && batch.startPlan.scope!=StartPattern::Current;
   const bool whole=batch.startPlan.scope==StartPattern::Whole;
-  panel.cutUnits=whole ? (batch.startPlan.transient?4:3):batch.startPlan.scope==StartPattern::Current ? 2:1;
+  panel.cutUnits=whole ? ((batch.startPlan.transient || batch.startPlan.grid)?4:3):batch.startPlan.scope==StartPattern::Current ? 2:1;
   panel.append(E::CutBack);
   panel.append(E::CutScope);
   if (whole) panel.append(E::CutType);
   while (panel.size<6) panel.append(E::CutGraph);
+  if (panel.cutField==6) {
+    for (int id:{E::CutTempo,E::CutRatio,E::CutAnchor,E::CutListen,E::CutGridA,E::CutGridB,
+                 E::CutBeatInfo,E::CutDone,E::Transport}) panel.append(id);
+    return;
+  }
   if (panel.cutField) {
     for (int i=E::CutValue;i<=E::CutEnter;++i) panel.append(i);
     return;
@@ -54,8 +60,9 @@ static void layoutCut(EvolvePanel& panel) {
   panel.append(E::CutEdges);
   panel.append(E::CutUnit);
   if (batch.startPlan.transient) panel.append(E::CutSensitivity);
+  if (batch.startPlan.grid) panel.append(E::CutBeat);
   for (int id:{E::CutMotion,E::CutMotion2,E::Start}) panel.append(id);
-  if (!batch.startPlan.transient) panel.append(E::CutStatus);
+  if (!batch.startPlan.transient && !batch.startPlan.grid) panel.append(E::CutStatus);
   for (int id:{E::Switches,E::Apply,E::Transport}) panel.append(id);
 }
 static SampleCut cutHeard(const CutSource& src) {
@@ -66,7 +73,7 @@ static SampleCut cutHeard(const CutSource& src) {
   SampleCut result{};
   if (batch.evolveFrozen && batch.startPlan.scope>=StartPattern::Chops)
     result=batch.heard[cutEditor.row];
-  else if (evolveLive(status,batchTrack,batchPhrase) && reading.pattern==batch.evolveValues(true).range)
+  else if (evolveLive(status,batchTrack,batchPhrase) && cutCurrent(reading))
     result=reading.cuts[cutEditor.row];
   return sampleMotion::matches(*src.sample,row,result) ? result:SampleCut{};
 }
@@ -116,6 +123,7 @@ CutGraphData cutGraph() {
   if (cfg.scope==StartPattern::Chops)
     for (uint32_t i=1;i<src.count && i<128;++i)
       graph.boundaries[graph.count++]=sampleMotion::fromSample(s,src.count,i).first;
+  if (cfg.grid) beatMarkers(graph,src);
   if (cfg.transient) graph.count=std::max(0,cutOnsets(src,graph.boundaries));
   return graph;
 }
@@ -125,7 +133,7 @@ static const char* cutFreezeLabel() {
   const auto& p=chipnomadState->project;
   const auto& ph=p.phrases[batchPhrase];
   const bool live=evolveLive(status,batchTrack,batchPhrase) &&
-      reading.pattern==batch.evolveValues(true).range;
+      cutCurrent(reading);
   int count=0,total=0;
   for (int i=0;i<ph.steps();++i) {
     const auto& row=ph.rows[i];
@@ -154,7 +162,7 @@ static const char* cutText(int id,int c) {
   static char buf[64];
   const auto& cfg=batch.startPlan;
   switch (id) {
-    case E::CutType: return c?"Transient":"Free";
+    case E::CutType: return c==2?"Beat":c?"Transient":"Free";
     case E::CutScope: return c==0?"Current":c==1?"All Chops":"Whole Sample";
     case E::CutMotion: return c==0?"Rotate":c==1?"Random":"Wander";
     case E::CutMotion2: return c==0?"Wave":c==1?"Together":cfg.eachHit?"Each hit":"Each cycle";
@@ -163,7 +171,8 @@ static const char* cutText(int id,int c) {
     case E::CutKeys4: return c==0?".":c==1?"0":"Erase";
     case E::CutEnter: return c?"Set":"Cancel";
     case E::CutValue:
-      snprintf(buf,sizeof(buf),"%s  %s_",evolvePanel.cutField==1?"From":evolvePanel.cutField==2?"To":"Length",cutEditor.input);
+      snprintf(buf,sizeof(buf),"%s  %s_",evolvePanel.cutField==1?"From":evolvePanel.cutField==2?"To":
+        evolvePanel.cutField==4?"Source BPM":evolvePanel.cutField==5?"Beat 1 ms":"Length",cutEditor.input);
       return buf;
   }
   const auto src=cutSource();
@@ -171,8 +180,10 @@ static const char* cutText(int id,int c) {
   if (!src.sample) return id==E::CutStatus?"Check sample, FX or loop":"";
   const auto& s=*src.sample;
   const bool chops=cfg.scope==P::Chops;
+  if (id>=E::CutBeat && id<=E::CutDone) return beatText(src,id,c);
   if (id==E::CutBack) {
-    if (src.count) snprintf(buf,sizeof(buf),"Row %02d  Ch %u >",cutEditor.row+1,src.index+1);
+    if (cfg.grid) snprintf(buf,sizeof(buf),"Row %02d  I%02d >",cutEditor.row+1,beatSlot());
+    else if (src.count) snprintf(buf,sizeof(buf),"Row %02d  Ch %u >",cutEditor.row+1,src.index+1);
     else snprintf(buf,sizeof(buf),"Row %02d >",cutEditor.row+1);
   } else if (id==E::CutSensitivity) {
     uint32_t markers[OnsetBank::capacity];
@@ -186,7 +197,8 @@ static const char* cutText(int id,int c) {
   } else if (id==E::CutUnit) {
     if (chops) return number("Chops available  %d",src.count);
     if (cfg.scope==P::Current) return c?"% of chop":"ms";
-    if (c==3) return "Natural";
+    if (c==3) return cfg.grid?"Grid":"Natural";
+    if (cfg.grid && c==1) return "Song beats";
     if (c) return c==1?"Beats":"ms";
     if (cfg.natural) return "Length";
     snprintf(buf,sizeof(buf),"Length %.3g",cfg.length/cutFactor(src,3));
@@ -195,6 +207,10 @@ static const char* cutText(int id,int c) {
     if (chops && cfg.low>src.count) return "Row outside chop range";
     const auto heard=cutHeard(src);
     const char* kind=batch.evolveFrozen?"Held":"Last";
+    if (cfg.grid) {
+      if (auto msg=beatProblem(s,beatSlot())) return msg;
+      return beatDivision(cfg.grid);
+    }
     if (cfg.scope==P::Whole) {
       const auto a=sampleMotion::search(src.whole,cfg);
       if (!a.valid()) return "Widen range";
@@ -211,7 +227,8 @@ static const char* cutText(int id,int c) {
 static bool cutFocus(int id,int c) {
   using E=EvolvePanel;
   const auto& cfg=batch.startPlan;
-  return (id==E::CutType && c==int(cfg.transient!=0)) ||
+  return (id==E::CutType && c==(cfg.grid?2:int(cfg.transient!=0))) ||
+    ((id==E::CutGridA || id==E::CutGridB) && cfg.grid==(1u<<(c+3*(id==E::CutGridB)))) ||
     (id==E::CutScope && int(cfg.scope?cfg.scope:1)==c+1) ||
     (id==E::CutMotion && cfg.motion==c+1) || (id==E::CutMotion2 && c<2 && cfg.motion==c+4) ||
     (id==E::CutUnit && (cfg.scope==StartPattern::Whole ? c==(cfg.natural?3:cfg.unit?1:2):
@@ -234,6 +251,7 @@ static void cutTap(int id,int c) {
   using P=StartPattern;
   auto& cfg=batch.startPlan;
   int& field=evolvePanel.cutField;
+  if (id!=E::CutListen) stopBeatPreview();
   if (id==E::CutBack) {
     field=0;
     if (c) cutSource(true,batch.startPlan.scope==P::Chops);
@@ -262,9 +280,44 @@ static void cutTap(int id,int c) {
     batch.evolveStartMs=100;
   } else if (id==E::CutType) {
     field=0;
-    if (c==int(cfg.transient!=0)) return;
-    cfg.transient=c ? uint8_t(batch.sensitivity+1):0;
-    cfg.natural=c;
+    if (c==(cfg.grid?2:int(cfg.transient!=0))) return;
+    cfg.transient=c==1 ? uint8_t(batch.sensitivity+1):0;
+    cfg.grid=c==2?4:0;
+    cfg.natural=c!=0;
+  } else if (id==E::CutListen) {
+    const auto& b=batch.beats[beatSlot()];
+    if (!b.valid() || b.source!=sampleMotion::onsetSource(*src.sample) ||
+        b.first<src.whole.first || b.first>=src.whole.last) {
+      screenMessage(MESSAGE_TIME,"Set source BPM"); return;
+    }
+    auto region=*src.sample;
+    region.trimFirst=b.first;
+    const auto frames=uint32_t((uint64_t(region.sampleRate)*60000+b.milliBpm/2)/b.milliBpm);
+    region.trimLast=b.first+std::min(frames,src.whole.last-b.first);
+    previewBeat(region);
+    return;
+  } else if (id==E::CutBeat || id==E::CutDone) {
+    field=id==E::CutBeat ? 6:0;
+    return;
+  } else if (id==E::CutGridA || id==E::CutGridB) {
+    cfg.grid=1u<<(c+3*(id==E::CutGridB));
+    field=0;
+  } else if (id==E::CutTempo || id==E::CutAnchor) {
+    field=id==E::CutTempo ? 4:5;
+    cutEditor.input[0]=0;
+    return;
+  } else if (id==E::CutRatio) {
+    auto& b=batch.beats[beatSlot()];
+    auto& tmp=batch.beatDraft[beatSlot()];
+    if (c==1) { b={}; tmp={}; }
+    else {
+      const auto next=c==0 ? (b.milliBpm+1)/2:b.milliBpm*2;
+      if (!b.valid() || next<3000 || next>500000) {
+        screenMessage(MESSAGE_TIME,"Set BPM 3-500"); return;
+      }
+      b.milliBpm=next;
+      tmp.state=beat::Manual;
+    }
   } else if (id==E::CutEdges || (id==E::CutUnit && !c && cfg.scope==P::Whole)) {
     field=id==E::CutEdges ? 1+c:3;
     cutEditor.input[0]=0;
@@ -281,7 +334,25 @@ static void cutTap(int id,int c) {
     }
     return;
   } else if (id==E::CutEnter && field) {
-    if (!c || !*cutEditor.input) { field=0; return; }
+    if (!c || !*cutEditor.input) { field=field>=4?6:0; return; }
+    if (field==4 || field==5) {
+      const auto& s=*src.sample;
+      const double v=std::atof(cutEditor.input);
+      if (field==4) {
+        if (v<3 || v>500) { screenMessage(MESSAGE_TIME,"Set BPM 3-500"); return; }
+        auto& b=batch.beats[beatSlot()];
+        if (b.source!=sampleMotion::onsetSource(s)) b={sampleMotion::onsetSource(s),src.whole.first,0};
+        b.milliBpm=uint32_t(std::lround(1000*v));
+        batch.beatDraft[beatSlot()].state=beat::Manual;
+      } else {
+        const double pos=std::round(v*s.sampleRate/1000.);
+        if (pos>=src.whole.length()) { screenMessage(MESSAGE_TIME,"Outside sample"); return; }
+        beatAnchor(src,src.whole.first+uint32_t(pos));
+      }
+      field=6;
+      cutChanged();
+      return;
+    }
     const auto v=uint32_t(std::clamp(std::round(std::atof(cutEditor.input)*cutFactor(src,field)),0.,double(UINT32_MAX)));
     if (field==3) {
       cfg.natural=0;
@@ -294,7 +365,7 @@ static void cutTap(int id,int c) {
     field=0;
   } else if (id==E::CutUnit) {
     if (cfg.scope==P::Chops) return;
-    if (c==3 && cfg.transient) { cfg.natural=1; cutChanged(); return; }
+    if (c==3 && (cfg.transient || cfg.grid)) { cfg.natural=1; cutChanged(); return; }
     const bool unit=c==1;
     if (unit==cfg.unit && !cfg.natural) return;
     if (cfg.natural) {
@@ -338,7 +409,9 @@ static bool cutContact(Contact event,int64_t finger,int x,int y,int w,int h) {
       auto dist=[&](uint32_t frame){return std::abs(x-rail.left-rail.width*(double(frame)-a.first)/(a.last-a.first));};
       const double l=dist(a.left),r=dist(a.right);
       g.handle=std::min(l,r)>rail.grip?0:std::abs(l-r)<rail.grip/2 ? (y<(top+view.y(6))/2?1:2):l<r?1:2;
-      g.origin=g.handle==1?a.left:a.right;
+      if (batch.startPlan.grid && y<top+(view.y(6)-top)/3 &&
+          a.beatOne>=a.first && a.beatOne<a.last && dist(a.beatOne)<=rail.grip) g.handle=3;
+      g.origin=g.handle==3?a.beatOne:g.handle==1?a.left:a.right;
       g.x=x;
       g.first=finger;
       g.anchor=g.pan+fraction(x)/g.zoom;
@@ -368,14 +441,18 @@ static bool cutContact(Contact event,int64_t finger,int x,int y,int w,int h) {
     if (g.fingers==2) g.zoom=std::clamp(g.initialZoom*std::abs(g.x-g.x2)/g.span,1.,512.);
     g.pan=std::clamp(g.anchor-fraction(g.fingers==2?(g.x+g.x2)/2:g.x)/g.zoom,0.,1.-1./g.zoom);
     touchInvalidate();
-  } else if (!batch.evolveFrozen && !evolvePanel.cutField) {
+  } else if (!batch.evolveFrozen && (!evolvePanel.cutField || evolvePanel.cutField==6)) {
     const auto src=cutSource();
     if (!src.sample) return true;
     const auto scope=batch.startPlan.scope;
     auto area=scope==StartPattern::Current ? src.base:src.whole;
     const auto frame=uint32_t(std::clamp(std::round(double(g.origin)+double(x-g.x)*area.length()/g.zoom/rail.width),
                                           double(area.first),double(area.last)));
-    if (scope==StartPattern::Chops) {
+    if (g.handle==3) {
+      stopBeatPreview();
+      beatAnchor(src,frame);
+      cutChanged();
+    } else if (scope==StartPattern::Chops) {
       if (src.count) cutEdge(g.handle,1+sampleMotion::sliceAt(*src.sample,frame-(g.handle==2 && frame>area.first)));
     } else if (scope==StartPattern::Whole || batch.startPlan.unit) {
       cutEdge(g.handle,sampleMotion::scale(frame-area.first,scope==StartPattern::Whole?1000000:10000,area.length()));

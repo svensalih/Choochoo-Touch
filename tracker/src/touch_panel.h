@@ -119,6 +119,7 @@ struct CutGraphData {
   int channels=0;
   uint32_t first=0,last=0,left=0,right=0,heard=0,end=0;
   uint32_t boundaries[128]{},count=0;
+  uint32_t beatOne=UINT32_MAX;
 };
 CutGraphData cutGraph();
 struct WaveHandles {
@@ -164,7 +165,7 @@ struct EvolvePanel {
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
     ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint,
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
-    CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
+    CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
@@ -185,7 +186,8 @@ struct EvolvePanel {
     case -1: return 0;
     case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;
     case CutMotion2: return cutHit?3:2;
-    case CutBack: case CutType: case CutEdges: case CutEnter: return 2;
+    case CutType: case CutRatio: case CutGridA: case CutGridB: return 3;
+    case CutBeat: case CutBack: case CutEdges: case CutEnter: return 2;
     case CutUnit: return cutUnits;
     case Motion: return classic ? 4:3;
     case RootA: case RootB: case CustomA: case CustomB: return 6;

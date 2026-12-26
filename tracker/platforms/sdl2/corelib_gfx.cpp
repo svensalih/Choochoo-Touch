@@ -2026,6 +2026,13 @@ static void drawTouchCut(const touch::Surface& panel) {
   marker(a.left,-1);
   marker(a.right,1);
   if (a.heard<a.end) { marker(a.heard,0); marker(a.end,0); }
+  if (a.beatOne>=a.first && a.beatOne<a.last) {
+    const int x=rail.left+int(uint64_t(a.beatOne-a.first)*(rail.width-1)/(a.last-a.first));
+    const int tab=std::max(8,std::min(h/3,rail.left*2));
+    paint(x-1,y,3,h,touch::amber);
+    paint(x-tab/2,y,tab,tab,touch::amber);
+    panelText({x-tab/2,y,tab,tab},"1",touch::background);
+  }
 }
 
 // Paint in the same window coordinates used by the Trim and Chop gestures.
