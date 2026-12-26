@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 32 · Evolve Activity
+
+[Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-zip/AMBR-0.3.0-Preview-32.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview32-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-32)
+
+1. Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna **AMBR-0.3.0-Preview-32.apk** och tillåt installation från filhanteraren om Android frågar. 31g kan ligga kvar.
+2. Starta **AMBR 0.3.0-preview32** och välj din samplingsmapp. Använd **Save As** för att spara en kopia av ett äldre projekt innan du provar. Build, nya urval och skydd kräver CCT 38. 31g kan inte öppna det formatet.
+3. Öppna **AMBR-Preview-32-Testlista.html** i webbläsaren. Börja med prov 01–04 för att höra Thin, Build och Protect på åtta slag. [Guide till alla sex urvalen](docs/AMBR_EVOLVE.md#activity-32).
+
+ZIP-filen innehåller ett lokalt ARM64-testbygge från [7af1c6e9](https://github.com/svensalih/Choochoo-Touch/commit/7af1c6e99e086bcf873e15ab3032814245f6dc67) med paketnamn `se.svensalih.choochootouch.touch030p32` och versionskod 115. Se byggstegen för Preview 28 längre ned. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/52013470111) har också skapat [AMBR-0.3.0-preview32-arm64](https://github.com/svensalih/Choochoo-Touch/actions/runs/52013470111/artifacts/17936489227). De två byggena har olika tillfälliga signaturer. Välj en källa och behåll den under provningen.
+
+APK SHA-256 `25dfcafc169acfce26101f0fdb88905cdb8ccaafbf18a5777b19934225023d37`.
+
+ZIP SHA-256 `e7c203ee420804f28706c93add35c0ed7976c1874415449eaea533abc84fc86d`.
+
 # AMBR 0.3.0 Preview 31g
 
 [Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31g-zip/AMBR-0.3.0-Preview-31g.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31g-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-31g)

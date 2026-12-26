@@ -2,11 +2,20 @@
 
 # AMBR 0.3.0 Preview 32 · Evolve Activity
 
-[Guide och exempel](docs/AMBR_EVOLVE.md#activity-32) · [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Bygginstruktioner](BUILD.md)
+[ZIP med APK och tolv telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-zip/AMBR-0.3.0-Preview-32.zip) · [Guide och exempel](docs/AMBR_EVOLVE.md#activity-32) · [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Bygginstruktioner](BUILD.md)
 
+- GitHub Actions godkände både [Android med APK och tester](https://github.com/svensalih/Choochoo-Touch/actions/runs/52013470111) och [CI med motortester och webbkontroller](https://github.com/svensalih/Choochoo-Touch/actions/runs/52013470100) för 7af1c6e9. ZIP-länken ovan går till det separat signerade lokala bygget från samma kod.
+- Första körningen visade ett transportfel med en väntande tidsstyrd start. Ett nytt test tvingar fram ordningen start, Stop och första ljudblocket. Det kontrollerar även att en ny start efter Stop fungerar. Efter rättningen i [7af1c6e9](https://github.com/svensalih/Choochoo-Touch/commit/7af1c6e99e086bcf873e15ab3032814245f6dc67) klarade Linux alla 1 763 testfall med 143 964 272 kontroller, inga överhoppade. Lokalt användes Makefile.test med C++17, -O0, -g0, TEST och TEST_PORTMASTER_INPUT. Separata minnesprov för Stretch och Beads gick också igenom.
 - Avgränsade tester på Linux för prioritering, Freeze, fryst kopia, Cycle, hörbara anslag i renderad signal, levande byte av urval, CCT 38 och äldre format. Simulerade tryck och drag i Protect med upp till 128 steg vid fyra skärmbredder.
 - `tools/ambr_activity_study/run.sh --integrated` jämförde 29 786 112 beslut i den nya motorn med förstudien. Sex urval, tre förlopp, båda riktningarna, samtliga 256 skyddskombinationer i en grupp med åtta anslag och alla heltal från 0 till 100 %. Alla beslut stämde. Det tidigare provet utan flagga gav samma värden som studiens results.txt.
-- ARM64 lokalt med NDK 27.2, separat paket och versionskod 115. Kontroll av signatur v2/v3, zipalign 16 KiB, manifest, APK-arkiv och jämförelse av inbäddat ljudbibliotek mot det byggda. Telefonprov och bedömning av hur rörelserna låter återstår.
+- Tillfälliga ljudprov på Linux med syntetiska anslag vid 8 kHz. Alla 1 728 positioner i 36 renderingar följde det väntade urvalet. Åtta spår med Cycle, Memory och Timing gav samma signal vid 64, 117, 250 och 512 samplingsramar per ljudblock.
+- Freeze och Save as Phrase provades med alla tolv kombinationer av urval och riktning, två skyddade slag, Velocity, Timing och Memory. Skillnaden mellan den frysta frasen och kopian var högst 0,000000213 i samplingsvärde över sex takter per kombination. Alla tolv CCT 38-projekt kunde öppnas igen med skydden i originalet och rätt vilor i kopian.
+- Godkända lokala kontroller för pekhändelser, projektbyte, WAV-val, import och WAV-huvud samt fyra prov av webblagring. Testlistan provades separat i Chromium vid 320, 390 och 591 pixlars bredd. Kontrollera på telefon om webbläsaren tillåter lagring av kryss för lokala filer.
+- ARM64 lokalt med NDK 27.2, separat paket och versionskod 115. Kontroll av signatur v2/v3, zipalign 16 KiB, manifest, APK-arkiv och jämförelse av inbäddat ljudbibliotek mot det byggda. Hämtade ZIP-filen från GitHub och jämförde både arkivet och de två uppackade filerna byte för byte med originalen. Inga avvikelser.
+
+**Kvar att prova på telefon**
+
+Inget Androidprov på fysisk enhet eller i emulator är genomfört för Preview 32. Börja med 01–04 i testlistan. Lyssna särskilt efter tappade slag och klick i samband med byte av urval. Spara en kopia med Save As innan du använder de nya funktionerna i ett äldre projekt.
 
 <a id="preview-32-study"></a>
 
@@ -20,7 +29,7 @@
 - Förslaget klarade 310 272 kombinationer av urval, riktning, skydd och mängd samt 100 608 kombinationer med varierande fraslängd, Cycle och Continue. 108 provkontroller omfattade fryst tid, omberäkning och Recovery Off. Separat kontroll av Healing på två spår.
 - Chromium utan nätverk eller hörbar utgång klarade modellen vid 320, 360, 390 och 591 pixlars bredd. Skydd, riktning, byte av förlopp, ordningar från C++, avkodning, start, avbrott och felmeddelanden kontrollerades. Inget Androidprov och ingen ny APK.
 
-**Efter framtida integration i appen**
+**Telefonprov i Preview 32**
 
 - [ ] Jämför Thin och Build vid 50 % i alla sex lägen. Upprepa med skydd på 01 och 09. Prova därefter 75 % och verifiera att samma två skyddade slag återstår i det glesaste läget.
 - [ ] Lyssna över gränsen mellan två Build-förlopp med Rotate. Kontrollera Wander i flera förlopp, Recovery Off, Bypass, Cancel, Apply och Undo.
