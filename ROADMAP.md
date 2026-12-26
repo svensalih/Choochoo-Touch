@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 27 · Separat testgren
+Android · 0.3.0 Preview 28 · Separat testgren
+
+## Preview 28 • Timing
+
+Fem rörelser, tre riktningar och två enheter i [Evolve](docs/AMBR_EVOLVE.md). De nya inställningarna och breda tidsförskjutningar i fraskopior sparas i CCT 33. Klassisk Timing behåller den gamla kurvan och de gamla gränserna. Se [telefonproven](TESTING.md) för gränsfall och jämförelser med egna samplingar.
 
 ## Preview 27 • Velocity
 
@@ -10,27 +14,9 @@ I [Evolve](docs/AMBR_EVOLVE.md) finns nu Rotate, Wander och Random. Classic beh�
 
 Ny fras börjar neutralt. Androids gestmarginal används för reglagen. Valda anslag räknas vid öppning och partiella urval märks i listan och vid värdet. Prova främst ändlägen och en sparad fras från 25a.
 
-## Evolve • efter Preview 27
+## Evolve • efter Preview 28
 
-Invänta nytt klartecken och rekommendera nivå före nästa uppdatering. Utvärdera Velocity på telefon. Granska övriga horisontella reglage separat.
-
-### Evolve → Timing • planerat
-
-Tryck på namnet **Timing** för att visa rörelsemönster, riktning och enhet. Välj dem oberoende av varandra. Visa bara värdet och reglaget när inställningarna är hopfällda. Mängden anger den största förskjutningen från varje markerad nots ordinarie tid. Behåll noternas positioner i Phrase och låt omarkerade slag följa sin vanliga timing.
-
-| Rörelsemönster | Hur de markerade slagen flyttas |
-|---|---|
-| Rotate | Förskjutningarna roterar mellan slagen i en bestämd ordning. |
-| Random | Varje slag får ett eget slumpat mål per Evolve-cykel. Målet ligger kvar genom cykelns alla frasvarv. |
-| Wander | Varje slag rör sig gradvis och självständigt från sin föregående förskjutning. |
-| Wave | En mjuk våg passerar genom de markerade slagen i frasordning. |
-| Together | Alla markerade slag får samma förskjutning och behåller sina inbördes avstånd. |
-
-- **Riktning.** Ahead tillåter enbart tidigare slag, Behind enbart senare och Both båda riktningarna. Vid noll ligger alla kvar på sina ordinarie tider.
-- **ms.** Planerat område 0–250 ms, oberoende av tempo. Prova 0–30 ms på reglagets första halva för finjustering och 30–250 ms på den andra.
-- **Beats.** Tempoanpassat upp till 1 beat med snabbval för 1/32, 1/16, 1/8, 1/4, 1/2 och 1 beat. Vid 80 BPM motsvarar 1/2 beat 375 ms.
-
-**Verifiera före integration.** Prova alla 30 kombinationer med åtta hi-hats på vartannat steg mot en stadig kick. Kontrollera Duration, Recovery, tempobyten och samspel med Microtiming, Swing och Drift. Definiera hur samtidiga anslag hanteras på samma spår. Testa slag som byter ordning eller passerar gränser för takt, Phrase och Chain utan oavsiktliga bortfall eller dubbleringar. Kontrollera Freeze, Save as Phrase och återöppning med gamla och nya projekt. Dagens fraskopia lagrar mikrosekunder i ett signerat 16-bitarsfält. Utred hur större förskjutningar ska sparas utan överflöde eller precisionsförlust.
+Invänta nytt klartecken och rekommendera nivå före nästa uppdatering. Utvärdera särskilt Timing på telefon, tillsammans med Velocity, snabba loopar, Drive, Swing och Drift. Kontrollera hur reglagen upplevs, om anslag som byter ordning hörs tydligt och hur kollisioner låter. Granska övriga horisontella reglage separat.
 
 ### Evolve → Pitch och Instrument → Root Note • planerat
 

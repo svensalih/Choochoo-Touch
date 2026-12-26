@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 28
+
+## Timing i Evolve
+
+Frasens timingMode är 0 för Classic, 1 för Rotate, 2 för Random, 3 för Wander, 4 för Wave och 5 för Together. timingDirection är 0 för Both, 1 för Ahead och 2 för Behind. timing är millisekunder eller ett av sex steg med 24 tick per beat. I Beats motsvarar steg n `2^(n−1) / 32` beat. Växling väljer närmaste användbara värde. Fram och tillbaka utan redigering behåller det ursprungliga värdet i samma utkast.
+
+Nya lägen har en egen turordning i EvolveGroup med samma behörighet för Slice som Velocity i Preview 27. Såväl Freeze som förhandslyssning använder samma deterministiska funktion av källrad, tid, cykel och frasens startvärde. Rotate flyttar en ordnad serie en plats. Random använder ett mål per rad och cykel. Wander interpolerar mellan mål i individuell takt. Wave använder en fas per rad och en cosinus som fortsätter över återgången. Together använder samma kurva och riktning för alla. Riktningen skalar rörelsen till ett ensidigt intervall eller till båda sidor om ordinarie tid.
+
+Vid sex tick per steg läses en kopia av kommande positioner med Loop och Stop som gränser. Tidiga förekomster reserveras när de ska höras. Sena förekomster reserveras när rutnätet når källraden. Swing och Microtiming ingår en gång i beräkningen. Varje spår har 32 förallokerade platser, utan ljuddata eller pekare in i projektets ögonblicksbild. Nyckeln innehåller löpande steg, Song, Chain och rad så att Cycle kan återkomma flera gånger. Uppspelningen verifierar aktuell fras och källrad vid anslaget. Stop och ny start tömmer kön. Den befintliga samplerns fördröjning räknar ljudramar inom ett tick.
+
+En vanlig träff på rutnätet har företräde. Förskjutna träffar på samma spår hanteras i tidsordning, med källordning vid lika tid. Nästa lediga tick tar nästa anslag. Ingen extra stämma skapas. Den gemensamma Drift-klockan ändras aldrig av en enskild förskjutning.
+
+CCT 33 skriver tre fält efter velocityMode på Evolve-raderna. Fasta förskjutningar i StepDynamics använder signerade 32-bitars mikrosekunder och en separat flagga efter sourceGain. Flaggan behåller rätt uppspelning även för små sparade rörelser. Save as Phrase räknar om Beats till fast tid vid aktuellt tempo. Enbart gammal Timing behåller den tidigare lagringen med högst 30 000 mikrosekunder. När sista utökade inställningen och förskjutningen försvinner väljer skrivaren åter lägsta användbara version.
+
 # AMBR 0.3.0 Preview 27
 
 ## Velocity per anslag

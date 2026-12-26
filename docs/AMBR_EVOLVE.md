@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 27
+# Evolve i AMBR 0.3.0 Preview 28
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -17,7 +17,7 @@
 | Parameter | Startvärde vid tillägg | Funktion eller extraval |
 | --- | --- | --- |
 | Velocity | 50 % | Rotate, Wander, Random eller Classic |
-| Timing | ±10 ms | Tidigare eller senare anslag |
+| Timing | Rotate ±10 ms | Riktning, rörelse, ms eller Beats |
 | Pitch | 100 ct, motsvarande 1 st | Both, Up, Down och Cents eller Semi |
 | Sample Start | 10 ms | Börjar längre in i ljudet |
 | Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
@@ -185,18 +185,29 @@ Activity avgör om ett nytt anslag ska spelas. Velocity styr anslagsstyrkan och 
 
 För att bearbeta ljudet i två led, gå till **Mixer → Track FX** och välj spår. Välj **1 Empty → Saturation** följt av **2 Empty → Bitcrusher** om platserna är lediga. Ljudet från plats 1 går vidare till plats 2. Tryck på respektive plats och växla **Bypass** för att höra skillnaden. Effekterna ändrar inte vilka slag Activity väljer.
 
-## Hör Timing på telefonen
+## Timing på telefonen
 
-1. Öppna en 16-stegsfras med två korta samplingar eller chops på olika rader. Båda behöver egna instrumentnummer och angiven volym. Välj gärna ett annat spår som håller en stadig puls. Börja med Drift av.
-2. Välj **Phrase → Menu → Evolve**. Ta bort eventuell Velocity. Välj **+ Parameter → Timing**. Ställ in **Timing 30 ms**, **Duration 1 Bar** och **Recovery Off**. Dra direkt på värdet för respektive reglage. Lyssna före Apply.
-3. Tryck Stop, sedan Play för att höra från början. Vid 80 BPM tar det tre sekunder att nå målet. Vid nästa varv ligger det första valda slaget 30 ms senare och det andra 30 ms tidigare om det finns plats. Avståndet mellan slagen kan då minska med 60 ms.
-4. Växla **Bypass** mitt i uppspelningen. Med Bypass ska du höra frasens vanliga rytm. Dra Timing till 5–10 ms för en försiktigare rörelse. Prova sedan Velocity 50 % samtidigt.
-5. Välj **Recovery 1 Bar**. Efter ytterligare en takt har förskjutningen gått tillbaka till noll. Vid nästa förlopp byter de första två slagen riktning. **Recovery Off** håller kvar målet. Övriga valda noter har individuella mål. Omarkerade noter behåller sin placering.
-6. **Cancel** tar tillbaka tidigare inställningar. **Apply** bekräftar. Använd **Save As** för en egen kopia. Kontrollera värdena efter återöppning. Ta bort alla aktiva parametrar och välj **Apply off** för att stänga av Evolve.
+Vill du höra hur en hi-hat flyttar sig kring en stadig puls? Lägg ett kort ljud på 01, 05, 09 och 13 på T1. Lägg hi-haten på 05 och 13 på T2. Välj 80 BPM. Börja med Drift av.
 
-Timing är ett högsta önskat värde. Vid tät rytm och högre tempo minskar rörelsen för att ge anslagen plats. Ett tick är cirka 31 ms vid 80 BPM och 21 ms vid 120 BPM. Det är gränsen för den lokala rörelsen. Timing kräver normal spårhastighet och sex tick per steg. Drift Link följer fortfarande spårets Drift. Den lokala variationen hör till frasen.
+1. Öppna T2 och välj **Phrase → Menu → Evolve → + Parameter → Timing**. Tryck på **Timing** för att fälla ut eller in valen. Övriga parametrar fortsätter spela medan deras rader tillfälligt döljs.
+2. Välj **Together → Behind → ms** och dra till 125 ms. Ställ **Duration 1 Bar** och **Recovery Off**. Efter en takt hörs båda hi-hats tydligt efter pulsen. Använd **Bypass** för jämförelse.
+3. Tryck **Ahead** för tidigare slag eller **Both** för rörelse på båda sidor. Välj **Beats → 1/2** och **Behind**. Slagen på 05 och 13 hörs nu två steg senare, på 07 och 15. De står kvar på 05 och 13 i Phrase.
+4. Vill du bara påverka en del av frasen, dra över radnumren före Evolve. **Apply** bekräftar och **Cancel** tar tillbaka tidigare inställningar.
 
-Projekt före Preview 13 öppnas med Timing avstängt. För Timing krävs minst CCT 21 och Preview 13. Andra funktioner i samma projekt kan kräva en nyare version.
+| Val | Vad du hör |
+| --- | --- |
+| Rotate | Tiderna flyttas en plats efter uppgång och återhämtning. Två valda slag i Both går först åt var sitt håll och byter sedan roller. |
+| Random | Varje not får ett eget slumpat mål per helt förlopp. Målet ligger kvar över flera frasvarv. |
+| Wander | Enskilda noter ändrar riktning och avstånd gradvis i egen takt. |
+| Wave | En våg rör sig genom de valda noterna i radordning. |
+| Together | Alla följer samma rörelse. Med Both växlar riktningen efter ett helt förlopp. Med Recovery Off håller alla samma avstånd till pulsen när målet nåtts. |
+| Classic | Äldre Timing med högst 30 ms och den gamla begränsningen inom ett tick. |
+
+**Mängden är ett tak.** Ahead går från ordinarie tid mot tidigare slag, Behind mot senare. Vid Both kan slag hamna på båda sidor. Microtiming, Swing och Drift finns kvar i utgångsläget. Prova åtta jämna slag och 50–75 ms med Duration och Recovery på två takter var för att höra skillnaden mellan lägena. Recovery Off håller slutläget. För fortsatt rörelse, välj en återhämtningstid.
+
+**ms** behåller samma tid vid olika tempo. Reglagets första halva går till 30 ms och den andra till 250 ms. **Beats** följer tempot. Vid 80 BPM är 1 beat 750 ms och 1/2 beat 375 ms. Vid 120 BPM är samma halva beat 250 ms. Växling mellan enheterna väljer närmaste tillgängliga värde. Växla tillbaka direkt för att få tillbaka det tidigare värdet.
+
+**Freeze → Apply** sparar läget med den valda enheten. **Save as Phrase (copy)** gör en redigerbar kopia med fasta tider i mikrosekunder vid det aktuella tempot. Välj **Save As** först om originalprojektet ska gå att öppna i Preview 27. Se [kända begränsningar](../KNOWN_ISSUES.md) om två slag hamnar samtidigt, ett slag korsar uppspelningens start eller en effekt på raden hindrar rörelse.
 
 ## Hör Velocity efter en takt
 
@@ -241,4 +252,4 @@ Inställningarna hör till frasen. I rörligt läge är tiden separat på varje 
 
 Kontrollera att rätt fras spelas och att de valda anslagen ligger inom eventuell Cycle. Prova korta engångsljud eller chops med egna instrumentnummer och angiven volym över noll. Låt en vald not återkomma flera gånger innan du bedömer effekten. En ensam not på frasens första steg med en återgång lika lång som halva frasen kan alltid träffa precis när förloppet är tillbaka på noll. Öka i så fall Duration eller välj Recovery Off.
 
-Rotate, Wander, Random, Memory och Sample Start accepterar ett giltigt Slice-kommando, även för chop 109–128. Övriga rad-FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. För att höra sparade startlägen, använd Play. Provlyssning av en enskild cell använder ljudets vanliga start, styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.
+Nya Timing- och Velocity-lägen, Memory och Sample Start accepterar ett giltigt Slice-kommando, även för chop 109–128. Övriga rad-FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. För att höra sparade startlägen, använd Play. Provlyssning av en enskild cell använder ljudets vanliga start, styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.

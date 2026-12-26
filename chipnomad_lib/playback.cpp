@@ -366,6 +366,7 @@ static void resetInstrumentFX(PlaybackTrackState* track) {
 }
 
 static void resetTrack(PlaybackState* state, int trackIdx) {
+  state->timing[trackIdx]={};
   state->activityPlayed&=~(1u<<trackIdx);
   PlaybackTrackState* track = &state->tracks[trackIdx];
 
@@ -1319,10 +1320,12 @@ static bool suppliesNextHit(Project* p,int index,const PlaybackTrackState& track
   return false;
 }
 
+#include "phrase_timing.inc"
+
 // True only for an immediate SNG or HOP that needs another row this tick.
-static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, ChipNomadState* engine) {
+static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, ChipNomadState* engine,bool scheduled=false) {
   PlaybackTrackState* track = &state->tracks[trackIdx];
-  if (!skipDelCheck) track->frameCounter = 0;
+  if (!skipDelCheck && !scheduled) track->frameCounter = 0;
   Project* p = state->p;
 
   // If using phrase row mode, use cached phrase row
@@ -1345,7 +1348,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
   if (chainIdx != EMPTY_VALUE_16) {
     uint16_t phraseIdx = playbackResolvePhraseAt(p, track->songRow, trackIdx, track->chainRow);
     if (phraseIdx != EMPTY_VALUE_16) {
-      if (track->conditionPhrase != phraseIdx) {
+      if (!scheduled && track->conditionPhrase != phraseIdx) {
         track->conditionPhrase = phraseIdx;
         memset(track->conditionVisits, 0, sizeof(track->conditionVisits));
       }
@@ -1358,13 +1361,15 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       // Reset on the actual passage, not each Cycle wrap. An early read
       // of row 0 owns the new passage even before the cursor crosses over.
       const auto& range=state->loopRange;
-      if (!skipDelCheck && (!track->phraseRow || (range.enabled && track->loop &&
+      if (!scheduled && !skipDelCheck && (!track->phraseRow || (range.enabled && track->loop &&
           track->phraseRow==range.startPhraseRow && track->chainRow==range.startChainRow &&
           track->songRow==range.startSongRow))) state->activityPlayed&=~(1u<<trackIdx);
       int phraseRow = phrase->sourceStep(track->phraseRow,track->cyclePhase);
       PhraseRow* currentRow = &phrase->rows[phraseRow];
       int offset=grooveOffset(p,trackIdx,phraseRow,*currentRow,p->grooves[track->grooveIdx].speed[track->grooveRow],track->swingPhase+track->phraseRow);
-      if (!skipDelCheck && offset>0 && timedNote(p,*currentRow) &&
+      if (!scheduled && !skipDelCheck && engine && track->earlyRow<0 &&
+          deferTiming(engine,trackIdx,phraseIdx,phraseRow,offset)) return false;
+      if (!scheduled && !skipDelCheck && offset>0 && timedNote(p,*currentRow) &&
           !track->latePending && p->grooves[track->grooveIdx].speed[track->grooveRow] >= 3 &&
           track->speedRatio == (p->signedTrackSpeed ? 0 : 9)) {
         const int due=std::min(offset,int(p->grooves[track->grooveIdx].speed[track->grooveRow])-1);
@@ -1513,7 +1518,7 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
       }
 
       const int previousElapsed=track->drift.elapsed;
-      if (!track->drift.wide && currentRow->note<p->pitchTable.length) {
+      if (!scheduled && !track->drift.wide && currentRow->note<p->pitchTable.length) {
         if (track->drift.delay || (!skipDelCheck && track->drift.shift>0 &&
             driftHit(p,*track,phrase->rows[phraseRow])))
           limitDrift(p,trackIdx,*track,offset,currentRow->dynamics.micros ||
@@ -2655,6 +2660,7 @@ static void applyMidiInput(PlaybackState* state, int trackIdx) {
 
 static void applyQueuedTrack(PlaybackState* state, int trackIdx, ChipNomadState* engine=nullptr) {
   auto& track = state->tracks[trackIdx];
+  state->timing[trackIdx]={};
   track.mode = track.queue.mode;
   track.songRow = track.queue.songRow;
   track.chainRow = track.queue.chainRow;
@@ -2786,6 +2792,12 @@ static void advanceTrackTick(ChipNomadState* engine,int trackIdx) {
         const bool valid=nextTimingPosition(audio,trackIdx,*track,song,chain,next);
         const auto phase=valid && !next ? followingPhase(audio,trackIdx,*track) : track->cyclePhase;
         auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
+        if (row && engine->frameSampleCounter>=2) {
+          const int id=playbackResolvePhraseAt(audio,song,trackIdx,chain);
+          if (timingOwns(state->timing[trackIdx],track->gridStep+1,song,chain,next) ||
+              (id<PROJECT_MAX_PHRASES && extendedTiming(audio->phrases[id],source) &&
+               driftHit(audio,*track,*row) && evolveVelocityEligible(*audio,*row))) return;
+        }
         const int offset=row ? grooveOffset(audio,trackIdx,source,*row,grooveValue,
                                             track->swingPhase+track->phraseRow+1) : 0;
         const int remaining=int(threshold-track->speedPhase);
@@ -2916,6 +2928,8 @@ static void prepareDriftInputs(PlaybackState* state,DriftInput* inputs) {
     inputs[i].span=inputs[inputs[i].leader].span;
 }
 
+#include "phrase_timing_dispatch.inc"
+
 // Look up the next *nominal* sample attack, including the user's Swing
 // and per-note timing. Never walk the transport or consume a Cycle here.
 // On a normal clock we can reserve a hit one tick early. Wide Drift instead
@@ -2942,6 +2956,7 @@ static int timingShift(ChipNomadState* chip,int index,int& ahead) {
   if (step<0 || step>=ph.steps()) return 0;
   const int source=ph.sourceStep(step,phase);
   const auto& row=ph.rows[source];
+  if (extendedTiming(ph,source)) return 0;
   if (!row.dynamics.micros && (!e.timing || e.bypass || !e.selected(source))) return 0;
   const int offset=pending ? t.latePending :
     grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+1);
@@ -3144,6 +3159,7 @@ int playbackNextFrame(ChipNomadState* chipNomadState) {
       } else advanceWithTiming(chipNomadState,trackIdx,frames);
     }
 
+    if (running) dispatchTiming(chipNomadState,trackIdx,input,frames);
     if (!(state->activityWaiting&(1u<<trackIdx))) finish(trackIdx,chipIdx,false);
 
     // Check if the track is still playing something

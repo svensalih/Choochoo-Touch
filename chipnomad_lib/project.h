@@ -447,7 +447,7 @@ struct GrooveSettings {
 // Keep the level entering the instrument for accents, Age and inheritance.
 // The editable Volume column shows the rounded result of the per-hit trim.
 struct StepDynamics {
-  int16_t micros;
+  int32_t micros;
   uint16_t gain; // fraction of 65535, zero means unity
   uint8_t input;
   uint8_t rest;
@@ -458,6 +458,8 @@ struct StepDynamics {
   // Printed Memory attenuates the voice after Interaction has read the hit.
   // Zero reuses gain, including all projects predating CCT 31.
   uint16_t sourceGain;
+  uint8_t wideTiming; // Preserve the extended scheduler on printed short shifts.
+  static constexpr int maxMicros=20000000;
 
   bool any() const { return micros || gain || rest || startMicros || pitchCents; }
   int level() const {
@@ -508,7 +510,7 @@ struct EvolveSettings {
   uint8_t duration; // log2 bars, 0..8
   uint8_t recovery; // 0 holds, 1..9 returns in 1..256 bars
   uint8_t bypass;   // preview only
-  uint8_t timing;   // maximum per-hit displacement, in milliseconds
+  uint8_t timing;   // milliseconds or a beat division index
   uint8_t activity; // percent of selected hits resting at peak, 0..100
   uint8_t followVelocity; // rank Activity by this cycle's velocity targets
   uint8_t frozen;
@@ -523,9 +525,19 @@ struct EvolveSettings {
   // Zero preserves the original curve and row numbering through CCT 31.
   enum VelocityMode : uint8_t { Classic, Rotate, Wander, Random };
   uint8_t velocityMode;
+  // Zero keeps the original curve and single-tick reservations through CCT 32.
+  enum TimingMode : uint8_t { Legacy, Turn, Scatter, Roam, Wave, Together };
+  enum TimingDirection : uint8_t { Either, Ahead, Behind };
+  uint8_t timingMode, timingDirection, timingBeats;
+  static constexpr int legacyTimingMs=30;
+  static constexpr int maxBeatIndex=6;
+  float timingLimitMs(float rate) const {
+    return timingBeats && timing && timing<=maxBeatIndex ?
+      (750.f*(1u<<(timing-1)))/(rate>=1.2f ? rate:1.2f):float(timing);
+  }
   static constexpr int maxMemory=75;
   static constexpr int maxPitch=1200;
-  static constexpr int maxTimingMs=30;
+  static constexpr int maxTimingMs=250;
   bool enabled() const { return velocity || timing || activity || startMs || pitchCents || memory; }
   float memoryGain(float load) const { return bypass ? 1.f:1.f-load*(memory*.01f); }
   bool followsVelocity() const { return activity && velocity && followVelocity; }

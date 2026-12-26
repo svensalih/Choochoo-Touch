@@ -616,7 +616,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing live preview, bypass, cancel and velo
 }
 
 TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playback at non-integral tick sizes") {
-  for (int rate:{44100,48000}) for (int mode:{0,1,2,3,4}) {
+  for (int rate:{44100,48000}) for (int mode:{0,1,2,3,4,5,6}) {
     EvolveRig x;
     x.p.tracksCount=1;
     x.p.tickRate=48; // 120 BPM
@@ -625,7 +625,10 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
     auto& ph=x.p.phrases[0];
     ph.length=32;
     ph.cycle=16;
-    for (int i=0;i<32;++i) x.hit(0,i);
+    // Leave space at both export boundaries for a full half-beat shift.
+    if (mode>=5) {
+      for (int i:{4,12}) x.hit(0,i);
+    } else for (int i=0;i<32;++i) x.hit(0,i);
     ph.evolve.velocity=mode>=2 ? 75:0;
     ph.evolve.timing=14;
     ph.evolve.activity=mode ? 75:0;
@@ -634,6 +637,13 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
       ph.evolve.recovery=1;
       ph.evolve.frozen=1;
       ph.evolve.frozenTick=96;
+      if (mode>=5) {
+        auto& e=ph.evolve;
+        e.velocity=e.activity=e.followVelocity=0;
+        e.timingMode=EvolveSettings::Together;
+        e.timingDirection=mode==5 ? EvolveSettings::Ahead:EvolveSettings::Behind;
+        e.timing=5; e.timingBeats=1;
+      }
       if (mode==4) {
         REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,x.p.phrases[2]));
         x.p.chains[0].rows[0].phrase=2;
@@ -650,7 +660,11 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
           reference.push_back(pos+i);
       if (n<257) break;
     }
-    if (!mode) {
+    if (mode>=5) {
+      REQUIRE(reference.size()==4);
+      for (int k=0;k<4;++k)
+        CHECK(std::abs(reference[k]-(k*rate+rate*(mode==5 ? 1:3)/4))<=2);
+    } else if (!mode) {
       REQUIRE(reference.size()==32);
       CHECK(std::abs(reference[16]-reference[0]-rate*2-int(std::lround(.014*rate)))<=1);
     } else {
@@ -3358,6 +3372,274 @@ TEST_CASE("Evolve high chop Velocity reaches the sampler, saves and agrees with 
     REQUIRE(chipnomadQueueRhythmPreview(x.s.get(),0,printed,p.grooveSettings));
     x.ticks(96);
     CHECK(x.gain()==doctest::Approx(expected).epsilon(.0003f));
+  }
+}
+}
+
+namespace {
+using Timing=EvolveSettings;
+static void extendedHit(EvolveRig& x,int id,int step,int amount,int direction,bool beats=false) {
+  x.hit(id,step);
+  x.p.instruments[0].chip.sample.frameCount=32;
+  auto& e=x.p.phrases[id].evolve;
+  e.velocity=0; e.timing=amount; e.timingBeats=beats; e.timingDirection=direction;
+  e.timingMode=Timing::Together; e.frozen=1; e.frozenTick=96;
+}
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing 30 combinations preserve bounds, direction, phase and tempo") {
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.duration=0;e.recovery=1;
+  for (int mode=1;mode<=5;++mode) for (int side=0;side<=2;++side) for (int beats=0;beats<2;++beats) {
+    CAPTURE(mode);CAPTURE(side);CAPTURE(beats);
+    e.timingMode=mode;e.timingDirection=side;e.timingBeats=beats;e.timing=beats ? 6:250;
+    EvolveGroup group;
+    group.prepare(p,0);
+    float biggest=0;
+    for (unsigned tick:{0u,37u,80u,96u,123u,170u,192u,250u,288u}) for (int row=0;row<16;++row) {
+      const auto ms=evolveTimingMs(e,group,row,tick,32);
+      CHECK(std::abs(ms)<=(beats ? 750.f:250.f));
+      if (side==Timing::Ahead) CHECK(ms<=0.f);
+      if (side==Timing::Behind) CHECK(ms>=0.f);
+      if (row%2 || tick%192==0) CHECK(ms==0.f);
+      if (mode==Timing::Together && !(row%2)) CHECK(ms==evolveTimingMs(e,group,0,tick,32));
+      CHECK(evolveTimingMs(e,group,row,tick,64)==doctest::Approx(ms*(beats ? .5f:1.f)));
+      auto held=e;held.frozen=1;held.frozenTick=tick;
+      CHECK(evolveTimingMs(held,group,row,17,32)==ms);
+      auto bypass=e;bypass.bypass=1;
+      CHECK(evolveTimingMs(bypass,group,row,tick,32)==0.f);
+      biggest=std::max(biggest,std::abs(ms));
+    }
+    CHECK(biggest>(beats ? 375:125));
+    auto hold=e;hold.recovery=0;
+    CHECK(evolveTimingMs(hold,group,2,96)==evolveTimingMs(hold,group,2,55555));
+  }
+}
+TEST_CASE("Evolve extended Timing moves real attacks across steps without moving the next note") {
+  for (int direction:{Timing::Ahead,Timing::Behind}) for (int bpm:{80,120}) for (int beats:{0,1}) {
+    for (int block:{117,250}) {
+      CAPTURE(direction);CAPTURE(bpm);CAPTURE(beats);CAPTURE(block);
+      EvolveRig x;
+      x.p.tickRate=bpm*.4f;
+      extendedHit(x,0,6,beats ? 6:250,direction,beats);
+      x.hit(0,13,false);
+      x.begin();
+      const auto actual=evolveOnsets(x.ticks(bpm==80 ? 90:60,block));
+      REQUIRE(actual.size()==2);
+      const int beat=480000/bpm;
+      CHECK(std::abs(actual[0]-(beat*3/2+(direction==Timing::Ahead ? -1:1)*(beats ? beat:2000)))<=1);
+      CHECK(std::abs(actual[1]-beat*13/4)<=1);
+    }
+  }
+}
+TEST_CASE("Evolve Timing one beat crosses phrase and Chain boundaries in both directions") {
+  for (bool early:{false,true}) for (bool printed:{false,true}) {
+    CAPTURE(early);CAPTURE(printed);
+    EvolveRig x;
+    x.p.chains[0].rows[1].phrase=2;
+    phraseClear(&x.p.phrases[2]);
+    for (int id:{0,2}) {
+      extendedHit(x,id,early ? 1:15,6,early ? Timing::Ahead:Timing::Behind,true);
+      if (printed) {
+        Phrase result;
+        REQUIRE(renderFrozenPhrase(x.p,id,x.p.phrases[id].evolve,result));
+        x.p.phrases[id]=result;
+        CHECK(result.rows[early ? 1:15].dynamics.micros==(early ? -750000:750000));
+      }
+    }
+    x.begin();
+    const auto onsets=evolveOnsets(x.ticks(230,101));
+    REQUIRE(onsets.size()>=2);
+    const int first=early ? 78:114;
+    CHECK(std::count(onsets.begin(),onsets.end(),first*250)==1);
+    CHECK(std::count(onsets.begin(),onsets.end(),(first+96)*250)==1);
+    CHECK(onsets.size()==(early ? 3:2));
+  }
+}
+TEST_CASE("Evolve Timing crossings, exact collisions and unselected grid attacks stay audible") {
+  for (int shift:{125,250}) {
+    EvolveRig x;
+    extendedHit(x,0,4,shift,Timing::Either);
+    extendedHit(x,0,5,shift,Timing::Either);
+    x.p.phrases[0].evolve.timingMode=Timing::Turn;
+    x.hit(0,8,false);
+    x.begin();
+    auto got=evolveOnsets(x.ticks(60,103));
+    REQUIRE(got.size()==3);
+    CHECK(got[0]==7500-8*shift);
+    CHECK(got[1]==6000+8*shift);
+    CHECK(got[2]==12000);
+  }
+  EvolveRig y;
+  extendedHit(y,0,4,5,Timing::Behind,true);
+  y.hit(0,6,false);
+  y.begin();
+  const auto same=evolveOnsets(y.ticks(54));
+  REQUIRE(same.size()==2);
+  CHECK(same[0]==9000);
+  CHECK(same[1]==9250);
+}
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Timing CCT 33 lossless wide copies, strict validation and downgrade") {
+  const char* path="build/tests/timing33.cct";
+  EvolveRig other;
+  extendedHit(*this,0,5,6,Timing::Ahead,true);
+  hit(1,0);
+  auto& e=p.phrases[0].evolve;
+  p.phrases[1].evolve.timing=30;
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  for (int mode=1;mode<=5;++mode) {
+    e.timingMode=mode;
+    auto text=save();
+    CHECK(text.find("Module 33.0")!=std::string::npos);
+    auto& loaded=other.p.phrases[0].evolve;
+    CHECK(loaded.timingMode==mode);
+    CHECK(loaded.timingBeats==1);
+    CHECK(loaded.timingDirection==Timing::Ahead);
+    CHECK(other.p.phrases[1].evolve.timingMode==0);
+    auto start=text.find(" "+std::to_string(mode)+" 1 1 0 0 ",text.find("## AMBR evolve "));
+    REQUIRE(start!=std::string::npos);
+    for (const char* bad:{"6 1 1","0 1 1","2 3 1","2 0 2","- 1 1"}) {
+      auto broken=text;
+      broken.replace(start+1,5,bad);
+      std::ofstream(path,std::ios::binary)<<broken;
+      CHECK(projectLoad(&other.p,path)!=0);
+      CHECK(loaded.timingMode==mode);
+    }
+  }
+  Phrase result;
+  REQUIRE(renderFrozenPhrase(p,0,e,result));
+  p.phrases[0]=result;
+  REQUIRE(save().find("Module 33.0")!=std::string::npos);
+  CHECK(other.p.phrases[0].rows[5].dynamics.micros==-750000);
+  CHECK(other.p.phrases[0].rows[5].dynamics.wideTiming==1);
+  p.phrases[0].rows[5].dynamics={};
+  CHECK(save().find("Module 21.0")!=std::string::npos);
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE("Evolve extended Timing all 30 settings match rendered attacks and frozen copies") {
+  for (int mode=1;mode<=5;++mode) for (int side=0;side<=2;++side) for (int beats=0;beats<2;++beats) {
+    CAPTURE(mode);CAPTURE(side);CAPTURE(beats);
+    std::vector<int> reference;
+    for (bool print:{false,true}) {
+      EvolveRig x;
+      auto& ph=x.p.phrases[0];
+      auto& e=ph.evolve;
+      for (int i:{4,12}) extendedHit(x,0,i,beats ? 5:213,side,beats);
+      e.timingMode=mode;
+      e.frozenTick=78;
+      EvolveGroup group;
+      group.prepare(x.p,0);
+      if (!print) {
+        for (int i:{4,12}) reference.push_back(i*1500+int(std::lround(8*evolveTimingMs(e,group,i,0,32))));
+      } else {
+        Phrase result;
+        REQUIRE(renderFrozenPhrase(x.p,0,e,result));
+        ph=result;
+      }
+      x.begin();
+      const auto hits=evolveOnsets(x.ticks(96,print ? 250:71));
+      REQUIRE(hits.size()==reference.size());
+      for (unsigned i=0;i<hits.size();++i) CHECK(std::abs(hits[i]-reference[i])<=1);
+    }
+  }
+}
+
+TEST_CASE("Evolve extended Timing combines with Cycle, Swing, Microtiming and Drift") {
+  auto run=[](DriftSettings drift,int block,bool bypass) {
+    EvolveRig x;
+    extendedHit(x,0,2,110,Timing::Behind);
+    auto& ph=x.p.phrases[0];
+    ph.rows[2].timing=-2;
+    ph.evolve.bypass=bypass;
+    ph.cycle=5;ph.continueCycle=true;
+    x.p.grooveSettings.global=60;
+    x.p.grooveSettings.drift[0]=drift;
+    x.begin();
+    // Source tick 190 belongs to the seventh attack. Ahead Drift can
+    // place it to either side of that boundary. Include the whole hit.
+    return evolveOnsets(x.ticks(208,block));
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{12,0,35},
+       DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold},
+       DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold}}) {
+    CAPTURE(drift.amount);
+    const auto wet=run(drift,103,false);
+    const auto dry=run(drift,250,true);
+    REQUIRE(wet.size()==7);
+    REQUIRE(wet.size()==dry.size());
+    CHECK(wet==run(drift,250,false));
+    for (unsigned i=0;i<wet.size();++i) CHECK(std::abs((wet[i]-dry[i])-880)<40);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve extended Timing live preview and Bypass keep the transport running") {
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,6,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  e.select(6,true);e.timing=5;e.timingBeats=1;e.timingMode=Timing::Together;
+  e.timingDirection=Timing::Behind;e.frozen=1;e.frozenTick=96;
+  begin();
+  auto previous=evolveOnsets(ticks(96));
+  REQUIRE(previous.size()==1);
+  auto listen=[&] {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    const auto hits=evolveOnsets(ticks(96,111));
+    REQUIRE(hits.size()==1);
+    return hits.front();
+  };
+  CHECK(listen()==previous.front()+3000);
+  e.timingDirection=Timing::Ahead;
+  CHECK(listen()==previous.front()-3000);
+  e.bypass=1;
+  CHECK(listen()==previous.front());
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96))==previous);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
+}
+}
+
+namespace {
+TEST_CASE("Evolve extended Timing high chops retain a half beat after Freeze, print and Save As") {
+  for (int direction:{Timing::Ahead,Timing::Behind}) for (bool print:{false,true}) {
+    EvolveRig x;
+    auto& p=x.p;
+    auto& ph=p.phrases[0];
+    auto& a=p.instruments[0].chip.sample;
+    a.slice=sampleEncodeSlice(sliceModeEqual,128);
+    REQUIRE(touch::writeChop(ph.rows[6],127,0,p.pitchTable.length));
+    auto& e=ph.evolve;
+    e.select(6,true);
+    e.timing=5;e.timingBeats=1;e.timingMode=Timing::Together;
+    e.timingDirection=direction;e.frozen=1;e.frozenTick=96;
+    auto& row=ph.rows[6];
+    const int sign=direction==Timing::Ahead ? -1:1;
+    if (print) {
+      Phrase copy;
+      REQUIRE(renderFrozenPhrase(p,0,e,copy));
+      ph=copy;
+      REQUIRE(row.dynamics.micros==sign*375000);
+      CHECK(row.fx[0].value==128);
+      const char* path="build/tests/high-timing.cct";
+      REQUIRE(projectSave(&p,path)==0);
+      EvolveRig loaded;
+      REQUIRE(projectLoad(&loaded.p,path)==0);
+      CHECK(loaded.p.phrases[0].rows[6].dynamics.micros==sign*375000);
+      CHECK(loaded.p.phrases[0].rows[6].fx[0].value==128);
+      std::remove(path);
+    }
+    x.begin();
+    const auto onsets=evolveOnsets(x.ticks(95,117),.00001f);
+    REQUIRE(onsets.size()==1);
+    CHECK(std::abs(onsets[0]-(9000+sign*3000))<=1);
   }
 }
 }

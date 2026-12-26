@@ -1,3 +1,29 @@
+# AMBR 0.3.0 Preview 28
+
+## Automatiska prov
+
+- Makefile.test på Linux, GCC med -O2. Första hela körningen gav 1 683 av 1 683 godkända fall samt godkända livslängdstester för Stretch och Beads. Det utökade urvalet för Evolve, Memory och Interaction gav 127 av 127 godkända fall och 499 324 kontroller efter tillägget för export.
+- Alla 30 kombinationer av rörelsemönster, riktning och enhet kontrollerades med återgång, frysning och gränser för tidsförskjutningen. Två korta numeriska testpulser per takt renderades vid 8 kHz både med aktiv frysning och som fast fraskopia. Anslagen låg inom en ljudram från de beräknade tiderna. Separata kontroller av 250 ms och ett beat vid 80 och 120 BPM använder absoluta förväntade tider.
+- Verifierade tidigare och senare anslag över intilliggande fraser, återstart av Chain, två anslag som byter ordning och en exakt kollision på samma spår. I provet med Cycle, Swing, Microtiming och Drift låg ett sjunde slag precis vid den första mätningens slut. Fönstret förlängdes från 190 till 208 tick. Alla fyra Drift-fallen hade då sju slag både med och utan Timing. Två olika storlekar på ljudblock gav samma anslagstider.
+- Verifierade förhandslyssning, Bypass, Cancel, Apply, äldre projekt, varianter av felaktiga CCT 33-fält, återgång till CCT 21 och sparad chop 128 med ±375 000 mikrosekunder. Vid 44,1 och 48 kHz jämfördes WAV och separat spår med uppspelning. Förskjutningen var ett halvt beat åt båda håll vid 120 BPM. Första Androidkompileringen hittade ett felstavat variabelnamn för tempot i panelen, vilket rättades.
+- Reglagens geometri, synliga val och träffytor testades med simulerade bredder från 320 till 1080 pixlar. scripts/test-touch-input.sh samt ProjectReplace, WavTap, AudioImport och AudioExtract godkändes. Krysslistans räknare, lagring och nollställning provades i Node med simulerade webbläsarobjekt.
+- Installation, beröring, ljudkvalitet och långtidsstabilitet återstår på fysisk telefon. Ingen Androidemulator har använts.
+
+## Telefonprov
+
+Använd ett eget kort ljud utan andra effekter, Loop av och Speed 100 %. Välj 80 BPM och 16 steg. Lägg en jämn puls på T1, exempelvis på 01, 05, 09 och 13. Lägg samma korta ljud på 05 och 13 på T2. Ange instrument och Volume 100 på båda. Lyssna på båda spåren.
+
+- [ ] **01 · Börja på T2** Spela frasen. Öppna Phrase → Menu → Evolve → + Parameter → Timing. Du ska se Rotate, Both och ms. Tryck på namnet Timing för att fälla ihop och öppna valen. Inga noter ska flyttas i rutnätet.
+- [ ] **02 · Hör förskjutningen** Välj Together, Behind och 125 ms. Ställ Duration på 1 Bar och Recovery på Off. Vid 80 BPM tar uppgången tre sekunder. Därefter ska T2 höras tydligt efter T1. Jämför med Bypass. Prova Ahead. T2 ska då höras före T1.
+- [ ] **03 · Jämför ms och Beats** Välj Behind och Beats. Tryck 1/2. Vid 80 BPM motsvarar det 375 ms eller två steg. Slagen på 05 och 13 ska höras på 07 och 15. Välj Apply och ändra till 120 BPM. Förskjutningen ska fortfarande vara två steg, nu 250 ms. Återgå till 80 BPM.
+- [ ] **04 · Justera med fingret** Välj ms. Dra på värdet. Du ska nå 30 ms ungefär mitt på skalan och 250 ms längst till höger. Prova 5–15 ms och lyssna efter små förändringar. Släpp vid noll för att ta bort Timing. Cancel ska återställa det sparade läget.
+- [ ] **05 · Jämför rörelsemönstren** Använd en ny T2-fras med korta slag på 01, 03, 05, 07, 09, 11, 13 och 15. Välj Both, 75 ms, Duration 2 Bars och Recovery 2 Bars. Lyssna minst 24 sekunder per läge. Rotate flyttar mönstret. Random byter mål var fjärde takt. Wander låter varje not röra sig självständigt. Wave skickar rörelsen genom frasen. Together ger gemensam riktning.
+- [ ] **06 · Prova en markering** Avbryt. Dra över radnumren 05–09 och välj Evolve. Ställ Together, Behind, 100 ms och Recovery Off. Bara slagen på de valda raderna ska flytta sig. Lägg till Velocity och jämför utan att stoppa.
+- [ ] **07 · Passera en frasgräns** Använd en egen ny fras på T2 med bara ett slag på rad 15. Låt samma fras återkomma. Välj Together, Behind, 1 beat, Duration 1 Bar och Recovery Off. Efter uppgången ska slaget höras på 03 i nästa takt. Prova även Ahead med ett slag på 03. Lyssna efter dubbelanslag när loopen vänder.
+- [ ] **08 · Frys och spara** Välj Wander och tryck Freeze när du hör ett bra läge. Lyssna flera varv. Tryck Apply, spara projektet med Save As och öppna det igen. Jämför sedan med Freeze → Save as Phrase (copy) vid samma tempo. Kopian ska ha fasta tider.
+- [ ] **09 · Prova ett högt chopnummer** Om du har 128 chops, välj chop 128 på 05. Prova Together, Ahead och 100 ms. Jämför med Bypass. Chopnumret och vågformens markörer ska ligga kvar.
+- [ ] **10 · Jämför med Preview 27** Öppna en kopia av ett äldre projekt med Timing. Classic ska vara valt. Prova att byta till Wave och välj Cancel. Kontrollera återigen Classic och det gamla värdet. Rapportera missade slag, dubbelanslag eller störningar med spår, steg, tempo och inställningar.
+
 # AMBR 0.3.0 Preview 27
 
 ## Resultat på Linux

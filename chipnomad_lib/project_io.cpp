@@ -704,7 +704,7 @@ static int projectLoadGrooves(FILE* file, Project* p) {
   return 0;
 }
 
-static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasPitch) {
+static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasPitch, bool& hasWideTiming) {
   int idx;
   bool hasDynamics=false,hasSourceGain=false;
 
@@ -786,7 +786,7 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
         int us=0,n=0;
         unsigned input=0,gain=0,rest=0,start=0;
         if (projectFileVersion<25 || step.note>=p->pitchTable.length ||
-            sscanf(detail," hit=%6d,%3u,%5u,%1u%n",&us,&input,&gain,&rest,&n)!=4) return 1;
+            sscanf(detail," hit=%9d,%3u,%5u,%1u%n",&us,&input,&gain,&rest,&n)!=4) return 1;
         if (projectFileVersion>=26) {
           if (detail[n++]!=',') return 1;
           const size_t digits=strspn(detail+n,"0123456789");
@@ -820,10 +820,18 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
           hasSourceGain|=sourceGain!=0;
           n+=int(digits);
         }
+        bool wide=false;
+        if (projectFileVersion>=33) {
+          if (detail[n++]!=',' || (detail[n]!='0' && detail[n]!='1')) return 1;
+          wide=detail[n++]=='1';
+          if (wide && !us) return 1;
+          hasWideTiming|=wide;
+        }
+        const int limit=wide ? StepDynamics::maxMicros:30000;
         if ((detail[n] && (detail+n!=timing || !step.timing)) ||
-            us< -30000 || us>30000 || input>PHRASE_VOLUME_MAX || gain>65535 ||
+            us< -limit || us>limit || input>PHRASE_VOLUME_MAX || gain>65535 ||
             bool(input)!=bool(gain) || rest>1) return 1;
-        step.dynamics={int16_t(us),uint16_t(gain),uint8_t(input),uint8_t(rest),uint16_t(start),int16_t(pitch),uint16_t(sourceGain)};
+        step.dynamics={us,uint16_t(gain),uint8_t(input),uint8_t(rest),uint16_t(start),int16_t(pitch),uint16_t(sourceGain),uint8_t(wide)};
         if (!step.dynamics.any() || (gain && !step.hasTrim())) return 1;
         hasDynamics=true;
       }
@@ -1127,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 32.0") == 0) {
+    if (strcmp(version, " 33.0") == 0) {
+      projectFileVersion = 33;
+    } else if (strcmp(version, " 32.0") == 0) {
       projectFileVersion = 32;
     } else if (strcmp(version, " 31.0") == 0) {
       projectFileVersion = 31;
@@ -1593,8 +1603,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
   snprintf(projectFileError, 40, "Invalid groove data");
   if (projectLoadGrooves(file, &p)) return 1;
   snprintf(projectFileError, 40, "Invalid phrase data");
-  bool hasStart=false,hasPitch=false;
-  if (projectLoadPhrases(file, &p, hasStart, hasPitch)) return 1;
+  bool hasStart=false,hasPitch=false,hasWideTiming=false;
+  if (projectLoadPhrases(file, &p, hasStart, hasPitch, hasWideTiming)) return 1;
   snprintf(projectFileError, 40, "Invalid instrument data");
   if (projectLoadInstruments(file, &p)) { projectFree(&p); return 1; }
   snprintf(projectFileError, 40, "Invalid table data");
@@ -1668,7 +1678,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasVelocityMode=false;
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
-      uint8_t velocityMode=EvolveSettings::Classic;
+      uint8_t velocityMode=EvolveSettings::Classic,mode=0,side=0,beats=0;
       unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0,start=0;
       unsigned pitch=0,direction=0,semitones=0;
       unsigned memory=0,healing=0;
@@ -1684,7 +1694,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       const char* tail=line+15+consumed;
       if (projectFileVersion>=22) {
         if (*tail!=' ' || sscanf(tail," %3u%n",&timing,&consumed)!=1 ||
-            timing>EvolveSettings::maxTimingMs || tail[consumed]!=' ') break;
+            timing>(projectFileVersion>=33 ? EvolveSettings::maxTimingMs:EvolveSettings::legacyTimingMs) || tail[consumed]!=' ') break;
         tail+=consumed;
         if (projectFileVersion>=23) {
           if (sscanf(tail," %3u%n",&activity,&consumed)!=1 || activity>100 || tail[consumed]!=' ') break;
@@ -1722,6 +1732,16 @@ static int projectLoadInternal(FILE* file, Project* project) {
             if (!v && velocityMode) break;
             hasVelocityMode|=velocityMode!=EvolveSettings::Classic;
             tail+=2;
+          }
+          if (projectFileVersion>=33) {
+            if (tail[0]!=' ' || tail[1]<'0' || tail[1]>'0'+EvolveSettings::Together ||
+                tail[2]!=' ' || tail[3]<'0' || tail[3]>'2' || tail[4]!=' ' ||
+                tail[5]<'0' || tail[5]>'1' || tail[6]!=' ') break;
+            mode=tail[1]-'0'; side=tail[3]-'0'; beats=tail[5]-'0';
+            if ((!timing && mode) || (!mode && (side || beats || timing>EvolveSettings::legacyTimingMs)) ||
+                (beats && timing>EvolveSettings::maxBeatIndex)) break;
+            hasWideTiming|=mode!=0;
+            tail+=6;
           }
           if (projectFileVersion>=30) {
             // Memory and Healing are present on every v30 Evolve line.
@@ -1764,7 +1784,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         } else if (sscanf(tail," %3u %c",&activity,&extra)!=1 || activity>100) break;
       } else if (projectFileVersion>=21) {
         if (*tail!=' ' || sscanf(tail,"%3u %c",&timing,&extra)!=1 ||
-            timing>EvolveSettings::maxTimingMs) break;
+            timing>EvolveSettings::legacyTimingMs) break;
       } else if (sscanf(tail," %c",&extra)==1) break;
       if (!v && !timing && !activity && !start && !pitch && !memory) break;
       hasMemory|=memory!=0;
@@ -1776,7 +1796,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
                               uint8_t(frozen),uint8_t(start),frozenTick,
                               uint16_t(pitch),uint8_t(direction),uint8_t(semitones),
-                              uint8_t(memory),uint8_t(healing),{},velocityMode};
+                              uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats};
       bool valid=settings.any();
       for (int i=0;i<PHRASE_STEPS;++i) {
         if (held[i]>240 || (held[i] && !settings.selected(i))) valid=false;
@@ -1792,6 +1812,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==23 && !hasFollow) || (projectFileVersion==24 && !hasFreeze) ||
         (projectFileVersion==26 && !hasStart) || (projectFileVersion==27 && !hasPitch) ||
         (projectFileVersion==30 && !hasMemory) || (projectFileVersion==32 && !hasVelocityMode) ||
+        (projectFileVersion==33 && !hasWideTiming) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -2323,6 +2344,7 @@ static StepDynamics savedDynamics(const PhraseRow& row,int pitchCount) {
   if (row.note>=pitchCount) return {};
   auto d=row.dynamics;
   if (!row.hasTrim()) d.clearGain();
+  if (!d.micros) d.wideTiming=0;
   return d;
 }
 
@@ -2363,6 +2385,7 @@ static int projectSavePhrases(FILE* file, Project* project, int format) {
           if (format>=26) fprintf(file,",%u",unsigned(detail.startMicros));
           if (format>=27) fprintf(file,",%d",int(detail.pitchCents));
           if (format>=31) fprintf(file,",%u",unsigned(detail.sourceGain));
+          if (format>=33) fprintf(file,",%u",unsigned(detail.wideTiming));
         }
         if (row.note < project->pitchTable.length && row.timing && row.timing>=-5 && row.timing<=5)
           fprintf(file, " timing=%d", int(row.timing));
@@ -2461,11 +2484,13 @@ static int projectSaveInternal(FILE* file, Project* project) {
     else if (format<20) format=20;
   }
   for (const auto& ph:project->phrases) {
-    if (format==31) break;
+    if (format==33) break;
+    if (ph.evolve.timing && ph.evolve.timingMode && ph.evolve.any()) { format=33; break; }
     for (int i=0;i<ph.steps();++i) {
       const auto detail=savedDynamics(ph.rows[i],project->pitchTable.length);
-      if (detail.sourceGain) { format=31; break; }
-      if (detail.pitchCents) format=27;
+      if (detail.wideTiming) { format=33; break; }
+      if (detail.sourceGain) format=31;
+      if (detail.pitchCents && format<27) format=27;
       if (detail.startMicros && format<26) format=26;
       if (detail.any() && format<25) format=25;
     }
@@ -2480,7 +2505,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     }
   }
   for (const auto& ph:project->phrases) {
-    if (ph.evolve.velocity && ph.evolve.velocityMode && ph.evolve.any()) { format=32; break; }
+    if (format<32 && ph.evolve.velocity && ph.evolve.velocityMode && ph.evolve.any()) { format=32; break; }
   }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
@@ -2630,6 +2655,8 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (format>=27) fprintf(file," %u %u %u",unsigned(e.pitchCents),
           e.pitchCents ? unsigned(e.pitchDirection):0u,e.pitchCents ? unsigned(e.semitones):0u);
       if (format>=32) fprintf(file," %u",e.velocity ? unsigned(e.velocityMode):0u);
+      if (format>=33) fprintf(file," %u %u %u",e.timing ? unsigned(e.timingMode):0u,
+        e.timing ? unsigned(e.timingDirection):0u,e.timing ? unsigned(e.timingBeats):0u);
       if (format>=30) {
         fprintf(file," %u %u",unsigned(e.memory),e.memory ? unsigned(e.healing):0u);
         if (e.memory && e.frozen) {

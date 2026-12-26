@@ -2330,7 +2330,7 @@ void touchEditStep(int action,int value) {
   if (action==7) touch::clearNote(step);
   if (step.note>=chipnomadState->project.pitchTable.length || action==1)
     chipnomadState->project.phrases[phraseIdx].evolve.remove(row);
-  if (action==8) { step.timing=std::clamp(value,-5,5); step.dynamics.micros=0; }
+  if (action==8) { step.timing=std::clamp(value,-5,5); step.dynamics.micros=0; step.dynamics.wideTiming=0; }
   if (action==10) step.dynamics.rest=0;
   if (action==11) step.dynamics.startMicros=0;
   if (action==12) step.dynamics.pitchCents=0;

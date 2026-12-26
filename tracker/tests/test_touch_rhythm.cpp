@@ -532,23 +532,23 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   CHECK(phrase.evolve.velocity==0);
   CHECK(commits==2);
   openBatch(int(BatchOp::evolve));
-  rhythmControl(4).set(99);
+  rhythmControl(4).set(299);
   rhythmControl(3).set(0);
   CHECK(std::string(batchText(13,0))=="Apply to Phrase 0");
   CHECK(hear().phrase.evolve.velocity==0);
   batchTap(13,0);
-  CHECK(phrase.evolve.timing==30);
+  CHECK(phrase.evolve.timing==250);
   CHECK(phrase.evolve.velocity==0);
   openBatch(int(BatchOp::evolve));
   CHECK(batch.evolveVelocity==0);
-  CHECK(batch.evolveTiming==30);
+  CHECK(batch.evolveTiming==250);
   CHECK(originalBatch());
   rhythmControl(4).set(23);
   CHECK_FALSE(originalBatch());
   batchTap(12,0);
   CHECK(hear().phrase.evolve.bypass==1);
   batchTap(14,2);
-  CHECK(phrase.evolve.timing==30);
+  CHECK(phrase.evolve.timing==250);
   CHECK(commits==3);
 }
 }
@@ -838,6 +838,8 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit 
     }
     for (auto param:evolveParameters) {
       const bool active=(mask & (param.id==E::Memory ? 32:1<<(param.id-1)))!=0;
+      evolvePanel.detail=0;
+      layoutEvolve();
       CHECK((evolvePanel.rowFor(param.id)>=0)==active);
       if (!active) continue;
       evolvePanel.detail=param.id;
@@ -845,6 +847,13 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit 
       checkRows();
       CHECK((evolvePanel.rowFor(E::Direction)>=0)==(param.id==E::Pitch));
       CHECK((evolvePanel.rowFor(E::Motion)>=0)==(param.id==E::Velocity));
+      CHECK((evolvePanel.rowFor(E::TimePattern)>=0)==(param.id==E::Timing));
+      if (param.id==E::Timing) {
+        evolveTap(evolvePanel.rowFor(E::TimeUnit),1);
+        checkRows();
+        REQUIRE(evolvePanel.rowFor(E::Division)>0);
+        evolveTap(evolvePanel.rowFor(E::TimeUnit),0);
+      }
       int activeCount=0;
       for (int bits=mask;bits;bits>>=1) activeCount+=bits&1;
       const bool shortcut=batch.evolveFrozen || activeCount<5;
@@ -1443,5 +1452,66 @@ TEST_CASE_FIXTURE(Editor,"Evolve Velocity mode auditions, cancels and reopens wi
   CHECK_FALSE(originalBatch());
   tap(E::Motion,3);
   CHECK(originalBatch());
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve Timing mode, direction, unit and presets audition, cancel and persist") {
+  using E=EvolvePanel;
+  auto tap=[](int id,int c=0) {
+    const auto row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    REQUIRE(c<evolvePanel.columns(row));
+    evolveTap(row,c);
+  };
+  auto& ph=chipnomadState->project.phrases[0];
+  chipnomadState->project.tickRate=32;
+  tap(E::Add);tap(E::Pick+E::Timing);
+  CHECK(hear().phrase.evolve.timingMode==EvolveSettings::Turn);
+  auto slider=rhythmControl(E::Timing);
+  CHECK(slider.at(0,321)==0);
+  CHECK(slider.at(160,321)==30);
+  CHECK(slider.at(320,321)==250);
+  slider.set(137);
+  tap(E::TimeUnit,1);
+  tap(E::TimeUnit,0);
+  CHECK(batch.evolveTiming==137);
+  for (int mode=1;mode<=5;++mode) for (int side=0;side<3;++side) {
+    tap(mode<=3 ? E::TimePattern:E::TimePattern2,(mode-1)%3);
+    tap(E::TimeSide,side);
+    tap(E::TimeUnit,1);
+    for (int c=0;c<6;++c) {
+      tap(E::Division,c);
+      const auto e=hear().phrase.evolve;
+      CHECK(e.timing==c+1);
+      CHECK(e.timingMode==mode);
+      CHECK(e.timingDirection==side);
+      CHECK(e.timingBeats==1);
+      CHECK(e.timingLimitMs(32)==doctest::Approx(750.f/(32>>c)));
+    }
+    tap(E::TimeUnit,0);
+    CHECK(hear().phrase.evolve.timing==250);
+  }
+  tap(E::TimeSide,1);
+  tap(E::TimeUnit,1);
+  tap(E::Division,4);
+  CHECK(std::string(batchText(E::Timing,0))=="Timing  -1/2 Beat");
+  tap(E::Help);
+  CHECK(evolvePanel.rowFor(E::Velocity)>=0);
+  CHECK(evolvePanel.rowFor(E::TimeUnit)<0);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.timingMode==EvolveSettings::Together);
+  REQUIRE(ph.evolve.timingDirection==EvolveSettings::Ahead);
+  REQUIRE(ph.evolve.timingBeats);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  evolvePanel.detail=E::Timing; layoutEvolve();
+  tap(E::TimePattern2,2);
+  CHECK(hear().phrase.evolve.timing==30);
+  CHECK_FALSE(batch.timingBeats);
+  CHECK_FALSE(originalBatch());
+  tap(E::Transport,2);
+  CHECK(ph.evolve.timingMode==EvolveSettings::Together);
+  CHECK(ph.evolve.timing==5);
 }
 }

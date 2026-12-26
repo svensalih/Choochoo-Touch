@@ -151,7 +151,7 @@ struct EvolvePanel {
   enum Action {
     Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
-    Add, Help, Info, Memory, Healing, Motion, Pick // Pick + parameter ID
+    Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
@@ -169,6 +169,10 @@ struct EvolvePanel {
     switch (action(row)) {
     case -1: return 0;
     case Motion: return classic ? 4:3;
+    case TimePattern: case TimeSide: return 3;
+    case TimePattern2: return classic ? 3:2;
+    case TimeUnit: return 2;
+    case Division: return 6;
     case Direction: return 4;
     case Transport: return 3;
     case Order: case Switches: return 2;

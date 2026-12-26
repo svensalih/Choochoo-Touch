@@ -18,6 +18,26 @@ struct Batch {
   int evolveVelocityHits=0;
   StepMask evolveVelocityRows;
   int evolveVelocity=0,evolveTiming=0,evolveActivity=0;
+  uint8_t timingMode=EvolveSettings::Turn,timingSide=0,timingBeats=0;
+  int timingAlternate=-1;
+  int timingHits() const { return timingMode ? evolveVelocityHits:evolveReachable; }
+  void timingUnit(bool beats,float rate) {
+    if (timingBeats==beats || rate<=0) return;
+    if (!timingMode) timingMode=EvolveSettings::Turn;
+    int amount=timingAlternate;
+    if (amount<0) {
+      if (beats) {
+        amount=1;
+        while (amount<EvolveSettings::maxBeatIndex && evolveTiming*rate>1125.f*(1<<(amount-1))) ++amount;
+      } else {
+        const float ms=750.f*(1<<(std::max(1,evolveTiming)-1))/rate;
+        amount=std::clamp(int(std::lround(ms)),1,EvolveSettings::maxTimingMs);
+      }
+    }
+    timingAlternate=evolveTiming;
+    timingBeats=beats;
+    evolveTiming=amount;
+  }
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
@@ -44,6 +64,10 @@ struct Batch {
     evolveHealing=e.memory ? e.healing:2;
     std::memcpy(evolveHeldLoad,e.heldLoad,sizeof(evolveHeldLoad));
     evolveTiming=e.timing;
+    timingMode=e.timing ? e.timingMode:uint8_t(EvolveSettings::Turn);
+    timingSide=e.timingDirection;
+    timingBeats=e.timingBeats;
+    timingAlternate=-1;
     evolveActivity=e.activity;
     evolveFollow=e.followsVelocity();
     evolveFrozen=e.frozen;
@@ -100,14 +124,14 @@ struct Batch {
   }
   bool evolveOn() const { return evolveMemory || evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
-    return (velocityHits() && evolveVelocity) || (evolveReachable && (evolveTiming || evolveActivity)) ||
+    return (velocityHits() && evolveVelocity) || (timingHits() && evolveTiming) || (evolveReachable && evolveActivity) ||
            ((evolveStartMs || evolveMemory) && evolveStarts) || (evolvePitch && evolvePitches);
   }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
     if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
-    if (evolveVelocity && evolveMode!=EvolveSettings::Classic) rows|=evolveVelocityRows;
+    if ((evolveVelocity && evolveMode!=EvolveSettings::Classic) || (evolveTiming && timingMode)) rows|=evolveVelocityRows;
     if (evolvePitch) rows|=evolvePitchRows;
     if (evolveStartMs || evolveMemory) rows|=evolveStartRows;
     if (!rows) return {};
@@ -125,6 +149,11 @@ struct Batch {
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
     if (evolveVelocity) e.velocityMode=evolveMode;
     e.timing=uint8_t(evolveTiming);
+    if (evolveTiming) {
+      e.timingMode=timingMode;
+      e.timingDirection=timingSide;
+      e.timingBeats=timingBeats;
+    }
     e.activity=uint8_t(evolveActivity);
     e.followVelocity=evolveFollow && canFollowVelocity();
     e.frozen=evolveFrozen && evolveOn();
@@ -245,7 +274,7 @@ struct Batch {
         }
         if (fill==0 || fill==2) row.instrument=instrument;
         if (fill==0 || fill==3) row.setLevel(volume);
-        if (fill==4) { row.timing=delta; row.dynamics.micros=0; }
+        if (fill==4) { row.timing=delta; row.dynamics.micros=0; row.dynamics.wideTiming=0; }
         if (fill>=5 && fill<=7) row.fx[fill-5]=fx;
         continue;
       }
@@ -253,7 +282,7 @@ struct Batch {
       if (row.note>=length) continue;
       if (op==BatchOp::timing) {
         row.timing=timingAt(rows,i,steps);
-        if (single) row.dynamics.micros=0;
+        if (single) { row.dynamics.micros=0; row.dynamics.wideTiming=0; }
       }
       if (op==BatchOp::humanize) {
         const int v=row.volume==EMPTY_VALUE_16 ? 100:row.volume;

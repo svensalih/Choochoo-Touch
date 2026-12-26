@@ -185,7 +185,8 @@ struct EvolveGroup {
   int phrase=-1;
   int count=0,startCount=0,pitchCount=0,memoryCount=0;
   // Separate ordinals keep SLI from shifting Timing and Activity.
-  int velocityCount=0;
+  int velocityCount=0,timingCount=0;
+  uint8_t timingPosition[PHRASE_STEPS]{};
   uint8_t velocityPosition[PHRASE_STEPS]{};
   uint8_t memoryPosition[PHRASE_STEPS]{};
   uint8_t position[PHRASE_STEPS]{};
@@ -201,13 +202,15 @@ struct EvolveGroup {
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
-    startCount=pitchCount=memoryCount=velocityCount=0;
+    startCount=pitchCount=memoryCount=velocityCount=timingCount=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
       const bool selected=i<limit && settings.selected(i);
       position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
-      velocityPosition[i]=position[i] || (selected && settings.velocityMode && evolveVelocityEligible(project,ph.rows[i]))
-          ? ++velocityCount:0;
+      const bool slice=selected && !position[i] && (settings.velocityMode || settings.timingMode)
+          && evolveVelocityEligible(project,ph.rows[i]);
+      velocityPosition[i]=position[i] || (slice && settings.velocityMode) ? ++velocityCount:0;
+      timingPosition[i]=position[i] || (slice && settings.timingMode) ? ++timingCount:0;
       pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
           ? ++pitchCount:0;
       const bool sample=(settings.startMs || settings.memory) && selected && evolveStartEligible(project,ph.rows[i]);
@@ -258,13 +261,40 @@ inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,i
 // Hit targets are stable for a whole rise and return. Give the first pair
 // opposite extremes so even a small selection has an audible reference.
 // The signed targets are independent of the velocity ranking and amount.
-inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
-  if (!e.timing || e.bypass || !e.selected(row) || !group.position[row]) return 0.f;
+inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks,
+                            float tickRate=32.f) {
+  if (!e.timing || e.bypass || !e.selected(row) || !group.timingPosition[row]) return 0.f;
   bool returning;
   const float p=evolveProgress(e,ticks,returning);
   const unsigned cycle=evolveCycle(e,ticks);
-  const unsigned slot=group.position[row]-1u;
-  const uint32_t hash=evolveHash((uint32_t(row)+1u)*0x27d4eb2du+e.seed+cycle*0x85ebca6bu);
+  const unsigned slot=group.timingPosition[row]-1u;
+  const uint32_t key=(uint32_t(row)+1u)*0x27d4eb2du+e.seed+cycle*0x85ebca6bu;
+  const uint32_t hash=evolveHash(key);
+  if (e.timingMode) {
+    using E=EvolveSettings;
+    const unsigned n=group.timingCount;
+    const float path=returning ? 2.f-p:p;
+    // Signed shape in [-1,1]. Folding to one side keeps the original
+    // motion audible, including separate levels for two alternating hits.
+    float shape=1.f;
+    switch (e.timingMode) {
+      case E::Turn: {
+        const auto place=(slot+n-cycle%n)%n;
+        shape=n==1 ? (cycle&1 ? -1.f:1.f):1.f-2.f*place/(n-1.f);
+        break;
+      }
+      case E::Scatter: shape=(hash&65535u)*(2.f/65535.f)-1.f; break;
+      case E::Roam: shape=2.f*wanderDepth(key,path)-1.f; break;
+      case E::Wave: shape=std::cos(6.28318530718f*(path-float(slot)/n)); break;
+      case E::Together: shape=(cycle&1) ? -1.f:1.f; break;
+    }
+    if (e.timingDirection!=E::Either) {
+      const bool full=e.timingMode==E::Together || (e.timingMode==E::Turn && n==1);
+      const float magnitude=full ? 1.f:.5f+.5f*shape;
+      shape=e.timingDirection==E::Ahead ? -magnitude:magnitude;
+    }
+    return shape*e.timingLimitMs(tickRate)*p;
+  }
   const bool early=slot<2 ? ((slot+cycle)&1u) : (hash&1u);
   const float size=slot<2 ? 1.f : .25f+((hash>>1)&0x7fffu)*(.75f/32767.f);
   const float rate=(hash>>16)*(1.5f/65535.f)-.75f;
@@ -305,7 +335,14 @@ inline int combinedPitch(int base,int movement) {
 }
 
 inline float noteTimingMs(const PhraseRow& row,float offset) {
-  return std::clamp(row.dynamics.micros*.001f+offset,-30.f,30.f);
+  const float limit=row.dynamics.wideTiming ? StepDynamics::maxMicros*.001f:30.f;
+  return std::clamp(row.dynamics.micros*.001f+offset,-limit,limit);
+}
+
+inline float combinedTimingMs(const PhraseRow& row,const EvolveSettings& e,float offset) {
+  if (!e.timingMode) return noteTimingMs(row,offset);
+  constexpr float limit=StepDynamics::maxMicros*.001f;
+  return std::clamp(row.dynamics.micros*.001f+offset,-limit,limit);
 }
 
 // Only plain sample hits or a single SLI reach this path. Resolve the
@@ -332,7 +369,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   EvolveGroup group;
   group.prepare(p,id,e);
   if (!group.memoryCount && !group.pitchCount && !group.startCount &&
-      !(group.velocityCount && e.velocity) && !(group.count && (e.timing || e.activity))) return false;
+      !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity)) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
@@ -346,12 +383,13 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
       const auto frames=evolveStartFrames(p,row,transpose,start);
       d.startMicros=SampleStart::micros(frames,p.instruments[row.instrument].chip.sample.sampleRate);
     }
-    if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;
-    if (group.position[i]) {
-      d.rest=group.rests(e,i,e.frozenTick);
-      const float timing=evolveTimingMs(e,group,i,e.frozenTick);
-      d.micros=int16_t(std::lround(1000.f*noteTimingMs(row,timing)));
+    if (group.timingPosition[i] && e.timing) {
+      const float timing=evolveTimingMs(e,group,i,e.frozenTick,p.tickRate);
+      d.micros=int32_t(std::lround(1000.*combinedTimingMs(row,e,timing)));
+      d.wideTiming=d.micros && (d.wideTiming || e.timingMode);
     }
+    if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;
+    if (group.position[i]) d.rest=group.rests(e,i,e.frozenTick);
     const float memory=group.memoryPosition[i] ? e.memoryGain(e.heldLoad[i]/240.f):1.f;
     const float velocity=evolveMultiplier(e,group,i,e.frozenTick);
     const float amount=velocity*memory;

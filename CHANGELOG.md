@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 28
+
+- Evolve → Timing har Rotate, Random, Wander, Wave och Together. Välj Ahead, Behind eller Both. Tryck på Timing för att visa eller dölja detaljerna. Andra aktiva parametrar fortsätter spela när detaljerna öppnas.
+- Dra mellan 0 och 250 ms med extra plats för 0–30 ms, eller välj ett av sex värden mellan 1/32 och 1 beat. Den nya funktionen stöder enskilda Slice-kommandon upp till chop 128.
+- Förskjutna anslag kan passera steg, fras och Chain. En separat kö håller reda på varje förekomst. Noter i rutnätet och befintlig Microtiming ligger kvar.
+- Äldre projekt öppnar sparad Timing i Classic. För nya rörelser och deras fasta förskjutningar i Save as Phrase används CCT 33. Nytt separat testpaket på Android.
+
 ## AMBR 0.3.0 Preview 27
 
 - Lägg till Velocity för att starta med Rotate 50 %. Tryck på parameterns namn för att byta till Wander, Random eller Classic. En ny fras börjar fortfarande utan Evolve.

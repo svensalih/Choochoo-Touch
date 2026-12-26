@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 28
+
+- Använd Save As före ändringar i äldre projekt. Projekt med nya Timing-lägen eller sparade utökade förskjutningar behöver Preview 28 eller senare. En sparad fraskopia behåller sin tid i ms vid tempobyte. En fryst Evolve-inställning i Beats följer fortfarande tempot.
+- Om två anslag på samma spår ska starta inom ett tick får det ordinarie anslaget företräde. Nästa anslag väntar tills ett tick är ledigt. Ett tick är cirka 31 ms vid 80 BPM. Använd olika spår för samtidiga ljud.
+- En ton kan tidigast spelas vid start. Ingen förinspelad upptakt finns. En sen ton som skulle starta efter Stop eller utanför en avslutad export kan utebli. Redan reserverade sena slag kan höras efter en ändring. Upprepade förskjutningar i fraskopior begränsas vid uppspelning till det större av ett beat och 250 ms, högst 50 tick.
+- Använd vanliga engångsljud eller chops med egna instrumentnummer och angiven volym. Normal spårhastighet och sex tick per steg krävs. En ensam Slice-effekt stöds i de nya lägena. Undvik aktiva Tables, modulation, stretch, loopade instrument och hoppkommandon. Classic har kvar den äldre gränsen inom ett tick.
+- Telefonens ljudutgång, gestmarginaler och stabilitet under långvarig uppspelning behöver fysisk verifiering.
+
 # AMBR 0.3.0 Preview 27
 
 - Ett projekt sparat med Rotate, Wander eller Random kräver Preview 27 eller senare. Välj Save As för att behålla det äldre projektet.

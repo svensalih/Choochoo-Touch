@@ -580,6 +580,11 @@ bool focus(int r,int c) {
     const int id=evolvePanel.action(r);
     return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
       (id==EvolvePanel::Motion && batch.evolveMode==(c+1)%4) ||
+      (id==EvolvePanel::TimePattern && batch.timingMode==c+1) ||
+      (id==EvolvePanel::TimePattern2 && batch.timingMode==(c+4)%6) ||
+      (id==EvolvePanel::TimeSide && batch.timingSide==c) ||
+      (id==EvolvePanel::TimeUnit && batch.timingBeats==c) ||
+      (id==EvolvePanel::Division && batch.evolveTiming==c+1) ||
       (id==EvolvePanel::Order && c==int(batch.evolveFollow)) ||
       (id==EvolvePanel::Switches && (c ? batch.evolveFrozen:batch.evolveBypass)) ||
       (id==EvolvePanel::Transport && !c && selected(30));

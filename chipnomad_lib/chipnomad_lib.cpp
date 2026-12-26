@@ -275,7 +275,8 @@ class EvolveMemory {
       return noteTimingMs(ph.rows[row],0);
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
-    return noteTimingMs(ph.rows[row],evolveTimingMs(ph.evolve,group,row,atAttack(t,id,lookahead)));
+    const auto tick=ph.evolve.timingMode ? atAttack(t,id,0)+lookahead:atAttack(t,id,lookahead);
+    return combinedTimingMs(ph.rows[row],ph.evolve,evolveTimingMs(ph.evolve,group,row,tick,p.tickRate));
   }
   bool rest(Project& p,int t,int id,int row,int lookahead) {
     auto& group=groups[t];

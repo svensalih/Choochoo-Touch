@@ -271,6 +271,20 @@ struct InteractionPending {
   bool protect;
 };
 
+// Source-grid reservations live on the transport, never in the saved phrase.
+// A slot owns one occurrence, even when Cycle repeats the same source note.
+struct TimingReservation {
+  uint64_t grid;
+  int song,chain,step,phrase,source;
+  CyclePhase phase;
+  double remaining;
+  bool pending,claimed;
+};
+struct TimingQueue {
+  static constexpr int slots=32;
+  TimingReservation hits[slots];
+  unsigned pending;
+};
 struct PlaybackState {
   Project* p;
   const PreparedBlends* blends;
@@ -278,6 +292,7 @@ struct PlaybackState {
   uint32_t blendErrorCount;
   PlaybackTrackState tracks[PROJECT_MAX_TRACKS];
   DriftTimeline driftTimeline[PROJECT_MAX_TRACKS];
+  TimingQueue timing[PROJECT_MAX_TRACKS];
   PlaybackTrackState layerTracks[PROJECT_MAX_TRACKS][INSTRUMENT_LAYER_COUNT];
   uint8_t layerTrackMask;
   PlaybackChipState chips[PROJECT_MAX_CHIPS];

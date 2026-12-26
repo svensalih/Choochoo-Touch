@@ -58,6 +58,7 @@ static bool originalBatch() {
       !memcmp(e.heldLoad,next.heldLoad,sizeof(e.heldLoad)) &&
       e.pitchDirection==next.pitchDirection && e.semitones==next.semitones &&
       e.startMs==next.startMs && e.velocity==next.velocity && e.velocityMode==next.velocityMode && e.timing==next.timing &&
+      e.timingMode==next.timingMode && e.timingDirection==next.timingDirection && e.timingBeats==next.timingBeats &&
       e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
       e.activity==next.activity && e.followVelocity==next.followVelocity && e.duration==next.duration &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
@@ -192,12 +193,19 @@ struct RhythmControl {
   // is used by the thumb and by taps, including both endpoints.
   bool pitch() const { return field==&batch.evolvePitch; }
   bool progressive() const { return (pitch() && !batch.evolveSemitones) || field==&batch.endMs || (field==&batch.driftAmount && !batch.driftBeats); }
+  bool wideMs() const { return field==&batch.evolveTiming && !batch.timingBeats && batch.timingMode; }
   int thumb() const {
+    if (wideMs()) return value()<=30 ? int(std::lround(value()*127.5/30)):
+      int(std::lround(127.5+(value()-30)*127.5/(high-30)));
     return progressive() ? int(std::lround(255.*std::sqrt(value()/double(high)))):
       scale(value()-low,high-low+1,255);
   }
   int at(int x,int width) const {
     if (pitch() && batch.evolveSemitones) return 100*scale(x,width,high/100);
+    if (wideMs()) {
+      const double u=std::clamp(x/double(std::max(1,width-1)),0.,1.);
+      return int(std::lround(u<=.5 ? 60*u:30+(u-.5)*2*(high-30)));
+    }
     if (!progressive()) return low+scale(x,width,high-low);
     const double t=std::clamp(x/double(std::max(1,width-1)),0.,1.);
     return std::max(low,int(std::lround(high*t*t)));
@@ -210,11 +218,17 @@ struct RhythmControl {
       if (v==49) v=0; // one position below 50% clears this override
     }
     if (field==&batch.driftAmount && *field!=v) batch.driftAlternate=-1;
+    if (field==&batch.evolveTiming && *field!=v) batch.timingAlternate=-1;
     *field=v;
     if (driftMenu) batch.driftBypass=false;
     if (evolveMenu) {
       batch.evolveBypass=false;
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
+      if (finish && field==&batch.evolveTiming && !v) {
+        batch.timingMode=EvolveSettings::Turn;
+        batch.timingSide=batch.timingBeats=0;
+        batch.timingAlternate=-1;
+      }
       // Keep all physical rows fixed until the finger lifts, even at zero.
       if (finish) layoutEvolve();
     }
@@ -236,9 +250,10 @@ static RhythmControl rhythmControl(int r) {
     if (r==1 && (batch.evolveStarts || batch.evolveStartMs || shown)) return {&batch.evolveStartMs,0,SampleStart::maxMs};
     if (r==2 && (batch.evolvePitches || batch.evolvePitch || shown)) return {&batch.evolvePitch,0,EvolveSettings::maxPitch};
     if (!shown && batch.onlySampleControls() && ((r==3 && !batch.evolveVelocity && !batch.evolveVelocityHits) ||
-        (r==4 && !batch.evolveTiming) || (r==5 && !batch.evolveActivity))) return {};
+        (r==4 && !batch.evolveTiming && !batch.evolveVelocityHits) || (r==5 && !batch.evolveActivity))) return {};
     if (r==3) return {&batch.evolveVelocity,0,100};
-    if (r==4) return {&batch.evolveTiming,0,EvolveSettings::maxTimingMs};
+    if (r==4) return {&batch.evolveTiming,0,!batch.timingMode ? EvolveSettings::legacyTimingMs:
+        batch.timingBeats ? EvolveSettings::maxBeatIndex:EvolveSettings::maxTimingMs};
     if (r==5) return {&batch.evolveActivity,0,100};
     if (r==EvolvePanel::Memory) return {&batch.evolveMemory,0,EvolveSettings::maxMemory};
     if (r==EvolvePanel::Healing && !batch.evolveFrozen) return {&batch.evolveHealing,0,4};
@@ -300,6 +315,7 @@ static bool canAddEvolve(int id) {
   auto control=rhythmControl(id);
   if (!control.field || control.value()) return false;
   if (id==EvolvePanel::Velocity) return batch.velocityHits()>0;
+  if (id==EvolvePanel::Timing) return batch.timingHits()>0;
   if (id==EvolvePanel::Activity) return batch.evolveReachable>=2;
   if (id==EvolvePanel::Memory) return batch.evolveStarts>0 && !batch.evolveFrozen;
   if (id==EvolvePanel::Start) return batch.evolveStarts>0;
@@ -310,7 +326,8 @@ static void layoutEvolve() {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
   panel.size=0;
-  panel.classic=batch.evolveReachable || batch.evolveMode==EvolveSettings::Classic;
+  panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
+  const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
   panel.append(E::Title);
   // Follow is always available on Activity. Keep its shortcut on Velocity
   // whenever the extra row fits above the transport.
@@ -322,6 +339,13 @@ static void layoutEvolve() {
     if (id!=panel.detail) return;
     panel.append(E::Help);
     if (id==E::Velocity) panel.append(E::Motion);
+    if (id==E::Timing) {
+      panel.append(E::TimePattern);
+      panel.append(E::TimePattern2);
+      panel.append(E::TimeSide);
+      panel.append(E::TimeUnit);
+      if (batch.timingBeats) panel.append(E::Division);
+    }
     if (id==E::Pitch) panel.append(E::Direction);
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
     if ((id==E::Activity || (id==E::Velocity && shortcut)) && batch.canFollowVelocity()) panel.append(E::Order);
@@ -329,7 +353,11 @@ static void layoutEvolve() {
   bool add=false;
   for (auto param:evolveParameters) {
     auto control=rhythmControl(param.id);
-    if (control.field && control.value()) appendControl(param.id);
+    if (control.field && control.value()) {
+      // Expanded Timing borrows the other parameter rows. Tap the name
+      // again to restore the complete list without closing the editor.
+      if (!showTiming || param.id==E::Timing) appendControl(param.id);
+    }
     else if (canAddEvolve(param.id)) add=true;
   }
   if (panel.removable() && panel.rowFor(panel.detail)<0) panel.detail=0;
@@ -372,7 +400,11 @@ static const char* evolveHint(int row) {
     case EvolveSettings::Random: return "Random each cycle";
     default: return "Original curve";
     }
-  case 4: return "Earlier / later";
+  case 4: {
+    constexpr const char* hints[]={"Original curve","Rotate offsets","New each cycle",
+      "Each hit drifts","Wave across hits","Move together"};
+    return hints[batch.timingMode];
+  }
   case 5: return "% of hits resting";
   case EvolvePanel::Memory: return batch.evolveFrozen ? "Held per row":"Rests restore hits";
   case EvolvePanel::Healing: return "Skipped turns to full";
@@ -415,7 +447,8 @@ static int evolveHits(int id) {
   if (id==E::Start || id==E::Memory) return batch.evolveStarts;
   if (id==E::Pitch) return batch.evolvePitches;
   if (id==E::Velocity) return batch.velocityHits();
-  if (id==E::Timing || id==E::Activity) return batch.evolveReachable;
+  if (id==E::Timing) return batch.timingHits();
+  if (id==E::Activity) return batch.evolveReachable;
   return batch.evolveTotal;
 }
 static const char* batchText(int r,int c) {
@@ -442,7 +475,16 @@ static const char* batchText(int r,int c) {
     case EvolvePanel::Memory: return batch.evolveMemory ? number("Memory  %d %%",batch.evolveMemory):"Memory  Off";
     case EvolvePanel::Healing: return batch.evolveHealing ? number("Healing  %d turns",1<<batch.evolveHealing):"Healing  1 turn";
     case 3: return batch.evolveVelocity ? number("Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
-    case 4: return batch.evolveTiming ? number("Timing  +/- %d ms",batch.evolveTiming):"Timing  Off";
+    case 4: {
+      if (!batch.evolveTiming) return "Timing  Off";
+      const char* sign=batch.timingSide==EvolveSettings::Ahead ? "-":
+                       batch.timingSide==EvolveSettings::Behind ? "+":"+/- ";
+      if (batch.timingBeats) {
+        constexpr const char* beat[]={"","1/32","1/16","1/8","1/4","1/2","1"};
+        snprintf(buf,sizeof(buf),"Timing  %s%s Beat",sign,beat[batch.evolveTiming]);
+      } else snprintf(buf,sizeof(buf),"Timing  %s%d ms",sign,batch.evolveTiming);
+      return buf;
+    }
     case 5: return batch.evolveActivity ? number("Activity  %d %%",batch.evolveActivity):"Activity  Off";
     case EvolvePanel::Direction: {
       static constexpr const char* directions[]={"Both","Up","Down"};
@@ -454,6 +496,14 @@ static const char* batchText(int r,int c) {
     case 9: {
       if (!batch.evolveOn()) return "Evolve off";
       if (!batch.hasEvolveTarget()) return "No reachable hits";
+      if (evolvePanel.detail==EvolvePanel::Timing) {
+        if (!batch.timingMode) return "Classic  max 30 ms";
+        if (batch.timingBeats) {
+          const auto e=batch.evolveValues(true);
+          return number("Up to %d ms",int(std::lround(e.timingLimitMs(chipnomadState->project.tickRate))));
+        }
+        return batch.timingSide==1 ? "Earlier only":batch.timingSide==2 ? "Later only":"Earlier and later";
+      }
       if (batch.onlyMemory() || evolvePanel.detail==EvolvePanel::Memory) {
         if (batch.evolveBypass) return "Memory bypassed";
         if (batch.evolveFrozen) return "Frozen per row";
@@ -474,6 +524,20 @@ static const char* batchText(int r,int c) {
       if (!evolveLive(status,batchTrack,batchPhrase)) return "Waiting for phrase";
       const auto& now=status.evolve[batchTrack];
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
+    }
+    case EvolvePanel::TimePattern: {
+      constexpr const char* modes[]={"Rotate","Random","Wander"};
+      return modes[c];
+    }
+    case EvolvePanel::TimePattern2: {
+      constexpr const char* modes[]={"Wave","Together","Classic"};
+      return modes[c];
+    }
+    case EvolvePanel::TimeSide: return c==1 ? "Ahead":c==2 ? "Behind":"Both";
+    case EvolvePanel::TimeUnit: return c ? "Beats":"ms";
+    case EvolvePanel::Division: {
+      constexpr const char* labels[]={"1/32","1/16","1/8","1/4","1/2","1"};
+      return labels[c];
     }
     case EvolvePanel::Motion: {
       constexpr const char* modes[]={"Rotate","Wander","Random","Classic"};
@@ -522,8 +586,8 @@ static const char* batchText(int r,int c) {
         snprintf(buf,sizeof(buf),"Velocity  %d of %d",batch.velocityHits(),batch.evolveTotal);
         return buf;
       }
-      if (batch.evolveTiming && batch.evolveReachable<batch.evolveTotal && !batch.evolvePitch) {
-        snprintf(buf,sizeof(buf),"Timing  %d of %d",batch.evolveReachable,batch.evolveTotal);
+      if (batch.evolveTiming && batch.timingHits()<batch.evolveTotal && !batch.evolvePitch) {
+        snprintf(buf,sizeof(buf),"Timing  %d of %d",batch.timingHits(),batch.evolveTotal);
         return buf;
       }
       if (canSaveEvolvedPhrase()) return "Original stays intact";
@@ -887,7 +951,7 @@ static void batchTap(int r,int c) {
         batch.evolveFrozenTick=0;
         batch.evolveBypass=false;
       } else {
-        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveVelocity && !batch.evolveStartMs && !batch.evolvePitch && !batch.evolveMemory) || batch.evolveBypass) {
+        if (!batch.evolveOn() || (!batch.evolveCount && !batch.evolveVelocity && !batch.evolveTiming && !batch.evolveStartMs && !batch.evolvePitch && !batch.evolveMemory) || batch.evolveBypass) {
           screenMessage(MESSAGE_TIME,"Enable Evolve first");
           return;
         }
@@ -1024,6 +1088,23 @@ static void evolveTap(int physical,int c) {
   if (id==E::Add) {
     evolvePanel.detail=0;
     evolvePanel.picking=!evolvePanel.picking;
+  } else if (id>=E::TimePattern && id<=E::Division) {
+    if (id==E::TimePattern || id==E::TimePattern2) {
+      const int mode=id==E::TimePattern ? c+1:(c+4)%6;
+      if (!mode) {
+        batch.timingUnit(false,chipnomadState->project.tickRate);
+        batch.evolveTiming=std::min(batch.evolveTiming,EvolveSettings::legacyTimingMs);
+        batch.timingSide=0;
+        batch.timingAlternate=-1;
+      }
+      batch.timingMode=uint8_t(mode);
+    } else if (id==E::TimeSide) {
+      if (!batch.timingMode && c) batch.timingMode=EvolveSettings::Turn;
+      batch.timingSide=uint8_t(c);
+    } else if (id==E::TimeUnit) batch.timingUnit(c,chipnomadState->project.tickRate);
+    else rhythmControl(E::Timing).set(c+1);
+    batch.evolveBypass=false;
+    rhythmDirty=true;
   } else if (id==E::Motion) {
     batch.evolveMode=uint8_t((c+1)%4);
     batch.evolveBypass=false;
