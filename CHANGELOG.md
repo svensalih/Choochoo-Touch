@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 31c · Stabilisering och BPM
+
+- **Detect** provar även förändringar i frekvensinnehållet när den första analysen saknar tydlig puls. **Estimate** flaggar ett försiktigare förslag i Evolve och Instrument. Beat visar pågående analys och skäl till uteblivet förslag. Misslyckad omanalys bevarar tidigare källtempo.
+- **Song beats** släpper gamla markeringar när låttempot ändras. Grid, millisekunder och frysta gränser ligger kvar. Lokal redigering begränsar omräkningen till spår som använder den redigerade frasen. Projektets tonart uppdaterar alla spår.
+- Testets Batch-initialisering anger typen explicit för Ubuntus GCC. Android 8+, ARM64, separat testpaket med versionskod 110. Oförändrat projektformat CCT 37. [Guide](docs/AMBR_EVOLVE.md#beat-selection).
+
 ## Förstudie inför Preview 31c · Stabilisering
 
 - Reproducerade felet i Ubuntus testbygge och provade en separat testkopia med explicit typ.

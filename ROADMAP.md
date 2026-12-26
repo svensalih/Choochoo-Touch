@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31b · Separat testgren
+Android · 0.3.0 Preview 31c · Separat testgren
+
+## Preview 31c · Stabilisering och BPM
+
+Utökad tempoanalys i Beat och Instrument, mer återkoppling vid Detect, rättad markering för Song beats och färre omräkningar vid förhandslyssning. [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Testprotokoll](TESTING.md#preview-31c).
+
+**Nästa avstämning.** Utvärdera egna samplingar på telefon, särskilt svaga slag, ändringar i låttempo och redigering under belastning. Följ upp tillsammans med kvarvarande prov från 31a och 31b. Activity väntar på nytt klartecken.
 
 ## Inför Preview 31c · Stabiliseringsanalys
 

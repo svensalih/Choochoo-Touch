@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 31c
+
+**Tempo.** [Analysatorn](tracker/src/touch_tempo_detect.h) används av Instrument och Beat. Den tidigare trebandspassagen får första försöket. Vid oklar puls mäts positiva spektralförändringar i ett Hann-fönster över 512 nedprovade ramar var tionde millisekund. Beräkningen använder redan inkluderade Signalsmith Linear, summerar kanalernas effekt och jämför mot föregående spektrums närliggande frekvenser. En lokal tröskel filtrerar topparna före den befintliga periodanalysen. Inga intervall räknas över luckor mellan utdragen. Båda metoderna kräver minst fyra anslag. Motstridiga tempon i början och slutet kan fortfarande ge Tempo varies. Extraanalysen sker på befintlig bakgrundstråd och kan avbrytas.
+
+**Utkast.** Ett spektralt förslag visas som Estimate. En begäran om ny analys går via Queued och Working. Ett tidigare giltigt BPM ligger kvar om omanalysen misslyckas. Manuell inmatning har företräde. Tillfällig säkerhetsmarkering och manuell placering av ettan i pågående redigering ändrar inga CCT-fält. Godkända värden lagras i befintliga fält.
+
+**Realtid.** [readingStamp](chipnomad_lib/evolve_cut.h) tar med samma avrundade låttempo som längdberäkningen för rörliga utsnitt i Song beats. Både motor och visning kontrollerar detta inklusive fördröjda anslag. [applyRhythm](chipnomad_lib/chipnomad_lib.cpp) räknar om grupper med den redigerade frasens ID på alla berörda spår. Byte av projekttonart och full publicering invaliderar fortfarande alla grupper. Ingen ny allokering i renderingen.
+
 # AMBR 0.3.0 Preview 31b
 
 ## Beat Selection

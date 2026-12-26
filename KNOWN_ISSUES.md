@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 31c
+
+- Den rapporterade inspelningen fanns inte kvar. Prova egna ljud. Estimate är ett förslag och kan följa en underdelning eller en annan puls. Beat söker en jämn puls på ungefär 40–220 BPM. Ett enda tempo fungerar dåligt vid stora tempoväxlingar. Kortare ljud än 1,5 sekunder kräver ett manuellt värde.
+- När ett Song beats-utsnitt inte ryms används radens fasta utsnitt eller originalet enligt tidigare uppspelningsregel. Rörliga markeringar förnyas på nästa användbara anslag.
+- Enstaka tidsöverskridanden förekom i Linuxmätningen. Lyssningsprov, faktisk installation, Androidlatens och belastning vid långa samplingar på telefon återstår.
+- CCT 37 kräver minst Preview 31b. Behåll tidigare installation och använd Save As med nya filer vid test.
+
 # AMBR 0.3.0 Preview 31b
 
 - Beat använder en jämn puls i 4/4 och kan välja upptakten, halvt eller dubbelt tempo. Kontrollera Hear beat 1 och justera markören. Variabelt tempo över en hel inspelning kräver ofta Transient i stället. Automatisk analys kräver minst 1,5 s. Beat stöder 8–192 kHz mono eller stereo.

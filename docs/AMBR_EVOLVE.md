@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31b
+# Evolve i AMBR 0.3.0 Preview 31c
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -106,10 +106,27 @@ Välj **Save As** för att behålla det äldre projektet och spara sedan via Son
 1. Börja med en egen sampling, Speed 100 %, framåt, normal tonhöjd, utan Loop, Stretch, Tables eller rad-FX. Lägg samma instrument på raderna 01, 05, 09 och 13 i en vanlig 16-stegsfras. Vill du alltid behålla det första slaget, markera bara 05, 09 och 13.
 2. Välj **Phrase → Menu → Evolve → + Parameter → Sample Start → Whole Sample → Beat**. Om Sample Start redan är aktivt, tryck på dess namn och välj Whole Sample. Tryck Play. För ett tydligt första försök, använd **Random, Each hit, Amount 100 %, Grid, 1 Beat**. Duration 1 Bar och Recovery Off finns via **< Evolve**.
 3. Tryck på källans BPM eller indelningen under vågformen. **Hear beat 1** spelar ett slag från den markerade ettan vid ljudets naturliga hastighet. Börjar takten fel, dra fliken **1** längst upp på vågformen och lyssna igen. **Beat 1** öppnar exakt inmatning i ms från det trimmade ljudets början. Tryck **Set**. Du kan även nypa för att zooma.
-4. Om de första strecken stämmer men de sista hamnar fel, tryck på **Source** och ange källtempot, exempelvis 86.4. Välj **Half** om 80 BPM visas som 160. **Double** gör motsatsen. **Detect** gör en ny uppskattning och ersätter även den manuella ettan. **Set source BPM** används när analysen saknar säkert tempo. Vid varierande tempo kan ett enda rutnät bara passa en del av ljudet.
+4. Om de första strecken stämmer men de sista hamnar fel, tryck på **Source** och ange källtempot, exempelvis 86.4. Välj **Half** om 80 BPM visas som 160. **Double** gör motsatsen. **Detect** gör en ny uppskattning. En etta som du själv flyttat i utkastet ligger kvar. Om analysen misslyckas behåller du det tidigare tempot. Välj **Set source BPM** för att skriva in ett värde. Vid varierande tempo kan ett enda rutnät bara passa en del av ljudet.
 5. Välj indelning för att återgå. Siffran inom parentes är antalet tillgängliga utsnitt före begränsning med Amount. Byt referensrad med **Row**. Varje instrument har egen etta och eget tempo i frasen. På en delad fras följer ändringarna med till samtliga ställen som använder den.
 6. Avgränsa med **From** och **To**. Flytta gränserna längre ned i vågformen om de ligger under ettan. Strecken ligger kvar i samma fas. Om **No full beat** visas, bredda området eller korta indelningen eller längden. Vid flera instrument visar Apply vilken rad som saknar ett giltigt val. Åtgärda den före Apply eller Freeze.
 7. Vänta tills de önskade raderna spelats med de nya värdena. **Freeze → Apply** håller kvar det du hörde. **Freeze → < Evolve → Save as Phrase** skapar en fristående fras med fasta utsnitt. **Cancel** tar tillbaka utkastet.
+
+### Läs av Detect
+
+Tryck på BPM-raden under vågformen i **Whole Sample → Beat**. Här gäller BPM originalinspelningen. Projektets tempo ändras separat.
+
+| Text i appen | Vad du kan göra |
+| --- | --- |
+| Analysing... | Analysen arbetar i bakgrunden. Du kan ange eget BPM under tiden. |
+| Source | Lyssna på **Hear beat 1** och kontrollera var markörerna hamnar. |
+| Estimate eller ~ | En svagare puls gav ett förslag. Jämför början och slutet av loopen. Korrigera med Half, Double eller tryck på siffran. |
+| No pulse - tap BPM | En återkommande puls kunde inte bekräftas. Tryck på **Set source BPM** eller prova Transient. |
+| BPM kept | Inget användbart nytt förslag. Ditt tidigare värde står kvar. |
+| Need 1.5 s or more | Välj en längre del med minst fyra tydliga slag. |
+| Tempo varies | Prova en jämnare del av inspelningen eller välj Transient. |
+| No fit - original / fixed | I sparat läge ryms inget helt utsnitt. Originalet eller radens fasta utsnitt används. Välj kortare längd. |
+
+**Song beats** räknar om längden när du ändrar projektets tempo. Markeringen hämtas från nästa spelade anslag. Ett redan fryst utsnitt behåller sina exakta gränser.
 
 ### Källa, längd och tempo
 
@@ -123,7 +140,7 @@ En takt i detta rutnät är fyra fjärdedelar. För åtta exakta takter, med ett
 
 Exempel med ett källslag vid 120 BPM. Vid originaltonhöjd är det 500 ms. Lägger du en not på varje fjärdedel vid 80 BPM i projektet är det 750 ms mellan noterna. Då återstår 250 ms till nästa not. Vid 160 BPM kan nästa not avbryta efter 375 ms. För att höra en hel källtakt, prova **1 Bar** och bara en not på rad 01 i varje takt med samma källtempo och projekttempo. Längre utsnitt kräver plats före nästa not. Pitch, Drift och Timing kan också påverka den hörda längden.
 
-**Spara med Save As.** Projekt med aktiv Beat använder CCT 37 och kräver Preview 31b. Behåll din äldre projektkopia och originalfilerna.
+**Spara med Save As.** Projekt med aktiv Beat använder CCT 37 och kräver minst Preview 31b. Behåll din äldre projektkopia och originalfilerna.
 
 ## Transient och Natural Length
 
