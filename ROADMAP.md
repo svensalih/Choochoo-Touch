@@ -33,6 +33,25 @@ Tryck på namnet **Timing** för att visa rörelsemönster, riktning och enhet. 
 
 **Verifiera före integration.** Prova alla 30 kombinationer med åtta hi-hats på vartannat steg mot en stadig kick. Kontrollera Duration, Recovery, tempobyten och samspel med Microtiming, Swing och Drift. Definiera hur samtidiga anslag hanteras på samma spår. Testa slag som byter ordning eller passerar gränser för takt, Phrase och Chain utan oavsiktliga bortfall eller dubbleringar. Kontrollera Freeze, Save as Phrase och återöppning med gamla och nya projekt. Dagens fraskopia lagrar mikrosekunder i ett signerat 16-bitarsfält. Utred hur större förskjutningar ska sparas utan överflöde eller precisionsförlust.
 
+### Evolve → Pitch och Instrument → Root Note • planerat
+
+Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both. Visa skala och rörelsemönster när användaren trycker på Pitch. Ändringar ska höras från nästa berörda anslag.
+
+1. **Instrument → Root Note.** Ange samplingens klingande ton och oktav vid originalhastighet. Tillåt manuell inmatning och korrigering. Om en inspelad F-ton spelas på C-4 ska skalberäkningen utgå från F. Att ange grundton ska i sig lämna ljudfilen, C-4-hastigheten och befintliga noter orörda.
+2. **Instrument → Root Note → Auto Detect.** Analysera det aktiva sampleområdet lokalt på telefonen utanför ljudtråden. Föreslå ton och oktav, visa osäkerhet och låt användaren provlyssna, korrigera, godkänna eller avbryta. Vid otydlig ton, exempelvis brus, slagverk eller ackord, behåll tidigare värde och erbjud manuellt val. För ljud utan säker grundton ska relativa intervall vara möjliga. Hela ackordsamplingen transponeras tillsammans.
+3. **Project Key.** Välj gemensam grundton och skala för projektets Evolve Pitch. Låt varje Phrase följa projektet med Inherit eller välja egen grundton och skala, inklusive Free. Ändrad projekttonart påverkar bara ärvande fraser. Återgång till Inherit ska direkt följa aktuell projekttonart. Behåll tidigare projekts fria tonhöjdsrörelse tills användaren väljer skala.
+4. **Scale.** Erbjud Free för steglös rörelse, Chromatic för alla halvtoner, Major, Minor, Pentatonic i dur och moll, Blues samt Custom. I Custom väljs tillåtna toner med direkttryck på de tolv tonnamnen. Kräv minst en ton. Respektera riktning och intervall. Visa när inget giltigt mål finns.
+
+| Rörelsemönster | Pitch på markerade noter |
+|---|---|
+| Rotate | Fördela om tonhöjdsförändringarna i turordning. |
+| Random | Ge varje not ett eget slumpat, tillåtet mål per Evolve-cykel. |
+| Wander | Låt varje not vandra självständigt från sin föregående ton till närliggande tillåtna toner. |
+| Wave | Låt en stigande och fallande rörelse passera genom noterna i frasordning. |
+| Together | Transponera alla lika mycket. Välj ett gemensamt intervall som fungerar för alla toner eller visa att ett sådant saknas. |
+
+**Verifiera före integration.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.
