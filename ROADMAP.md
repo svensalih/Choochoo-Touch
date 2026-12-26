@@ -97,6 +97,24 @@ Visa **Source** och styrka för nya anslag när Fill eller Mutation används. **
 
 Prioritera Fill med Repeat och Ghost Notes, följt av Existing, Mutation och Scale. Håll nya slag tillfälliga under uppspelning. Freeze ska hålla kvar variationen. Först Save as Phrase skriver in slagen i en ny redigerbar kopia. Kontrollera reproducerbarhet, Cancel, Undo, öppning efter sparning, tomma urval, täta slag, långa ljud på samma spår och samspelet med Memory och Healing.
 
+### Evolve → Memory • planerat
+
+Öppna Memory på spåret som ska påverkas. Visa alltid riktningen med spårnummer och namn, exempelvis **T1 Kick → T4 Piano**. Tryck direkt på källan eller effektnamnet för att byta. Hela kopplingen ska gå att skapa, höra och ta bort i Memory utan att öppna Mixer.
+
+| Val | Funktion |
+|---|---|
+| Source | Välj Self för egna anslag eller ett annat spår som källa. Börja med en källa per koppling. |
+| Target | Välj parametern på mottagarspåret. Tryck på + Target för att lägga till fler samtidiga mål. |
+| Amount | Dra på varje måls värde för att ställa dess egen riktning och maximala påverkan. Visa tecken och relevant enhet. Noll lämnar grundvärdet orört. |
+| Build | Välj hur många källanslag som krävs för full påverkan utan mellanliggande återhämtning. Planerat intervall 1–128 Hits. |
+| Healing | Välj återhämtning i Beats eller Bars. Behåll Turns för befintligt beteende vid missade speltillfällen. |
+
+**En källa, flera mål.** Alla mål delar samma minne, Build och Healing. Med Build 8 Hits och Healing 4 Bars kan varje kick gradvis sänka pianots Cutoff, öka Reverb och sänka Pitch. När kicken vilar återgår alla tre mot sina grundvärden. Visa källans anslag, minnets aktuella nivå i procent och status som Building, At limit, Recovering eller Frozen. Skilj varje måls faktiska förändring från inställt maxvärde. Låt användaren jämföra med Bypass och ta bort ett mål utan att övriga återställs.
+
+**Utvecklingsordning.** Verifiera först Velocity, Filter Cutoff och Resonance med två samtidiga mål. Utöka sedan med Pitch, Timing och Sample Start, därefter Activity och Age samt Reverb, Delay, Pan och Saturation. Verifiera styrning och enheter mot ljudmotorn för varje mål. Samordna med Interaction för att undvika dubbel påverkan. Bevara gamla projekts nivåer, frysningar och spårkopplingar.
+
+**Telefonprov.** Låt en testperson koppla T1 Kick till T4 Piano, sänka Cutoff och höja Reverb utan instruktioner. Kontrollera att personen kan identifiera källa, mottagare, riktning och återhämtning med en blick. Prova glesa och täta slag, vila, byte av källa, Freeze, Cancel, Apply, Undo och återöppning. Kontrollera att ett annat spår med samma instrument förblir opåverkat och att inga klick eller ljudglapp tillkommer.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.

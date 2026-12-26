@@ -1,5 +1,6 @@
 ## Planering under telefonproven av Preview 25a
 
+- Planerade direkt spårkoppling i Memory med Source, Target, Amount, Build och Healing samt flera samtidiga mål med egen styrka och riktning.
 - Planerade sex urvalslägen, Thin, Build och Protect för Evolve Activity. Planen omfattar även Fill, Ghost Notes och Mutation med källorna Repeat, Existing och Scale.
 - Planerade fem rörelsemönster för Sample Start med valbart intervall i ms eller procent, direktredigering på vågformen och individuell förflyttning inom varje chop.
 - Lade till fem rörelsemönster för Pitch, skalor med Custom, gemensam projekttonart med undantag per Phrase samt manuell Root Note och Auto Detect i Instrument i utvecklingsplanen.
