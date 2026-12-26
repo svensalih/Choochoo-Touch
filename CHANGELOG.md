@@ -1,3 +1,7 @@
+## Förstudie för Preview 30a • Musical Key Detection
+
+- [Teknisk analys](docs/AMBR_MUSICAL_KEY.md), fristående WAV-prov och reproducerbara kontroller av tonarter, Root Note och Evolve Pitch. Ingen ändring av Androidappen, ljudmotorn, filformatet eller APK:n.
+
 ## AMBR 0.3.0 Preview 30
 
 - Evolve → Pitch har fått Rotate, Random, Wander, Wave och Together. Ny Pitch börjar med Rotate och ±5 halvtoner. Tidigare fraser öppnas med Classic.

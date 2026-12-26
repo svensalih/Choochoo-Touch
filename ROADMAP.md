@@ -2,9 +2,13 @@
 
 Android · 0.3.0 Preview 30 · Separat testgren
 
+## Förstudie för Preview 30a • Musical Key Detection
+
+[Studie och provsida](docs/AMBR_MUSICAL_KEY.md). Auto Detect i Preview 30 söker en enskild ton. Nästa föreslagna försök skiljer Root Note från tonart och visar dur och parallellmoll tillsammans när flera toner hörs. Prova först med några egna musikavsnitt. Avvakta nytt klartecken och rekommendera nivå före en appändring. Behåll Sample Start i fortsatt plan.
+
 ## Preview 30 • Evolve Pitch
 
-Fem rörelser, skala från Project Key eller ett lokalt val för frasen. Custom redigeras direkt på tonnamnen. [Användarguiden](docs/AMBR_EVOLVE.md#pitch) visar hur du når en bestämd ton från en inspelad grundton. [Telefonprov](TESTING.md) för spelkänsla, tonart, chops och äldre projekt återstår. Nästa planerade område är Sample Start.
+Fem rörelser, skala från Project Key eller ett lokalt val för frasen. Custom redigeras direkt på tonnamnen. [Användarguiden](docs/AMBR_EVOLVE.md#pitch) visar hur du når en bestämd ton från en inspelad grundton. [Telefonprov](TESTING.md) för spelkänsla, tonart, chops och äldre projekt återstår. Sample Start följer efter utvärderingen av tonartsanalys.
 
 ## Preview 29 • Root Note
 

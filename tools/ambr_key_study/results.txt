@@ -1,0 +1,48 @@
+silence                    windows=5 ms=220 rootMidi=0
+single sine 440 Hz         windows=5 ms=220 rootMidi=69
+stationary triad           windows=5 ms=220 rootMidi=0
+two stationary sections    windows=5 ms=220 rootMidi=0
+trim inside first          windows=5 ms=220 rootMidi=69
+trim inside second         windows=5 ms=220 rootMidi=72
+loud bass plus triad       windows=5 ms=220 rootMidi=45
+PitchPlan relative major/minor, known roots: 432 equal pairs; unknown: 36 different pairs
+fixture       n  raw1  suggest  offRef  uncertain  abstain  pair  anyShown
+base          24  24  9  0  15  0  24  24
+detuned       24  24  8  0  16  0  24  24
+overtones     24  24  12  0  12  0  24  24
+noise         24  24  0  0  24  0  24  24
+anti          24  24  9  0  15  0  24  24
+weakTonic     24  21  0  0  24  0  24  24
+dominant      24  24  0  0  24  0  24  24
+relative      24  0  20  20  4  0  24  24
+shifted       24  0  0  0  0  24  0  0
+Ties on best binary scale coverage: 24 of 24
+short              short -
+silence            weak -
+noise              weak -
+singleTone         sparse -
+stationaryTriad    sparse -
+loudBass           sparse -
+antiPhase          uncertain 5,14
+twoSections        split -
+equalChromatic     sparse -
+percussive         weak -
+relativeTie        uncertain 9,18
+flatRelative       sparse -
+8000 Hz D minor uncertain 5,14
+16000 Hz D minor uncertain 5,14
+22050 Hz D minor uncertain 5,14
+44100 Hz D minor uncertain 5,14
+48000 Hz D minor uncertain 5,14
+96000 Hz D minor uncertain 5,14
+192000 Hz D minor uncertain 5,14
+PCM 16/24, mono/stereo, invalid headers, bounds and truncation OK
+
+Separate measurement: Linux x86_64, g++ 14.2 -Os, fft_cost.cpp
+rate= 44100 n=16384 PCM_bytes=1411200 80_FFT_median_ms=28.45
+rate= 48000 n=16384 PCM_bytes=1536000 80_FFT_median_ms=32.29
+rate= 96000 n=32768 PCM_bytes=3072000 80_FFT_median_ms=35.67
+rate=192000 n=65536 PCM_bytes=6144000 80_FFT_median_ms=187.45
+Only the forward transforms, not the complete pipeline.
+
+Offline Chromium OK: 16/24-bit, anti-phase stereo, change key, bounds, abort, invalid file, 320-591 px, no external requests

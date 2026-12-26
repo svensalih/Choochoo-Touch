@@ -1,3 +1,10 @@
+# Förstudie för Preview 30a • Musical Key Detection
+
+- [Studie](docs/AMBR_MUSICAL_KEY.md) och [mätvärden](tools/ambr_key_study/results.txt). Linuxprov med Preview 30:s detektor och 468 jämförelser av tillåtna intervall i PitchPlan. 216 syntetiska testfall för dur och moll, ytterligare kontroller för bland annat tystnad, enskilda toner, ackord, motfas och olika tonala avsnitt. Tidsprov av befintligt FFT-bibliotek.
+- Fristående prototyp i Chromium utan nätverk. Filval, analys, rensning, intervall, avbrott, 16/24-bitars PCM och fyra skärmbredder. Den publicerade appen har inte ändrats. Ingen ny APK.
+- [ ] Öppna den nedladdade HTML-filen på en telefon. Prova egna musikavsnitt och anteckna vilka förslag som går att använda i en annan fras. Jämför minst två avsnitt ur samma ljud.
+- [ ] Utvärdera felaktiga tonarter, antal svar och hur ofta analysen avstår på en oberoende uppsättning med kända tonarter. Prova avbrott, minne och samtidig uppspelning i en eventuell Androidprototyp.
+
 # AMBR 0.3.0 Preview 30
 
 ## Automatiska prov

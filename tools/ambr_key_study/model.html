@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AMBR · Prova tonartsanalys</title>
+<style>
+*{box-sizing:border-box}body{background:#15110b;color:#ffe1b3;font:17px/1.45 system-ui,sans-serif;margin:0}main{max-width:620px;padding:24px clamp(14px,5vw,32px);margin:auto}p{margin:8px 0 16px}
+h1,h2,.mono,input,button,.pick,#pitches{font-family:ui-monospace,monospace}
+header,.pair,.actions,#keys{display:flex;align-items:center;gap:12px}header{justify-content:space-between;font-size:14px;color:#ffb54d;border-bottom:1px solid #91632d;padding-bottom:10px;flex-wrap:wrap}
+b{letter-spacing:3px;font-size:20px}h1{font-size:clamp(23px,6.6vw,32px);line-height:1.2;font-weight:600;margin:24px 0 6px}h2{font-size:21px;margin:6px 0;color:#ffd28b}
+small,footer,#length,#status,#detail{font-size:15px;color:#e3ba84}button,.pick,input{padding:10px 12px;color:#ffd28b;background:#30251a;font-size:16px;border:1px solid #91632d;min-height:50px;border-radius:3px;cursor:pointer}
+input{cursor:text;width:100%;margin-top:5px;font-size:19px;color:#ffe1b3}#file{position:absolute;height:1px;width:1px;opacity:0;padding:0;min-height:0}button:focus-visible,input:focus-visible,#file:focus-visible+.pick{outline:2px solid #fff;outline-offset:3px}
+.pick,button[aria-pressed=true],#analyze{color:#15110b;background:#ffd28b;text-align:center;font-weight:700}
+[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+.pick{display:block;margin:20px 0 4px}button:disabled{opacity:.55}
+.pair{margin:14px 0}.pair label{flex:1;min-width:0}#analyze{flex:1}
+section{margin-top:20px;padding:14px 0;border-top:1px solid #91632d}
+#status:empty,#notes:empty,#detail:empty,#pitches:empty,#keys:empty{display:none}
+#status{margin-top:8px}#keys{flex-wrap:wrap;gap:6px}#keys button{min-width:83px;flex:1;padding:8px 5px}
+#pitches{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;text-align:center;margin:16px 0 6px;gap:3px;font-size:14px;color:#d7ad77}
+i{display:block;margin:0 auto 6px;background:#986131;width:68%}.on{font-weight:bold;text-decoration:underline;color:#ffd28b}.on i{background:#ffb54d}
+#notes{color:#ffd28b;word-spacing:7px;margin:10px 0;letter-spacing:1px;font-weight:bold}
+footer{padding-top:16px;margin-top:22px;border-top:1px solid #91632d}footer p{margin-bottom:0}
+</style>
+<main>
+<header class="mono"><b>AMBR</b>FÖRSTUDIE · 30a</header>
+<h1>Vilken tonart hörs?</h1>
+<p>Välj ett musikstycke. Prova gärna 8–16 sekunder där flera toner eller ackord hörs.</p>
+<input type="file" id="file" accept=".wav,audio/wav,audio/x-wav" aria-label="Välj en WAV-fil">
+<label class="pick" for="file">Välj WAV-fil</label>
+<small>PCM 16 eller 24 bitar · mono eller stereo</small>
+<div id="cut" hidden>
+<div id="length" class="mono"></div>
+<div class="pair">
+<label>Start (s)<input type="number" step="any" min="0" inputmode="decimal" id="start"></label>
+<label>Slut (s)<input type="number" step="any" min="0" inputmode="decimal" id="end"></label>
+</div>
+<div class="actions"><button id="analyze">Analysera</button><button id="clear">Rensa</button></div>
+</div>
+<div id="status" role="status"></div>
+<section id="result" aria-live="polite" hidden>
+<h2 id="state"></h2>
+<p id="hint"></p>
+<div id="keys" aria-label="Jämför tonarter"></div>
+<div id="pitches"></div>
+<div class="mono" id="notes"></div>
+<div id="detail"></div>
+</section>
+<noscript>Öppna filen i en webbläsare med JavaScript för att göra analysen.</noscript>
+<footer>
+<strong>Endast på din enhet</strong>
+<p>Provet läser korta utsnitt lokalt. Det skickar inga filer, sparar inga resultat och ändrar inget i AMBR. Dur och moll är de enda tonarter som prövas.</p>
+</footer></main>
+<script id="analysis">
+'use strict';
+// A separate feasibility probe, deliberately outside playback. No audio export.
+const rateMin=8000, rateMax=192000, maxWindows=40;
+const pitchNames=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const keyName=id=>pitchNames[id%12]+' '+(id>=12?'Minor':'Major');
+const degrees=id=>id>=12?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+function layout(rate, length) {
+  const size=Math.round(rate*0.2);
+  if (length<size) return [];
+  const count=Math.min(maxWindows,Math.floor(length/size));
+  // Disjoint snapshots. Avoid a fixed musical subdivision on long files.
+  const pad=length/count-size;
+  return Array.from({length:count},(_,i)=>({
+    start:Math.floor(i*length/count+pad*(0.15+0.7*((i*.618033989+.5)%1))),size
+  }));
+}
+// In-place radix-2 transform. The production feasibility path can use Signalsmith.
+function fft(x,y) {
+  const n=x.length;
+  for(let i=1,j=0;i<n;++i) {
+    let b=n>>1;
+    for (;j&b;b>>=1) j^=b;
+    j^=b;
+    if (i<j) {const t=x[i];x[i]=x[j];x[j]=t;}
+  }
+  for(let len=2;len<=n;len*=2) {
+    const re=Math.cos(2*Math.PI/len), im=-Math.sin(2*Math.PI/len);
+    for(let i=0;i<n;i+=len) {
+      let a=1,b=0;
+      for(let j=i;j<i+len/2;++j) {
+        const k=j+len/2, u=a*x[k]-b*y[k],v=b*x[k]+a*y[k];
+        x[k]=x[j]-u; y[k]=y[j]-v; x[j]+=u; y[j]+=v;
+        const t=a*re-b*im; b=a*im+b*re; a=t;
+      }
+    }
+  }
+}
+function spectrum(channels,rate) {
+  const len=channels[0].length, n=2**Math.ceil(Math.log2(len));
+  const power=new Float64Array(n/2),x=new Float64Array(n),y=new Float64Array(n);
+  const window=new Float64Array(len);
+  for(let i=0;i<len;i++) window[i]=.5-.5*Math.cos(2*Math.PI*i/len);
+  let energy=0;
+  for(const samples of channels) {
+    let mean=0;
+    for(const z of samples) mean+=z;
+    mean/=len;
+    x.fill(0); y.fill(0);
+    for(let i=0;i<len;i++) {
+      const z=samples[i]-mean;
+      energy+=z*z;
+      x[i]=z*window[i];
+    }
+    fft(x,y);
+    for(let k=0;k<n/2;k++) power[k]+=x[k]*x[k]+y[k]*y[k];
+  }
+  const rms=Math.sqrt(energy/(len*channels.length));
+  const peaks=[];
+  const low=Math.ceil(65*n/rate), high=Math.floor(3200*n/rate);
+  let total=0;
+  for(let k=low;k<=high;k++) {
+    const v=power[k];
+    total+=v;
+    if(v<=power[k-1]||v<power[k+1]) continue;
+    const left=Math.log(power[k-1]+1e-20),center=Math.log(v+1e-20),right=Math.log(power[k+1]+1e-20);
+    const dk=.5*(left-right)/(left-2*center+right||1);
+    const midi=69+12*Math.log2((k+dk)*rate/(440*n));
+    peaks.push({midi,v,mass:power[k-1]+v+power[k+1]});
+  }
+  peaks.sort((a,b)=>b.v-a.v);
+  const best=peaks.slice(0,20).filter(p=>p.v>peaks[0].v*.004 && p.v>total*.001);
+  const tonal=best.reduce((sum,p)=>sum+p.mass,0)/(total||1);
+  return {rms,tonal,peaks:best};
+}
+function normalized(a) {
+  const sum=a.reduce((s,v)=>s+v,0)||1;
+  return a.map(x=>x/sum);
+}
+function profile(frame,offset) {
+  const bins=Array(12).fill(0);
+  for(const {midi,v} of frame.peaks) {
+    const key=midi-offset, pc=Math.round(key)%12;
+    const mag=Math.pow(v,.35)*(midi>84?.5:1);
+    bins[pc]+=mag*(.25+.75*Math.cos(Math.PI*(key-Math.round(key)))**2);
+  }
+  return normalized(bins);
+}
+function meanFrame(list) {
+  const bins=Array(12).fill(0);
+  for (const f of list) for(let j=0;j<12;j++) bins[j]+=f[j];
+  return normalized(bins);
+}
+function rank(hist) {
+  const ranked=[];
+  // Transparent hand-selected weights for this trial, not fitted probabilities.
+  for(let id=0;id<24;id++) {
+    let inside=0;
+    for(const d of degrees(id)) inside+=hist[(id+d)%12];
+    const triad=.60*hist[id%12]+.25*hist[(id+(id>=12?3:4))%12]+.15*hist[(id+7)%12];
+    ranked.push({id,inside,score:inside+.75*triad});
+  }
+  return ranked.sort((a,b)=>b.score-a.score);
+}
+function infer(frames) {
+  if(frames.length<8) return {state:'short'};
+  const maxLevel=Math.max(...frames.map(f=>f.rms));
+  const audible=frames.filter(f=>f.rms>=Math.max(.0005,maxLevel*.05));
+  const useful=audible.filter(f=>f.peaks.length && f.tonal>=.42);
+  if(useful.length<6 || useful.length<audible.length*.35) return {state:'weak'};
+  // Common tuning offset. Combine phase of fractional semitones.
+  let a=0,b=0,w=0;
+  for(const frame of useful) for(const {midi,v} of frame.peaks) {
+    const u=Math.sqrt(v)/Math.max(frame.rms,.0005);
+    a+=u*Math.cos(2*Math.PI*midi); b+=u*Math.sin(2*Math.PI*midi); w+=u;
+  }
+  const offset=Math.atan2(b,a)/(2*Math.PI);
+  const concentration=Math.hypot(a,b)/w;
+  const profiles=useful.map(f=>profile(f,offset));
+  const hist=meanFrame(profiles), ranking=rank(hist);
+  const [first,second]=ranking;
+  const margin=first.score-second.score;
+  const spread=hist.filter(v=>v>=.045).length;
+  const diff=(p,q)=>p.reduce((s,v,i)=>s+Math.abs(v-q[i]),0)/2;
+  const variation=profiles.reduce((s,f)=>s+diff(f,hist),0)/useful.length;
+  const mid=Math.floor(profiles.length/2);
+  const halves=[meanFrame(profiles.slice(0,mid)),meanFrame(profiles.slice(mid))];
+  const leaders=halves.map(part=>rank(part)[0]);
+  const winners=leaders.map(r=>r.id);
+  const relative=(first.id<12 ? 12+(first.id+9)%12:(first.id+3)%12);
+  let state='suggest';
+  if(concentration<.48) state='weak';
+  else if(spread<4 || variation<.09 || Math.max(...hist)>.56) state='sparse';
+  else if(diff(...halves)>.46 && winners[0]!==winners[1] && leaders.every(r=>r.inside>=.8)) state='split';
+  else if(first.inside<.71) state='weak';
+  else if(Math.abs(offset)>.35) state='tuning';
+  else if(margin<.052 || concentration<.68 ||
+          !winners.every(n=>n===first.id || n===relative)) state='uncertain';
+  // Even a wide score margin can point confidently to the relative key.
+  // Show the pair as equals, always major first, not the top guess alone.
+  const picks=[];
+  if(state==='suggest'||state==='uncertain') {
+    picks.push(Math.min(first.id,relative),Math.max(first.id,relative));
+    const other=ranking.find(r=>!picks.includes(r.id));
+    if(first.score-other.score<.052) {
+      state='uncertain';
+      picks.push(other.id);
+    }
+  }
+  return {state,hist,picks,margin,offset,winners,variation,concentration,ranking,used:useful.length};
+}
+// Read only the RIFF chunks and selected PCM windows. Never decode the entire song.
+async function wav(file) {
+  async function bytes(pos,len) {
+    if(pos<0 || len<0 || pos+len>file.size) throw Error('Ofullständig WAV-fil.');
+    const data=await file.slice(pos,pos+len).arrayBuffer();
+    if(data.byteLength!==len) throw Error('Filen kunde inte läsas.');
+    return new DataView(data);
+  }
+  const tag=(v,k)=>String.fromCharCode(...new Uint8Array(v.buffer,k,4));
+  const head=await bytes(0,12);
+  if(tag(head,0)!=='RIFF'||tag(head,8)!=='WAVE') throw Error('Välj en okomprimerad PCM-WAV.');
+  let pcm,fmt;
+  const end=Math.min(file.size,head.getUint32(4,true)+8);
+  for(let i=0,pos=12;i<128 && pos+8<=end;++i) {
+    const h=await bytes(pos,8), type=tag(h,0), size=h.getUint32(4,true);
+    pos+=8;
+    if(pos+size>end) throw Error('Skadad WAV-fil.');
+    if(type==='fmt '&&size>=16) fmt=await bytes(pos,16);
+    if(type==='data') pcm={pos,size};
+    if(fmt&&pcm) break;
+    pos+=size+size%2;
+  }
+  if(!pcm||!fmt) throw Error('WAV-filen saknar format eller ljuddata.');
+  const codec=fmt.getUint16(0,true), channels=fmt.getUint16(2,true);
+  const rate=fmt.getUint32(4,true), stride=fmt.getUint16(12,true), bits=fmt.getUint16(14,true);
+  if(codec!==1 || ![16,24].includes(bits) || ![1,2].includes(channels) ||
+     rate<rateMin || rate>rateMax || stride!==channels*bits/8 || pcm.size%stride || !pcm.size)
+    throw Error('Använd PCM-WAV, 16 eller 24 bitar, mono eller stereo, 8–192 kHz.');
+  const length=pcm.size/stride;
+  async function read(start,n) {
+    if(start<0 || start+n>length) throw Error('Utsnittet ligger utanför ljudet.');
+    const view=await bytes(pcm.pos+stride*start,n*stride);
+    return Array.from({length:channels},(_,ch)=>{
+      const x=new Float32Array(n);
+      for(let i=0,p=ch*bits/8;i<n;i++,p+=stride)
+        x[i]=bits===16?view.getInt16(p,true)/32768:
+          (view.getInt8(p+2)*65536+view.getUint16(p,true))/8388608;
+      return x;
+    });
+  }
+  return {length,rate,read};
+}
+</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const messages={
+  short:['För kort utsnitt','Välj minst 1,6 sekunder. Prova gärna 8–16 sekunder med flera olika toner.'],
+  tuning:['Mellan två halvtoner','Stämningen ligger nära gränsen mellan två toner. Jämför med en stämd referenston innan du väljer tonart.'],
+  weak:['Ingen tydlig tonart','Prova ett avsnitt med mer melodi eller harmoni och mindre brus eller trummor.'],
+  sparse:['För få ledtrådar','En ton eller ett enstaka ackord kan passa i många tonarter. Prova ett längre avsnitt.'],
+  split:['Olika delar ger olika svar','Välj en kortare del där harmoniken är mer enhetlig.'],
+  uncertain:['Osäkert tonartsförslag','De två första delar toner. Dur visas först oavsett poäng. Det tredje valet har en annan tonsamling.'],
+  suggest:['Samma toner, två tonarter','De här tonarterna använder samma sju toner. Dur visas först oavsett poäng. Lyssna efter vilken ton som känns som hemma.']
+};
+let seq=0,source=null;
+function clearView() {
+  byId('result').hidden=true;
+  byId('keys').replaceChildren();
+  byId('pitches').replaceChildren();
+  byId('notes').textContent='';
+  byId('detail').textContent='';
+}
+function show(info) {
+  const {state,picks,hist}=info;
+  clearView();
+  byId('state').textContent=messages[state][0];
+  byId('hint').textContent=messages[state][1];
+  if(state==='uncertain' && picks.length===2) byId('hint').textContent='Dur och moll delar samma toner. Dur visas först oavsett poäng. Testa också en annan del av ljudet.';
+  byId('result').hidden=false;
+  if(!picks?.length) return;
+  const list=byId('keys'), chart=byId('pitches');
+  function select(key){
+    const tones=degrees(key).map(n=>(n+key)%12);
+    Array.from(list.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(picks[i]===key)));
+    Array.from(chart.children).forEach((el,i)=>el.classList.toggle('on',tones.includes(i)));
+    byId('notes').textContent=tones.map(id=>pitchNames[id]).join('  ');
+  }
+  for(const key of picks){
+    const el=document.createElement('button');
+    el.type='button'; el.textContent=keyName(key);
+    el.onclick=()=>select(key); list.append(el);
+  }
+  for(let i=0;i<12;i++){
+    const col=document.createElement('div'), bar=document.createElement('i');
+    bar.style.height=(Math.round(68*hist[i]/Math.max(...hist))+1)+'px';
+    col.append(bar,pitchNames[i]); chart.append(col);
+  }
+  byId('notes').textContent='Tryck på en tonart för att se tonerna.';
+  byId('detail').textContent='Staplarna visar tonernas relativa styrka. Understrukna toner hör till valt förslag. Prova valet i Evolve → Pitch → This Phrase för en bas med känd Root Note. Du ändrar då tonerna i basen. Testet ändrar inget i samplingen.';
+}
+function resetStatus(){
+  ++seq; clearView();
+  byId('status').textContent='';
+  byId('analyze').disabled=!source;
+}
+byId('file').onchange=async()=>{
+  source=null; resetStatus(); const id=seq;
+  byId('cut').hidden=true;
+  const file=byId('file').files[0];
+  if(!file) return;
+  try {
+    const s=await wav(file); if(id!==seq) return;
+    source=s;
+    byId('start').value=0;
+    byId('end').value=(s.length/s.rate).toFixed(3);
+    byId('length').textContent=(s.length/s.rate).toFixed(2).replace('.',',')+' s · '+s.rate+' Hz';
+    byId('cut').hidden=false;
+    await analyze();
+  } catch(e) { if(id===seq) byId('status').textContent=e.message; }
+};
+async function analyze() {
+  const s=source; if(!s) return;
+  resetStatus(); const id=seq;
+  const pos=el=>Math.round(byId(el).valueAsNumber*s.rate);
+  const a=pos('start'),b=pos('end');
+  if(!Number.isFinite(a+b)||a<0||b<=a||b>s.length+s.rate/2000){
+    byId('status').textContent='Kontrollera start och slut i sekunder.'; return;
+  }
+  const spans=layout(s.rate,Math.min(s.length,b)-a), frames=[];
+  byId('analyze').disabled=true;
+  try {
+    for(const part of spans) {
+      const blocks=await s.read(a+part.start,part.size);
+      if(id!==seq) return;
+      frames.push(spectrum(blocks,s.rate));
+      if(frames.length%4===0) {
+        byId('status').textContent='Analyserar '+frames.length+' av '+spans.length;
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(id!==seq) return;
+      }
+    }
+    const result=infer(frames);
+    show(result);
+    byId('status').textContent=spans.length ? spans.length+' mätfönster · 0,2 s vardera':'';
+  }catch(e){if(id===seq)byId('status').textContent='Läsfel. Välj filen igen.';}
+  finally {if(id===seq) byId('analyze').disabled=false;}
+}
+byId('analyze').onclick=analyze;
+byId('start').oninput=byId('end').oninput=resetStatus;
+byId('clear').onclick=()=>{
+  byId('file').value=''; source=null;
+  byId('cut').hidden=true;
+  resetStatus();
+};
+</script></html>
