@@ -2,13 +2,21 @@
 
 Android · 0.3.0 Preview 32 · Separat testgren
 
+## Inför Preview 33 · Fill, Repeat och Ghost Notes
+
+**Förstudie klar på High.** [Teknisk analys](docs/AMBR_EVOLVE_FILL.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-study-zip/AMBR-Preview-33-Forstudie.zip) · [Prov](TESTING.md#preview-33-study). Appen är kvar på Preview 32.
+
+Föreslaget första steg är Fill i Activity med exakt antal extraslag. Repeat hämtar not, instrument och chop från föregående egna slag i markeringen. Ghost Notes ger varje extraslag en stabil relativ styrka. Prova 15–45 % och dämpning per anslag. Prioritera korta one-shots. Lyssna även på längre samplingar som kan brytas av omstarten.
+
+Före implementationen återstår telefonproven i Preview 32 nedan och ett nytt klartecken. Rekommenderad nivå är Extra High för att samordna uppspelning, timing, Freeze, Undo och projektfiler. Existing, Mutation och Scale ligger kvar för senare bedömning.
+
 ## Preview 32 · Evolve Activity
 
 **För telefonprov.** [Phrase → Menu → Evolve → Activity](docs/AMBR_EVOLVE.md#activity-32) har sex urval, Thin, Build och Protect. Använd 50 % för att jämföra rytmer och 75 % med 01 och 09 skyddade för att kontrollera att pulsen hålls kvar. Prova även Freeze och Save as Phrase. [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Prov](TESTING.md#preview-32)
 
 Transportprovet visade att en tidsstyrd start kunde bli kvar efter Stop. Preview 32 innehåller även en avgränsad rättning av kön.
 
-Lyssna särskilt på gränsen när Build börjar om och hur snabbt Wander ändras. Kontrollera äldre projekt och långa fraser före nästa steg. Fill, Ghost Notes och Mutation ligger kvar som senare uppgifter. Undersök separat stöd för uttryckliga SLI-kommandon. Nästa uppdatering kräver nytt klartecken och en rekommendation om nivå.
+Lyssna särskilt på gränsen när Build börjar om och hur snabbt Wander ändras. Kontrollera äldre projekt och långa fraser före nästa steg. Förstudien av Fill och Ghost Notes finns ovan. Mutation återstår. Undersök separat stöd för uttryckliga SLI-kommandon. Nästa uppdatering kräver nytt klartecken och en rekommendation om nivå.
 
 ## Preview 31g · Beat 1 på vågformen
 
@@ -181,7 +189,7 @@ Tryck på Activity för att välja hur markerade anslag prioriteras, riktning oc
 - **Protect** låter användaren trycka på enskilda noter för att skydda dem från vila i Evolve Activity. Markera skyddet med en symbol. Behåll minst ett av de valda slagen och alla skyddade slag även vid 100 %. Lämna omarkerade noter orörda. Skyddet påverkar inte andra processer som Mute eller Interaction.
 - **Prov.** Jämför först lägena vid 50 % med åtta hi-hats och sedan med skydd på 01 och 09. Testa alla sex lägen i båda riktningarna. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
 
-#### Activity • nya anslag, planerat efter Thin och Build
+#### Activity • nya anslag, [förstudie inför Preview 33](docs/AMBR_EVOLVE_FILL.md)
 
 - **Fill** lägger gradvis till anslag på helt tomma steg inom markeringen. Behåll de programmerade slagen.
 - **Ghost Notes** ger extraslagen individuellt varierande, lägre styrka inom ett justerbart intervall relativt källans nivå. Prova 15–45 % som utgångspunkt.

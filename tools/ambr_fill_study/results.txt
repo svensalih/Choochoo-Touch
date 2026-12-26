@@ -1,0 +1,25 @@
+8 rows: 6619136 pattern x selection x amount cases, monotone subsets, original unchanged.
+16 row barriers, loop/stretch/missing PCM, six legal SLI values and two invalid SLI cases passed.
+Lengths 1..128, Cycle and Continue: 16768 configurations. Plan 260 bytes.
+Recovery symmetry, frozen tick, held end and bypass: 9797 time/amount cases.
+Added rows in order: 03 11 07 15 02 10 06 14 04 12 08 16
+3 extras by beat: linear 3/0/0/0, spread 1/1/1/0
+4 extras by beat: linear 3/1/0/0, spread 1/1/1/1
+6 extras by beat: linear 3/3/0/0, spread 2/1/2/1
+9 extras by beat: linear 3/3/3/0, spread 3/2/2/2
+12 extras by beat: linear 3/3/3/3, spread 3/3/3/3
+25%: playing attacks in first rise bar 5, target snapshot 7 (including originals)
+50%: playing attacks in first rise bar 7, target snapshot 10 (including originals)
+100%: playing attacks in first rise bar 10, target snapshot 16 (including originals)
+Stable ghost percentages for 12 extras: 38 43 41 42 41 22 25 33 26 41 20 36
+12,573 gain cases (input 1..127, 1..99%). No zero and no compounding.
+One source, 127 gaps: 27 counts unreachable with whole percentages. All 128 exact counts passed.
+Separate memory selection: one missed turn 0.55 vs continuous 0.40. No generated row selected.
+Ghost 15%: peak 0.15000, next inherited note 1.00000 (plain volume 0.15000)
+Ghost 25%: peak 0.25000, next inherited note 1.00000 (plain volume 0.25000)
+Ghost 45%: peak 0.45000, next inherited note 1.00000 (plain volume 0.45000)
+Long sample: tail after retrigger 0.25000 of uninterrupted peak
+Only slice 128 contains data: source peak 0.030963, repeated peak 0.007741
+Two alternating instruments at different notes and levels, one source to 16 consecutive attacks passed.
+24 independent static copies saved and reopened via real projectSave and projectLoad.
+PASS. Preview 32 engine, static study copies only.

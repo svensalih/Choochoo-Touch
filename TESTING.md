@@ -1,3 +1,34 @@
+<a id="preview-33-study"></a>
+
+# Förstudie inför Preview 33 · Fill, Repeat och Ghost Notes
+
+[PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-study-zip/AMBR-Preview-33-Forstudie.zip) · [Teknik och begränsningar](docs/AMBR_EVOLVE_FILL.md) · [Mätvärden](tools/ambr_fill_study/results.txt)
+
+- Linux, C++17 och Preview 32. Godkänt för 6 619 136 kombinationer av mönster, markering och procent samt 16 768 kombinationer av längd, Cycle och Continue. Alla antal 0–127 gick att välja explicit. Prov med fryst tid, Recovery Off, Bypass, två spår i Memory och 12 573 kombinationer av volym och dämpning.
+- Befintlig motor med statiska kopior och syntetisk insignal vid 8 kHz. Vid 15, 25 och 45 % behöll nästa ärvda not 100 % av sin ursprungliga toppnivå med dämpning per anslag. Kontroll av två växlande instrument, chop 128, sexton anslag i följd samt 24 sparade och återöppnade projekt. En omstart under ett längre ljud kan bryta föregående anslag.
+- Jämförelse av alla 65 536 mönster i 16 steg mellan webbläsare och C++ godkänd. Chromium utan nätverk eller högtalarutgång vid 320, 360, 390 och 591 pixlars bredd. GitHub-arkiv, PDF och HTML hämtades och jämfördes med originalen via SHA-256.
+- Studiekoden ingår inte i appen. Inga telefon- eller emulatorprov. Kontroll av integrerad realtidsuppspelning, Freeze, Undo, export, filformat för aktiva Fill-inställningar och prestanda på telefon återstår.
+
+**Upprepa provet i Linux från repots rot**
+
+```bash
+work=$(mktemp -d)
+make -s -C tracker -f Makefile.test -f ../tools/ambr_fill_study/study.mk -j4 \
+  BUILD_DIR="$work" CFLAGS="-std=c++17 -O0 -g0 -DTEST -DTEST_PORTMASTER_INPUT" study
+(cd "$work" && ./fill-study > results.txt && ./fill-study --catalog > patterns.json)
+diff -u tools/ambr_fill_study/results.txt "$work/results.txt"
+python3 tools/ambr_fill_study/check_web.py "$work/patterns.json"
+```
+
+Bygg med samma beroenden som Makefile.test. Webbdelen behöver Playwright för Python och Chromium i /usr/bin/chromium eller sökvägen angiven i CHROMIUM. Katalogen i work innehåller byggfiler och en tillfällig projektkopia. Ingen låt följer med ZIP-filen.
+
+**Att bedöma med eget ljud**
+
+- [ ] Jämför Original, Fill och Ghost Notes med +4. Är accenterna tydliga vid 15–45 %?
+- [ ] Prova +12 och Förlopp. Bedöm när extraslagen kommer in och om du vill kunna behålla en viss tom lucka.
+- [ ] Byt från en kort hi-hat till en längre chop. Bedöm om omstarten är användbar.
+- [ ] Gör telefonproven för Preview 32 med Build, Wander, ett äldre projekt och en lång fras.
+
 <a id="preview-32"></a>
 
 # AMBR 0.3.0 Preview 32 · Evolve Activity

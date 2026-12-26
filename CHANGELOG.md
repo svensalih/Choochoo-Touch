@@ -1,3 +1,8 @@
+## Förstudie inför Preview 33 · Fill, Repeat och Ghost Notes
+
+- [Studie av tillfälliga extraslag](docs/AMBR_EVOLVE_FILL.md) med [mobilmodell](tools/ambr_fill_study/model.html), jämförelse av två placeringsmetoder och mätning av hur svaga slag påverkar nästa ärvda not.
+- [Testresultat](TESTING.md#preview-33-study) för fristående C++-modell och statiska kopior i befintlig ljudmotor. App, APK och filformat är kvar på Preview 32.
+
 ## AMBR 0.3.0 Preview 32 · Evolve Activity
 
 - **Phrase → Menu → Evolve → Activity** har Weakest, Follow Velocity, Random, Rotate, Wander och Wave. Välj Thin eller Build och se antalet aktiva slag från start till mål.
