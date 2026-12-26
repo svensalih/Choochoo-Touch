@@ -1,19 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 25a · Separat testgren
+Android · 0.3.0 Preview 26 · Separat testgren
 
-## Evolve • planerat efter telefonproven av 25a
+## Preview 26 • Evolve på pekskärm
 
-Telefonproven fortsätter i oförändrad 25a. Invänta nytt klartecken före implementation.
+Ny fras börjar neutralt. Androids gestmarginal används för reglagen. Valda anslag räknas vid öppning och partiella urval märks i listan och vid värdet. [Telefonprov](TESTING.md) med eget ljud återstår. Prova främst ändlägen och en sparad fras från 25a.
 
-**Reglage nära skärmkanterna.** På telefon är yttervärdena svåra att nå. Flytta in båda ändarna av reglagen i Evolve och anpassa marginalerna till Androids gestområden. Låt hela värdeintervallet rymmas mellan de synliga ändpunkterna och behåll finjustering nära gränserna. Granska även övriga horisontella reglage.
+## Evolve • efter Preview 26
 
-**Telefonprov efter ändringen.** Med gestnavigering på, dra Velocity från mitten till 100 %, tillbaka till 99 % och vidare till 1 % och 0 %. Prova att vända från noll utan att släppa och sedan släppa på noll för att ta bort parametern. Båda yttervärdena ska gå att nå utan att nudda skärmkanten eller aktivera bakåtgesten.
+Invänta nytt klartecken och rekommendera nivå före nästa uppdatering. Verifiera särskilt hur Velocity kan stödja chop 109–128 utan att ändra ljudet i sparade fraser. Granska övriga horisontella reglage separat.
 
 1. **Tydligare dynamik i Velocity, hög prioritet.** Vid lyssning på telefon hördes bara liten skillnad även vid höga värden. Orsaken är öppen. Mät nivån per anslag före och efter mixning. Jämför Bypass och Velocity vid 25, 50, 75 och 100 % på två respektive åtta jämna slag med hi-hat, kick och melodiskt sample. Prova solo och i mix. Målet är tydligt hörbara accenter redan mitt på reglaget, med subtil kontroll nära noll, utan klippning eller ändrad grundvolym.
 2. **Wander som val i Evolve → Velocity.** Låt varje markerat slag gradvis ändra styrka från sitt föregående läge, med egen riktning och takt inom ett begränsat intervall. Ett slag kan bli svagare samtidigt som ett annat återhämtar sig och ett tredje ligger nästan still. Behåll nuvarande beteende för befintliga projekt. Visa valet först när användaren öppnar Velocity. Prova över flera varv med samma fras. Kontrollera reproducerbar uppspelning, Follow Velocity, Memory, Freeze, Save as Phrase och återöppning.
 3. **Random som val i Evolve → Velocity.** Vid varje ny Evolve-cykel får varje markerat slag ett eget slumpat mål för anslagsstyrkan inom reglagets gränser. Behåll målet genom hela cykeln, även över flera frasvarv. Med Recovery Off hålls slutläget. Kontrollera att Freeze och Save as Phrase bevarar variationen och att omstart från samma läge ger samma följd.
-4. **Neutral start.** Öppna en ny Phrase utan förvald Evolve-parameter. Visa Duration och Recovery endast när minst en tidsstyrd parameter är aktiv. Behåll sparade val.
 
 ### Evolve → Timing • planerat
 

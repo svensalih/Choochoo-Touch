@@ -1,10 +1,14 @@
-# Evolve i AMBR 0.3.0 Preview 25
+# Evolve i AMBR 0.3.0 Preview 26
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
 ## Kom igång
 
-Öppna **Phrase → Menu → Evolve** eller dra över radnumren i Phrase och välj **Evolve**. Tryck **Play**. En ny fras med vanliga engångsljud börjar som tidigare med Velocity 50 % i utkastet. På en sparad fras ser du dina egna aktiva parametrar.
+Öppna **Phrase → Menu → Evolve** eller dra över radnumren i Phrase och välj **Evolve**. Tryck **Play**. En ny fras börjar utan aktiv parameter. På en sparad fras ser du dina egna val. Duration och Recovery visas när en tidsstyrd parameter är aktiv. Memory har sin egen Healing.
+
+**Markeringar.** Tomma steg räknas bort. Om exempelvis Velocity visar 6/8 kan den påverka sex av åtta markerade noter. Tryck på namnet för vägledning. Kontrollera Cycle, radens FX och samplets inställningar. En parameter som saknar användbara anslag erbjuds normalt inte i listan.
+
+**Reglage.** Börja på siffran och dra mot en av linjens ändar. Du kan vända vid noll med fingret kvar. Släpp vid noll för att ta bort en parameter. Recovery har läget Off vid noll.
 
 1. Välj **+ Parameter**. Tryck på en ledig parameter för att lägga till den. **Close list** stänger listan utan att lägga till något.
 2. Dra åt vänster eller höger på värdet. Lyssna på nästa anslag. Tryck på **namnet** för hjälp och extraval. Tryck igen för att dölja dem.
@@ -23,7 +27,7 @@ Listan visar bara val som kan läggas till. **Activity** behöver minst två nå
 
 ## Memory och Healing
 
-Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma ljud på två rader i en återkommande fras. Dra över radnumren och välj **Evolve → + Parameter → Memory**. På en ny markering tar Memory över det orörda förvalet Velocity när du väljer Memory först. Ett eget värde på Velocity ligger kvar.
+Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma ljud på två rader i en återkommande fras. Dra över radnumren och välj **Evolve → + Parameter → Memory**. Memory fungerar ensam. En Velocity som du lagt till själv ligger kvar.
 
 - **Memory** är största dämpning, 0–75 %. Dra i värdet. Vid 60 % hör du i tur och ordning 100, 85, 70, 55 och 40 % av nivån om raden spelar varje gång. Därefter ligger den kvar på 40 %. Andra effekter kan också påverka nivån. Volume och samplefilen förblir oförändrade.
 - Tryck på namnet **Memory** för att visa **Healing**. Dra till 1, 2, 4, 8 eller 16 turns. Det är hur många missade återkomster som behövs efter maximal dämpning. En rad som spelats färre gånger behöver kortare vila. En regelbunden rad i en fyrataktersfras kan behöva 16 takters vila vid Healing 4. Prova 1 för snabb återkomst.
@@ -59,7 +63,7 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 **Sample Start** låter ett slag börja en liten bit in i ljudet. Det kan ge en mjukare attack eller plocka fram en annan detalj. Tidpunkten i Phrase och tonhöjden är kvar. Om det finns tystnad i början kan slaget upplevas tidigare.
 
 1. Använd två slag med samma sampling och minst 80 ms ljud per slag. Ange instrument och volym på båda. Välj ett framåtriktat engångsljud med Speed 100 %. Dra över radnumren för att markera slagen och tryck **Evolve**. För en hel ny fras går det också att välja **Phrase → Menu → Evolve**.
-2. Ställ Velocity, Timing och Activity på **Off**. Välj **Duration 1 Bar** och **Recovery Off**. Välj **+ Parameter → Sample Start** och dra till 20 ms. Ett kort tryck på namnet visar hjälp.
+2. Välj **+ Parameter → Sample Start** som enda parameter och dra till 20 ms. Välj **Duration 1 Bar** och **Recovery Off**. Ett kort tryck på namnet visar hjälp.
 3. Tryck Stop och Play. Efter en takt börjar första valda slaget 20 ms in i ljudet och andra 5 ms in. **Last start** visar vad det senaste berörda slaget faktiskt fick. Vid Activity visas Now och Peak i stället. Lyssna även vid 5 och 10 ms. Växla **Bypass** för att höra originalet.
 4. Välj fyra takter för både Duration och Recovery. Förändringen ökar, vänder och återgår till utgångsläget. Tryck **Freeze** när du hittar ett läge du vill jämföra. Justera mängden även i fryst läge. Ett ljud som redan spelar fortsätter tills nästa anslag.
 
@@ -147,7 +151,7 @@ Tryck Stop och Play. Efter cirka sex sekunder, när Progress visar 45–55 %, tr
 ## Hör Activity på telefonen
 
 1. Använd en loop på 16 steg med ett kort engångsljud på 01, 03, 05, 07, 09, 11, 13 och 15. Ange samma instrument på alla åtta rader och Volume 100. Börja med Cycle, Drift, Swing och Age av.
-2. Öppna **Phrase → Menu → Evolve** med alla åtta slag valda. Ta bort Velocity och eventuell Timing. Välj **+ Parameter → Activity**. Ställ in **Activity 75 %**, **Duration 1 Bar** och **Recovery Off**. Panelen ska visa **At peak 2 of 8 play**.
+2. Öppna **Phrase → Menu → Evolve** med alla åtta slag valda. Ta bort eventuell Velocity och Timing. Välj **+ Parameter → Activity**. Ställ in **Activity 75 %**, **Duration 1 Bar** och **Recovery Off**. Panelen ska visa **At peak 2 of 8 play**.
 3. Tryck Stop och Play. Efter en takt, tre sekunder vid 80 BPM, hörs bara 01 och 09 på det spåret. Växla Bypass för att höra alla åtta igen. Vid 100 % blir ett slag kvar.
 4. Prova **Duration 8 Bars** och **Recovery 8 Bars**. Börja om. Efter 0, 4, 8, 12 och 16 takter är målet 8 → 5 → 2 → 5 → 8 spelande slag. Det ändras under taktens gång. Slagen kommer tillbaka i omvänd ordning.
 5. Välj **Cancel** för att ångra eller **Apply** för att behålla. Använd **Save As** och öppna kopian igen. Activity kräver CCT 22 och Preview 14 eller senare. Med Activity av används det äldre format som övriga inställningar kräver.
@@ -171,7 +175,7 @@ För att bearbeta ljudet i två led, gå till **Mixer → Track FX** och välj s
 ## Hör Timing på telefonen
 
 1. Öppna en 16-stegsfras med två korta samplingar eller chops på olika rader. Båda behöver egna instrumentnummer och angiven volym. Välj gärna ett annat spår som håller en stadig puls. Börja med Drift av.
-2. Välj **Phrase → Menu → Evolve**. Ta bort Velocity. Välj **+ Parameter → Timing**. Ställ in **Timing 30 ms**, **Duration 1 Bar** och **Recovery Off**. Dra direkt på värdet för respektive reglage. Lyssna före Apply.
+2. Välj **Phrase → Menu → Evolve**. Ta bort eventuell Velocity. Välj **+ Parameter → Timing**. Ställ in **Timing 30 ms**, **Duration 1 Bar** och **Recovery Off**. Dra direkt på värdet för respektive reglage. Lyssna före Apply.
 3. Tryck Stop, sedan Play för att höra från början. Vid 80 BPM tar det tre sekunder att nå målet. Vid nästa varv ligger det första valda slaget 30 ms senare och det andra 30 ms tidigare om det finns plats. Avståndet mellan slagen kan då minska med 60 ms.
 4. Växla **Bypass** mitt i uppspelningen. Med Bypass ska du höra frasens vanliga rytm. Dra Timing till 5–10 ms för en försiktigare rörelse. Prova sedan Velocity 50 % samtidigt.
 5. Välj **Recovery 1 Bar**. Efter ytterligare en takt har förskjutningen gått tillbaka till noll. Vid nästa förlopp byter de första två slagen riktning. **Recovery Off** håller kvar målet. Övriga valda noter har individuella mål. Omarkerade noter behåller sin placering.
@@ -185,7 +189,7 @@ Projekt före Preview 13 öppnas med Timing avstängt. För Timing krävs minst 
 
 1. Välj en återkommande Phrase med minst två korta anslag på olika rader. Använd gärna samma sampling, instrument och Volume 100 på båda. Lyssna på spåret i Solo om övriga ljud täcker skillnaden.
 2. Öppna **Phrase → Menu → Evolve** uppe till höger vid frasnumret. Första gången väljs alla lämpliga noter. Vid nästa besök visas det sparade urvalet.
-3. Dra **Velocity** till **75 %**, **Duration** till **1 Bar** och **Recovery** till **Off**. Tryck Stop och Play för att börja vid noll. Lyssna under uppspelning i Evolve. Du kan vänta med Apply.
+3. Välj **+ Parameter → Velocity** om den saknas. Dra **Velocity** till **75 %**, **Duration** till **1 Bar** och **Recovery** till **Off**. Tryck Stop och Play för att börja vid noll. Lyssna under uppspelning i Evolve. Du kan vänta med Apply.
 4. Vid 80 BPM når förloppet 100 % efter tre sekunder. När de valda raderna spelas igen har den första 10 % av sin ursprungliga amplitud och den andra 100 %. De stannar där med Recovery Off. I en längre fras kan du behöva vänta ett helt varv för att höra båda igen.
 5. Tryck **Bypass** för att höra de kommande anslagen med ursprunglig styrka och timing. Tiden fortsätter att gå. Tryck igen för att jämföra. **Apply** sparar inställningarna i frasen. Bypass är tillfälligt. **Cancel** tar tillbaka tidigare inställningar.
 
@@ -205,7 +209,7 @@ Velocity styr hur stor skillnaden kan bli. Tryck på namnet **Velocity** för at
 | 75 % | 10 % | 100 % |
 | 100 % | 1 % | 100 % |
 
-Ta bort alla aktiva parametrar med **Remove** eller dra dem till 0. Tryck **Apply off** för att ta bort Evolve och en eventuell frysning. En ny inställning börjar på Velocity 50 %, Timing Off, Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
+Ta bort alla aktiva parametrar med **Remove** eller dra dem till 0. Tryck **Apply off** för att ta bort Evolve och en eventuell frysning. När du själv lägger till Velocity börjar den på 50 %. Nya tidsstyrda inställningar börjar med Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
 ## Hur förändringen rör sig
 

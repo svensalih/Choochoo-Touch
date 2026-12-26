@@ -2175,9 +2175,16 @@ static void drawTouchPanel() {
         }
         setColor(touch::line);
         SDL_Rect rail{box.x,box.y+box.h-5*gap,box.w,2*gap};
+        if (full.mode==touch::Page::batch && touch::evolveMenu) {
+          const auto area=touch::waveArea(physicalW);
+          rail.x=area.left;
+          rail.w=area.width;
+        }
         SDL_RenderFillRect(renderer,&rail);
         setColor(touch::bright);
-        SDL_Rect handle{box.x+(box.w-6*gap)*level/255,rail.y-2*gap,6*gap,6*gap};
+        SDL_Rect handle{rail.x+(rail.w-6*gap)*level/255,rail.y-2*gap,6*gap,6*gap};
+        if (full.mode==touch::Page::batch && touch::evolveMenu)
+          handle.x=rail.x+((rail.w-1)*level+127)/255-handle.w/2;
         SDL_RenderFillRect(renderer,&handle);
         if (volume) {
           char value[24];

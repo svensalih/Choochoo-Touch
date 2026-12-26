@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 26
+
+## Evolve
+
+Batch läser en sparad fras utan automatisk Velocity. För en ny inställning väljs startvärdet först i parameterlistan. När sista parametern tas bort erbjuds Apply off om en sparad inställning finns. Den befintliga förhandslyssningen och motorn behåller samma dataformat.
+
+EvolvePanel delar radordning mellan visning och tryck. Antalen från prepareEvolve avser markerade noter inom respektive behörighetsgrupp. Nämnaren inkluderar markerade noter utanför Cycle. Täljaren begränsas av Cycle, radens FX och samplets spelinställningar. Räknaren läser inga nya fält på ljudtråden.
+
+SDL och adjustEvolve använder samma waveArea med Androids systemgestmått. Dragning från ett värde fördelar avståndet till respektive ändläge från startvärdet. Absolut dragning på reglaget använder hela dess synliga längd. Layouten ändras först när fingret släpps.
+
 # AMBR 0.3.0 Preview 25a
 
 ## Unfreeze och nivåvisning

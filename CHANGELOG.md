@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 26
+
+- Evolve öppnar en ny fras utan förvald Velocity. Välj första effekten via + Parameter. Sparade fraser behåller sina val. Duration och Recovery hör till tidsstyrda parametrar.
+- Reglagen följer Androids gestmarginal. Båda ändlägena går att nå från det visade värdet. Raden ligger kvar när fingret vänder vid noll.
+- Den neutrala vyn räknar markerade anslag. Ett bråk vid en parameter visar hur många den kan påverka. Tryck på namnet för vägledning vid exempelvis Cycle eller Slice FX.
+- Eget Androidtestpaket. Samma ljudmotor, Velocity-kurva och projektformat som 25a.
+
 ## Planering under telefonproven av Preview 25a
 
 - Planerade direkt spårkoppling i Memory med Source, Target, Amount, Build och Healing samt flera samtidiga mål med egen styrka och riktning.

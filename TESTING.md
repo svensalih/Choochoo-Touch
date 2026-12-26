@@ -1,3 +1,24 @@
+# AMBR 0.3.0 Preview 26
+
+## Resultat på Linux
+
+- Makefile.test med GCC och -O2 gav 1 667 av 1 667 godkända fall och 143 787 789 kontroller. Ett första delbygge under pågående ändring av Batch avbröts i fraslängdsprovet. Efter ombyggnad godkändes både det isolerade provet och hela sviten. Separata livslängdstester för Stretch och Beads godkändes.
+- Urvalet Evolve, Memory och Interaction gav 111 av 111 godkända fall och 412 142 kontroller. Testerna omfattar bland annat neutral öppning, väljaren, återöppning, Apply off, Cycle, blandade chopnummer, kombinationer med Freeze och pekgeometri vid 320, 360, 412 och 1080 pixlars bredd. Gestmarginalerna var simulerade.
+- scripts/test-touch-input.sh samt Java-kontrollerna ProjectReplace, WavTap, AudioImport och AudioExtract godkändes. Ingen ny verifiering på emulator eller fysisk telefon.
+
+## Telefonprov
+
+Använd ett eget kort ljud med Speed 100 %, Loop av och utan FX. Lägg två noter i en ny fras på rad 01 och 09 med instrumentnummer och Volume 100 på båda. Aktivera gärna Androids gestnavigering. Använd Save As för äldre projekt.
+
+- [ ] **01 · Öppna en ny fras** Välj Phrase → Menu → Evolve medan frasen spelar. Du ska se 2 hits selected och + Parameter. Kontrollera att ljudet är oförändrat och att Velocity, Duration och Recovery är dolda.
+- [ ] **02 · Välj Memory ensam** Tryck + Parameter → Memory. Kontrollera att Healing visas och att Velocity, Duration och Recovery fortfarande är dolda. Tryck Cancel och öppna igen. Inga val ska ha sparats.
+- [ ] **03 · Prova ändlägena** Välj + Parameter → Velocity. Dra från siffran till 100 % och tillbaka till 99 %. Dra vidare till 1 % och 0 %. Linjen ska sluta innanför skärmkanten. Telefonens bakåtgest ska inte starta.
+- [ ] **04 · Vänd utan att släppa** Håll kvar vid 0 % och dra tillbaka till 50 %. Velocity ska ligga kvar på samma rad. Dra ned och släpp vid 0 %. Velocity, Duration och Recovery ska försvinna.
+- [ ] **05 · Kontrollera markeringen** Stäng med Cancel. Dra över radnumren 01–09 och välj Evolve. De två noterna räknas. Tomma rader hoppas över. Välj Timing som enda parameter och tryck Apply. Öppna igen. Bara Timing ska vara aktiv.
+- [ ] **06 · Prova Cycle** I en ny fras med samma två slag, välj Cycle 4. Öppna Evolve och välj + Parameter. Velocity ska visa 1/2. Välj Velocity. Med detaljer öppna ska hjälpen ange Cycle. Stäng med Cancel.
+- [ ] **07 · Kontrollera en sparad fras** Öppna frasen med Timing via Menu → Evolve. Prova att ta bort Timing och tryck Cancel. Öppna igen och kontrollera att Timing finns kvar. Upprepa och välj Apply off. Nu ska den vara borta.
+- [ ] **08 · Jämför med 25a** Öppna en kopia av ett äldre projekt med sparad Evolve. Jämför inställningar, eventuella frysningar och ljud. Prova att ändra medan flera spår spelar och lyssna efter avbrott.
+
 # AMBR 0.3.0 Preview 25a
 
 ## History • fristående förstudie

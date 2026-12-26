@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 26
+
+- Velocity, Timing och Activity utelämnar fortfarande rader med Slice FX, bland annat chop 109–128 med den vanliga tontabellen. Sample Start och Memory kan hantera ett giltigt Slice-kommando. När bara vissa valda noter passar visas antalet på parametern.
+- Bråket anger vilka noter en parameter kan påverka. Det faktiska antalet hörbara slag kan variera med exempelvis Activity. Alla parametrar i Evolve delar fortfarande frasens markering.
+- Gestmarginal och finjustering behöver verifieras på telefon. Tidigare begränsningar för ljud och filkompatibilitet kvarstår.
+
 # AMBR 0.3.0 Preview 25a
 
 - **Öppna äldre projekt med Save As först.** Projekt med en ny kopia som har separat styrnivå kräver Preview 25a eller senare. En kopia skapad i Preview 25 saknar uppgift om hur stor del av dämpningen som kom från Memory. Gör vid behov en ny kopia från den frysta originalfrasen i 25a.

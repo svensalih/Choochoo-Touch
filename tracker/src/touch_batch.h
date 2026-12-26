@@ -14,13 +14,13 @@ struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
   static constexpr int defaultVelocity=50,defaultDuration=2,defaultRecovery=3;
-  int evolveVelocity=defaultVelocity,evolveTiming=0,evolveActivity=0;
+  int evolveVelocity=0,evolveTiming=0,evolveActivity=0;
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
   bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
   int evolveMemory=0,evolveHealing=2;
   uint8_t evolveHeldLoad[PHRASE_STEPS]{};
-  bool autoVelocity=false;
+  int evolveOutsideCycle=0;
   bool evolveFrozen=false;
   uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
@@ -33,7 +33,7 @@ struct Batch {
     const auto& e=ph.evolve;
     evolveBypass=false;
     evolveSeed=e.enabled() ? e.seed:uint16_t(id+1);
-    evolveVelocity=e.enabled() ? e.velocity:defaultVelocity;
+    evolveVelocity=e.velocity;
     evolveMemory=e.memory;
     evolveHealing=e.memory ? e.healing:2;
     std::memcpy(evolveHeldLoad,e.heldLoad,sizeof(evolveHeldLoad));
@@ -53,7 +53,7 @@ struct Batch {
     evolveStarts=0;
     evolveStartRows=0;
     evolveRows=0;
-    evolveCount=evolveTotal=evolveReachable=0;
+    evolveCount=evolveTotal=evolveReachable=evolveOutsideCycle=0;
     evolveReplacing=false;
     for (int i=0;i<ph.steps();++i) {
       const auto& row=ph.rows[i];
@@ -62,6 +62,7 @@ struct Batch {
       if (selection && e.enabled() && e.selected(i)!=use) evolveReplacing=true;
       if (!use) continue;
       ++evolveTotal;
+      if (ph.cycle && i>=ph.cycle) ++evolveOutsideCycle;
       if ((!ph.cycle || i<ph.cycle) && evolvePitchEligible(p,row)) {
         ++evolvePitches;
         evolvePitchRows|=StepMask::single(i);
@@ -79,8 +80,6 @@ struct Batch {
       if (!ph.cycle || i<ph.cycle) ++evolveReachable;
       evolveRows|=StepMask::single(i);
     }
-    if (!evolveCount && !e.enabled()) evolveVelocity=0;
-    autoVelocity=!e.enabled() && evolveVelocity==defaultVelocity;
   }
   bool onlySampleControls() const { return !evolveCount && (evolveStarts || evolvePitches); }
   bool onlyMemory() const {
