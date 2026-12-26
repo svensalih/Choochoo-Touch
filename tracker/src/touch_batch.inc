@@ -66,7 +66,8 @@ static bool originalBatch() {
       e.startMs==next.startMs && e.velocity==next.velocity && e.velocityMode==next.velocityMode && e.timing==next.timing &&
       e.timingMode==next.timingMode && e.timingDirection==next.timingDirection && e.timingBeats==next.timingBeats &&
       e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
-      e.activity==next.activity && e.followVelocity==next.followVelocity && e.duration==next.duration &&
+      e.activity==next.activity && e.activityMode==next.activityMode && e.duration==next.duration &&
+      e.buildActivity==next.buildActivity && !memcmp(e.protectedRows,next.protectedRows,sizeof(e.protectedRows)) &&
       e.recovery==next.recovery && !memcmp(e.mask,next.mask,sizeof(e.mask));
   }
   if (driftMenu) {
@@ -235,6 +236,11 @@ struct RhythmControl {
         evolvePanel.cutOpen=false;
       }
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
+      if (finish && field==&batch.evolveActivity && !v) {
+        batch.activityMode=EvolveSettings::Weakest;
+        batch.buildActivity=false;
+        batch.protectedRows=0;
+      }
       if (finish && field==&batch.evolvePitch && !v) {
         batch.pitchMode=EvolveSettings::Turn;
         batch.localKey=false;
@@ -345,11 +351,15 @@ static bool canAddEvolve(int id) {
 }
 #include "touch_pitch_key.inc"
 #include "touch_cut.inc"
+#include "touch_activity.inc"
 static void layoutEvolve() {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
   panel.size=0;
   if (panel.cutOpen) { layoutCut(panel); return; }
+  const bool showActivity=panel.detail==E::Activity && batch.evolveActivity;
+  if (showActivity && panel.protectOpen) { layoutProtect(panel); return; }
+  panel.protectOpen=false;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
   const bool showStart=panel.detail==E::Start && batch.evolveStartMs;
   const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
@@ -382,7 +392,12 @@ static void layoutEvolve() {
       panel.append(E::PitchKey);
     }
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
-    if ((id==E::Activity || (id==E::Velocity && shortcut)) && batch.canFollowVelocity()) panel.append(E::Order);
+    if (id==E::Activity) {
+      panel.append(E::ActivityDirection);
+      panel.append(E::Order);
+      panel.append(E::ActivityModes);
+      panel.append(E::Protect);
+    } else if (id==E::Velocity && shortcut && batch.canFollowVelocity()) panel.append(E::Order);
   };
   bool add=false;
   for (auto param:evolveParameters) {
@@ -390,7 +405,7 @@ static void layoutEvolve() {
     if (control.field && control.value()) {
       // Expanded Timing borrows the other parameter rows. Tap the name
       // again to restore the complete list without closing the editor.
-      if ((!showStart || param.id==E::Start) && (!showTiming || param.id==E::Timing) && (!showPitch || param.id==E::Pitch))
+      if ((!showActivity || param.id==E::Activity) && (!showStart || param.id==E::Start) && (!showTiming || param.id==E::Timing) && (!showPitch || param.id==E::Pitch))
         appendControl(param.id);
     }
     else if (canAddEvolve(param.id)) add=true;
@@ -411,7 +426,7 @@ static void layoutEvolve() {
     panel.append(E::Transport);
     return;
   }
-  if (!batch.onlyMemory() && !(batch.evolveFrozen && panel.size>=9)) {
+  if (!batch.onlyMemory() && !(batch.evolveFrozen && (showActivity || panel.size>=9))) {
     appendControl(E::Duration);
     appendControl(E::Recovery);
   }
@@ -440,7 +455,7 @@ static const char* evolveHint(int row) {
       "Each hit drifts","Wave across hits","Move together"};
     return hints[batch.timingMode];
   }
-  case 5: return "% of hits resting";
+  case 5: return activityHint();
   case EvolvePanel::Memory: return batch.evolveFrozen ? "Held per row":"Rests restore hits";
   case EvolvePanel::Healing: return "Skipped turns to full";
   case 7: return batch.evolveFrozen ? "Unfreeze to set rise time":"Bars to full effect";
@@ -452,7 +467,7 @@ static int evolvePlaying(const PlaybackStatus& status) {
   if (!batch.evolveOn() || !batch.evolveReachable ||
       (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase))) return -1;
   const auto e=batch.evolveValues(true);
-  return batch.evolveReachable-evolveRestingAt(batch.evolveReachable,e,status.evolve[batchTrack].ticks);
+  return batch.evolveReachable-evolveRestingAt(batch.evolveReachable,e,status.evolve[batchTrack].ticks,batch.protectedCount());
 }
 static const char* evolveStatus(char* buf,size_t size) {
   const int n=batch.evolveReachable;
@@ -468,12 +483,13 @@ static const char* evolveStatus(char* buf,size_t size) {
   }
   if (batch.evolveActivity && n<2) return "Select 2 or more hits";
   const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
-  const int peak=n-evolveRestCount(n,batch.evolveActivity);
+  const int peak=batch.sparseHits();
   if (now<0 && !batch.evolveActivity) return "";
-  if (now<0) snprintf(buf,size,"At peak  %d of %d play",peak,n);
+  if (batch.evolveActivity && !batch.evolveBypass && batch.protectedCount()==n) return "All hits protected";
+  if (now<0) snprintf(buf,size,batch.buildActivity ? "At start  %d of %d play":"At peak  %d of %d play",peak,n);
   else if (batch.evolveBypass) snprintf(buf,size,"Bypass  %d/%d play",now,n);
   else if (!batch.evolveActivity) snprintf(buf,size,"Now  %d/%d play",now,n);
-  else snprintf(buf,size,"Now %d/%d  Peak %d/%d",now,n,peak,n);
+  else snprintf(buf,size,batch.buildActivity ? "Now %d/%d  Start %d/%d":"Now %d/%d  Peak %d/%d",now,n,peak,n);
   return buf;
 }
 // Match the engine's distinct eligibility groups. The denominator counts
@@ -585,7 +601,7 @@ static const char* batchText(int r,int c) {
       constexpr const char* modes[]={"Rotate","Wander","Random","Classic"};
       return modes[c];
     }
-    case EvolvePanel::Order: return c ? "Follow Velocity":"Original";
+    case EvolvePanel::Order: return c ? "Follow Velocity":"Weakest";
     case EvolvePanel::Save: return canSaveEvolvedPhrase() ? "Save as Phrase (copy)":"";
     case EvolvePanel::Info: {
       if (batch.evolveReplacing) return "Replaces prior selection";
@@ -861,6 +877,7 @@ static const char* batchText(int r,int c) {
 static const char* evolveCell(int physical,int c) {
   using E=EvolvePanel;
   const int id=evolvePanel.action(physical);
+  if (id>=E::ActivityDirection && id<=E::ProtectLast) return activityText(id,c);
   if (id>=E::CutBack && id<=E::CutEnter) return cutText(id,c);
   if (id>=E::PitchKey && id<=E::KeyHint) return pitchKeyText(id,c);
   if (id==E::Add) return evolvePanel.picking ? "Close list":"+ Parameter";
@@ -979,8 +996,12 @@ static void batchTap(int r,int c) {
       batch.evolveBypass=false;
       rhythmDirty=true;
       touchInvalidate();
-    } else if (r==10 && batch.canFollowVelocity()) {
-      batch.evolveFollow=c!=0;
+    } else if (r==EvolvePanel::Order && batch.evolveActivity) {
+      if (c && !batch.canFollowVelocity()) {
+        screenMessage(MESSAGE_TIME,"Add Velocity to follow");
+        return;
+      }
+      batch.activityMode=c ? EvolveSettings::FollowVelocity:EvolveSettings::Weakest;
       batch.evolveBypass=false;
       rhythmDirty=true;
       touchInvalidate();
@@ -1150,7 +1171,9 @@ static void evolveTap(int physical,int c) {
   const int id=evolvePanel.action(physical);
   if (id<0 || c<0 || c>=evolvePanel.columns(physical)) return;
   if (!validBatch()) { cancelBatch(); return; }
-  if (id>=E::CutBack && id<=E::CutEnter) {
+  if (id>=E::ActivityDirection && id<=E::ProtectLast) {
+    activityTap(id,c);
+  } else if (id>=E::CutBack && id<=E::CutEnter) {
     cutTap(id,c);
   } else if (id==E::Add) {
     evolvePanel.detail=0;

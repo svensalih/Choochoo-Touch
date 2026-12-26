@@ -43,7 +43,23 @@ struct Batch {
   }
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
-  bool evolveBypass=false,evolveShared=false,evolveReplacing=false,evolveFollow=false;
+  bool evolveBypass=false,evolveShared=false,evolveReplacing=false;
+  bool buildActivity=false;
+  uint8_t activityMode=EvolveSettings::Weakest;
+  StepMask activityRows,protectedRows;
+  int protectedCount() const {
+    int count=0;
+    for (int i=0;i<PHRASE_STEPS;++i) count+=activityRows.has(i) && protectedRows.has(i);
+    return count;
+  }
+  int sparseHits() const {
+    return evolveReachable-evolveRestCount(evolveReachable,evolveActivity,protectedCount());
+  }
+  uint8_t activityOrder() const {
+    if (!evolveActivity || (activityMode==EvolveSettings::FollowVelocity && !evolveVelocity))
+      return EvolveSettings::Weakest;
+    return activityMode;
+  }
   int evolveMemory=0,evolveHealing=2;
   uint8_t evolveHeldLoad[PHRASE_STEPS]{};
   int evolveOutsideCycle=0;
@@ -93,7 +109,9 @@ struct Batch {
     timingBeats=e.timingBeats;
     timingAlternate=-1;
     evolveActivity=e.activity;
-    evolveFollow=e.followsVelocity();
+    activityMode=e.activityMode;
+    buildActivity=e.buildActivity;
+    activityRows=protectedRows=0;
     evolveFrozen=e.frozen;
     evolveFrozenTick=e.frozenTick;
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
@@ -124,6 +142,7 @@ struct Batch {
       const bool use=selection ? mask.has(i):!e.enabled() || e.selected(i);
       if (selection && e.enabled() && e.selected(i)!=use) evolveReplacing=true;
       if (!use) continue;
+      if (e.protectedHit(i)) protectedRows|=StepMask::single(i);
       ++evolveTotal;
       if (ph.cycle && i>=ph.cycle) ++evolveOutsideCycle;
       if ((!ph.cycle || i<ph.cycle) && evolveVelocityEligible(p,row)) {
@@ -144,7 +163,10 @@ struct Batch {
         continue;
       }
       ++evolveCount;
-      if (!ph.cycle || i<ph.cycle) ++evolveReachable;
+      if (!ph.cycle || i<ph.cycle) {
+        ++evolveReachable;
+        activityRows|=StepMask::single(i);
+      }
       evolveRows|=StepMask::single(i);
     }
   }
@@ -197,7 +219,8 @@ struct Batch {
       e.timingBeats=timingBeats;
     }
     e.activity=uint8_t(evolveActivity);
-    e.followVelocity=evolveFollow && canFollowVelocity();
+    e.activityMode=activityOrder();
+    e.buildActivity=evolveActivity && buildActivity;
     e.frozen=evolveFrozen && evolveOn();
     e.frozenTick=e.frozen ? evolveFrozenTick:0;
     e.duration=uint8_t(evolveDuration);
@@ -205,6 +228,7 @@ struct Batch {
     e.bypass=preview && (evolveBypass || !evolveOn());
     for (int i=0;i<PHRASE_STEPS;++i) if (rows.has(i)) {
       e.select(i,true);
+      if (evolveActivity && protectedRows.has(i)) e.protect(i,true);
       if (e.frozen && e.memory) e.heldLoad[i]=evolveHeldLoad[i];
     }
     return e;

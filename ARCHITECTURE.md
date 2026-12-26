@@ -1,3 +1,11 @@
+## Preview 32 · Evolve Activity
+
+EvolveSettings använder ett enda fält för ordningen. 0 och 1 återger tidigare val utan konvertering av notdata. CCT 38 utökar fältet med 2–5 för Random, Rotate, Wander och Wave, följt av Build och fyra 32-bitars skyddsmasker i decimalform. Läsaren kräver att skydden ingår i frasens markering och avvisar otillåtna kombinationer innan projektet ersätts. Tomma sampleavsnitt är giltiga även när enbart Activity kräver 38. Utan nya uppgifter väljs lägsta format enligt befintliga regler.
+
+EvolveGroup räknar spelbara källrader inom Cycle. Ordning och avstånd beräknas på hela urvalet. Skyddade rader hoppas över när vilorna delas ut. Antalet vilor begränsas till minsta värdet av ordinarie mål och antal oskyddade rader. Thin använder Evolve-förloppets andel, Build använder dess komplement. Ny ordning beräknas deterministiskt vid ett nytt förlopp eller byte av indata. Sorteringen använder en fast array med högst 128 poster. Interaction använder fortsatt sin egen grupp med neutral ordning.
+
+Ljudmotorn, Phrase-markeringar, Protect och den frysta kopian delar beslutet i EvolveGroup. Protect använder samma redigeringsutkast som övriga parametrar. Scrollning äger pekhändelsen till släpp. Enbart ett stilla tryck på en tillgänglig rad växlar skydd. Gå tillbaka med Done före Apply. Avslut med Cancel återställer den sparade frasen. [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) och [användning](docs/AMBR_EVOLVE.md#activity-32).
+
 # AMBR 0.3.0 Preview 31g · Beat 1
 
 **Läge och lagring.** [BeatMarker](tracker/src/touch_beat_marker.inc) håller en egen vy över den trimmade samplingen och en enda position i absoluta ljudramar. Den används från Sample och Instr i [Sample info](tracker/src/touch_sample_music.inc). Positionen visas i millisekunder relativt trimstart. Inmatade värden avrundas en gång till närmaste ram. Set under vågformen flyttar förslaget till utkastet för Sample info. Apply använder befintliga SampleMusic i instrumentet. Lagring, CCT, CNI, ljudmotor, uppspelningshastighet och lokala Evolve-inställningar är oförändrade.

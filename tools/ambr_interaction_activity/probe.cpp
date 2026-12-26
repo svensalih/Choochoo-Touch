@@ -174,7 +174,7 @@ void overlap() {
   // is empty. Follow Velocity reverses the order in this real Evolve pair.
   auto& ph=candidates(2);
   auto& e=ph.evolve;
-  e.velocity=75; e.activity=50; e.followVelocity=true;
+  e.velocity=75; e.activity=50; e.activityMode=true;
   EvolveGroup group{};
   group.prepare(p,0);
   Ranked rank(ph);

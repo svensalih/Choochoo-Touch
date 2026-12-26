@@ -41,7 +41,7 @@ struct Ranking {
     const auto cycle=evolveCycle(e,tick);
     if (opt.mode==Weakest || opt.mode==Follow) {
       auto legacy=e;
-      legacy.followVelocity=opt.mode==Follow && e.velocity;
+      legacy.activityMode=opt.mode==Follow && e.velocity;
       group.rank(legacy,tick);
     }
     struct Key { uint32_t value; int row; };

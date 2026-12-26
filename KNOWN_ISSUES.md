@@ -1,3 +1,9 @@
+## Preview 32 · Evolve Activity
+
+- Telefonprov av ljud, pekytor och äldre projekt återstår. Spara som projektkopia. CCT 38 kan inte öppnas av 31g. Testpaketen installeras parallellt.
+- Aktivitetens räknare visar ett ögonblick. Lång utklingning, ärvda parametrar och andra processer kan påverka vad som hörs. Befintlig begränsning för bland annat explicit SLI kvarstår. Protect styr endast Evolve Activity.
+- När Build börjar om kan Rotate byta ut samtliga aktiva anslag i ett jämnt mönster. Använd Protect på viktiga slag. Wander kan ligga kvar flera förlopp. Välj Recovery över noll för fortsatt rörelse.
+
 # AMBR 0.3.0 Preview 31g · Beat 1
 
 - Med okänd puls ger provlyssningen upp till en halv sekund. Om både tempo och tonart saknas kräver instrumentets befintliga lagringsformat att du anger BPM eller tonart innan du kan spara en förflyttning. Beat Chop kräver alltid tempo.

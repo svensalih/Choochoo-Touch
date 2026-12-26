@@ -1,12 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31g · Separat testgren
+Android · 0.3.0 Preview 32 · Separat testgren
 
-## Inför Preview 32 · Evolve Activity
+## Preview 32 · Evolve Activity
 
-**Förstudie på High klar.** [Analys och mätningar](docs/AMBR_EVOLVE_ACTIVITY.md) · [PDF och jämförelse med eget ljud](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-study-zip/AMBR-Preview-32-Forstudie.zip) · [Prov](TESTING.md#preview-32-study)
+**För telefonprov.** [Phrase → Menu → Evolve → Activity](docs/AMBR_EVOLVE.md#activity-32) har sex urval, Thin, Build och Protect. Använd 50 % för att jämföra rytmer och 75 % med 01 och 09 skyddade för att kontrollera att pulsen hålls kvar. Prova även Freeze och Save as Phrase. [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Prov](TESTING.md#preview-32)
 
-Rekommendationen är att börja med de sex urvalen, Thin, Build och Protect i befintliga Evolve. Visa antalet slag vid start och mål. Kontrollera särskilt bytet när Build börjar om och vilka chops som kan delta. Fill, Ghost Notes och Mutation ligger kvar som senare steg. Appen är fortfarande 31g. Integration på Extra High kräver nytt klartecken.
+Lyssna särskilt på gränsen när Build börjar om och hur snabbt Wander ändras. Kontrollera äldre projekt och långa fraser före nästa steg. Fill, Ghost Notes och Mutation ligger kvar som senare uppgifter. Undersök separat stöd för uttryckliga SLI-kommandon. Nästa uppdatering kräver nytt klartecken och en rekommendation om nivå.
 
 ## Preview 31g · Beat 1 på vågformen
 
@@ -162,9 +162,9 @@ Låt varje markerad not börja på en föränderlig position i sitt ljud. Behål
 
 **Verifiera före integration.** Prova alla fem mönster i båda enheterna med trimmade ljud, mycket korta och olika långa chops samt chop 128. Jämför markören med den verkliga ljudstarten. Kontrollera Duration, Recovery, Bypass, Cancel, Freeze, Save as Phrase, Reset start på en enskild not och återöppning. Bevara ljudet i äldre projekt.
 
-### Evolve → Activity • förstudie klar, integration planerad
+### Evolve → Activity • integrerad i Preview 32
 
-Tryck på Activity för att välja hur markerade anslag prioriteras, riktning och Protect. Behåll programmets noter och volymer. Äldre projekt behåller sitt beteende med Original (Weakest) eller Follow Velocity och Thin.
+Tryck på Activity för att välja hur markerade anslag prioriteras, riktning och Protect. Behåll programmets noter och volymer. Äldre projekt behåller sitt beteende med Weakest (tidigare Original) eller Follow Velocity och Thin.
 
 | Läge | Hur slagen väljs |
 |---|---|

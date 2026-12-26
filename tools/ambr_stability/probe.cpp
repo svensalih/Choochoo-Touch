@@ -140,7 +140,7 @@ struct Fixture {
         }
         e.timing=20;
         e.activity=t<2 ? 0:40;
-        e.followVelocity=t<2 ? 0:1;
+        e.activityMode=t<2 ? 0:1;
         e.duration=2;
         e.recovery=3;
         e.seed=t+1;

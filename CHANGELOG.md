@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 32 · Evolve Activity
+
+- **Phrase → Menu → Evolve → Activity** har Weakest, Follow Velocity, Random, Rotate, Wander och Wave. Välj Thin eller Build och se antalet aktiva slag från start till mål.
+- **Protect** låser enskilda källrader för Activity. Tryck på radnumret, rulla genom upp till 128 steg och följ vilorna i realtid. Cycle, upprepad förlängning, Freeze och Save as Phrase använder samma källrader.
+- CCT 38 används för nya lägen, Build eller skydd. Befintliga urval behålls. Separat Androidpaket med versionskod 115. [Användning](docs/AMBR_EVOLVE.md#activity-32).
+
 ## Förstudie inför Preview 32 · Evolve Activity
 
 - [Teknisk analys](docs/AMBR_EVOLVE_ACTIVITY.md) och [fristående jämförelse](tools/ambr_activity_study/model.html) med eget ljud. Prova sex sätt att välja vilka slag som får vila, vänd förloppet med Build och skydda enskilda slag.

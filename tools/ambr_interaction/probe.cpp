@@ -277,7 +277,7 @@ void eligibility() {
   group.prepare(project,0);
   assert(group.count==2);
   assert(!group.rests(e,0,96) && group.rests(e,1,96));
-  e.followVelocity=true;
+  e.activityMode=true;
   assert(group.rests(e,0,96) && !group.rests(e,1,96));
   const auto first=evolveMultiplier(e,group,0,96);
   const auto second=evolveMultiplier(e,group,1,96);

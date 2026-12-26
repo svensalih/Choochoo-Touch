@@ -88,17 +88,17 @@ inline float evolveFloor(int velocity) {
 }
 
 // Activity is the target reduction. Always retain a pulse, even at 100%.
-inline int evolveRestCount(int count,int activity) {
-  return count<2 ? 0:std::min(count-1,(count*activity+50)/100);
+inline int evolveRestCount(int count,int activity,int protectedCount=0) {
+  return count<2 ? 0:std::min(count-std::max(1,protectedCount),(count*activity+50)/100);
 }
 
 // Keep the panel and the per-hit decision on the same side of each
 // rounding boundary, even when the displayed percentage hasn't changed.
-inline int evolveRestingAt(int count,const EvolveSettings& e,unsigned ticks) {
+inline int evolveRestingAt(int count,const EvolveSettings& e,unsigned ticks,int protectedCount=0) {
   if (!e.activity || e.bypass || count<2) return 0;
   bool returning;
   const float progress=evolveProgress(e,ticks,returning);
-  return int(evolveRestCount(count,e.activity)*progress+.5f);
+  return int(evolveRestCount(count,e.activity,protectedCount)*(e.buildActivity ? 1.f-progress:progress)+.5f);
 }
 
 // Equal volumes keep the first hit, then every other subdivision in turn.
@@ -187,6 +187,20 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
   return std::max(floor,1.f-(1.f-floor)*depth*phase);
 }
 
+// A larger score rests first. Use source ordinals even when Protect skips a
+// hit, so locking one accent never shifts the pattern underneath the others.
+inline uint32_t activityPriority(const EvolveSettings& e,unsigned row,unsigned index,
+                                 unsigned count,unsigned cycle) {
+  const uint32_t key=0x9e3779b9u*(row+1)+e.seed;
+  if (e.activityMode==EvolveSettings::RestRandom) return evolveHash(key+0x85ebca6bu*cycle);
+  if (e.activityMode==EvolveSettings::RestWander)
+    return uint32_t(wanderDepth(key,float(cycle)/12)*16777215.f+.5f);
+  const unsigned relative=(index+count-cycle%count)%count;
+  if (e.activityMode==EvolveSettings::RestRotate) return evolveBeatPriority(relative);
+  // Wave expands around a moving centre in circular hit order.
+  return 2*count-2*std::min(relative,count-relative)+unsigned(relative<=count/2);
+}
+
 // Only eligible source rows that Cycle can reach. Each track keeps its own
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
@@ -205,7 +219,9 @@ struct EvolveGroup {
   uint8_t volume[PHRASE_STEPS]{};
   unsigned rankedCycle=~0u;
   uint16_t rankedSeed=0;
-  uint8_t rankedVelocity=0,rankedMode=0;
+  uint8_t rankedVelocity=0,rankedMode=0,rankedActivity=0;
+  uint32_t rankedProtection[4]{};
+  int protectedCount=0;
   void prepare(Project& project,int id,const EvolveSettings& settings,int transpose=0,
                const EvolveKey* projectKey=nullptr,int track=-1) {
     const auto& ph=project.phrases[id];
@@ -239,31 +255,40 @@ struct EvolveGroup {
   void prepare(Project& project,int id) { prepare(project,id,project.phrases[id].evolve); }
   void rank(const EvolveSettings& e,unsigned ticks) {
     const uint8_t velocity=e.followsVelocity() ? e.velocity:0;
-    const unsigned cycle=velocity ? evolveCycle(e,ticks):0;
-    if (rankedCycle==cycle && rankedVelocity==velocity && rankedSeed==e.seed && rankedMode==e.velocityMode) return;
+    const bool motion=e.activityMode>=EvolveSettings::RestRandom;
+    const unsigned cycle=velocity || motion ? evolveCycle(e,ticks):0;
+    if (rankedCycle==cycle && rankedVelocity==velocity && rankedSeed==e.seed &&
+        rankedMode==e.velocityMode && rankedActivity==e.activityMode &&
+        std::equal(e.protectedRows,e.protectedRows+4,rankedProtection)) return;
     rankedCycle=cycle;
     rankedVelocity=velocity;
     rankedSeed=e.seed;
     rankedMode=e.velocityMode;
-    // Rank once for both the rise and recovery. No sampling of the current
-    // output level, which would let resting notes change their own priority.
-    struct Key { float level; unsigned tie; };
+    rankedActivity=e.activityMode;
+    std::copy_n(e.protectedRows,4,rankedProtection);
+    // Interaction calls rank with neutral settings and its own group. Keep
+    // the original strongest-last ordering and tie break for legacy voices.
+    struct Key { float level; unsigned priority; int row; };
     Key keys[PHRASE_STEPS];
+    int freeCount=0;
     for (int i=0;i<PHRASE_STEPS;++i) if (position[i]) {
+      if (e.protectedHit(i)) { restOrder[i]=0; continue; }
       const auto gain=velocity ? evolveVelocityAt(e,i,velocityPosition[i],velocityCount,cycle,1.f):1.f;
-      keys[position[i]-1]={volume[i]*gain,evolveBeatPriority(position[i]-1)*PHRASE_STEPS+unsigned(i)};
+      const unsigned order=motion ? activityPriority(e,i,position[i]-1,count,cycle)
+                                  : evolveBeatPriority(position[i]-1);
+      keys[freeCount++]={motion ? 0.f:volume[i]*gain,order,i};
     }
-    std::sort(keys,keys+count,[](Key a,Key b) {
-      return a.level==b.level ? a.tie<b.tie : a.level>b.level;
+    protectedCount=count-freeCount;
+    std::sort(keys,keys+freeCount,[](const Key& a,const Key& b) {
+      if (a.level!=b.level) return a.level<b.level;
+      return a.priority==b.priority ? a.row<b.row:a.priority>b.priority;
     });
-    for (int i=0;i<count;++i) restOrder[keys[i].tie%PHRASE_STEPS]=count-i;
+    for (int i=0;i<freeCount;++i) restOrder[keys[i].row]=uint8_t(i+1);
   }
   bool rests(const EvolveSettings& e,int row,unsigned ticks) {
-    if (!e.selected(row) || !position[row]) return false;
-    const int resting=evolveRestingAt(count,e,ticks);
-    if (!resting) return false;
+    if (!e.activity || e.bypass || !e.selected(row) || !position[row] || e.protectedHit(row)) return false;
     rank(e,ticks);
-    return restOrder[row]<=resting;
+    return restOrder[row]<=evolveRestingAt(count,e,ticks,protectedCount);
   }
 };
 

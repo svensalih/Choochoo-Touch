@@ -1,3 +1,13 @@
+<a id="preview-32"></a>
+
+# AMBR 0.3.0 Preview 32 · Evolve Activity
+
+[Guide och exempel](docs/AMBR_EVOLVE.md#activity-32) · [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Bygginstruktioner](BUILD.md)
+
+- Avgränsade tester på Linux för prioritering, Freeze, fryst kopia, Cycle, hörbara anslag i renderad signal, levande byte av urval, CCT 38 och äldre format. Simulerade tryck och drag i Protect med upp till 128 steg vid fyra skärmbredder.
+- `tools/ambr_activity_study/run.sh --integrated` jämförde 29 786 112 beslut i den nya motorn med förstudien. Sex urval, tre förlopp, båda riktningarna, samtliga 256 skyddskombinationer i en grupp med åtta anslag och alla heltal från 0 till 100 %. Alla beslut stämde. Det tidigare provet utan flagga gav samma värden som studiens results.txt.
+- ARM64 lokalt med NDK 27.2, separat paket och versionskod 115. Kontroll av signatur v2/v3, zipalign 16 KiB, manifest, APK-arkiv och jämförelse av inbäddat ljudbibliotek mot det byggda. Telefonprov och bedömning av hur rörelserna låter återstår.
+
 <a id="preview-32-study"></a>
 
 # Förstudie inför Preview 32 · Evolve Activity

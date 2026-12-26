@@ -538,7 +538,9 @@ struct EvolveSettings {
   uint8_t bypass;   // preview only
   uint8_t timing;   // milliseconds or a beat division index
   uint8_t activity; // percent of selected hits resting at peak, 0..100
-  uint8_t followVelocity; // rank Activity by this cycle's velocity targets
+  // Values 0 and 1 retain the layout and semantics of the former Follow flag.
+  enum ActivityMode : uint8_t { Weakest, FollowVelocity, RestRandom, RestRotate, RestWander, RestWave };
+  uint8_t activityMode;
   uint8_t frozen;
   uint8_t startMs; // Maximum skip for Sample Start, 0..50 ms.
   uint32_t frozenTick; // exact Evolve time, including completed cycles and direction
@@ -560,6 +562,22 @@ struct EvolveSettings {
   EvolveKey pitchKey;
   StartPattern range;
   BeatSource beats[PROJECT_MAX_INSTRUMENTS];
+  uint32_t protectedRows[4];
+  uint8_t buildActivity;
+  bool protectedHit(int i) const {
+    return unsigned(i)<PHRASE_STEPS && (protectedRows[i/32] & (1u<<(i%32)));
+  }
+  void protect(int i,bool on) {
+    if (unsigned(i)>=PHRASE_STEPS) return;
+    if (on && selected(i)) protectedRows[i/32]|=1u<<(i%32);
+    else protectedRows[i/32]&=~(1u<<(i%32));
+  }
+  bool hasProtection() const {
+    return protectedRows[0] || protectedRows[1] || protectedRows[2] || protectedRows[3];
+  }
+  bool needsActivity38() const {
+    return activity && (activityMode>FollowVelocity || buildActivity || hasProtection());
+  }
   uint32_t beatStamp() const {
     if (!range.grid) return 0;
     uint32_t h=2166136261u;
@@ -585,7 +603,7 @@ struct EvolveSettings {
   static constexpr int maxTimingMs=250;
   bool enabled() const { return velocity || timing || activity || starts() || pitchCents || memory; }
   float memoryGain(float load) const { return bypass ? 1.f:1.f-load*(memory*.01f); }
-  bool followsVelocity() const { return activity && velocity && followVelocity; }
+  bool followsVelocity() const { return activity && velocity && activityMode==FollowVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }
 
   bool selected(int i) const {
@@ -595,7 +613,7 @@ struct EvolveSettings {
   void select(int i,bool on) {
     if (unsigned(i)>=PHRASE_STEPS) return;
     if (on) mask[i/32]|=1u<<(i%32);
-    else { mask[i/32]&=~(1u<<(i%32)); heldLoad[i]=0; }
+    else { mask[i/32]&=~(1u<<(i%32)); heldLoad[i]=0; protect(i,false); }
   }
   void remove(int i) {
     select(i,false);

@@ -169,12 +169,18 @@ struct EvolvePanel {
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
     ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, SourceKey, KeyHint,
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
-    CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
+    CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter,
+    ActivityDirection, ActivityModes, Protect, ProtectBack, ProtectHint, ProtectRange, ProtectDone,
+    ProtectGrid, ProtectLast=ProtectGrid+7, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
   bool picking=false,classic=false,keyOpen=false;
   bool cutOpen=false,cutHit=false;
+  bool protectOpen=false;
+  int protectTop=0,protectSteps=0;
+  int protectLimit() const { return std::max(0,(protectSteps+3)/4-8); }
+  int protectRow(int id,int c) const { return 4*(protectTop+id-ProtectGrid)+c; }
   int cutField=0,cutUnits=0;
   void append(int action) {
     if (size<capacity) actions[size++]=action;
@@ -186,7 +192,11 @@ struct EvolvePanel {
   }
   bool removable() const { return (detail>=Start && detail<=Activity) || detail==Memory; }
   int columns(int row) const {
+    if (action(row)>=ProtectGrid && action(row)<=ProtectLast) return 4;
     switch (action(row)) {
+    case ProtectRange: return 3;
+    case ProtectDone: case ActivityDirection: return 2;
+    case ActivityModes: return 4;
     case -1: return 0;
     case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;
     case CutMotion2: return cutHit?3:2;

@@ -634,6 +634,7 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);
+    if (id>=EvolvePanel::ActivityDirection && id<=EvolvePanel::ProtectLast) return activityFocus(id,c);
     if (id>=EvolvePanel::CutBack && id<=EvolvePanel::CutEnter) return cutFocus(id,c);
     if (id>=EvolvePanel::PitchPattern && id<=EvolvePanel::KeyHint) return pitchKeyFocus(id,c);
     return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
@@ -643,7 +644,7 @@ bool focus(int r,int c) {
       (id==EvolvePanel::TimeSide && batch.timingSide==c) ||
       (id==EvolvePanel::TimeUnit && batch.timingBeats==c) ||
       (id==EvolvePanel::Division && batch.evolveTiming==c+1) ||
-      (id==EvolvePanel::Order && c==int(batch.evolveFollow)) ||
+      (id==EvolvePanel::Order && c==batch.activityOrder()) ||
       (id==EvolvePanel::Switches && (c ? batch.evolveFrozen:batch.evolveBypass)) ||
       (id==EvolvePanel::Transport && !c && selected(30));
   }

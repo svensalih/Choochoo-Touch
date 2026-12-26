@@ -49,7 +49,7 @@ void legacy() {
   for (bool varied:{false,true}) for (bool follow:{false,true}) for (int vel:{0,25,75,100})
     for (int mode=0;mode<4;mode++) {
       reset(16,2,varied);
-      e.velocity=vel; e.velocityMode=mode; e.activity=75; e.followVelocity=follow&&vel;
+      e.velocity=vel; e.velocityMode=mode; e.activity=75; e.activityMode=follow&&vel;
       auto g=group();
       auto reference=group();
       Ranking rank;
@@ -240,6 +240,36 @@ void seam() {
     printf("\n");
   }
 }
+// Keep the isolated proposal as an independent oracle for Preview 32.
+void integrated() {
+  reset();
+  auto ref=group();
+  auto live=group();
+  int checks=0;
+  for (auto mode:modes) for (int mask=0;mask<=255;mask++) {
+    Options opt{locks(mask),mode,false};
+    Ranking rank;
+    auto draft=e;
+    draft.activityMode=uint8_t(mode);
+    for (int i=0;i<16;++i) draft.protect(i,opt.protect.has(i));
+    for (unsigned lap=0;lap<3;++lap) {
+      const auto tick=period*lap;
+      rank.prepare(ref,e,opt,tick);
+      for (bool build:{false,true}) for (int amount=0;amount<=100;++amount) {
+        draft.activity=amount;
+        draft.buildActivity=build;
+        for (auto time:{tick,tick+rise/2,tick+rise,tick+period-1}) {
+          const int count=rank.resting(draft,build,time);
+          for (int i=0;i<16;i+=2) {
+            assert(live.rests(draft,i,time)==rank.rests(i,count));
+            ++checks;
+          }
+        }
+      }
+    }
+  }
+  printf("32 vs study: %d decisions across 3 cycles, both directions, 256 masks and 101 amounts\n",checks);
+}
 void catalog() {
   printf("[");
   for(int varied=0;varied<2;varied++) {
@@ -270,6 +300,7 @@ int main(int argc,char** argv) {
   s={}; s.data=data; s.frameCount=1024; s.channels=1; s.sampleRate=48000;
   s.speedPercent=100; s.end=255;
   if(argc==2 && !strcmp(argv[1],"--catalog")) {catalog();return 0;}
+  if(argc==2 && !strcmp(argv[1],"--integrated")) {integrated();return 0;}
   legacy(); sweep(); lengths(); stability(); memory(); compare(); seam();
   printf("sizeof(Ranking)=%zu; mask=%zu; phrases=%d; tracks=%d\n",sizeof(Ranking),sizeof(StepMask),PROJECT_MAX_PHRASES,PROJECT_MAX_TRACKS);
 }

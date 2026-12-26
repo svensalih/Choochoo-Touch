@@ -632,14 +632,14 @@ TEST_CASE("Evolve Timing and Activity WAV and stem onsets agree with live playba
     ph.evolve.velocity=mode>=2 ? 75:0;
     ph.evolve.timing=14;
     ph.evolve.activity=mode ? 75:0;
-    ph.evolve.followVelocity=mode>=2;
+    ph.evolve.activityMode=mode>=2;
     if (mode>=3) {
       ph.evolve.recovery=1;
       ph.evolve.frozen=1;
       ph.evolve.frozenTick=96;
       if (mode>=5) {
         auto& e=ph.evolve;
-        e.velocity=e.activity=e.followVelocity=0;
+        e.velocity=e.activity=e.activityMode=0;
         e.timingMode=EvolveSettings::Together;
         e.timingDirection=mode==5 ? EvolveSettings::Ahead:EvolveSettings::Behind;
         e.timing=5; e.timingBeats=1;
@@ -1025,7 +1025,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity chooses the peak winner, the
   group.prepare(p,0);
   CHECK_FALSE(group.rests(e,0,96));
   CHECK(group.rests(e,8,96));
-  e.followVelocity=1;
+  e.activityMode=1;
   for (unsigned i=0;i<4;i++) {
     const unsigned start=i*192;
     const int rest=i%2 ? 8:0, keep=8-rest;
@@ -1048,7 +1048,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity chooses the peak winner, the
   CHECK(group.rests(e,8,96));
   e.velocity=75;
   CHECK(group.rests(e,0,96));
-  e.followVelocity=0;
+  e.activityMode=0;
   CHECK(group.rests(e,8,96));
 }
 
@@ -1061,7 +1061,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity protects the strongest proje
   }
   ph.rows[7].fx[0]={fxPAN,42};
   auto& e=ph.evolve;
-  e.velocity=85; e.followVelocity=1; e.recovery=2;
+  e.velocity=85; e.activityMode=1; e.recovery=2;
   EvolveGroup group;
   for (int cycle:{0,23,128}) {
     ph.cycle=cycle;
@@ -1105,12 +1105,12 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity switches live without changi
   const float quietThreshold=.00125f*evolveFloor(e.velocity);
   auto listen=[&](bool follow,bool bypass) {
     auto draft=ph;
-    draft.evolve.followVelocity=follow;
+    draft.evolve.activityMode=follow;
     draft.evolve.bypass=bypass;
     REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
     auto attacks=evolveOnsets(ticks(96,117),follow || bypass ? .00125f:quietThreshold);
     CHECK(read().percent==100);
-    CHECK_FALSE(e.followVelocity);
+    CHECK_FALSE(e.activityMode);
     return attacks;
   };
   const auto dry=listen(true,true);
@@ -1134,11 +1134,11 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve CCT 23 keeps mixed Follow Velocity settings 
   hit(0,0); hit(0,8); hit(1,0); hit(1,8);
   p.phrases[0].evolve.activity=25;
   auto& e=p.phrases[1].evolve;
-  e.activity=50; e.followVelocity=1; e.timing=12; e.recovery=2;
+  e.activity=50; e.activityMode=1; e.timing=12; e.recovery=2;
   REQUIRE(projectSave(&p,path)==0);
   EvolveRig other;
   REQUIRE(projectLoad(&other.p,path)==0);
-  CHECK_FALSE(other.p.phrases[0].evolve.followVelocity);
+  CHECK_FALSE(other.p.phrases[0].evolve.activityMode);
   auto& loaded=other.p.phrases[1].evolve;
   CHECK(loaded.followsVelocity());
   CHECK(loaded.activity==50);
@@ -1157,10 +1157,10 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve CCT 23 keeps mixed Follow Velocity settings 
     std::ofstream(path)<<std::string(text).replace(end-8,8,bad);
     CHECK(projectLoad(&other.p,path)!=0);
   }
-  e.followVelocity=0;
+  e.activityMode=0;
   REQUIRE(projectSave(&p,path)==0);
   REQUIRE(projectLoad(&other.p,path)==0);
-  CHECK_FALSE(loaded.followVelocity);
+  CHECK_FALSE(loaded.activityMode);
   std::ifstream legacy(path);
   std::string header;
   std::getline(legacy,header);
@@ -1176,7 +1176,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze uses the exact tick, direction and cy
   for (int i=0;i<128;++i) hit(0,i,i%5!=1);
   ph.rows[12].fx[0]={fxPAN,42};
   auto& e=ph.evolve;
-  e.activity=65; e.followVelocity=1; e.velocity=80; e.timing=30;
+  e.activity=65; e.activityMode=1; e.velocity=80; e.timing=30;
   e.duration=3; e.recovery=4;
   EvolveGroup live,held;
   live.prepare(p,0); held.prepare(p,0);
@@ -1203,7 +1203,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze holds Follow Velocity, survives trans
   auto& ph=p.phrases[0];
   ph.rows[8].volume=60;
   auto& e=ph.evolve;
-  e.velocity=75; e.activity=50; e.followVelocity=1; e.recovery=1;
+  e.velocity=75; e.activity=50; e.activityMode=1; e.recovery=1;
   begin(); ticks(121);
   const auto point=read();
   REQUIRE(point.ticks==120);
@@ -1320,7 +1320,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze CCT 24 preserves zero and late captur
   }
   e.velocity=0; e.timing=25; e.frozenTick=115;
   auto& mixed=p.phrases[0].evolve;
-  mixed.activity=50; mixed.followVelocity=1;
+  mixed.activity=50; mixed.activityMode=1;
   REQUIRE(projectSave(&p,path)==0);
   REQUIRE(projectLoad(&other.p,path)==0);
   CHECK(loaded.frozenTick==115);
@@ -1352,7 +1352,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Save as Phrase maps the frozen draft to edit
   EvolveSettings draft=ph.evolve;
   ph.evolve={};
   draft.select(5,false);
-  draft.velocity=87; draft.activity=50; draft.followVelocity=1;
+  draft.velocity=87; draft.activity=50; draft.activityMode=1;
   draft.timing=29; draft.duration=1; draft.recovery=2;
   draft.frozen=1; draft.frozenTick=2*384+313;
   const auto before=ph;
@@ -1413,7 +1413,7 @@ TEST_CASE("Evolve Save as Phrase matches actual frozen onsets and amplitude thro
     auto& e=ph.evolve;
     e.frozen=1; e.frozenTick=324;
     e.duration=0; e.recovery=1;
-    e.activity=50; e.velocity=75; e.timing=20; e.followVelocity=1;
+    e.activity=50; e.velocity=75; e.timing=20; e.activityMode=1;
     if (copy) {
       REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
       REQUIRE(x.p.chains[0].rows[0].phrase!=0);
@@ -1589,7 +1589,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Sample Start independently selects all 128 c
   for (int length:{108,48}) {
     p.pitchTable.length=length;
     auto& e=ph.evolve;
-    e.activity=65; e.velocity=75; e.followVelocity=1;
+    e.activity=65; e.velocity=75; e.activityMode=1;
     for (int i=0;i<128;i++) {
       REQUIRE(touch::writeChop(ph.rows[i],i,0,length));
       e.select(i,true);
@@ -2505,7 +2505,7 @@ TEST_CASE("Interaction Activity matches the study and Evolve cannot lose its las
   EvolveRig y;
   for (int i=0;i<2;i++) { y.hit(0,i,false); y.hit(1,i); }
   auto& e=y.p.phrases[1].evolve;
-  e.velocity=75;e.activity=50;e.followVelocity=1;e.frozen=1;e.frozenTick=96;
+  e.velocity=75;e.activity=50;e.activityMode=1;e.frozen=1;e.frozenTick=96;
   y.p.grooveSettings.interaction[1]={1,100,3,1};
   y.begin();
   for (int lap=0;lap<3;++lap) {
@@ -3280,7 +3280,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve new Velocity reaches all chops while Timing 
 TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity ranks new patterns at their peak and respects frozen Memory") {
   for (int i=0;i<16;i+=2) hit(0,i);
   auto& e=p.phrases[0].evolve;
-  e.followVelocity=1; e.activity=50; e.recovery=1; e.memory=60;
+  e.activityMode=1; e.activity=50; e.recovery=1; e.memory=60;
   EvolveGroup group;
   group.prepare(p,0);
   for (unsigned cycle:{0,1,7}) for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Wander,EvolveSettings::Random}) {
@@ -4462,4 +4462,174 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve preview updates both tracks sharing a phrase
   CHECK(gain()==first);
   CHECK(gain(1)==first);
   CHECK_FALSE(p.phrases[0].evolve.selected(1));
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity matches Preview 32 study orders in both directions and frozen copies") {
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.seed=1123; e.activity=50; e.velocity=75; e.velocityMode=EvolveSettings::Rotate; e.recovery=1;
+  EvolveGroup g;
+  g.prepare(p,0);
+  // Zero-based hit order in the first two study cycles, from first rest to last.
+  const char* orders[][2]={{"73516240","73516240"},{"04267351","15370462"},
+    {"34576021","62573014"},{"73516240","04627351"},{"76403215","76403125"},{"01726354","12037465"}};
+  for (int m=0;m<6;++m) for (int pass=0;pass<2;++pass) for (int grow=0;grow<2;++grow) {
+    e.activityMode=m; e.buildActivity=grow;
+    const unsigned start=192*pass;
+    e.frozen=0;
+    for (int i=0;i<8;++i) {
+      const int row=2*(orders[m][pass][i]-'0');
+      CHECK(g.rests(e,row,start)==bool(grow && i<4));
+      CHECK(g.rests(e,row,start+48)==bool(i<2));
+      CHECK(g.rests(e,row,start+96)==bool(!grow && i<4));
+      CHECK(g.rests(e,row,start+144)==bool(i<2));
+      CHECK(g.restOrder[row]==i+1);
+    }
+    const auto sparse=start+(grow ? 0:96);
+    e.protect(0,true); e.protect(8,true); e.frozen=1; e.frozenTick=sparse;
+    Phrase copy{};
+    REQUIRE(renderFrozenPhrase(p,0,e,copy));
+    CHECK_FALSE(copy.evolve.enabled());
+    int n=0;
+    for (int i=0;i<16;i+=2) {
+      const bool rest=g.rests(e,i,99999);
+      CHECK(bool(copy.rows[i].dynamics.rest)==rest);
+      CHECK_FALSE(ph.rows[i].dynamics.rest);
+      if (i==0 || i==8) CHECK_FALSE(rest);
+      n+=rest;
+    }
+    CHECK(n==4);
+    e.protect(0,false); e.protect(8,false);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity counts protected source hits across Cycle, length and all 128 steps") {
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;++i) hit(0,i);
+  auto& e=ph.evolve;
+  e.activity=100; e.buildActivity=1;
+  e.protect(0,true); e.protect(15,true);
+  touch::LengthEdit edit{16,128,0};
+  edit.repeat=true;
+  REQUIRE(edit.apply(ph));
+  REQUIRE(e.protectedHit(127));
+  EvolveGroup g;
+  for (int c:{0,1,5,16,35,65,112,128}) {
+    ph.cycle=c; ph.continueCycle=1;
+    g.prepare(p,0);
+    for (int m=0;m<6;++m) {
+      e.activityMode=m;
+      for (int i=0;i<128;++i) {
+        const bool reachable=!c || i<c;
+        CHECK(e.protectedHit(i)==bool(i%16==0 || i%16==15));
+        CHECK(g.rests(e,i,0)==bool(reachable && !e.protectedHit(i)));
+        CHECK_FALSE(g.rests(e,i,4000000000u));
+      }
+    }
+  }
+  ph.cycle=0;
+  edit={128,16,0}; edit.confirm=true;
+  REQUIRE(edit.apply(ph));
+  CHECK_FALSE(e.protectedHit(16));
+  CHECK_FALSE(e.protectedHit(127));
+  CHECK(e.protectedHit(15));
+  e.remove(15);
+  CHECK_FALSE(e.protectedHit(15));
+  for (int i=0;i<15;++i) e.protect(i,true);
+  g.prepare(p,0);
+  for (int i=0;i<16;++i) CHECK_FALSE(g.rests(e,i,0));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity Build changes live without restarting and Protect survives Freeze") {
+  p.instruments[0].chip.sample.frameCount=32;
+  for (int i=0;i<16;i+=2) hit(0,i,false);
+  auto draft=p.phrases[0];
+  auto& e=draft.evolve;
+  for (int i=0;i<16;i+=2) e.select(i,true);
+  e.activity=75; e.buildActivity=1; e.duration=4; e.activityMode=EvolveSettings::RestWave;
+  e.protect(0,true); e.protect(8,true);
+  begin();
+  const auto dry=evolveOnsets(ticks(96));
+  REQUIRE(dry.size()==8);
+  auto listen=[&] {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return evolveOnsets(ticks(96,117));
+  };
+  CHECK(listen()==std::vector<int>{dry[0],dry[4]});
+  e.frozen=1; e.frozenTick=0;
+  for (int m=0;m<6;++m) {
+    if (m==EvolveSettings::FollowVelocity) continue;
+    e.activityMode=m; e.activity=50;
+    EvolveGroup group;
+    group.prepare(p,0,e);
+    std::vector<int> expected;
+    for (int i=0;i<8;++i) if (!group.rests(e,2*i,0)) expected.push_back(dry[i]);
+    CHECK(listen()==expected);
+  }
+  e.buildActivity=0;
+  CHECK(listen()==dry);
+  e.buildActivity=1; e.bypass=1;
+  CHECK(listen()==dry);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96))==dry);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Activity CCT 38 validates mode, Build and Protect and preserves older formats") {
+  const char* path="build/tests/activity38.cct";
+  EvolveRig other;
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i:{0,31,32,63,64,95,96,127}) hit(0,i);
+  auto& e=ph.evolve;
+  e.activity=75; e.velocity=0;
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  const auto old=save();
+  REQUIRE(old.find("Module 22.0")!=std::string::npos);
+  for (int i:{0,63,64,127}) e.protect(i,true);
+  e.buildActivity=1; e.activityMode=EvolveSettings::RestWave;
+  const auto text=save();
+  REQUIRE(text.find("Module 38.0")!=std::string::npos);
+  const auto& loaded=other.p.phrases[0].evolve;
+  CHECK(loaded.buildActivity==1);
+  CHECK(loaded.activityMode==EvolveSettings::RestWave);
+  for (int i=0;i<128;++i) CHECK(loaded.protectedHit(i)==e.protectedHit(i));
+  const std::string key=" 75 5 1 1 2147483648 1 2147483648 ";
+  REQUIRE(text.find(key)!=std::string::npos);
+  for (auto bad:{" 75 6 1 1 0 0 0 "," 75 1 1 1 0 0 0 "," 75 2 2 0 0 0 0 ",
+                 " 75 4 1 2 0 0 0 "," 75 3 1 4294967296 0 0 0 "," 75 0 0 0 0 0 0 ",
+                 " 0 3 0 0 0 0 0 "," 75 3 0 0 -1 0 0 "}) {
+    auto broken=text;
+    broken.replace(broken.find(key),key.size(),bad);
+    std::ofstream(path,std::ios::binary)<<broken;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.protectedHit(127));
+  }
+  e.memory=60; e.healing=2; e.frozen=1; e.frozenTick=4000000000u; e.heldLoad[127]=240;
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,0,1,4};
+  e.beats[0]={101,20,127350};
+  e.velocity=75; e.activityMode=EvolveSettings::FollowVelocity;
+  REQUIRE(save().find("Module 38.0")!=std::string::npos);
+  CHECK(loaded.followsVelocity());
+  CHECK(loaded.beats[0].milliBpm==127350);
+  CHECK(loaded.frozenTick==4000000000u);
+  CHECK(loaded.heldLoad[127]==240);
+  CHECK(loaded.protectedHit(127));
+  e.range={}; e.beats[0]={}; e.velocity=e.memory=e.healing=e.frozen=e.activityMode=0;
+  e.frozenTick=e.heldLoad[127]=0;
+  e.buildActivity=0;
+  REQUIRE(save().find("Module 38.0")!=std::string::npos);
+  for (int i=0;i<128;++i) e.protect(i,false);
+  CHECK(save()==old);
+  CHECK_FALSE(loaded.hasProtection());
+  CHECK_FALSE(loaded.buildActivity);
+  std::remove(path);
+}
 }

@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31g
+# Evolve i AMBR 0.3.0 Preview 32
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -58,7 +58,7 @@ Smart Beat söker åt båda håll inom högst 40 ms eller en femtedel av närmas
 | Timing | Rotate ±10 ms | Riktning, rörelse, ms eller Beats |
 | Pitch | Rotate ±5 st | Riktning, rörelse, tonart och Cents eller Semi |
 | Sample Start | 10 ms | Äldre grundläge, Current, All Chops eller Whole Sample |
-| Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
+| Activity | 50 % | [Thin, Build, sex urval och Protect](#activity-32) |
 | Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
 
 Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller alla tidsstyrda parametrar. De låses vid Freeze.
@@ -309,11 +309,38 @@ Räknaren gäller de valda slag som Evolve kan nå. Cycle kan upprepa samma slag
 
 **Volume** visar närmaste hela nivå. Vid uppspelning behålls även finjusteringen. Välj radnumret för att se både tick och sparad finjustering i millisekunder. Ny inmatning i Volume eller Timing för en enskild not ersätter motsvarande finjustering. De övriga värdena ligger kvar. Drift, Age och effekter fortsätter som vanligt. Kopian och originalet använder samma instrument.
 
+<a id="activity-32"></a>
+
+## Välj vilka slag som får vila i Preview 32
+
+1. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity**. Om Activity redan finns trycker du på namnet. För att begränsa urvalet kan du först dra över radnumren i Phrase och välja Evolve i markeringen.
+2. Börja med **50 %**, **Duration 1 Bar** och **Recovery 1 Bar**. Tryck Play. Dra Activity för att ändra hur många anslag som får vila. Prova ordningarna i tabellen. Du hör nya val från kommande anslag. Ett ljud som redan klingar kan fortsätta.
+3. **Thin 8>4** betyder att åtta slag glesas ut till fyra. **Build 4>8** börjar med fyra och låter resten komma in. Under Recovery går förändringen tillbaka. **Recovery Off** håller kvar slutläget. För Build är då alla med när Duration gått ut.
+4. Tryck **Protect hits**. Tryck på ett radnummer för att skydda slaget. En stjärna och ljus bakgrund markerar skyddet. Tryck igen för att släppa det. Ett x visar vilka slag som vilar under uppspelning eller vid Freeze. Streck visar steg utanför det spelbara urvalet. Svep uppåt för längre fraser eller tryck Next. **Clear locks** tar bort skydd inom det aktiva urvalet. **Done** går tillbaka till Activity.
+5. Tryck på namnet **Activity** igen för att se övriga reglage. **Apply** bekräftar hela ändringen i frasen. **Cancel** avbryter hela Evolve-utkastet även från Protect. Vill du behålla variationen i en egen kopia, välj **Freeze → Save as Phrase (copy)**. Spara sedan projektet med **Save As**.
+
+| Urval | Vad hör jag? |
+|---|---|
+| Weakest | Svagaste skrivna slagen vilar först. När alla är lika starka behålls första slaget och resten sprids ut. Detta motsvarar tidigare Original. |
+| Follow Velocity | De beräknade accenterna vid full Evolve Velocity får företräde. Lägg till Velocity först. |
+| Random | En ny reproducerbar lottning varje förlopp. |
+| Rotate | Det utspridda mönstret flyttas ett anslag i taget. Med åtta jämna slag och 50 % kan alla fyra bytas ut. |
+| Wander | Varje anslag ändrar sin prioritet långsamt. Samma slag kan stanna kvar flera förlopp. |
+| Wave | En lucka växer kring ett anslag, krymper och flyttar sig vidare. |
+
+**Hur länge dröjer det?** Ett förlopp är Duration plus Recovery. Med en takt vardera vid 80 BPM går det sex sekunder om frasen är aktiv hela tiden. Med fyra plus fyra takter blir det 24 sekunder. Samma ordning gäller hela återgången. När Build börjar om kan andra slag ta över direkt. Välj Protect på de slag som alltid ska ligga kvar. Med Recovery Off startar inga nya förlopp.
+
+**Vad skyddar Protect?** Bara vila i Evolve Activity. Övriga effekter, Velocity, Interaction och Mute fortsätter gälla. Skyddet hör till källraden i frasen. En kort Cycle döljer senare skydd tills raderna blir nåbara igen. Vid upprepad förlängning får kopierade steg samma skydd. Vid permanent förkortning försvinner skydden på borttagna rader.
+
+**Vilka noter kan delta?** Välj minst två nåbara samplenoter med egna instrumentnummer och positiva nivåer. Använd korta engångsljud eller vanliga chops. Rader med FX, däribland uttryckligt Slice (SLI), samt loop, stretch, modulation eller Tables kan uteslutas. Siffrorna vid Activity visar i så fall hur många av de valda anslagen som kan delta.
+
+**Spara en kopia.** Nya urval, Build och skydd kräver CCT 38 och Preview 32 eller senare. Enbart Thin med Weakest eller Follow Velocity utan skydd behåller det filformat som övriga inställningar kräver.
+
 ### Vad gör Activity?
 
-Activity anger hur stor andel av de valda slagen som får vila vid full effekt. Med åtta lika starka engångsljud och egna instrumentnummer och nivåer på varje rad blir resultatet så här.
+Activity anger andelen valda slag som får vila i det glesaste läget. Tabellen gäller åtta vanliga anslag utan skydd. Vid 75 % med skydd på 01 och 09 återstår exakt dessa två i samtliga lägen. Jämför vid 50 % för att även höra vilka andra slag som väljs. Alla skyddade slag behålls även vid 100 %.
 
-| Activity | Slag som spelar vid full effekt | Vilande slag |
+| Activity | Slag i glesaste läget | Vilande slag |
 | --- | --- | --- |
 | Off | 8 | 0 |
 | 25 % | 6 | 2 |
@@ -321,7 +348,7 @@ Activity anger hur stor andel av de valda slagen som får vila vid full effekt. 
 | 75 % | 2 | 6 |
 | 100 % | 1 | 7 |
 
-Med **Activity 75 %** och **Duration 4 Bars** tunnas rytmen ut under fyra takter. Halvvägs genom förloppet spelar fem av åtta slag. Tryck Freeze då och välj Save as Phrase för en ny fras med fem aktiva slag och tre Rest. Om du låter förloppet fortsätta tar Recovery tillbaka slagen. Med **Recovery Off** stannar frasen vid slutläget.
+Med **Thin**, **Activity 75 %** och **Duration 4 Bars** tunnas rytmen ut under fyra takter. Halvvägs genom förloppet spelar fem av åtta slag. Tryck Freeze då och välj Save as Phrase för en ny fras med fem aktiva slag och tre Rest. Om du låter förloppet fortsätta tar Recovery tillbaka slagen. Med **Recovery Off** stannar frasen vid slutläget.
 
 ## Behåll ett läge med Freeze
 
@@ -343,11 +370,11 @@ Tryck Stop och Play. Efter cirka sex sekunder, när Progress visar 45–55 %, tr
 ## Hör Follow Velocity på telefonen
 
 1. Använd en 16-stegsloop med bara två korta engångsljud på ett spår. Lägg samma instrument på **01 med Volume 100** och **09 med Volume 60**. Sätt ett instrumentnummer på båda raderna. Börja med normal hastighet utan FX, Age, Swing, Cycle och Drift.
-2. Öppna **Phrase → Menu → Evolve** med båda anslagen valda. Välj **Rotate** och sätt **Velocity 75 %**, **Activity 50 %**, **Timing Off**, **Duration 1 Bar** och **Recovery Off**. När både Velocity och Activity är på kan du trycka på något av de två namnen för att visa **Original** och **Follow Velocity**.
-3. Välj **Original**, tryck Stop och Play. Efter en takt hörs bara rad 01 i varje varv. Den kan låta mycket svagt. Vid 80 BPM tar en takt tre sekunder.
-4. Tryck **Follow Velocity** medan loopen går. Nu ska rad 09 höras i stället, mitt i takten. Växla tillbaka och jämför utan att starta om. **Original** behåller Velocity-effekten. **Bypass** låter dig höra båda slagen utan Evolve.
+2. Öppna **Phrase → Menu → Evolve** med båda anslagen valda. Välj **Rotate** och sätt **Velocity 75 %**, **Activity 50 %**, **Timing Off**, **Duration 1 Bar** och **Recovery Off**. När både Velocity och Activity är på kan du trycka på något av de två namnen för att visa **Weakest** och **Follow Velocity**.
+3. Välj **Weakest**, tryck Stop och Play. Efter en takt hörs bara rad 01 i varje varv. Den kan låta mycket svagt. Vid 80 BPM tar en takt tre sekunder.
+4. Tryck **Follow Velocity** medan loopen går. Nu ska rad 09 höras i stället, mitt i takten. Växla tillbaka och jämför utan att starta om. **Weakest** behåller Velocity-effekten. **Bypass** låter dig höra båda slagen utan Evolve.
 5. Välj **Follow Velocity** igen och prova **Duration 4 Bars** och **Recovery 4 Bars**. Tryck Stop och Play. Efter fyra takter prioriteras 09. Efter åtta är båda tillbaka. Vid nästa topp, efter tolv takter, prioriteras 01. Varje slag påverkas först när det blir dess tur att spela.
-6. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar valet för frasen. Spara med **Save As** och öppna kopian igen. Follow Velocity kräver minst Preview 15. För att spara i tidigare format, släpp alla frysta lägen och välj Original och Apply i alla berörda fraser.
+6. **Cancel** tar tillbaka sparade inställningar. **Apply** bekräftar valet för frasen. Spara med **Save As** och öppna kopian igen. Follow Velocity kräver minst Preview 15. För enklaste Activity-format, välj Thin, Weakest och Clear locks, släpp frysta lägen och bekräfta med Apply. Övriga funktioner kan kräva ett senare format.
 
 ## Hör Activity på telefonen
 
@@ -355,15 +382,15 @@ Tryck Stop och Play. Efter cirka sex sekunder, när Progress visar 45–55 %, tr
 2. Öppna **Phrase → Menu → Evolve** med alla åtta slag valda. Ta bort eventuell Velocity och Timing. Välj **+ Parameter → Activity**. Ställ in **Activity 75 %**, **Duration 1 Bar** och **Recovery Off**. Panelen ska visa **At peak 2 of 8 play**.
 3. Tryck Stop och Play. Efter en takt, tre sekunder vid 80 BPM, hörs bara 01 och 09 på det spåret. Växla Bypass för att höra alla åtta igen. Vid 100 % blir ett slag kvar.
 4. Prova **Duration 8 Bars** och **Recovery 8 Bars**. Börja om. Efter 0, 4, 8, 12 och 16 takter är målet 8 → 5 → 2 → 5 → 8 spelande slag. Det ändras under taktens gång. Slagen kommer tillbaka i omvänd ordning.
-5. Välj **Cancel** för att ångra eller **Apply** för att behålla. Använd **Save As** och öppna kopian igen. Activity kräver CCT 22 och Preview 14 eller senare. Med Activity av används det äldre format som övriga inställningar kräver.
+5. Välj **Cancel** för att ångra eller **Apply** för att behålla. Använd **Save As** och öppna kopian igen. Grundläget i Activity kräver minst CCT 22 och Preview 14 eller senare. Med Activity av används det äldre format som övriga inställningar kräver.
 
 ### Vilka slag vilar först?
 
-Activity räknar bara valda slag som Cycle kan nå. Ange minst två. **Original** är standard. Slaget med lägst sparad Volume vilar först. Volymer du bekräftat med Humanize räknas med i båda lägena.
+Activity räknar bara valda slag som Cycle kan nå. Ange minst två. **Weakest** är standard. Slaget med lägst sparad Volume vilar först. Volymer du bekräftat med Humanize räknas med i båda lägena.
 
 **Follow Velocity** räknar ut vilken styrka varje slag får vid full effekt. De svagaste får vila först. Under återhämtningen kommer de tillbaka i omvänd ordning. Nya mål väljs efter en hel återgång. Recovery Off håller samma mål. Om du själv ändrar Velocity eller urvalet under uppspelning kan ordningen ändras direkt.
 
-I exemplet ovan blir de två styrkorna vid första toppen ungefär 6 och 60 före vila. Original låter 01 spela, medan Follow Velocity behåller 09. Vid nästa topp blir de 100 och 3,6. Då behåller båda lägena 01. Det är anslagsstyrkor. Instrumentvolym, effekter, Age och mixern kan ändra hur starkt det låter utan att påverka valet. Vid lika styrka prioriteras första slaget och resten sprids över urvalet.
+I exemplet ovan blir de två styrkorna vid första toppen ungefär 6 och 60 före vila. Weakest låter 01 spela, medan Follow Velocity behåller 09. Vid nästa topp blir de 100 och 3,6. Då behåller båda lägena 01. Det är anslagsstyrkor. Instrumentvolym, effekter, Age och mixern kan ändra hur starkt det låter utan att påverka valet. Vid lika styrka prioriteras första slaget och resten sprids över urvalet.
 
 Omarkerade slag spelar vidare. En vilande rad låter föregående ljud klinga ut. Age i Hits får vila om inga andra anslag använder samma ljud på samma spår. Behövs raden för att ge nästa not ärvd volym eller instrument kan den få spela ändå.
 

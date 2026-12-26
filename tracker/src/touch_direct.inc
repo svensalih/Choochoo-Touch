@@ -169,6 +169,7 @@ static const char* gestureReadout() {
 
 void directCancel() {
 #ifdef ANDROID_BUILD
+  protectGesture={};
   if (beatMarkerOpen) cancelBeatContact();
 #endif
   direct.rollback();
@@ -246,6 +247,8 @@ void directTick(unsigned now) {
 
 bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned now) {
 #ifdef ANDROID_BUILD
+  if (evolveMenu && evolvePanel.protectOpen && page()==Page::batch &&
+      protectContact(event,finger,x,y,w,h)) return true;
   if (beatMarkerOpen && !musicPad && page()==Page::sampleInfo &&
       beatMarkerContact(event,finger,x,y,w,h,now)) return true;
   if (evolveMenu && evolvePanel.cutOpen && page()==Page::batch &&

@@ -1,0 +1,151 @@
+// Activity details share the Evolve draft. Protect uses source row numbers,
+// so repeated hits under Cycle always refer to the same lock.
+static const char* activityHint() {
+  switch (batch.activityOrder()) {
+    case EvolveSettings::FollowVelocity: return "Follows accents";
+    case EvolveSettings::RestRandom: return "New each cycle";
+    case EvolveSettings::RestRotate: return "Shift one hit";
+    case EvolveSettings::RestWander: return "Slow changes";
+    case EvolveSettings::RestWave: return "Moving gap";
+    default: return "Quiet hits rest";
+  }
+}
+
+struct ProtectGesture {
+  bool active=false,moved=false;
+  int64_t finger=0;
+  int x=0,y=0,top=0,hit=0,w=0,h=0;
+};
+static ProtectGesture protectGesture;
+static EvolveGroup protectGroup;
+static EvolveSettings protectDraft;
+
+static void layoutProtect(EvolvePanel& panel) {
+  using E=EvolvePanel;
+  panel.append(E::ProtectBack);
+  panel.append(E::ProtectHint);
+  panel.protectTop=std::clamp(panel.protectTop,0,panel.protectLimit());
+  if (panel.protectLimit()) panel.append(E::ProtectRange);
+  const int lines=std::min(8,(panel.protectSteps+3)/4);
+  for (int line=0;line<lines;++line) panel.append(E::ProtectGrid+line);
+  panel.append(E::ProtectDone);
+  panel.append(E::Transport);
+  protectDraft=batch.evolveValues(true);
+}
+
+static bool activityFocus(int id,int c) {
+  using E=EvolvePanel;
+  if (id==E::ActivityDirection) return c==int(batch.buildActivity);
+  if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
+  if (id<E::ProtectGrid || id>E::ProtectLast) return false;
+  const int i=evolvePanel.protectRow(id,c);
+  return batch.activityRows.has(i) && batch.protectedRows.has(i);
+}
+
+static const char* activityText(int id,int c) {
+  using E=EvolvePanel;
+  static char buf[64];
+  if (id==E::ActivityDirection) {
+    const int n=batch.evolveReachable, sparse=batch.sparseHits();
+    snprintf(buf,sizeof(buf),c ? "Build %d>%d":"Thin %d>%d",c ? sparse:n,c ? n:sparse);
+    return buf;
+  }
+  if (id==E::ActivityModes) {
+    constexpr const char* labels[]={"Random","Rotate","Wander","Wave"};
+    return labels[c];
+  }
+  if (id==E::Protect) {
+    const int count=batch.protectedCount();
+    return count ? number(count==1 ? "Protect  %d hit  >":"Protect  %d hits  >",count):"Protect hits  >";
+  }
+  if (id==E::ProtectBack) return number("< Activity   %d locked",batch.protectedCount());
+  if (id==E::ProtectHint) return "Tap hit  * Lock  x Rest";
+  if (id==E::ProtectDone) return c ? "Done":"Clear locks";
+  if (id==E::ProtectRange) {
+    if (c!=1) return c ? "Next >":"< Prev";
+    const int start=4*evolvePanel.protectTop;
+    snprintf(buf,sizeof(buf),"%02d-%02d",start+1,std::min(start+32,evolvePanel.protectSteps));
+    return buf;
+  }
+  const int i=evolvePanel.protectRow(id,c);
+  if (!batch.activityRows.has(i)) return "--";
+  const auto& status=chipnomadState->uiPlaybackStatus;
+  const bool rest=(batch.evolveFrozen || evolveLive(status,batchTrack,batchPhrase)) &&
+      protectGroup.rests(protectDraft,i,status.evolve[batchTrack].ticks);
+  snprintf(buf,sizeof(buf),"%02d%s",i+1,batch.protectedRows.has(i) ? "*":rest ? "x":"");
+  return buf;
+}
+
+static void activityTap(int id,int c) {
+  using E=EvolvePanel;
+  auto& panel=evolvePanel;
+  if (id==E::Protect) {
+    auto& p=chipnomadState->project;
+    const auto& ph=p.phrases[batchPhrase];
+    panel.protectSteps=ph.cycle ? std::min(int(ph.cycle),ph.steps()):ph.steps();
+    int first=0;
+    while (first<panel.protectSteps && !batch.activityRows.has(first)) ++first;
+    panel.protectTop=std::min(first/32*8,panel.protectLimit());
+    panel.protectOpen=true;
+    protectGesture={};
+    protectGroup.prepare(p,batchPhrase,batch.evolveValues(true));
+    return;
+  }
+  if (id==E::ProtectBack || (id==E::ProtectDone && c)) {
+    panel.protectOpen=false;
+    return;
+  }
+  if (id==E::ProtectRange) {
+    panel.protectTop=std::clamp(panel.protectTop+(c-1)*8,0,panel.protectLimit());
+    return;
+  }
+  if (id==E::ActivityDirection) batch.buildActivity=c!=0;
+  else if (id==E::ActivityModes) batch.activityMode=uint8_t(EvolveSettings::RestRandom+c);
+  else if (id==E::ProtectDone) {
+    // Don't erase protection temporarily hidden by a shorter Cycle.
+    for (int i=0;i<PHRASE_STEPS;++i)
+      if (batch.activityRows.has(i) && batch.protectedRows.has(i)) batch.protectedRows^=StepMask::single(i);
+  } else if (id>=E::ProtectGrid && id<=E::ProtectLast) {
+    const int i=panel.protectRow(id,c);
+    if (!batch.activityRows.has(i)) return;
+    batch.protectedRows^=StepMask::single(i);
+  } else return;
+  batch.evolveBypass=false;
+  rhythmDirty=true;
+}
+
+// Own a grid contact through release. A scroll can never toggle a lock,
+// including when the finger returns to the original cell or hits the edge.
+static bool protectContact(Contact event,int64_t finger,int x,int y,int w,int h) {
+  using E=EvolvePanel;
+  auto& g=protectGesture;
+  auto& panel=evolvePanel;
+  Surface surface{w,h,Page::batch};
+  if (event==Contact::down) {
+    if (g.active) { g.moved=true; return true; }
+    const int hit=surface.hit(x,y);
+    const int id=panel.action((hit-100)/8);
+    if (id<E::ProtectGrid || id>E::ProtectLast) return false;
+    g={true,false,finger,x,y,panel.protectTop,hit,w,h};
+    return true;
+  }
+  if (!g.active) return false;
+  if (g.finger!=finger) return true;
+  if (g.w!=w || g.h!=h || !validBatch()) { g={}; return true; }
+  const int slop=std::max(6,w/50);
+  if (std::abs(y-g.y)>slop || std::abs(x-g.x)>slop) g.moved=true;
+  if (g.moved) {
+    const int height=std::max(1,surface.y(2)-surface.y(1));
+    const int top=std::clamp(g.top+int(std::lround((g.y-y)/double(height))),0,panel.protectLimit());
+    if (panel.protectTop!=top) { panel.protectTop=top; touchInvalidate(); }
+  }
+  if (event==Contact::up) {
+    if (!g.moved && g.hit==surface.hit(x,y)) {
+      activityTap(panel.action((g.hit-100)/8),(g.hit-100)%8);
+      layoutEvolve();
+      touchInvalidate();
+    }
+    g={};
+  }
+  return true;
+}

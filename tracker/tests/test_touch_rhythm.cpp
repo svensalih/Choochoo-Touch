@@ -633,9 +633,9 @@ TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audi
   rhythmControl(3).set(50);
   rhythmControl(5).set(50);
   REQUIRE(batch.canFollowVelocity());
-  CHECK(std::string(batchText(10,0))=="Original");
+  CHECK(std::string(batchText(10,0))=="Weakest");
   CHECK(std::string(batchText(10,1))=="Follow Velocity");
-  CHECK_FALSE(batch.evolveFollow);
+  CHECK(batch.activityMode==EvolveSettings::Weakest);
   batchTap(12,0);
   batchTap(10,1);
   auto preview=hear().phrase.evolve;
@@ -652,21 +652,21 @@ TEST_CASE_FIXTURE(Editor,"Evolve Follow Velocity is contextual and supports audi
   CHECK(commits==1);
   CHECK(ph.evolve.followsVelocity());
   openBatch(int(BatchOp::evolve));
-  CHECK(batch.evolveFollow);
+  CHECK(batch.activityMode==EvolveSettings::FollowVelocity);
   CHECK(originalBatch());
   batchTap(10,0);
   CHECK_FALSE(originalBatch());
-  CHECK_FALSE(hear().phrase.evolve.followVelocity);
+  CHECK_FALSE(hear().phrase.evolve.activityMode);
   batchTap(10,1);
   rhythmControl(3).set(0);
   CHECK_FALSE(batch.canFollowVelocity());
-  CHECK_FALSE(hear().phrase.evolve.followVelocity);
+  CHECK_FALSE(hear().phrase.evolve.activityMode);
   rhythmControl(3).set(50);
   CHECK(hear().phrase.evolve.followsVelocity());
   rhythmControl(5).set(0);
   CHECK_FALSE(batch.canFollowVelocity());
   batchTap(13,0);
-  CHECK_FALSE(ph.evolve.followVelocity);
+  CHECK_FALSE(ph.evolve.activityMode);
   CHECK(ph.evolve.velocity==50);
   CHECK(commits==2);
 }
@@ -867,7 +867,7 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit 
       for (int bits=mask;bits;bits>>=1) activeCount+=bits&1;
       const bool shortcut=batch.evolveFrozen || activeCount<5;
       CHECK((evolvePanel.rowFor(E::Order)>=0)==
-        (batch.canFollowVelocity() && ((param.id==E::Velocity && shortcut) || param.id==E::Activity)));
+        (param.id==E::Activity || (batch.canFollowVelocity() && param.id==E::Velocity && shortcut)));
     }
   }
 }
@@ -1018,7 +1018,7 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve names explain on release without editing 
   CHECK_FALSE(rhythmDirty);
   CHECK(commits==0);
   CHECK(evolveNameGesture(5,140,140,400,800,true,false));
-  CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))=="% of hits resting");
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(EvolvePanel::Help),0))=="Quiet hits rest");
   rhythmControl(5).set(0);
   CHECK(evolvePanel.detail==0);
   batch.evolveShared=true;
@@ -2396,6 +2396,119 @@ TEST_CASE("Sample music keeps both major and minor candidates and uses the stron
     CHECK(keys.choices[0].scale==EvolveKey::Major);
     CHECK(keys.choices[1].scale==EvolveKey::Minor);
     CHECK(source::keyCode(keys.choices[keys.preferred])==unsigned(id+1));
+  }
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve Activity details audition six modes, Build, protection and cancel or commit") {
+  using E=EvolvePanel;
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  auto& ph=chipnomadState->project.phrases[0];
+  auto& status=chipnomadState->uiPlaybackStatus;
+  REQUIRE(evolveNameGesture(E::Activity,140,140,400,800,true,false));
+  CHECK(std::string(activityText(E::ActivityDirection,0))=="Thin 8>2");
+  CHECK(std::string(activityText(E::ActivityDirection,1))=="Build 2>8");
+  for (int mode=0;mode<6;++mode) {
+    tap(mode<2 ? E::Order:E::ActivityModes,mode<2 ? mode:mode-2);
+    CHECK(hear().phrase.evolve.activityMode==mode);
+    CHECK_FALSE(ph.evolve.activity);
+  }
+  tap(E::ActivityDirection,1);
+  CHECK(hear().phrase.evolve.buildActivity);
+  status.transportPlaying=1;
+  status.evolve[0]={1,0,false,0};
+  CHECK(evolvePlaying(status)==2);
+  tap(E::Protect);
+  REQUIRE(evolvePanel.protectOpen);
+  CHECK(std::string(activityText(E::ProtectGrid,1))=="--");
+  tap(E::ProtectGrid,1);
+  CHECK_FALSE(rhythmDirty);
+  tap(E::ProtectGrid,0);
+  tap(E::ProtectGrid+2,0);
+  CHECK(batch.protectedCount()==2);
+  CHECK(activityFocus(E::ProtectGrid+2,0));
+  CHECK(std::string(activityText(E::ProtectGrid,0))=="01*");
+  CHECK(std::string(activityText(E::ProtectGrid,2))=="03x");
+  tap(E::ProtectGrid,2);
+  CHECK(evolvePlaying(status)==3);
+  auto draft=hear().phrase.evolve;
+  CHECK(draft.protectedHit(2));
+  status.evolve[0].ticks=384;
+  CHECK(evolvePlaying(status)==8);
+  tap(E::ProtectDone,1);
+  CHECK_FALSE(evolvePanel.protectOpen);
+  tap(E::Transport,2);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(commits==0);
+  openBatch(int(BatchOp::evolve));
+  tap(E::Add); tap(E::Pick+E::Activity);
+  CHECK(batch.activityOrder()==EvolveSettings::Weakest);
+  CHECK_FALSE(batch.buildActivity);
+  CHECK_FALSE(batch.protectedCount());
+  tap(E::Order,1);
+  CHECK(batch.activityOrder()==EvolveSettings::Weakest);
+  tap(E::ActivityModes,2);
+  tap(E::ActivityDirection,1);
+  tap(E::Protect);
+  tap(E::ProtectGrid,0);
+  tap(E::ProtectBack);
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  CHECK(ph.evolve.activityMode==EvolveSettings::RestWander);
+  CHECK(ph.evolve.buildActivity);
+  CHECK(ph.evolve.protectedHit(0));
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  REQUIRE(evolveNameGesture(E::Activity,140,140,400,800,true,false));
+  tap(E::Protect); tap(E::ProtectDone,0);
+  CHECK_FALSE(originalBatch());
+  tap(E::ProtectBack); tap(E::Transport,2);
+  CHECK(ph.evolve.protectedHit(0));
+  CHECK(commits==1);
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve Activity Protect scrolls through 128 steps and taps never leak from a drag") {
+  using E=EvolvePanel;
+  cancelBatch();
+  auto& ph=chipnomadState->project.phrases[0];
+  ph.length=128;
+  tools=Dock::selection;
+  batch.mask={};
+  for (int i=0;i<128;++i) {
+    ph.rows[i].instrument=0;
+    batch.mask|=StepMask::single(i);
+  }
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(E::Activity).set(50);
+  evolvePanel.detail=E::Activity;
+  layoutEvolve();
+  evolveTap(evolvePanel.rowFor(E::Protect),0);
+  REQUIRE(evolvePanel.protectOpen);
+  for (int w:{320,390,591,1080}) {
+    Surface grid{w,w*2,Page::batch};
+    int r=evolvePanel.rowFor(E::ProtectLast);
+    REQUIRE(r>0);
+    const auto box=grid.bounds(r,3);
+    const int x=(box.left+box.right)/2,y=(box.top+box.bottom)/2;
+    auto contact=[&](Contact event,int py){ REQUIRE(protectContact(event,1,x,py,w,2*w)); };
+    evolvePanel.protectTop=0;
+    contact(Contact::down,y);
+    contact(Contact::motion,grid.y(2));
+    CHECK(evolvePanel.protectTop>0);
+    contact(Contact::up,y);
+    CHECK_FALSE(batch.protectedCount());
+    for (int i=0;i<3;++i) evolveTap(evolvePanel.rowFor(E::ProtectRange),2);
+    REQUIRE(evolvePanel.protectTop==24);
+    contact(Contact::down,y); contact(Contact::up,y);
+    CHECK(batch.protectedRows.has(127));
+    CHECK(std::string(activityText(E::ProtectLast,3))=="128*");
+    contact(Contact::down,y); contact(Contact::up,y);
+    CHECK_FALSE(batch.protectedCount());
   }
 }
 }
