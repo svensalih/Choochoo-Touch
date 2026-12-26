@@ -1,3 +1,29 @@
+<a id="preview-31d"></a>
+
+# AMBR 0.3.0 Preview 31d · Gemensam information om samplingen
+
+[ZIP med APK och tolv telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31d-zip/AMBR-0.3.0-Preview-31d.zip) · [Installation](BUILD.md) · [Guide](docs/AMBR_EVOLVE.md#sample-info)
+
+## Automatiska prov
+
+- [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51994436746) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51994436713) godkändes på `f589ba77`. Båda körde 1 738 testfall utan fel eller överhoppade fall. Antalet enskilda kontroller kan skilja sig eftersom provet för avbruten analys kontrollerar tillståndet medan arbetaren körs.
+- Slutkörningen på Linux klarade alla 1 738 testfall med 143 939 001 kontroller, inga överhoppade fall. Stretch och Beads klarade livslängdsproven.
+- 44 riktade fall med 63 886 kontroller av Sample music, Sample BPM, Root Note, Beat och Pitch godkändes på Linux. Kör `run_tests --test-case="Sample music*,Sample BPM*,Evolve Beat*,Evolve Pitch*,Root Note*"`. [Pekproven](tracker/tests/test_touch_rhythm.cpp) använder appens redigerare med simulerad skärm och förhandslyssning. De mäter bland annat vilka ramar provlyssningen får.
+- Första helkörningen hade ett underkänt fall. Ett test för minneslayout räknade de fyra nya heltalen till området för slicing. [Testet](tracker/tests/test_slice_sentinel.cpp) mäter nu att informationen börjar direkt efter trim, att den upptar exakt 16 byte och att den tidigare gränsen för slicing och trim hålls. Efter rättningen godkändes samtliga åtta riktade fall med 520 kontroller. APK-koden är identisk före och efter ändringen av testet.
+- Projekt- och instrumentprov täckte sparande, okända värden, skadade fält, decimaler och separata värden för låt, ljud och fras. Även avbruten redigering, ändrad trim, bevarade chops, dur- och mollförslag och källbyte provades. De simulerade Android-proven i `scripts/test-touch-input.sh` passerade, inklusive nya träffytor och sifferinmatning.
+- I ett separat Linuxprov med ASan och UBSan testades 14 formatkombinationer med mono och stereo vid 8–192 kHz. 80 avbrott eller ljudbyten följdes av analys av en ny källa. Inga fel rapporterades. Proven använder syntetiska signaler.
+- I en separat filkontroll med 31c och 31d sparades samma CCT 37-projekt i tur och ordning med 31c → 31d → 31d → 31c → 31d. Kontrollerna omfattade bland annat 80 BPM i projektet, 127,350 BPM i frasen, 86,425 BPM för ljudet, D-moll och första slaget vid ram 770. De nya källvärdena fanns kvar efter sparande i 31d och försvann vid omsparning i 31c. Äldre fält, inklusive frasens eget tempo, låg kvar. Provet kontrollerade filformatet utan externt ljud.
+- På Linux växte InstrumentSample från 840 till 856 byte. Instrumentets största datatyp innehåller två samplerinstanser. Project ökade med 4 096 byte för 128 platser. Detta är strukturstorlekar. Analysens temporära PCM-utdrag tillkommer.
+- ARM64-paketet kontrollerades med aapt, apksigner v2/v3, zipalign 16 KiB och unzip. Appens inbäddade ljudbibliotek jämfördes byte för byte med bygget. ZIP-filen hämtades från GitHub, jämfördes byte för byte med originalet och klarade unzip. Checklistans 12 kryss, omladdning, anteckningar och återställning kontrollerades i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+- [ ] 01–06. Prova egen musik, ange 86,4 BPM, D-moll och första slaget vid 125 ms. Jämför Sample, Instr och en ny Beat-inställning. Lyssna på första slaget.
+- [ ] 07–09. Låt en fras behålla sitt källtempo och använd en lokal tonart. Prova Use, Cancel, Apply, Save As och återöppning.
+- [ ] 10–12. Jämför Chop och Trim. Prova korta ljud, snabb växling, inspelning och flera spår under uppspelning. Anteckna om analys, touch eller ljud avviker.
+
+Ingen emulator, fysisk Androidtelefon eller subjektiv lyssning ingick. Korrekt tempo och tonart på egen musik behöver bedömas på telefon.
+
 <a id="preview-31c"></a>
 
 # AMBR 0.3.0 Preview 31c · Stabilisering och BPM
