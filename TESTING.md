@@ -1,3 +1,26 @@
+<a id="preview-31f"></a>
+
+# AMBR 0.3.0 Preview 31f · Harmonic Chop
+
+[ZIP med APK och tolv telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31f-zip/AMBR-0.3.0-Preview-31f.zip) · [Installation](BUILD.md) · [Guide](docs/AMBR_EVOLVE.md#harmony)
+
+## Automatiska prov
+
+- [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52003492453) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/52003492377) godkändes på e4664950. Båda körde 1 751 testfall utan fel eller överhoppade fall. Android-jobbet byggde och laddade upp [en separat APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/52003492377/artifacts/17933328292).
+- Lokalt på Linux passerade 1 751 testfall och 143 939 478 kontroller utan överhoppade fall. Stretch och Beads klarade sina livslängdsprov. Även scripts/test-touch-input.sh och de nya tryckytorna passerade.
+- Sju nya fall i test_touch_direct.cpp kontrollerar bland annat stereokanaler i motfas, trim med upptakt, okänt tempo, tystnad, kort och långt ljud, sista datablocket, ändrad källa, avbrytning och över 128 delar. Simulerad redigering täcker uppspelning av förslag, dragna markörer i olika lägen, Apply, Cancel, Undo och Redo.
+- Ett separat lokalt prov körde C++-analysen på samma 120 syntetiska stereosignaler som [förstudiens jämförelse](tools/ambr_harmonic_study/contrast.cjs), avrundade till 16-bitars PCM vid 12 kHz. Vid 50 ms tolerans hittade Strict 51 av 60 byten med två extra förslag. More cuts hittade 58 av 60 utan extra förslag. Vid 20 ms var antalet träffar 25 respektive 30. Båda lägena lämnade de 60 kontrollfallen utan snitt. Detta mäter position på konstruerade signaler. Resultaten säger inget säkert om verkliga inspelningar.
+- Ett separat C++-prov med ASan och UBSan i provkoden kontrollerade 14 kombinationer av mono och stereo vid 8–192 kHz samt 128 respektive 129 delar vid 12 kHz. 96 avbrytningar, 184 uppspelningsområden och 15 återöppnade par av CCT och CNI godkändes. Trim, snitt, källtempo, tonart och notval inklusive chop 128 bevarades. Förslaget med 129 delar avvisades. Provet kontrollerade sparade värden utan externa ljudfiler.
+- Lokalt signerad APK kontrollerades med aapt, apksigner v2/v3, zipalign 16 KiB, unzip och bytejämförelse av det inbäddade ljudbiblioteket. Den publicerade ZIP-filen hämtades via GitHub-länken, jämfördes byte för byte och klarade unzip. Checklistans 12 kryss, anteckningar, omladdning och nollställning passerade i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+Inga manuella prov på telefon eller emulator är utförda för denna version. Använd en projektkopia. ZIP-filen innehåller en kryssbar svensk checklista.
+
+- [ ] 01–06. Installera bredvid 31e. Öppna Sample → Chop → Harmony. Jämför Strict och More cuts, provlyssna, loopa, flytta en linje och spela de nya delarna i Phrase.
+- [ ] 07–10. Avbryt, prova Follow beat efter kontroll av källtempo och första slag, ångra och gör om. Kontrollera en sparad kopia i flera fraser.
+- [ ] 11–12. Testa ett jämnt ljud, en kort träff och en lång inspelning. Notera antalet felaktiga snitt, behovet av rättningar och om pågående uppspelning störs.
+
 ## Fristående förstudie inför Preview 31f
 
 [Metod och reproduktion](docs/AMBR_HARMONIC_CHOP.md) · [Råresultat](tools/ambr_harmonic_study/results.txt)

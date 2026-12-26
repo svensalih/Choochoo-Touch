@@ -4,7 +4,7 @@ Android · 0.3.0 Preview 31f · Separat testgren
 
 ## Preview 31f · Harmonic Chop
 
-**För telefonprov.** Sample → Chop → Harmony ger två förslag från samma analys. Strict kräver ett tydligt klangbyte. More cuts reagerar även på andra tonförändringar. Follow beat är valfritt när källans tempo är känt. De befintliga snitten ändras först vid Apply. [Guide](docs/AMBR_EVOLVE.md#harmony)
+**För telefonprov.** Sample → Chop → Harmony ger två förslag från samma analys. Strict kräver ett tydligt klangbyte. More cuts reagerar även på andra tonförändringar. Follow beat är valfritt när källans tempo är känt. De befintliga snitten ändras först vid Apply. [Guide](docs/AMBR_EVOLVE.md#harmony) · [APK och telefonprov](TESTING.md#preview-31f)
 
 Jämför med Beat och Smart Beat på egna inspelningar. Bedöm hur många manuella rättningar som behövs, särskilt vid stark bas, ackord med fler än tre toner och mjuka övergångar. Fortsatt arbete med Activity och tidigare lyssningsprov står kvar. Automatisk namngivning och urval i Evolve väntar.
 

@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 31f · Harmony
+
+- Strict kan missa mjuka övergångar, korta ackord och mer komplexa klanger. More cuts kan föreslå extra snitt vid stark bas eller melodi. Lyssna på delarna och dra linjerna vid behov. Använd Manual för täta byten. Före Follow beat tillåts minst 320 ms mellan föreslagna inre snitt.
+- Välj ett trimområde från en sekund upp till 60 s eller 16 MiB PCM per analys, det som nås först. Vid stereo 96 kHz är längsta tiden 43 s och vid 192 kHz 21 s. Vid fler än 128 delar måste du korta området eller byta läge. Ingen del kapas automatiskt.
+- Follow beat kräver källtempo och förutsätter jämn puls. Kontrollera första slaget. Med högst 50 ms justering kan alla snitt ligga kvar.
+- Apply ersätter tidigare chops och stänger av Stretch för alla fraser med instrumentet. Andra utkast försvinner när du lämnar Harmony. Använd Save As före test och Undo direkt i Sample om resultatet blev fel.
+- Telefonprov återstår för klangbyten i verkliga inspelningar, hörbar precision, dragning och respons under samtidig uppspelning.
+
 # AMBR 0.3.0 Preview 31e
 
 - Beat utgår från en fast puls och fyra slag per takt. Smart Beat kan välja fel anslag i tätt ljud eller låta snittet ligga kvar när tempot rör sig mycket. Lyssna på första slaget och justera före uppdelning. Ingen automatisk tidssträckning.
