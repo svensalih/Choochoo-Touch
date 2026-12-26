@@ -1,12 +1,20 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31a · Separat testgren
+Android · 0.3.0 Preview 31b · Separat testgren
+
+## Preview 31b • Beat Selection
+
+**Redo för telefonprov.** [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Testprotokoll](TESTING.md#preview-31b) · [Installation](BUILD.md).
+
+Källtempo, justerbar etta och sex indelningar finns nu under Whole Sample. Hear beat 1 låter dig kontrollera en upptakt. Inga nya permanenta knappar i Phrase. Projektets tempo styr fortfarande spelordningen och källans tempo styr positionerna.
+
+**Nästa beslut.** Utvärdera 31a och 31b tillsammans på telefonen. Föreslagen fortsättning är stabilisering av Evolve efter användarens godkännande. Automatisk tidssträckning ligger utanför denna version.
 
 ## Förstudie inför Preview 31b • Beat Selection
 
-**Förslag för beslut.** [Förstudie](docs/AMBR_BEAT_SELECTION.md) · [Skiss och guide i ZIP](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-study-zip/AMBR-Preview-31b-Beatstudie.zip) · [Prov](TESTING.md#beat-study).
+**Underlag till 31b.** [Förstudie](docs/AMBR_BEAT_SELECTION.md) · [Skiss och guide i ZIP](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-study-zip/AMBR-Preview-31b-Beatstudie.zip) · [Prov](TESTING.md#beat-study).
 
-Erbjud Beat intill Free och Transient. Använd samplingens tempo och en flyttbar etta för att dela in ljudet. Projektets tempo fortsätter styra när raderna spelas. Börja med manuellt rutnät, prova rörelser och frysta utsnitt, lägg sedan till ett automatiskt förslag med enkel korrigering. Ingen förändring av appen. Vänta på godkännande innan integration. Telefonprov för Preview 31a kvarstår.
+Erbjud Beat intill Free och Transient. Använd samplingens tempo och en flyttbar etta för att dela in ljudet. Projektets tempo fortsätter styra när raderna spelas. Börja med manuellt rutnät, prova rörelser och frysta utsnitt, lägg sedan till ett automatiskt förslag med enkel korrigering. Förstudien är avslutad. Se den genomförda versionen ovan.
 
 ## Preview 31a • Transient och Natural Length
 

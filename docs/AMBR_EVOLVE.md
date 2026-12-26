@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31a
+# Evolve i AMBR 0.3.0 Preview 31b
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -99,6 +99,32 @@ Låt anslagen i en fras byta ton medan loopen går. Varje anslag får sin ton n�
 
 Välj **Save As** för att behålla det äldre projektet och spara sedan via Song → Save. De nya rörelserna och projekttonarten kräver Preview 30. Classic och fasta Pitch-värden kräver minst Preview 21. Läs [begränsningarna](../KNOWN_ISSUES.md) om du använder Loop, Stretch, Tables eller FX.
 
+## Beat Selection
+
+**Beat** passar en loop eller en längre inspelning med jämn puls. Du kan plocka ut färdiga slag och takter ur ljudet medan noterna i Phrase ligger kvar. **Transient** är ofta lättare när musikern skiftar tempo eller när du vill följa oregelbundna anslag.
+
+1. Börja med en egen sampling, Speed 100 %, framåt, normal tonhöjd, utan Loop, Stretch, Tables eller rad-FX. Lägg samma instrument på raderna 01, 05, 09 och 13 i en vanlig 16-stegsfras. Vill du alltid behålla det första slaget, markera bara 05, 09 och 13.
+2. Välj **Phrase → Menu → Evolve → + Parameter → Sample Start → Whole Sample → Beat**. Om Sample Start redan är aktivt, tryck på dess namn och välj Whole Sample. Tryck Play. För ett tydligt första försök, använd **Random, Each hit, Amount 100 %, Grid, 1 Beat**. Duration 1 Bar och Recovery Off finns via **< Evolve**.
+3. Tryck på källans BPM eller indelningen under vågformen. **Hear beat 1** spelar ett slag från den markerade ettan vid ljudets naturliga hastighet. Börjar takten fel, dra fliken **1** längst upp på vågformen och lyssna igen. **Beat 1** öppnar exakt inmatning i ms från det trimmade ljudets början. Tryck **Set**. Du kan även nypa för att zooma.
+4. Om de första strecken stämmer men de sista hamnar fel, tryck på **Source** och ange källtempot, exempelvis 86.4. Välj **Half** om 80 BPM visas som 160. **Double** gör motsatsen. **Detect** gör en ny uppskattning och ersätter även den manuella ettan. **Set source BPM** används när analysen saknar säkert tempo. Vid varierande tempo kan ett enda rutnät bara passa en del av ljudet.
+5. Välj indelning för att återgå. Siffran inom parentes är antalet tillgängliga utsnitt före begränsning med Amount. Byt referensrad med **Row**. Varje instrument har egen etta och eget tempo i frasen. På en delad fras följer ändringarna med till samtliga ställen som använder den.
+6. Avgränsa med **From** och **To**. Flytta gränserna längre ned i vågformen om de ligger under ettan. Strecken ligger kvar i samma fas. Om **No full beat** visas, bredda området eller korta indelningen eller längden. Vid flera instrument visar Apply vilken rad som saknar ett giltigt val. Åtgärda den före Apply eller Freeze.
+7. Vänta tills de önskade raderna spelats med de nya värdena. **Freeze → Apply** håller kvar det du hörde. **Freeze → < Evolve → Save as Phrase** skapar en fristående fras med fasta utsnitt. **Cancel** tar tillbaka utkastet.
+
+### Källa, längd och tempo
+
+En takt i detta rutnät är fyra fjärdedelar. För åtta exakta takter, med ettan vid start och längden **Grid**, blir antalen följande.
+
+| Grid | 1/4 Beat | 1/2 Beat | 1 Beat | 2 Beats | 1 Bar | 2 Bars |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Antal möjliga starter | 128 | 64 | 32 | 16 | 8 | 4 |
+
+**Grid** låter ljudet spela till nästa källgräns. Välj **ms** eller **Song beats** och tryck **Length** för en fast längd. **Song beats** räknas vid projektets tempo. Rutnätet räknas alltid vid källans tempo. Att ändra källtempot påverkar varken låtens BPM eller tonhöjden.
+
+Exempel med ett källslag vid 120 BPM. Vid originaltonhöjd är det 500 ms. Lägger du en not på varje fjärdedel vid 80 BPM i projektet är det 750 ms mellan noterna. Då återstår 250 ms till nästa not. Vid 160 BPM kan nästa not avbryta efter 375 ms. För att höra en hel källtakt, prova **1 Bar** och bara en not på rad 01 i varje takt med samma källtempo och projekttempo. Längre utsnitt kräver plats före nästa not. Pitch, Drift och Timing kan också påverka den hörda längden.
+
+**Spara med Save As.** Projekt med aktiv Beat använder CCT 37 och kräver Preview 31b. Behåll din äldre projektkopia och originalfilerna.
+
 ## Transient och Natural Length
 
 Vill du att slumpen ska hamna på början av ett slag? Använd ett eget ljud med flera tydliga anslag. Ingen manuell uppdelning behövs.
@@ -115,7 +141,7 @@ Vill du att slumpen ska hamna på början av ett slag? Använd ett eget ljud med
 
 Om **0 hits – Free** visas fortsätter Evolve med fria utsnitt inom området och den underliggande fasta längden. Höj Sensitivity, bredda From–To eller välj Natural om fasta bitar inte ryms. En enda möjlig start betyder att samma bit återkommer. En senare not på spåret kan avbryta ett långt utsnitt.
 
-**Spara en kopia.** Projekt med aktiv Transient använder CCT 36 och kräver Preview 31a. Behåll även dina ljudfiler. Beat som automatisk startpunkt ingår inte i denna version. **Beats** är ett mått på längden.
+**Spara en kopia.** Projekt med aktiv Transient använder CCT 36 och kräver Preview 31a. Behåll även dina ljudfiler. I Transient är **Beats** ett mått på längden. För ett jämnt rutnät, välj Beat bredvid Transient.
 
 
 ## Prova Free Chop och Chop Selection
@@ -146,7 +172,7 @@ Tryck **< Evolve** för att ställa Duration och Recovery utan att lämna utkast
 
 ## Spara Sample Start
 
-**Använd först Save As** för att behålla en äldre projektfil. De nya områdena, frysta utsnitten och fasta kopiorna kräver minst Preview 31. Aktiva Transient-inställningar kräver Preview 31a. Den äldre enkla ms-parametern kan fortfarande sparas i sitt tidigare format.
+**Använd först Save As** för att behålla en äldre projektfil. De nya områdena, frysta utsnitten och fasta kopiorna kräver minst Preview 31. Aktiva Transient-inställningar kräver minst Preview 31a och Beat minst Preview 31b. Den äldre enkla ms-parametern kan fortfarande sparas i sitt tidigare format.
 
 - **Apply** behåller rörelsen i frasen. Den följer med överallt där samma fras används. Tryck **Song → Save** för att spara projektet på telefonen. Med en ofryst fras börjar rörelsen om när du startar om låten.
 - **Freeze → Apply** håller kvar läget. Det följer med när du sparar och öppnar projektet. **Unfreeze** fortsätter rörelsen.

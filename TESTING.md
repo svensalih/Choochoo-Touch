@@ -1,3 +1,26 @@
+<a id="preview-31b"></a>
+
+# AMBR 0.3.0 Preview 31b · Beat Selection
+
+[ZIP med APK och svensk testlista](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-zip/AMBR-0.3.0-Preview-31b.zip) · [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Bygginstruktion](BUILD.md)
+
+## Automatiska prov
+
+- Slutkörning av Linux-sviten med C++17, -O1 och 64 MiB stackgräns. Samtliga 1 727 testfall och 143 938 524 kontroller godkända, inga överhoppade fall. Livslängdsproven för Stretch och Beads passerade.
+- Sex nya fall och elva tidigare prov passerade tillsammans med 11 380 kontroller. Urval med `run_tests --test-case="Evolve Beat*,Evolve Transient*,Evolve Free Chop*,Evolve CCT 35*,Evolve cuts*,Sample Start opens*"`. Prova bara nyheterna med `--test-case="Evolve Beat*"`.
+- [Motorn](tracker/tests/test_evolve.cpp) provades med alla indelningar och rörelser, separat källtempo och låttempo, snäva gränser, filslut, fel källa, omval, nytt ankare under uppspelning, frysta positioner och fast kopia. CCT 37 testades med flera fraser, Transient, instrumentplats 127, skadade poster och återgång till CCT 36.
+- [Redigeraren](tracker/tests/test_touch_rhythm.cpp) provades med simulerade pekningar, 8–192 kHz, stereo i motfas, kort ljud, varierande tempo, avbrutet jobb, PCM-byte, manuellt tempo, halvering och dubblering, visning av tre minuter och flera instrument. Hear beat 1 kontrollerades genom att mäta vilka källramar redigeraren skickade till provlyssning. Inget lyssningsprov utfördes.
+- Androids simulerade inmatnings- och projektprov i scripts/test-touch-input.sh samt Java-proven ProjectReplace, WavTap, AudioImport och AudioExtract passerade med JDK 17. Första lokala hostbygget saknade CLAP-sökvägen vid byte av kompilatorflaggor. Korrigerad körning behöll Makefiles målspecifika flaggor. JDK 17 valdes explicit för Java-proven.
+- ARM64 byggdes lokalt med NDK 27.2 och tillfällig testsignering. Paketnamn och version kontrollerade med aapt, v2/v3 med apksigner, 16 KiB justering med zipalign, APK och ZIP med unzip. Inbäddat ljudbibliotek jämfört byte för byte. HTML-listans tolv prov, sparade anteckningar och kryss samt återställning kontrollerades i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+- [ ] Börja med prov 01–05 i ZIP-filen. Använd en jämn loop och kontrollera att tempoförslag, markering, Hear beat 1 och rutnätet följer varandra.
+- [ ] Prova därefter olika källtempon och projekttempon, gränsdragning och rörelser. Kontrollera att tysta partier eller en upptakt inte leder till oväntade val. Prova ojämnt tempo och manuell korrigering.
+- [ ] Kontrollera två källor, två fraser, Freeze, Save As, Save as Phrase, Undo och befintliga projekt. Lyssna efter klick, avbrott och sena anslag med alla spår aktiva. Kontrollera minne, svarstider och uppspelning av långa ljud.
+
+Ingen emulator eller fysisk Androidtelefon användes i denna körning.
+
 <a id="beat-study"></a>
 
 # Förstudie inför Preview 31b · Beat Selection

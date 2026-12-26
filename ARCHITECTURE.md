@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 31b
+
+## Beat Selection
+
+[Interaktionsmodell och förstudie](docs/AMBR_BEAT_SELECTION.md) · [Guide](docs/AMBR_EVOLVE.md#beat-selection).
+
+[BeatGrid](chipnomad_lib/beat_grid.h) arbetar på absoluta PCM-ramar. Varje gräns räknas från första pulsen med 64-bitars heltal och en enda avrundning. Ett gridsteg är 1, 2, 4, 8, 16 eller 32 fjärdedelar av ett källslag. Första och sista möjliga index räknas direkt. From och To flyttar aldrig ettan. Vid Grid-längd får den sista biten bli upp till 5 ms kortare bara vid verkligt filslut utan kortare To. Manuellt skurna slut och fasta längder får ingen sådan tolerans. Song beats använder projekttempot. Den befintliga rösten läser valda ramar utan ny tidssträckning.
+
+[Sample Start](chipnomad_lib/evolve_cut.h) utgår från närmaste användbara rutnätsstart till notens ursprungliga region och väljer med befintliga fem rörelser. Random per anslag delar omvalet med Transient. Arbetet på ljudtråden kräver ingen analys, ny minnestilldelning eller lista över slag. Ritningen visar högst 128 fördelade markeringar i synligt intervall. Det påverkar inte vilka utsnitt som kan höras.
+
+[Analys](tracker/src/touch_beat.h) återanvänder topparna från 30b i samma avbrytbara beräkning på en privat kopia per instrument, ett jobb åt gången. Fasstödet räknas på hela utdragens verkliga tidslägen. Ett fasförslag kräver minst fyra toppar och 60 % av vikten inom det minsta av 25 ms och 12 % av perioden. Vid otydlig fas men tydligt tempo placeras ettan vid trimstart. En upptakt kan fortfarande föreslås som etta. Resultatet kontrolleras mot ljudets identitet och analysutdragen. Manuella ändringar vinner över sena svar. [Pekvyn](tracker/src/touch_beat.inc) tillåter ny analys, korrigering, provlyssning av ett slag och byte av referensrad. Källans tempo påverkar aldrig projektklockan.
+
+**Lagring.** Varje EvolveSettings har en fast tabell om 128 poster med identitet, absolut etta och tusendels BPM, kopierbar med fras, Undo och ljudtrådens ögonblicksbild. Det kostar 1 536 byte per fras eller 1,5 MiB för 1 024 fraser i varje projektkopia. Ingen PCM dupliceras i frasen. Värden delas av noter för samma instrument i en fras. [CCT 37](chipnomad_lib/project_io.cpp) sparar rutnätsstorleken på Evolve-raden och endast giltiga poster i en räknad lista efter Transient-tabellerna. Utan Beat gäller tidigare formatval. Dubbletter, felaktiga kombinationer, antal och ogiltiga värden avvisas innan projektet ersätts. Uppspelningen kontrollerar källans identitet och gränser. Vid ogiltig karta gäller den fasta eller ursprungliga noten. Ett ogiltigt pågående utkast lämnar bekräftad fras kvar i förhandslyssningen. En kontrollsumma för källinställningarna och aktuellt mönster följer varje väntande anslag så att ett försenat slag från en äldre inställning inte räknas av Freeze.
+
 # AMBR 0.3.0 Preview 31a
 
 ## Anslagsanalys i Whole Sample

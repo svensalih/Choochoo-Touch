@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 31b · Beat Selection
+
+- **Beat** i Evolve → Sample Start → Whole Sample. Sex rytmiska indelningar från 1/4 Beat till 2 Bars och val mellan Grid, ms eller Song beats.
+- Automatiskt tempoförslag, flyttbar etta, Hear beat 1, manuell decimalinmatning och Half, Double och Detect. Eget källtempo och egen etta per fras och instrument.
+- De fem rörelserna, Freeze och Save as Phrase använder ljudets faktiska ramar. Aktiva Beat-projekt använder CCT 37. Äldre lägen fortsätter använda tidigare format.
+- [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Verifiering](TESTING.md#preview-31b) · [APK](BUILD.md).
+
 ## Förstudie inför 0.3.0 Preview 31b · Beat Selection
 
 - [Teknisk analys](docs/AMBR_BEAT_SELECTION.md) och fristående prov av puls, upptakt, filslut och sex rytmiska indelningar med de fem Evolve-rörelserna.

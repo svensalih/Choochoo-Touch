@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 31b
+
+- Beat använder en jämn puls i 4/4 och kan välja upptakten, halvt eller dubbelt tempo. Kontrollera Hear beat 1 och justera markören. Variabelt tempo över en hel inspelning kräver ofta Transient i stället. Automatisk analys kräver minst 1,5 s. Beat stöder 8–192 kHz mono eller stereo.
+- Valet av rutnät tidssträcker inte ljudet. Nästa not kan avbryta en bit. Pauser kan förekomma när projektet är långsammare. Ett område utan hela bitar kräver kortare längd eller ett bredare intervall.
+- Källans identitet omfattar gränser och stickprov i PCM. En förändring mellan stickproven kan missas. Efter trim, ändrade chops eller ljudbyte kan det behövas ny analys i Beat. Frysta val kan falla tillbaka på ordinarie ljud om källan ändras.
+- När flera instrument berörs måste alla spelbara källor ha användbara inställningar före Apply. Row byter referensrad. Etta och tempo gäller samma instrument i hela frasen. Två länkar till samma fras delar dess inställningar.
+- Äldre versioner kan inte öppna CCT 37. Spara en kopia med Save As. Testpaketet installeras separat från 31a. Signeringen är för test. Telefonprov, ljudkontroll och mätning av toppminne och svarstid vid flera långa ljud återstår.
+
 # AMBR 0.3.0 Preview 31a
 
 - Transient uppskattar anslag utifrån förändringar i ljudet. Den kan missa mjuka attacker, blanda ihop täta slag eller markera brus. Högst 128 kandidater per instrument sparas. Det minsta avståndet är 50 ms och kan vara större vid låg samplingsfrekvens.
