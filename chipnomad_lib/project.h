@@ -520,6 +520,9 @@ struct EvolveSettings {
   uint8_t semitones;
   uint8_t memory, healing; // attenuation 0..75%, log2 missed turns to heal
   uint8_t heldLoad[PHRASE_STEPS]; // 0..240 per source hit, only when frozen
+  // Zero preserves the original curve and row numbering through CCT 31.
+  enum VelocityMode : uint8_t { Classic, Rotate, Wander, Random };
+  uint8_t velocityMode;
   static constexpr int maxMemory=75;
   static constexpr int maxPitch=1200;
   static constexpr int maxTimingMs=30;

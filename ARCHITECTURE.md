@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 27
+
+## Velocity per anslag
+
+EvolveSettings.velocityMode är 0 för Classic, 1 för Rotate, 2 för Wander och 3 för Random. En nollinitierad fras är bakåtkompatibel. Ett nytt val i pekgränssnittet tilldelas Rotate. En delad markering finns kvar, men EvolveGroup räknar en separat turordning för Velocity. En giltig ensam Slice-effekt får delta utan att förskjuta ordningen för Timing och Activity.
+
+evolveVelocityAt räknar fram en faktor vid anslag. För nya lägen används en lägsta amplitud L och faktorn `L^(djup × p × (2 − p))` där p går från 0 till 1 under Duration och tillbaka under Recovery. Rotate flyttar accentmönstret en plats per helt förlopp. Random använder samma mål under uppgång och återhämtning. Wander interpolerar mjukt mellan mål vid olika tidpunkter per källrad. I återgången fortsätter dess bana från 1 till 2 medan p minskar. Recovery Off håller slutläget i alla tre fallen.
+
+Frasens sparade startvärde, källrad och cykel ger reproducerbar variation. Inget slumpgeneratorobjekt behöver sparas eller flyttas fram för varje ljudblock. Freeze lagrar som tidigare en tidpunkt. Follow Velocity rankar vid full effekt och låser ordningen för återgången. En ändring av rörelsemönster gör rangordningen ogiltig. Save as Phrase använder samma nivåfunktion vid den frysta tidpunkten och behåller skild styrnivå för Interaction när det behövs.
+
+CCT 32 skriver rörelsemönstret efter tonhöjdsfälten och före Memory på varje Evolve-rad. Läsaren kräver värde 0–3, noll för avstängd Velocity och minst ett nytt läge i filen. Version 31 och äldre läses som Classic. När sista nya läget tas bort väljs format ånyo utifrån kvarvarande funktioner.
+
 # AMBR 0.3.0 Preview 26
 
 ## Evolve

@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 26
+# Evolve i AMBR 0.3.0 Preview 27
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -16,7 +16,7 @@
 
 | Parameter | Startvärde vid tillägg | Funktion eller extraval |
 | --- | --- | --- |
-| Velocity | 50 % | Original eller Follow Velocity när Activity är aktiv |
+| Velocity | 50 % | Rotate, Wander, Random eller Classic |
 | Timing | ±10 ms | Tidigare eller senare anslag |
 | Pitch | 100 ct, motsvarande 1 st | Both, Up, Down och Cents eller Semi |
 | Sample Start | 10 ms | Börjar längre in i ljudet |
@@ -24,6 +24,19 @@
 | Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
 
 Listan visar bara val som kan läggas till. **Activity** behöver minst två nåbara anslag. För **Pitch** och **Sample Start**, börja med ett engångsljud, Speed 100 %, eget instrument och positiv volym på varje vald rad. När alla möjliga parametrar är aktiva försvinner **+ Parameter**. I resten av guiden betyder Off för en sådan parameter att den inte visas. **Duration** och **Recovery** gäller alla tidsstyrda parametrar. De låses vid Freeze.
+
+## Välj hur Velocity rör sig
+
+Öppna **Phrase → Menu → Evolve → + Parameter → Velocity**. Valen visas när du lägger till parametern. Tryck sedan på namnet **Velocity** för att visa eller dölja dem. Växla medan frasen går. Nästa anslag använder ditt val. **Cancel** tar tillbaka det sparade läget.
+
+- **Rotate** flyttar accenter i ordning. Med två lika slag blir det första svagt och det andra starkt. Efter en hel uppgång och återhämtning byter de roller. Prova 50 %, Duration 1 Bar och Recovery 1 Bar.
+- **Wander** låter varje not röra sig mjukt i egen takt. En hi-hat kan komma tillbaka medan en annan tonar ned. Prova åtta jämna slag, 65 %, Duration 4 Bars och Recovery 4 Bars.
+- **Random** väljer ett nytt mål per not för varje helt förlopp. Med Duration 2 Bars och Recovery 2 Bars får du en ny uppsättning mål var fjärde takt. Stop följt av Play återger samma följd.
+- **Classic** bevarar tidigare Velocity i sparade fraser. Valet visas när minst en vanlig rad i urvalet kan använda det eller om ett äldre projekt redan har valt det.
+
+**Recovery Off** håller slutläget även i Wander och Random. Välj en återhämtningstid för fortsatt rörelse. **Freeze** håller den variation du hör. **Activity → Follow Velocity** använder styrkan vid full effekt och behåller samma ordning under återgången.
+
+Använd **Save As** för äldre projekt. När du sparar ett projekt med något av de tre nya lägena krävs Preview 27 eller senare för att öppna det.
 
 ## Memory och Healing
 
@@ -142,7 +155,7 @@ Tryck Stop och Play. Efter cirka sex sekunder, när Progress visar 45–55 %, tr
 ## Hör Follow Velocity på telefonen
 
 1. Använd en 16-stegsloop med bara två korta engångsljud på ett spår. Lägg samma instrument på **01 med Volume 100** och **09 med Volume 60**. Sätt ett instrumentnummer på båda raderna. Börja med normal hastighet utan FX, Age, Swing, Cycle och Drift.
-2. Öppna **Phrase → Menu → Evolve** med båda anslagen valda. Sätt **Velocity 75 %**, **Activity 50 %**, **Timing Off**, **Duration 1 Bar** och **Recovery Off**. När både Velocity och Activity är på kan du trycka på något av de två namnen för att visa **Original** och **Follow Velocity**.
+2. Öppna **Phrase → Menu → Evolve** med båda anslagen valda. Välj **Rotate** och sätt **Velocity 75 %**, **Activity 50 %**, **Timing Off**, **Duration 1 Bar** och **Recovery Off**. När både Velocity och Activity är på kan du trycka på något av de två namnen för att visa **Original** och **Follow Velocity**.
 3. Välj **Original**, tryck Stop och Play. Efter en takt hörs bara rad 01 i varje varv. Den kan låta mycket svagt. Vid 80 BPM tar en takt tre sekunder.
 4. Tryck **Follow Velocity** medan loopen går. Nu ska rad 09 höras i stället, mitt i takten. Växla tillbaka och jämför utan att starta om. **Original** behåller Velocity-effekten. **Bypass** låter dig höra båda slagen utan Evolve.
 5. Välj **Follow Velocity** igen och prova **Duration 4 Bars** och **Recovery 4 Bars**. Tryck Stop och Play. Efter fyra takter prioriteras 09. Efter åtta är båda tillbaka. Vid nästa topp, efter tolv takter, prioriteras 01. Varje slag påverkas först när det blir dess tur att spela.
@@ -162,7 +175,7 @@ Activity räknar bara valda slag som Cycle kan nå. Ange minst två. **Original*
 
 **Follow Velocity** räknar ut vilken styrka varje slag får vid full effekt. De svagaste får vila först. Under återhämtningen kommer de tillbaka i omvänd ordning. Nya mål väljs efter en hel återgång. Recovery Off håller samma mål. Om du själv ändrar Velocity eller urvalet under uppspelning kan ordningen ändras direkt.
 
-I exemplet ovan blir de två styrkorna vid första toppen ungefär 10 och 60 före vila. Original låter 01 spela, medan Follow Velocity behåller 09. Vid nästa topp blir de 100 och 6. Då behåller båda lägena 01. Det är anslagsstyrkor. Instrumentvolym, effekter, Age och mixern kan ändra hur starkt det låter utan att påverka valet. Vid lika styrka prioriteras första slaget och resten sprids över urvalet.
+I exemplet ovan blir de två styrkorna vid första toppen ungefär 6 och 60 före vila. Original låter 01 spela, medan Follow Velocity behåller 09. Vid nästa topp blir de 100 och 3,6. Då behåller båda lägena 01. Det är anslagsstyrkor. Instrumentvolym, effekter, Age och mixern kan ändra hur starkt det låter utan att påverka valet. Vid lika styrka prioriteras första slaget och resten sprids över urvalet.
 
 Omarkerade slag spelar vidare. En vilande rad låter föregående ljud klinga ut. Age i Hits får vila om inga andra anslag använder samma ljud på samma spår. Behövs raden för att ge nästa not ärvd volym eller instrument kan den få spela ändå.
 
@@ -189,8 +202,8 @@ Projekt före Preview 13 öppnas med Timing avstängt. För Timing krävs minst 
 
 1. Välj en återkommande Phrase med minst två korta anslag på olika rader. Använd gärna samma sampling, instrument och Volume 100 på båda. Lyssna på spåret i Solo om övriga ljud täcker skillnaden.
 2. Öppna **Phrase → Menu → Evolve** uppe till höger vid frasnumret. Första gången väljs alla lämpliga noter. Vid nästa besök visas det sparade urvalet.
-3. Välj **+ Parameter → Velocity** om den saknas. Dra **Velocity** till **75 %**, **Duration** till **1 Bar** och **Recovery** till **Off**. Tryck Stop och Play för att börja vid noll. Lyssna under uppspelning i Evolve. Du kan vänta med Apply.
-4. Vid 80 BPM når förloppet 100 % efter tre sekunder. När de valda raderna spelas igen har den första 10 % av sin ursprungliga amplitud och den andra 100 %. De stannar där med Recovery Off. I en längre fras kan du behöva vänta ett helt varv för att höra båda igen.
+3. Välj **+ Parameter → Velocity** om den saknas. Välj **Rotate**. Dra **Velocity** till **75 %**, **Duration** till **1 Bar** och **Recovery** till **Off**. Tryck Stop och Play för att börja vid noll. Lyssna under uppspelning i Evolve. Du kan vänta med Apply.
+4. Vid 80 BPM når förloppet 100 % efter tre sekunder. När de valda raderna spelas igen har den första 6 % av sin ursprungliga amplitud och den andra 100 %. De stannar där med Recovery Off. I en längre fras kan du behöva vänta ett helt varv för att höra båda igen.
 5. Tryck **Bypass** för att höra de kommande anslagen med ursprunglig styrka och timing. Tiden fortsätter att gå. Tryck igen för att jämföra. **Apply** sparar inställningarna i frasen. Bypass är tillfälligt. **Cancel** tar tillbaka tidigare inställningar.
 
 ## Välj vilka noter som får förändras
@@ -201,13 +214,15 @@ Dra över radnumren i Phrase. Tryck på rader för att lägga till eller ta bort
 
 Velocity styr hur stor skillnaden kan bli. Tryck på namnet **Velocity** för att se **Softest**. Det är det lägsta målet avrundat till hela procent. Om det är trångt i fryst läge kan informationsraden döljas. Nivåerna avser varje anslags egen amplitud före spår- och mastereffekter. Hur starkt de upplevs beror även på ljudet och mixen.
 
-| Velocity | Svagaste mål | Starkaste mål vid flera anslag |
+| Velocity | Lägsta nivå i Rotate, Wander och Random | Lägsta nivå i Classic |
 | --- | --- | --- |
 | 0 % | 100 % | 100 % |
-| 25 % | 70 % | 100 % |
-| 50 % | 35 % | 100 % |
-| 75 % | 10 % | 100 % |
-| 100 % | 1 % | 100 % |
+| 25 % | 68 % | 70 % |
+| 50 % | 22 % | 35 % |
+| 75 % | 6 % | 10 % |
+| 100 % | 1 % | 1 % |
+
+Wander och Random kan stanna var som helst mellan gränsen och originalnivån. Rotate når gränsen på ett slag om det spelas vid full effekt. Velocity kan aldrig höja ett slag över dess ursprungliga nivå.
 
 Ta bort alla aktiva parametrar med **Remove** eller dra dem till 0. Tryck **Apply off** för att ta bort Evolve och en eventuell frysning. När du själv lägger till Velocity börjar den på 50 %. Nya tidsstyrda inställningar börjar med Duration 4 Bars och Recovery 4 Bars. Projekt från Preview 12 behåller sina sparade inställningar och använder den nya dynamikkurvan i Preview 12a.
 
@@ -216,7 +231,7 @@ Ta bort alla aktiva parametrar med **Remove** eller dra dem till 0. Tryck **Appl
 - **Duration** väljer 1, 2, 4, 8, 16, 32, 64, 128 eller 256 aktiva takter. En takt motsvarar fyra beats. Med en fyrataktersloop och Duration 16 Bars tar det fyra varv att nå målet. Välj 64 Bars för sexton varv.
 - **Recovery** väljer samma tider för återgången. **Off** håller kvar slutläget. Nya tider tillämpas på den tid som redan gått, så procenttalet kan ändras direkt. **Progress** visar hur långt förloppet har kommit.
 
-Med Velocity rör sig anslagen i olika takt mot sina mål. Efter en hel återgång får de nya mål. Den svagaste platsen flyttas till nästa spelbara rad i urvalet. Har du valt exakt två anslag växlar de roller. En ensam vald rad når alltid den lägsta nivån och får ny hastighetskurva. Med **Recovery Off** behåller anslagen sina mål tills du startar om eller ändrar inställningarna.
+I Classic rör sig anslagen i olika takt mot sina mål. Efter en hel återgång får de nya mål. Den svagaste platsen flyttas till nästa spelbara rad i urvalet. Har du valt exakt två anslag växlar de roller. En ensam vald rad når alltid den lägsta nivån och får ny hastighetskurva. Med **Recovery Off** behåller anslagen sina mål tills du startar om eller ändrar inställningarna.
 
 ## När en fras återkommer
 
@@ -226,4 +241,4 @@ Inställningarna hör till frasen. I rörligt läge är tiden separat på varje 
 
 Kontrollera att rätt fras spelas och att de valda anslagen ligger inom eventuell Cycle. Prova korta engångsljud eller chops med egna instrumentnummer och angiven volym över noll. Låt en vald not återkomma flera gånger innan du bedömer effekten. En ensam not på frasens första steg med en återgång lika lång som halva frasen kan alltid träffa precis när förloppet är tillbaka på noll. Öka i så fall Duration eller välj Recovery Off.
 
-Sample Start accepterar ett giltigt Slice-kommando, även för chop 109–128. Övriga rad-FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. För att höra sparade startlägen, använd Play. Provlyssning av en enskild cell använder ljudets vanliga start, styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.
+Rotate, Wander, Random, Memory och Sample Start accepterar ett giltigt Slice-kommando, även för chop 109–128. Övriga rad-FX, aktiva Tables, modulation, loopade eller stretchade samplingar samt ärvda instrument eller volymer lämnas utanför. Även en Table som är aktiv på spåret kan undanta enskilda anslag. Evolve styr nya anslag under sequenceruppspelning. För att höra sparade startlägen, använd Play. Provlyssning av en enskild cell använder ljudets vanliga start, styrka och timing. En redan klingande ton behåller sin styrka tills nästa anslag.

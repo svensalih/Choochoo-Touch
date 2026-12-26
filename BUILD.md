@@ -1,3 +1,16 @@
+# AMBR 0.3.0 Preview 27
+
+[Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview27-zip/AMBR-0.3.0-Preview-27.zip). Android 8 eller senare på ARM64. Packa upp APK och krysslista. Tillåt vid behov installation från filhanteraren. Testpaket `se.svensalih.choochootouch.touch030p27`, version `0.3.0-preview27`, lokal versionskod 101. Preview 26 kan ligga kvar. Välj din samplingsmapp och använd Save As innan du ändrar ett äldre projekt. Med nya Velocity-lägen kräver projektet Preview 27 eller senare.
+
+Paketet på grenen `ambr-preview27-zip` byggdes lokalt med JDK 17, Android 36, Build Tools 35.0.0 och NDK 27.2.12479018. Från projektroten med SDK i ANDROID_HOME och SDL2 enligt [Androidjobbet](.github/workflows/android.yml), kör `make -C tracker -f Makefile.android android ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"` följt av `bash scripts/touch-apk.sh`. GitHub Actions har artefaktnamnet `AMBR-0.3.0-preview27-arm64`. Testcertifikaten är tillfälliga och kan skilja sig mellan byggen.
+
+Godkänt efter uppackning av ZIP med 24 945 379 byte. Signering v2/v3, paketnamn, version, ARM64, zipalign 16 KiB, båda bibliotekens laddningssegment och bytejämförelse med byggda bibliotek kontrollerades. Nedladdad GitHub-fil är byteidentisk med lokal ZIP.
+
+| Fil | SHA-256 |
+| --- | --- |
+| AMBR-0.3.0-Preview-27.zip | `baf94f8b124e0f516ee8b5c14b18d11c34f59708399e9902f3bf1acbb795dae5` |
+| AMBR-0.3.0-Preview-27.apk | `07b6221043400cb529f4b31eff95bb40de86950738a52e36a472fe982dc26b81` |
+
 # AMBR 0.3.0 Preview 26
 
 [Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview26-zip/AMBR-0.3.0-Preview-26.zip). Android 8 eller senare på ARM64. Packa upp APK och krysslista. Tillåt vid behov installation från filhanteraren. Testpaket `se.svensalih.choochootouch.touch030p26`, version `0.3.0-preview26`, versionskod 100. Preview 25a kan ligga kvar. Välj din samplingsmapp och använd Save As innan du ändrar ett äldre projekt.

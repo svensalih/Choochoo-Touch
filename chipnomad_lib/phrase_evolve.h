@@ -18,15 +18,14 @@ inline bool evolveEligible(Project& project,const PhraseRow& row) {
   return tableIsEmpty(&project,row.instrument);
 }
 
-// Start and Memory accept a single explicit slice selector. High chops need SLI
+// Sample controls and new Velocity modes accept a single valid slice selector. High chops need SLI
 // above the pitch table, and returning to a lower chop may leave SLI 0.
 // Keep these rows out of the legacy velocity, timing and rest ordinals.
-inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
+inline bool evolveVelocityEligible(Project& project,const PhraseRow& row) {
   if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
   const auto& inst=project.instruments[row.instrument];
   if (inst.type!=InstrumentType::Sample) return false;
   const auto& s=inst.chip.sample;
-  if (!s.sampleRate || s.speedPercent!=100 || s.start>=s.end) return false;
   auto plain=row;
   bool seen=false;
   for (auto& fx:plain.fx) if (fx.command==fxSLI) {
@@ -36,6 +35,14 @@ inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
     fx={FX_ID_EMPTY,0};
   }
   return evolveEligible(project,plain);
+}
+
+inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
+  if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
+  const auto& inst=project.instruments[row.instrument];
+  if (inst.type!=InstrumentType::Sample) return false;
+  const auto& s=inst.chip.sample;
+  return s.sampleRate && s.speedPercent==100 && s.start<s.end && evolveVelocityEligible(project,row);
 }
 
 // A row Pitch FX supplies the base tuning. Only remove it from this
@@ -108,14 +115,62 @@ inline uint32_t evolveHash(uint32_t x) {
   return x^(x>>16);
 }
 
+// A shallow first tenth keeps small edits subtle. From there the new
+// modes use more of the available range without raising any attack.
+inline float velocityFloor(int amount,int mode) {
+  if (mode==EvolveSettings::Classic) return evolveFloor(amount);
+  constexpr int points[]={0,10,25,50,75,100};
+  constexpr float levels[]={1.f,.95f,.68f,.22f,.06f,.01f};
+  amount=std::clamp(amount,0,100);
+  int i=0;
+  while (amount>points[i+1]) ++i;
+  const float t=float(amount-points[i])/(points[i+1]-points[i]);
+  return levels[i]+t*(levels[i+1]-levels[i]);
+}
+
+// A smooth bounded trajectory through independent targets for each note.
+// Evaluate from transport time, never from a mutable RNG or a callback count.
+// A held tick, a seek and the peak prediction all access the same path.
+inline float wanderDepth(uint32_t key,float time) {
+  const auto profile=evolveHash(key);
+  const float rate=1.5f+(profile&65535u)*(1.75f/65535.f);
+  const float pos=time*rate+(profile>>16)*(1.f/65536.f);
+  const unsigned knot=unsigned(pos);
+  const float f=pos-knot;
+  auto level=[&](unsigned i) {
+    const auto value=evolveHash(key+0xa511e9b3u+i*0x9e3779b9u);
+    const float t=(value&65535u)*(1.f/65535.f);
+    return t*t*(3.f-2.f*t);
+  };
+  const float a=level(knot),b=level(knot+1);
+  return a+(b-a)*f*f*(3.f-2.f*f);
+}
+
 // Use the very same curve for playback and for Activity's peak prediction.
 // The ordinal is one-based, and includes the hits that are currently resting.
 inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
-                              unsigned n,unsigned cycle,float p) {
+                              unsigned n,unsigned cycle,float p,bool returning=false) {
+  if (!n || !ordinal || !e.velocity || p<=0.f) return 1.f;
   const unsigned slot=(ordinal-1u+n-cycle%n)%n;
-  if (slot==1) return 1.f;
   const uint32_t key=uint32_t(row+1)*0x9e3779b9u+e.seed+cycle*0x85ebca6bu;
   const uint32_t hash=evolveHash(key);
+  if (e.velocityMode!=EvolveSettings::Classic) {
+    float depth;
+    if (e.velocityMode==EvolveSettings::Wander) {
+      depth=wanderDepth(key,returning ? 2.f-p:p);
+    } else if (e.velocityMode==EvolveSettings::Random) {
+      // One goal per row and cycle, unchanged across the return.
+      depth=(hash&65535u)*(1.f/65535.f);
+    } else {
+      // Rotate a complete accent pattern by one slot per cycle.
+      const float color=(evolveHash(slot+e.seed)&65535u)*(.16f/65535.f);
+      depth=slot==0 ? 1.f:slot==1 ? 0.f:slot%2 ? color:1.f-color;
+    }
+    const float floor=velocityFloor(e.velocity,e.velocityMode);
+    // Ease toward the target in dB. The amplitude stays in [floor, 1].
+    return std::clamp(std::pow(floor,depth*p*(2.f-p)),floor,1.f);
+  }
+  if (slot==1) return 1.f;
   const float spread=.06f+(hash&0xffffu)*(.30f/65535.f);
   const float depth=slot==0 ? 1.f : (slot&1) ? spread:1.f-spread;
   const float speed=(hash>>16)*(1.7f/65535.f)-.85f;
@@ -129,6 +184,9 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
 struct EvolveGroup {
   int phrase=-1;
   int count=0,startCount=0,pitchCount=0,memoryCount=0;
+  // Separate ordinals keep SLI from shifting Timing and Activity.
+  int velocityCount=0;
+  uint8_t velocityPosition[PHRASE_STEPS]{};
   uint8_t memoryPosition[PHRASE_STEPS]{};
   uint8_t position[PHRASE_STEPS]{};
   uint8_t pitchPosition[PHRASE_STEPS]{};
@@ -137,17 +195,19 @@ struct EvolveGroup {
   uint8_t volume[PHRASE_STEPS]{};
   unsigned rankedCycle=~0u;
   uint16_t rankedSeed=0;
-  uint8_t rankedVelocity=0;
+  uint8_t rankedVelocity=0,rankedMode=0;
   void prepare(Project& project,int id,const EvolveSettings& settings) {
     const auto& ph=project.phrases[id];
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
     count=0;
-    startCount=pitchCount=memoryCount=0;
+    startCount=pitchCount=memoryCount=velocityCount=0;
     rankedCycle=~0u;
     for (int i=0;i<PHRASE_STEPS;++i) {
       const bool selected=i<limit && settings.selected(i);
       position[i]=selected && evolveEligible(project,ph.rows[i]) ? ++count:0;
+      velocityPosition[i]=position[i] || (selected && settings.velocityMode && evolveVelocityEligible(project,ph.rows[i]))
+          ? ++velocityCount:0;
       pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
           ? ++pitchCount:0;
       const bool sample=(settings.startMs || settings.memory) && selected && evolveStartEligible(project,ph.rows[i]);
@@ -160,16 +220,17 @@ struct EvolveGroup {
   void rank(const EvolveSettings& e,unsigned ticks) {
     const uint8_t velocity=e.followsVelocity() ? e.velocity:0;
     const unsigned cycle=velocity ? evolveCycle(e,ticks):0;
-    if (rankedCycle==cycle && rankedVelocity==velocity && rankedSeed==e.seed) return;
+    if (rankedCycle==cycle && rankedVelocity==velocity && rankedSeed==e.seed && rankedMode==e.velocityMode) return;
     rankedCycle=cycle;
     rankedVelocity=velocity;
     rankedSeed=e.seed;
+    rankedMode=e.velocityMode;
     // Rank once for both the rise and recovery. No sampling of the current
     // output level, which would let resting notes change their own priority.
     struct Key { float level; unsigned tie; };
     Key keys[PHRASE_STEPS];
     for (int i=0;i<PHRASE_STEPS;++i) if (position[i]) {
-      const auto gain=velocity ? evolveVelocityAt(e,i,position[i],count,cycle,1.f):1.f;
+      const auto gain=velocity ? evolveVelocityAt(e,i,velocityPosition[i],velocityCount,cycle,1.f):1.f;
       keys[position[i]-1]={volume[i]*gain,evolveBeatPriority(position[i]-1)*PHRASE_STEPS+unsigned(i)};
     }
     std::sort(keys,keys+count,[](Key a,Key b) {
@@ -187,11 +248,11 @@ struct EvolveGroup {
 };
 
 inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
-  if (!e.velocity || e.bypass || !e.selected(row) || !group.position[row]) return 1.f;
+  if (!e.velocity || e.bypass || !e.selected(row) || !group.velocityPosition[row]) return 1.f;
   bool returning;
   const float p=evolveProgress(e,ticks,returning);
   if (!p) return 1.f;
-  return evolveVelocityAt(e,row,group.position[row],group.count,evolveCycle(e,ticks),p);
+  return evolveVelocityAt(e,row,group.velocityPosition[row],group.velocityCount,evolveCycle(e,ticks),p,returning);
 }
 
 // Hit targets are stable for a whole rise and return. Give the first pair
@@ -270,7 +331,8 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e);
-  if (!group.memoryCount && !group.pitchCount && !group.startCount && (!group.count || !(e.velocity || e.timing || e.activity))) return false;
+  if (!group.memoryCount && !group.pitchCount && !group.startCount &&
+      !(group.velocityCount && e.velocity) && !(group.count && (e.timing || e.activity))) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
@@ -284,7 +346,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
       const auto frames=evolveStartFrames(p,row,transpose,start);
       d.startMicros=SampleStart::micros(frames,p.instruments[row.instrument].chip.sample.sampleRate);
     }
-    if (!group.position[i] && !group.memoryPosition[i]) continue;
+    if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;
     if (group.position[i]) {
       d.rest=group.rests(e,i,e.frozenTick);
       const float timing=evolveTimingMs(e,group,i,e.frozenTick);

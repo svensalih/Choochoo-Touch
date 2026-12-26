@@ -14,6 +14,9 @@ struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
   static constexpr int defaultVelocity=50,defaultDuration=2,defaultRecovery=3;
+  uint8_t evolveMode=EvolveSettings::Rotate;
+  int evolveVelocityHits=0;
+  StepMask evolveVelocityRows;
   int evolveVelocity=0,evolveTiming=0,evolveActivity=0;
   int evolveDuration=defaultDuration,evolveRecovery=defaultRecovery;
   uint16_t evolveSeed=0;
@@ -34,6 +37,9 @@ struct Batch {
     evolveBypass=false;
     evolveSeed=e.enabled() ? e.seed:uint16_t(id+1);
     evolveVelocity=e.velocity;
+    evolveMode=e.velocity ? e.velocityMode:uint8_t(EvolveSettings::Rotate);
+    evolveVelocityRows=0;
+    evolveVelocityHits=0;
     evolveMemory=e.memory;
     evolveHealing=e.memory ? e.healing:2;
     std::memcpy(evolveHeldLoad,e.heldLoad,sizeof(evolveHeldLoad));
@@ -63,6 +69,10 @@ struct Batch {
       if (!use) continue;
       ++evolveTotal;
       if (ph.cycle && i>=ph.cycle) ++evolveOutsideCycle;
+      if ((!ph.cycle || i<ph.cycle) && evolveVelocityEligible(p,row)) {
+        ++evolveVelocityHits;
+        evolveVelocityRows|=StepMask::single(i);
+      }
       if ((!ph.cycle || i<ph.cycle) && evolvePitchEligible(p,row)) {
         ++evolvePitches;
         evolvePitchRows|=StepMask::single(i);
@@ -81,19 +91,23 @@ struct Batch {
       evolveRows|=StepMask::single(i);
     }
   }
-  bool onlySampleControls() const { return !evolveCount && (evolveStarts || evolvePitches); }
+  int velocityHits() const {
+    return evolveMode==EvolveSettings::Classic ? evolveReachable:evolveVelocityHits;
+  }
+  bool onlySampleControls() const { return !evolveCount && (evolveVelocityHits || evolveStarts || evolvePitches); }
   bool onlyMemory() const {
     return evolveMemory && !evolveVelocity && !evolveTiming && !evolveActivity && !evolveStartMs && !evolvePitch;
   }
   bool evolveOn() const { return evolveMemory || evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
-    return (evolveReachable && (evolveVelocity || evolveTiming || evolveActivity)) ||
+    return (velocityHits() && evolveVelocity) || (evolveReachable && (evolveTiming || evolveActivity)) ||
            ((evolveStartMs || evolveMemory) && evolveStarts) || (evolvePitch && evolvePitches);
   }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity; }
   EvolveSettings evolveValues(bool preview) const {
     if (!preview && !evolveOn()) return {};
     StepMask rows=evolveRows;
+    if (evolveVelocity && evolveMode!=EvolveSettings::Classic) rows|=evolveVelocityRows;
     if (evolvePitch) rows|=evolvePitchRows;
     if (evolveStartMs || evolveMemory) rows|=evolveStartRows;
     if (!rows) return {};
@@ -109,6 +123,7 @@ struct Batch {
     }
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
+    if (evolveVelocity) e.velocityMode=evolveMode;
     e.timing=uint8_t(evolveTiming);
     e.activity=uint8_t(evolveActivity);
     e.followVelocity=evolveFollow && canFollowVelocity();

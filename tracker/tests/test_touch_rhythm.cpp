@@ -490,11 +490,12 @@ TEST_CASE_FIXTURE(Editor,"Evolve editor protects holes, auditions, cancels and r
   evolveTap(evolvePanel.rowFor(E::Pick+E::Velocity),0);
   const auto initial=hear().phrase.evolve;
   CHECK(initial.velocity==50);
+  CHECK(initial.velocityMode==EvolveSettings::Rotate);
   CHECK(initial.duration==2);
   CHECK(initial.recovery==3);
   CHECK(std::string(batchText(3,0))=="Velocity  50 %");
   REQUIRE(evolvePanel.detail==E::Velocity);
-  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Softest  35 %");
+  CHECK(std::string(batchText(EvolvePanel::Info,0))=="Softest  22 %");
   CHECK(phrase.evolve.velocity==0);
   CHECK(initial.timing==0);
   rhythmControl(3).set(70);
@@ -764,7 +765,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Save as Phrase is offered only for a frozen aud
   const int id=p.chains[0].rows[0].phrase;
   REQUIRE(id>0); REQUIRE(id<PROJECT_MAX_PHRASES);
   CHECK_FALSE(p.phrases[id].evolve.enabled());
-  CHECK(p.phrases[id].rows[0].volume==8);
+  CHECK(p.phrases[id].rows[0].volume==5);
 }
 }
 
@@ -843,8 +844,12 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve compact controls and chooser share a hit 
       layoutEvolve();
       checkRows();
       CHECK((evolvePanel.rowFor(E::Direction)>=0)==(param.id==E::Pitch));
+      CHECK((evolvePanel.rowFor(E::Motion)>=0)==(param.id==E::Velocity));
+      int activeCount=0;
+      for (int bits=mask;bits;bits>>=1) activeCount+=bits&1;
+      const bool shortcut=batch.evolveFrozen || activeCount<5;
       CHECK((evolvePanel.rowFor(E::Order)>=0)==
-        (batch.canFollowVelocity() && (param.id==E::Velocity || param.id==E::Activity)));
+        (batch.canFollowVelocity() && ((param.id==E::Velocity && shortcut) || param.id==E::Activity)));
     }
   }
 }
@@ -1143,7 +1148,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens w
   status.transportPlaying=1;
   status.evolve[0]={1,50,false,192,51};
   CHECK(std::string(batchText(EvolvePanel::Info,0))=="Last start  5.0 ms");
-  CHECK_FALSE(rhythmControl(3).field);
+  CHECK(rhythmControl(3).field!=nullptr);
   batchTap(12,1);
   REQUIRE(batch.evolveFrozen);
   CHECK(hear().phrase.evolve.frozenTick==192);
@@ -1196,9 +1201,13 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start off restores the original mask, Ap
   CHECK(batch.evolveCount==1); CHECK(batch.evolveStarts==2);
   using E=EvolvePanel;
   evolveTap(evolvePanel.rowFor(E::Add),0);
-  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Pick+E::Velocity),0))=="+ Velocity  1/2");
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Pick+E::Velocity),0))=="+ Velocity");
   CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Pick+E::Start),0))=="+ Sample Start");
   evolveTap(evolvePanel.rowFor(E::Pick+E::Velocity),0);
+  CHECK(hear().phrase.evolve.selected(2));
+  evolveTap(evolvePanel.rowFor(E::Motion),3);
+  CHECK(batch.evolveMode==EvolveSettings::Classic);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Velocity),0))=="Velocity  50 %  1/2");
   CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Info),0))=="Slice FX hits excluded");
   CHECK_FALSE(hear().phrase.evolve.selected(2));
   rhythmControl(1).set(10);
@@ -1363,5 +1372,76 @@ TEST_CASE_FIXTURE(Editor,"Memory appears on demand, starts without Velocity and 
   CHECK(ph.evolve.memory==60);
   CHECK(ph.evolve.healing==4);
   CHECK(commits==1);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Velocity mode auditions, cancels and reopens without changing other settings") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=48000;
+  a.frameCount=128*1024;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  auto& ph=p.phrases[0];
+  REQUIRE(writeChop(ph.rows[0],127,0,p.pitchTable.length));
+  batch.mask=1;
+  auto tap=[](int id,int column=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    REQUIRE(evolvePanel.columns(row)>column);
+    evolveTap(row,column);
+  };
+  openBatch(int(BatchOp::evolve));
+  tap(E::Add); tap(E::Pick+E::Velocity);
+  CHECK(evolvePanel.columns(evolvePanel.rowFor(E::Motion))==3);
+  CHECK(batch.hasEvolveTarget());
+  CHECK(hear().phrase.evolve.velocityMode==EvolveSettings::Rotate);
+  tap(E::Motion,1);
+  CHECK(hear().phrase.evolve.velocityMode==EvolveSettings::Wander);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.velocityMode==EvolveSettings::Wander);
+  REQUIRE(ph.evolve.selected(0));
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  CHECK(evolvePanel.rowFor(E::Motion)<0);
+  REQUIRE(evolveNameGesture(E::Velocity,132,132,360,800,true,false));
+  tap(E::Motion,2);
+  CHECK_FALSE(originalBatch());
+  CHECK(hear().phrase.evolve.velocityMode==EvolveSettings::Random);
+  tap(E::Transport,2);
+  CHECK(ph.evolve.velocityMode==EvolveSettings::Wander);
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,100,false,384};
+  openBatch(int(BatchOp::evolve));
+  tap(E::Switches,1);
+  REQUIRE(canSaveEvolvedPhrase());
+  tap(E::Apply);
+  CHECK(ph.evolve.frozen);
+  EvolveMarks view;
+  view.update(p,0,0,status,1);
+  CHECK(view.changed.has(0));
+  CHECK(ph.rows[0].fx[0].value==128);
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(originalBatch());
+  CHECK(batch.evolveMode==EvolveSettings::Wander);
+  CHECK(batch.evolveFrozenTick==384);
+  tap(E::Transport,2);
+  REQUIRE(writeChop(ph.rows[0],10,0,p.pitchTable.length));
+  ph.rows[0].fx[0]={FX_ID_EMPTY,0};
+  ph.evolve.velocityMode=EvolveSettings::Classic;
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  REQUIRE(evolveNameGesture(E::Velocity,132,132,360,800,true,false));
+  CHECK(evolvePanel.columns(evolvePanel.rowFor(E::Motion))==4);
+  CHECK(batch.evolveMode==EvolveSettings::Classic);
+  tap(E::Motion,0);
+  CHECK_FALSE(originalBatch());
+  tap(E::Motion,3);
+  CHECK(originalBatch());
 }
 }

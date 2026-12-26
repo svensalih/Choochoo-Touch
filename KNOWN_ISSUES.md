@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 27
+
+- Ett projekt sparat med Rotate, Wander eller Random kräver Preview 27 eller senare. Välj Save As för att behålla det äldre projektet.
+- Classic, Timing och Activity utelämnar fortfarande rader med Slice FX. Rotate, Wander och Random tillåter ett giltigt Slice-kommando. Andra radkommandon, aktiva Tables, modulation, loopar och stretch kan fortfarande utesluta anslag.
+- Med många aktiva parametrar nås Follow Velocity via Activity. Softest anger ett nedre gränsvärde. Wander och Random behöver inte nå den nivån.
+- Lyssning i en verklig mix, porträttläge och installation behöver kontrolleras på telefon.
+
 # AMBR 0.3.0 Preview 26
 
 - Velocity, Timing och Activity utelämnar fortfarande rader med Slice FX, bland annat chop 109–128 med den vanliga tontabellen. Sample Start och Memory kan hantera ett giltigt Slice-kommando. När bara vissa valda noter passar visas antalet på parametern.

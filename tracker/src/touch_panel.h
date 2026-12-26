@@ -151,11 +151,11 @@ struct EvolvePanel {
   enum Action {
     Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
-    Add, Help, Info, Memory, Healing, Pick=20 // Pick + parameter ID
+    Add, Help, Info, Memory, Healing, Motion, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
-  bool picking=false;
+  bool picking=false,classic=false;
   void append(int action) {
     if (size<capacity) actions[size++]=action;
   }
@@ -168,6 +168,7 @@ struct EvolvePanel {
   int columns(int row) const {
     switch (action(row)) {
     case -1: return 0;
+    case Motion: return classic ? 4:3;
     case Direction: return 4;
     case Transport: return 3;
     case Order: case Switches: return 2;

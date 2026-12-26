@@ -3162,3 +3162,202 @@ TEST_CASE("Memory Save as Phrase preserves two Interaction receivers during play
   }
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Velocity movement is repeatable, bounded and stable at Recovery Off") {
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& e=p.phrases[0].evolve;
+  e.duration=2; e.recovery=3;
+  for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Wander,EvolveSettings::Random}) {
+    CAPTURE(mode);
+    e.velocityMode=mode;
+    EvolveGroup group;
+    group.prepare(p,0);
+    for (int v:{1,10,25,50,75,100}) {
+      e.velocity=v;
+      for (int row=0;row<16;row+=2) {
+        const auto level=[&](unsigned tick) { return evolveMultiplier(e,group,row,tick); };
+        CHECK(level(0)==1.f);
+        CHECK(level(768)==1.f);
+        for (unsigned tick:{24u,95u,191u,383u,384u,450u,512u,767u,1120u,0xffffffffu}) {
+          const auto gain=level(tick);
+          CHECK(gain<=1.f);
+          CHECK(gain>=velocityFloor(v,mode));
+          auto held=e;
+          held.frozen=true;
+          held.frozenTick=tick;
+          CHECK(evolveMultiplier(held,group,row,19)==gain);
+          held.bypass=1;
+          CHECK(evolveMultiplier(held,group,row,19)==1.f);
+        }
+        if (mode==EvolveSettings::Random) {
+          CHECK(level(192)==level(576));
+          CHECK(level(384)!=level(1152));
+          CHECK(level(192)==doctest::Approx(std::pow(level(384),.75f)));
+        }
+        auto hold=e; hold.recovery=0;
+        CHECK(evolveMultiplier(hold,group,row,384)==evolveMultiplier(hold,group,row,0xffffffffu));
+      }
+    }
+    if (mode==EvolveSettings::Rotate) {
+      CHECK(evolveMultiplier(e,group,0,384)==doctest::Approx(.01f));
+      CHECK(evolveMultiplier(e,group,2,384)==1.f);
+      CHECK(evolveMultiplier(e,group,2,1152)==doctest::Approx(.01f));
+    }
+    if (mode==EvolveSettings::Wander) {
+      bool diverged=false;
+      for (int tick=1;tick<384;++tick) {
+        bool up=false,down=false;
+        for (int row=0;row<16;row+=2) {
+          const float delta=evolveMultiplier(e,group,row,tick)-evolveMultiplier(e,group,row,tick-1);
+          CHECK(std::abs(delta)<.08f);
+          up|=delta>.001f;
+          down|=delta<-.001f;
+        }
+        diverged|=up && down;
+      }
+      CHECK(diverged);
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve new Velocity reaches all chops while Timing and Activity keep their ordinals") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  auto& e=ph.evolve;
+  e.velocity=75; e.timing=20; e.activity=50; e.seed=177;
+  for (int i=0;i<128;++i) {
+    REQUIRE(touch::writeChop(ph.rows[i],i,0,108));
+    e.select(i,true);
+  }
+  EvolveGroup old;
+  old.prepare(p,0);
+  REQUIRE(old.velocityCount==108);
+  CHECK(evolveMultiplier(e,old,127,96)==1.f);
+  for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Wander,EvolveSettings::Random}) {
+    e.velocityMode=mode;
+    EvolveGroup group;
+    group.prepare(p,0);
+    REQUIRE(group.velocityCount==128);
+    REQUIRE(group.count==108);
+    for (int i=0;i<128;++i) {
+      CHECK(group.velocityPosition[i]==i+1);
+      CHECK(group.position[i]==old.position[i]);
+      CHECK(evolveTimingMs(e,group,i,96)==evolveTimingMs(e,old,i,96));
+      CHECK(group.rests(e,i,96)==old.rests(e,i,96));
+    }
+    ph.cycle=109;
+    group.prepare(p,0);
+    CHECK(group.velocityCount==109);
+    CHECK(evolveMultiplier(e,group,127,96)==1.f);
+    ph.cycle=0;
+  }
+  auto r=ph.rows[127];
+  REQUIRE(touch::writeChop(r,3,0,108));
+  CHECK(evolveVelocityEligible(p,r));
+  r.fx[1]={fxSLI,2};
+  CHECK_FALSE(evolveVelocityEligible(p,r));
+  r.fx[1]={fxPRO,127};
+  CHECK_FALSE(evolveVelocityEligible(p,r));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Follow Velocity ranks new patterns at their peak and respects frozen Memory") {
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& e=p.phrases[0].evolve;
+  e.followVelocity=1; e.activity=50; e.recovery=1; e.memory=60;
+  EvolveGroup group;
+  group.prepare(p,0);
+  for (unsigned cycle:{0,1,7}) for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Wander,EvolveSettings::Random}) {
+    e.velocityMode=mode;
+    e.frozen=true; e.frozenTick=cycle*192+96;
+    float strongestRest=0,weakestHit=1;
+    int kept=0;
+    for (int row=0;row<16;row+=2) {
+      e.heldLoad[row]=120;
+      const auto v=evolveMultiplier(e,group,row,0);
+      if (group.rests(e,row,0)) strongestRest=std::max(strongestRest,v);
+      else { weakestHit=std::min(weakestHit,v); ++kept; }
+    }
+    CHECK(kept==4);
+    CHECK(strongestRest<=weakestHit);
+    Phrase printed;
+    REQUIRE(renderFrozenPhrase(p,0,e,printed));
+    for (int row=0;row<16;row+=2) {
+      auto& r=printed.rows[row];
+      const float v=evolveMultiplier(e,group,row,0);
+      CHECK(bool(r.dynamics.rest)==group.rests(e,row,0));
+      CHECK(std::abs(r.sourceTrim()-v)<.00002f);
+      CHECK(std::abs(r.trim()-.7f*v)<.00002f);
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Velocity CCT 32 persists mode and held state, rejects bad modes and downgrades") {
+  const char* path="build/tests/velocity32.cct";
+  EvolveRig other;
+  hit(0,0); hit(1,0);
+  auto& e=p.phrases[0].evolve;
+  e.frozen=1; e.frozenTick=789; e.memory=60; e.healing=3; e.heldLoad[0]=120;
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  const auto original=save();
+  REQUIRE(original.find("Module 30.0")!=std::string::npos);
+  for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Wander,EvolveSettings::Random}) {
+    e.velocityMode=mode;
+    auto text=save();
+    CHECK(text.find("Module 32.0")!=std::string::npos);
+    const auto& loaded=other.p.phrases[0].evolve;
+    CHECK(loaded.velocityMode==mode);
+    CHECK(loaded.seed==e.seed);
+    CHECK(loaded.frozenTick==789);
+    CHECK(loaded.heldLoad[0]==120);
+    CHECK(other.p.phrases[1].evolve.velocityMode==EvolveSettings::Classic);
+    auto at=text.find(" 60 3 ",text.find("## AMBR evolve "));
+    REQUIRE(at!=std::string::npos);
+    for (auto bad:{"","0","4","11","-","x"}) {
+      auto broken=text;
+      broken.replace(at-1,1,bad);
+      std::ofstream(path,std::ios::binary)<<broken;
+      CHECK(projectLoad(&other.p,path)!=0);
+      CHECK(loaded.velocityMode==mode);
+    }
+  }
+  e.velocityMode=EvolveSettings::Classic;
+  CHECK(save()==original);
+  std::remove(path);
+}
+
+TEST_CASE("Evolve high chop Velocity reaches the sampler, saves and agrees with a printed copy") {
+  for (auto mode:{EvolveSettings::Rotate,EvolveSettings::Random,EvolveSettings::Wander}) {
+    EvolveRig x;
+    auto& p=x.p;
+    auto& ph=p.phrases[0];
+    auto& a=p.instruments[0].chip.sample;
+    a.slice=sampleEncodeSlice(sliceModeEqual,128);
+    REQUIRE(touch::writeChop(ph.rows[0],127,0,p.pitchTable.length));
+    auto& e=ph.evolve;
+    e.velocity=75; e.velocityMode=mode; e.seed=21; e.select(0,true);
+    e.frozen=1; e.frozenTick=96;
+    EvolveGroup group;
+    group.prepare(p,0);
+    const float expected=evolveMultiplier(e,group,0,0);
+    REQUIRE(expected<1.f);
+    Phrase printed;
+    REQUIRE(renderFrozenPhrase(p,0,e,printed));
+    CHECK(printed.rows[0].fx[0].value==128);
+    CHECK(std::abs(printed.rows[0].trim()-expected)<.00002f);
+    CHECK_FALSE(printed.evolve.enabled());
+    x.begin(); x.ticks(1);
+    CHECK(x.gain()==doctest::Approx(expected));
+    REQUIRE(chipnomadQueueRhythmPreview(x.s.get(),0,printed,p.grooveSettings));
+    x.ticks(96);
+    CHECK(x.gain()==doctest::Approx(expected).epsilon(.0003f));
+  }
+}
+}

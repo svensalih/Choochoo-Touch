@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 27
+
+- Lägg till Velocity för att starta med Rotate 50 %. Tryck på parameterns namn för att byta till Wander, Random eller Classic. En ny fras börjar fortfarande utan Evolve.
+- De nya lägena ger större dynamik genom att dämpa vissa slag. De fungerar med alla 128 chops, inklusive de som behöver ett eget Slice-kommando. Timing och Activity behåller den gamla radordningen.
+- Follow Velocity, Freeze och Save as Phrase använder det valda rörelsemönstret. Ett äldre projekt med Velocity öppnas i Classic. Spara med Save As innan du väljer nya lägen som använder CCT 32.
+- Nytt separat Androidpaket och reproducerbar ljudmätning på Linux.
+
 ## AMBR 0.3.0 Preview 26
 
 - Evolve öppnar en ny fras utan förvald Velocity. Välj första effekten via + Parameter. Sparade fraser behåller sina val. Duration och Recovery hör till tidsstyrda parametrar.

@@ -640,6 +640,7 @@ void dragStudy() {
     stats.peak,stats.jump,stats.silent);
 }
 #include "preview25_check.inc"
+#include "velocity_check.inc"
 } // namespace
 
 int main(int argc,char** argv) {
@@ -647,6 +648,10 @@ int main(int argc,char** argv) {
   bool ok=true;
   const bool full=argc==2 && !std::strcmp(argv[1],"full");
   std::printf("project_bytes=%zu age_bytes=%zu\n",sizeof(Project),sizeof(SampleAgeMemory));
+  if (argc==2 && !std::strcmp(argv[1],"velocity")) {
+    velocityCheck::run();
+    return 0;
+  }
   if (argc==2 && !std::strcmp(argv[1],"timing25")) {
     for (int flags:{0,1,3,2,2,3,1,0}) timing25(256,flags&1,flags&2,120);
     for (int block:{128,512,512,128}) timing25(block,true,true,64);

@@ -1,3 +1,39 @@
+# AMBR 0.3.0 Preview 27
+
+## Resultat på Linux
+
+- Makefile.test med GCC och -O2 gav 1 673 av 1 673 godkända fall och 143 801 837 kontroller. Stretch och Beads klarade separata livslängdstester.
+- Urvalet Evolve, Memory och Interaction gav 117 av 117 godkända fall och 426 190 kontroller. Nya tester täcker rörelsemönster, återgång, hörbar förhandslyssning i motorns utdata, Apply, Cancel, Freeze, Memory, Follow Velocity, Save as Phrase samt läsning och felkontroll av CCT 32. Urvalet täcker samtliga 128 chops. Chop 128 testades också med renderad ljudsignal.
+- scripts/test-touch-input.sh samt Java-kontrollerna ProjectReplace, WavTap, AudioImport och AudioExtract godkändes. [APK och ZIP](BUILD.md) kontrollerades. Ingen körning på Androidemulator eller fysisk telefon.
+
+## Mätning av dynamik
+
+Kör `bash tools/ambr_stability/run.sh velocity` med GCC på Linux. Provet använder enbart numeriska signaler i minnet. Två eller åtta jämna slag per takt vid 80 BPM, 48 kHz stereo. Fyra takter upp och fyra tillbaka. För varje slag jämförs effektivvärdet under 125 ms efter mixning med samma fönster utan Evolve. Provet kördes med kort brus, låg puls och avklingande ton, både ensamma och med en samtidig låg puls på ett andra spår.
+
+Tabellen visar medianen av avståndet mellan den största och minsta dämpningen per takt i dB. Åtta brusanslag, 16 startvärden, totalt 128 takter per ruta. Den första kontrollen använde medianen för alla slag och föll på Rotate 50 % (1,55 dB). Det måttet beskriver den allmänna dämpningen, medan en jämn volymsänkning kan ge noll skillnad mellan slagen. Mätprogrammet redovisar därför båda värdena. Det kräver över 3 dB mellan slagen i de nya lägena från 50 % i detta prov.
+
+| Velocity | Classic | Rotate | Wander | Random |
+| --- | --- | --- | --- | --- |
+| 25 % | 1,62 | 2,53 | 1,98 | 1,89 |
+| 50 % | 3,98 | 9,94 | 7,76 | 7,41 |
+| 75 % | 6,18 | 18,47 | 14,42 | 13,77 |
+| 100 % | 7,14 | 30,23 | 23,60 | 22,53 |
+
+Förhandslyssning och tillämpad fras gav identiska mätvärden för åtta brusanslag vid första startvärdet i solo och mix. Högsta absoluta signalvärdet i hela provet var 0,113323 av 1. Ingen klippning i provet. Med en oförändrad baspuls på exakt varje slag minskade avståndet i **hela mixen** till 0,70 dB för Rotate vid 50 % i första körningen. Lyssna därför både i Solo och med alla spår. Upplevd hörbarhet återstår att bedöma.
+
+## Telefonprov
+
+Använd ett eget kort ljud, till exempel en hi-hat. Välj Speed 100 %, Loop av och inga andra effekter. Börja med en 16-stegsfras vid 80 BPM. Lägg samma instrument på 01 och 09 med Volume 100 på båda. En takt tar tre sekunder.
+
+- [ ] **01 · Börja neutralt** Spela frasen. Öppna Phrase → Menu → Evolve. Kontrollera att inget är aktivt. Välj + Parameter → Velocity. Rotate 50 % ska vara valt. Tryck på namnet Velocity om du behöver visa valen igen.
+- [ ] **02 · Jämför två slag** Välj Duration 1 Bar och Recovery Off. Tryck Stop och Play. Efter första takten ska 01 vara tydligt svagare och 09 kvar på ursprungsnivån. Jämför med Bypass. Prova 25, 50, 75 och 100 %.
+- [ ] **03 · Flytta accenterna** Välj Rotate 50 %, Duration 1 Bar och Recovery 1 Bar. Starta från början. Vid första toppen är 01 svag. Två takter senare har rollerna bytts. Prova även med övriga spår på.
+- [ ] **04 · Lyssna på Wander** Välj Cancel. Lägg samma ljud även på 03, 05, 07, 11, 13 och 15. Öppna Evolve igen, lägg till Velocity och välj Wander 65 %. Välj Duration och Recovery 4 Bars. Lyssna minst 24 sekunder. Olika slag ska röra sig i egen takt.
+- [ ] **05 · Jämför med Random** Välj Random 75 %, Duration 2 Bars och Recovery Off. Efter två takter ska styrkorna stanna. Välj Recovery 2 Bars. Nu ska nya mål höras efter hela förlopp på fyra takter. Växla till Wander och tillbaka under uppspelning.
+- [ ] **06 · Behåll ett bra läge** Tryck Freeze när du hör en variation du gillar. Lyssna över flera varv. Välj Apply, spara med Save As och öppna igen. Kontrollera nivåerna. Välj sedan Evolve → Save as Phrase (copy). Jämför kopian med den frysta frasen.
+- [ ] **07 · Prova höga chops** Om du har 128 chops, använd chop 128 på 01 och 108 på 09 i en ny fras. Välj Rotate 75 %, Duration 1 Bar och Recovery Off. Båda ska räknas. Jämför 01 med Bypass efter en takt. Chopnumren ska vara kvar.
+- [ ] **08 · Öppna ett äldre projekt** Välj ett projekt med sparad Velocity från Preview 26 eller tidigare. Kontrollera Classic och jämför med tidigare version. Växla till Wander och tryck Cancel. Öppna igen. Classic ska vara kvar. Använd Save As före nya ändringar.
+
 # AMBR 0.3.0 Preview 26
 
 ## Resultat på Linux

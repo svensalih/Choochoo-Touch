@@ -32,8 +32,8 @@ struct EvolveMarks {
         for (int i=0;i<ph.steps();++i) {
           const auto& row=ph.rows[i];
           if (group.position[i] && group.rests(e,i,ticks)) rest|=StepMask::single(i);
-          else if (group.position[i] && (evolveMultiplier(e,group,i,ticks)<1.f ||
-                   noteTimingMs(row,evolveTimingMs(e,group,i,ticks))!=noteTimingMs(row,0)))
+          else if (evolveMultiplier(e,group,i,ticks)<1.f ||
+                   (group.position[i] && noteTimingMs(row,evolveTimingMs(e,group,i,ticks))!=noteTimingMs(row,0)))
             change|=StepMask::single(i);
           else if (group.memoryPosition[i] && (e.frozen ? e.heldLoad[i]:status.evolve[track].memoryLoad[i]))
             change|=StepMask::single(i);
