@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 31g · Beat 1
+
+**Läge och lagring.** [BeatMarker](tracker/src/touch_beat_marker.inc) håller en egen vy över den trimmade samplingen och en enda position i absoluta ljudramar. Den används från Sample och Instr i [Sample info](tracker/src/touch_sample_music.inc). Positionen visas i millisekunder relativt trimstart. Inmatade värden avrundas en gång till närmaste ram. Set under vågformen flyttar förslaget till utkastet för Sample info. Apply använder befintliga SampleMusic i instrumentet. Lagring, CCT, CNI, ljudmotor, uppspelningshastighet och lokala Evolve-inställningar är oförändrade.
+
+**Gester.** Samma WaveArea, WaveWindow och vågformsritning som i andra ljudvyer begränsar arbetet per bildruta. Ett drag nära ettan utgår från ursprunglig position och fingrets förflyttning. När bilden är förstorad panorerar drag längre bort. Två fingrar avbryter eventuell påbörjad förflyttning, stoppar provet och zoomar kring mittpunkten. När bara ett finger återstår ignoreras det tills även det lyfts. Avbrott återställer position och zoom från gestens början.
+
+**Ljud.** Under rörelse startar ett nytt prov om positionen flyttats och minst 130 ms gått sedan trycket eller föregående prov. Ett snabbprov omfattar upp till 100 ms. Vid släpp eller tryck spelas ett slag beräknat från källans tempo, alternativt 500 ms om tempo saknas. Varje prov slutar senast vid trimslutet. Den befintliga förhandslyssningen i RegionPreview använder samplingens egen frekvens och en kopia av parametrarna. PCM läses från samma ljud. Ingen ny analys eller filåtkomst sker vid dragning.
+
 # AMBR 0.3.0 Preview 31f · Harmonic Chop
 
 **Analys.** [Harmony](tracker/src/touch_harmony.h) läser endast trimmat ljud. Redigeringstråden kopierar upp till 256 KiB åt gången. En separat uppgift med egen PCM-kopia gör spektrumanalysen. Avbrytning sätter en atomisk flagga. En ny körning väntar in föregående uppgift genom att kontrollera dess status mellan bildrutorna. Ljudtråden deltar aldrig. Instrument, pekare, trimgränser, format, källidentitet och redigeringshistorik kontrolleras. Före visning jämförs även kopian blockvis med ljudet. Det fångar bland annat ändrade värden mellan de punkter som används av källidentiteten.

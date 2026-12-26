@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 31g
+
+[Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31g-zip/AMBR-0.3.0-Preview-31g.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31g-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-31g)
+
+1. Packa upp APK och svensk testlista på en ARM64-telefon med Android 8 eller senare. Öppna APK-filen och tillåt installation från filhanteraren om Android frågar. 31f kan ligga kvar.
+2. Starta **AMBR 0.3.0-preview31g**, välj din samplingsmapp och spara en projektkopia med **Save As**.
+3. Öppna checklistan i webbläsaren för de åtta telefonproven. Börja med prov 01–04 och [guiden till Beat 1](docs/AMBR_EVOLVE.md#beat-marker).
+
+ZIP-filen innehåller ett lokalt ARM64-testbygge från [c1d097ce](https://github.com/svensalih/Choochoo-Touch/commit/c1d097ce72106d9bbece4842722079e40695cd67), paket `se.svensalih.choochootouch.touch030p31g`, versionskod 114, NDK 27.2, JDK 17, -Os och -g0. Se även byggstegen för Preview 28 längre ned. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/52007657953) bygger `AMBR-0.3.0-preview31g-arm64` separat. Båda använder tillfälliga nycklar. Android tillåter bara uppdatering av samma paket med samma signatur, så välj en av dessa två källor.
+
+APK SHA-256 `aaec2f4452dd4330b421dfd1ce33610f8b77a248b6b010842db044352d0390c3`.
+
+ZIP SHA-256 `9f4aa20754adcacb74322b65c89b99d8bea6559d9d51dfd765ed860de5ce4e45`.
+
 # AMBR 0.3.0 Preview 31f
 
 [Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31f-zip/AMBR-0.3.0-Preview-31f.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31f-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-31f)

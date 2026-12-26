@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 31g · Beat 1
+
+- Med okänd puls ger provlyssningen upp till en halv sekund. Om både tempo och tonart saknas kräver instrumentets befintliga lagringsformat att du anger BPM eller tonart innan du kan spara en förflyttning. Beat Chop kräver alltid tempo.
+- Manuell tidsinmatning utgår från trimmad start. Vid placering nära slutet kan provet bli mycket kort. Exact loop återställer ettan till trimstart. Ändrad trim kan kräva ny analys.
+- En markerad etta i Sample info används för nya indelningar. Tidigare sparade chops och lokala inställningar i Evolve ändras inte. Välj Use i Evolve för att läsa in de aktuella värdena.
+- Hörbara klick, lyssningslatens, upplevd precision och Androids kantgester behöver bedömas på telefon. Inga manuella telefon- eller emulatorprov är genomförda.
+
 # AMBR 0.3.0 Preview 31f · Harmony
 
 - Strict kan missa mjuka övergångar, korta ackord och mer komplexa klanger. More cuts kan föreslå extra snitt vid stark bas eller melodi. Lyssna på delarna och dra linjerna vid behov. Använd Manual för täta byten. Före Follow beat tillåts minst 320 ms mellan föreslagna inre snitt.

@@ -1,3 +1,26 @@
+<a id="preview-31g"></a>
+
+# AMBR 0.3.0 Preview 31g · Beat 1 på vågformen
+
+[ZIP med APK och åtta telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31g-zip/AMBR-0.3.0-Preview-31g.zip) · [Installation](BUILD.md) · [Guide](docs/AMBR_EVOLVE.md#beat-marker)
+
+## Automatiska prov
+
+- [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52007657962) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/52007657953) godkändes på c1d097ce. Båda körde 1 756 testfall utan fel eller överhoppade fall. Android-jobbet byggde och laddade upp [en separat APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/52007657953/artifacts/17935540764).
+- Lokalt på Linux passerade 1 756 testfall och 143 939 597 kontroller utan överhoppade fall. Stretch och Beads klarade sina livslängdsprov. scripts/test-touch-input.sh godkändes inklusive tryckytorna för Sample info, vågformen och sifferinmatningen.
+- 22 riktade testfall med 740 kontroller passerade för Beat 1, Sample info, Beat Chop och Harmony. Fem nya fall i test_touch_rhythm.cpp simulerar tryck, drag, begränsning av snabbprov, släpp, nypzoom, panorering, avbrutna gester, bytt källa, uppspelningsmarkör, trimslut, okänt tempo, sifferinmatning och båda nivåerna av Cancel. Provlyssningens anrop simuleras i dessa fall.
+- Ett separat C++-prov körde BeatMarker med RegionPreview och SampleVoice på syntetiska testsignaler. 36 kombinationer av mono och stereo med källfrekvenser från 8 till 192 kHz och utgång på 44,1 eller 48 kHz. Vid 120 BPM följde uppspelningspositionen den beräknade positionen inom två källramar under de 72 renderingarna. Vi kontrollerade att rösten hade stannat senast två ljudblock efter det väntade slutblocket för snabbprovet och hela slaget. Varje block omfattade 64 utgångsramar. Ljudet gav mätbar signal och ändliga värden. Provkoden kördes med ASan och UBSan. Det var en lokal beräkning utan Androids ljudenhet.
+- I samma prov stämde första slaget med både Beat och Smart Beat för ljud med upptakt. Position, källtempo, tonart och trimgränser bevarades i 36 återöppnade par av CCT och CNI. 2 880 simulerade nypgester vid fyra skärmbredder flyttade aldrig ettan och startade inga nya prov.
+- Den lokala APK:n kontrollerades med aapt, apksigner v2/v3, zipalign 16 KiB, unzip och bytejämförelse av ljudbiblioteket. Den publicerade ZIP-filen hämtades via GitHub-länken, jämfördes byte för byte och klarade unzip. Checklistans åtta kryss, anteckningar, omladdning och nollställning passerade i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+Inga manuella prov på telefon eller emulator är utförda för denna version. ZIP-filen innehåller en kryssbar svensk checklista.
+
+- [ ] 01–04. Installera bredvid 31f, öppna Sample info och välj Beat 1. Tryck, dra och släpp över ett tydligt anslag. Lyssna särskilt efter klick och fördröjning. Kontrollera zoom och panorering.
+- [ ] 05–06. Prova To start och 125 ms på ett trimmat ljud. Lyssna vid trimslutet. Kontrollera Cancel i vågformen och i Sample info.
+- [ ] 07–08. Bekräfta med Set och Apply, kontrollera läget via Instr, spara och öppna igen. Prova Beat Chop med upptakt och avbryt innan nya snitt sparas.
+
 <a id="preview-31f"></a>
 
 # AMBR 0.3.0 Preview 31f · Harmonic Chop
