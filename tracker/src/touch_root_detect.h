@@ -21,6 +21,21 @@ struct Estimate {
 struct Input {
   int rate=0,channels=0,frames=0;
   std::vector<int16_t> pcm;
+  // Verify a completed job even if an edit reused the PCM allocation.
+  bool matches(const InstrumentSample& s) const {
+    if (!s.data || !frames || !channels || int(s.channels)!=channels ||
+        int(s.sampleRate)!=rate || s.start>=s.end) return false;
+    const auto first=sampleFirst(s),last=sampleLast(s);
+    if (last<=first || last>s.frameCount || last-first<unsigned(frames)) return false;
+    const size_t size=size_t(frames)*channels;
+    const int count=int(pcm.size()/size);
+    for (int i=0;i<count;++i) {
+      size_t start=first+uint64_t(last-first-frames)*i/std::max(1,count-1);
+      const auto* src=s.data+start*channels;
+      if (!std::equal(src,src+size,pcm.data()+size*i)) return false;
+    }
+    return count>0;
+  }
   // Copy a bounded amount of audio while the editor still owns its buffer.
   // Never borrow a project pointer on the analysis thread.
   static Input copy(const InstrumentSample& s) {

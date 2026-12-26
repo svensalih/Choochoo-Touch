@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 30a
+
+- **Instr → Root Note → Auto Detect** söker både en enskild ton och tonart i det trimmade ljudet. Sample Key visar upp till tre möjliga tolkningar. Tryck på ett förslag för att se skalans toner.
+- **Copy for Phrase → Copy** gör tonarten tillgänglig i Evolve Pitch. **Set Project Key → Apply** visar först hur många fraser som följer projektet. Inget förslag ändrar samplingen eller dess Root Note.
+- Lokal analys med befintligt FFT-bibliotek. Begränsat ljudutdrag, separata stereokanaler och kontroll mot aktuellt ljud före användning. Inga nya behörigheter, filfält eller ändringar i ljudmotorn.
+- [Separat ARM64-testpaket](BUILD.md) och [telefonprov](TESTING.md).
+
 ## Förstudie för Preview 30a • Musical Key Detection
 
 - [Teknisk analys](docs/AMBR_MUSICAL_KEY.md), fristående WAV-prov och reproducerbara kontroller av tonarter, Root Note och Evolve Pitch. Ingen ändring av Androidappen, ljudmotorn, filformatet eller APK:n.

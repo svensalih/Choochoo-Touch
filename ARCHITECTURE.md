@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 30a
+
+## Musical Key Detection
+
+**Signalväg.** Root Note behåller sin periodanalys. Samma begäran i `touch_root.h` analyserar även tonart, oavsett om en baston ser stabil ut. `touch_key_input.h` tar en egen kopia av 8–40 fönster på cirka 200 ms inom sampleFirst och sampleLast. Spridda startpositioner minskar risken att träffa samma del av varje takt. Taket per tonartsutdrag är 1,536 MB vid 48 kHz stereo och 6,144 MB vid 192 kHz stereo, utöver notprov och arbetsminne. Ingen filavkodning eller analys på ljudtråden. Kopiering och validering sker på redigeringstråden.
+
+**Bedömning.** `touch_key_detect.h` använder befintlig Signalsmith Linear FFT. Hannfönster, summerad spektraleffekt per kanal, interpolerade toppar inom 65–3 200 Hz, gemensam stämningsavvikelse och tolv tonklasser per fönster. Svaga, stationära, glesa, starkt felstämda eller tydligt motstridiga underlag kan ge avslag. Jämför 24 dur- och mollprofiler med täckning i skalan och viktad treklang. Samma tonförråd kan ha olika centrum. Visa alltid dur först och parallellmoll därefter utan förval. Ett tredje alternativ kan visas när en annan skala ligger nära. Värdena är heuristiska, utan kalibrerad sannolikhet.
+
+**Livslängd.** En avbrytbar bakgrundsuppgift och högst en väntande analys. Redigeraren kontrollerar instrumentplats, projektrevision, ljudets identitet, trim, grundton och de kopierade värdena före användning. `copiedKey` behåller efter Copy en tonart och dess delade, skrivskyddade utdrag. Vid öppning av tonartsvalet och vid inklistring kontrolleras plats, filnamn, ljudformat, trim och jämförda PCM-fönster. Projektbyte rensar kopian. Ändringar helt utanför fönstren kan inte upptäckas av jämförelsen.
+
+**Sparning.** Copy väljer ingen målfras. Paste i `touch_pitch_key.inc` väljer This Phrase i det befintliga utkastet för Evolve. Apply och Cancel följer samma väg som handvalda skalor. Set Project Key i `touch_root.inc` kräver ett eget Apply, fångar EditObject::groove för ångra och publicerar den delade inställningen. Linked phrases räknar unika sparade fraser med markering och aktiv ny Pitch-rörelse utan egen tonart. Antalet avser även lagrade fraser utanför arrangemanget. Antalet hörbara röster kan vara lägre. Endast redan befintliga fält i CCT 34 används.
+
 # AMBR 0.3.0 Preview 30
 
 ## Evolve Pitch

@@ -1606,4 +1606,68 @@ TEST_CASE_FIXTURE(Editor,"Evolve Pitch key editor previews, inherits, cancels an
   CHECK(commits==2);
   CHECK_FALSE(ph.evolve.ownKey);
 }
+
+TEST_CASE_FIXTURE(Editor,"Musical Key paste targets only the Evolve Pitch phrase and respects Cancel") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[2];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=8000; a.channels=1; a.end=255;
+  a.frameCount=16000;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  auto& target=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&target);
+  auto& sound=target.chip.sample;
+  sound.sampleRate=8000; sound.channels=1; sound.end=255;
+  sound.frameCount=8000;
+  sound.data=static_cast<int16_t*>(calloc(sound.frameCount,sizeof(int16_t)));
+  sound.rootMidi=62;
+  ph.rows[0].instrument=0;
+  batch.mask=1;
+  struct Guard { ~Guard(){ music::copiedKey.clear(); } } guard;
+  const EvolveKey key{2,EvolveKey::Minor,0};
+  music::copiedKey={2,key,a.path,std::make_shared<music::Input>(music::Input::copy(a))};
+  REQUIRE(music::copiedKey.available(p));
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    REQUIRE(c<evolvePanel.columns(row));
+    evolveTap(row,c);
+  };
+  auto start=[&] {
+    openBatch(int(BatchOp::evolve));
+    tap(E::Add); tap(E::Pick+E::Pitch); tap(E::PitchKey);
+    tap(E::KeyScope,1);
+    tap(E::ScalesC,1);
+    CHECK(evolvePanel.size==15);
+    CHECK(evolvePanel.rowFor(E::Transport)==14);
+    REQUIRE(evolvePanel.rowFor(E::CopiedKey)>=0);
+    CHECK(std::string(evolveCell(evolvePanel.rowFor(E::CopiedKey),0))=="Paste 02 D Minor to Ph");
+    tap(E::KeyScope,0);
+    tap(E::CopiedKey);
+    const auto draft=hear();
+    CHECK(draft.phrase.evolve.ownKey);
+    CHECK(draft.phrase.evolve.pitchKey==key);
+    CHECK(draft.groove.pitchKey==EvolveKey{});
+    CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+    CHECK_FALSE(ph.evolve.ownKey);
+  };
+  start();
+  tap(E::Transport,2);
+  CHECK(commits==0);
+  CHECK_FALSE(ph.evolve.enabled());
+  start();
+  tap(E::Apply);
+  CHECK(commits==1);
+  CHECK(ph.evolve.ownKey);
+  CHECK(ph.evolve.pitchKey==key);
+  CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+  CHECK(ph.rows[0].instrument==0);
+  CHECK(sound.rootMidi==62);
+  a.data[0]=100;
+  CHECK_FALSE(music::copiedKey.available(p));
+  CHECK(ph.evolve.pitchKey==key);
+}
 }

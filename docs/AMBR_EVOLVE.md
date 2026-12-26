@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 30
+# Evolve i AMBR 0.3.0 Preview 30a
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -49,6 +49,16 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 - **Bypass** låter dig höra nivån utan dämpning medan slagen fortsätter räknas. **Apply** behåller inställningarna, **Cancel** tar tillbaka det sparade läget. Stop → Play börjar om med full styrka om frasen är ofryst.
 - **Freeze** tar senast hörda Memory-värde för varje rad på det aktiva spåret. En rad som ännu inte spelat får full styrka. **Apply** sparar den frysta bilden för hela frasen, även dess andra användningar. **Save as Phrase** gör i stället en separat kopia med fasta nivåer. Välj **Unfreeze** för att komma åt Healing och släppa fram rörelsen igen. Under uppspelning fortsätter varje rad från sin frysta nivå första gången den hörs på respektive spår, även om du precis har öppnat projektet.
 - **Save As** rekommenderas när du vill behålla en äldre fil. Memory kräver minst Preview 25. Om ett annat spår reagerar på frasen via Interaction ska det reagera likadant efter **Save as Phrase**. Från Preview 25a sparas vid behov en separat styrnivå i kopian. Då krävs Preview 25a eller senare för att öppna projektet (CCT 31). Kopior gjorda i Preview 25 behåller sitt tidigare beteende. Gör en ny kopia från originalet om det andra spåret reagerar fel.
+
+## Sample Key
+
+Vill du spela en bas till ett samplat musikstycke? Börja med musikstycket i **Instr → Root Note → Auto Detect**. AMBR analyserar det trimmade ljudet vid originalhastighet. En jämn ensam ton kan ge en Root Note med oktav. Flera toner som varierar över tid kan ge **Sample Key**. Välj gärna ett avsnitt med tydliga ackord som växlar. Minsta längd för tonart är cirka 1,6 sekunder.
+
+**Läs förslagen.** Om det står F Major och D Minor delar de tonerna F, G, A, A#, C, D och E. Första raden är alltid dur. Tryck på en rad för att se tonerna från vald grundton. Preview spelar originalavsnittet. Om F känns som hemma, prova F Major. Om D känns som hemma, prova D Minor. Ett tredje förslag visar en annan möjlig skala. Välj Cancel för att bara läsa av resultatet.
+
+**Använd på basen.** Välj ett förslag och tryck **Copy** med **Copy for Phrase** markerat. Öppna basfrasen. Välj **Phrase → Menu → Evolve → + Parameter → Pitch**. Om Pitch redan är aktiv, tryck på namnet. Öppna raden med **Project Key**, **Phrase** eller **Classic**. Tryck exempelvis **Paste 02 D Minor to Ph**. 02 är numret på instrumentet du analyserade. Kontrollera **This Phrase**, provlyssna och välj **Apply** eller **Cancel**. Ange basens egen Root Note för absoluta toner. En kopierad tonart ändrar varken basens grundton eller musikstyckets uppspelningshastighet.
+
+**Använd i hela projektet.** Välj i stället **Set Project Key** i analysresultatet. Kontrollera **Linked phrases** och välj **Apply**. Alla fraser som följer Project Key i de nya Pitch-rörelserna kan påverkas. This Phrase och Classic behåller sina egna val. Spara via **Song → Save**. Copy finns tillfälligt under samma arbetspass. Kör Auto Detect igen om du ändrat trim eller bytt ljud.
 
 ## Pitch
 

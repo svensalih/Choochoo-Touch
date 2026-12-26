@@ -62,6 +62,7 @@ enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, cha
 inline int effectColumns=0;
 enum class SoundGroup { basic, envelope, filter, stretch, age, replace, root };
 inline bool rootShortcut=false;
+inline bool rootKeyView=false;
 inline SoundGroup soundGroup=SoundGroup::basic;
 constexpr int ageTypeAt(int r,int c) {
   return r>=3 && r<=4 && c>=0 && c<2 ? (r-3)*2+c:-1;
@@ -154,7 +155,7 @@ struct EvolvePanel {
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
     Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
-    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, KeyHint, Pick // Pick + parameter ID
+    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
@@ -349,6 +350,7 @@ struct Surface {
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::instruments && rootShortcut && r==2) return 3;
     if (mode==Page::sound && soundGroup==SoundGroup::root) {
+      if (rootKeyView) return r==12 ? 2:1;
       if (r==7 || r==8) return 6;
       if (r==10 || r==11) return r==10 ? 5:4;
       return r==12 ? 2:1;

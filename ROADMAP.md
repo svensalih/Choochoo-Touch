@@ -1,10 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 30 · Separat testgren
+Android · 0.3.0 Preview 30a · Separat testgren
 
-## Förstudie för Preview 30a • Musical Key Detection
+## Preview 30a • Musical Key Detection
 
-[Studie och provsida](docs/AMBR_MUSICAL_KEY.md). Auto Detect i Preview 30 söker en enskild ton. Nästa föreslagna försök skiljer Root Note från tonart och visar dur och parallellmoll tillsammans när flera toner hörs. Prova först med några egna musikavsnitt. Avvakta nytt klartecken och rekommendera nivå före en appändring. Behåll Sample Start i fortsatt plan.
+**Infört.** Samma Auto Detect för en ensam ton och en musikdel. Sample Key erbjuder dur och parallellmoll, överföring till valfri fras och ett separat val av Project Key. Behåller projektformatet från Preview 30. [Guide](docs/AMBR_EVOLVE.md#sample-key) · [Förstudie](docs/AMBR_MUSICAL_KEY.md).
+
+**Utvärdera före nästa ändring.** Prova egna musikavsnitt på telefonen. Jämför två olika delar av samma inspelning, kontrollera föreslagna tonarter och anteckna när appen borde ha avstått. Mät även svarstid och påverkan på uppspelningen. Sample Start är kvar som nästa planerade område. Rekommendera nivå och invänta klartecken före ny uppdatering.
 
 ## Preview 30 • Evolve Pitch
 

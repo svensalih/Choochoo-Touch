@@ -18,8 +18,10 @@ static void layoutPitchKey(EvolvePanel& panel) {
   panel.append(E::ScalesA);
   panel.append(E::ScalesB);
   panel.append(E::ScalesC);
+  const bool copied=music::copiedKey.available(chipnomadState->project);
+  if (copied) panel.append(E::CopiedKey);
   if (batch.selectedKey().scale==EvolveKey::Custom) {
-    panel.append(E::CustomLabel);
+    if (!copied) panel.append(E::CustomLabel);
     panel.append(E::CustomA);
     panel.append(E::CustomB);
   }
@@ -67,6 +69,11 @@ static const char* pitchKeyText(int id,int c) {
     snprintf(buf,sizeof(buf),"Inherit   %s %s",global.scale ? pitchNote(global.root):"",pitchScale(global.scale));
     return buf;
   }
+  if (id==E::CopiedKey) {
+    const auto& clip=music::copiedKey;
+    snprintf(buf,sizeof(buf),"Paste %02d %s %s to Ph",clip.slot,pitchNote(clip.key.root),pitchScale(clip.key.scale));
+    return buf;
+  }
   if (id==E::KeyHint) return pitchHint();
   if (id==E::CustomLabel) return "Allowed notes";
   if (id>=E::ScalesA && id<=E::ScalesC) return pitchScale(3*(id-E::ScalesA)+c);
@@ -85,7 +92,14 @@ static bool pitchKeyFocus(int id,int c) {
 static void pitchKeyTap(int id,int c) {
   using E=EvolvePanel;
   if (id==E::PitchKey || id==E::KeyBack) { evolvePanel.keyOpen=id==E::PitchKey; return; }
-  if (id==E::PitchPattern || id==E::PitchPattern2) {
+  if (id==E::CopiedKey) {
+    if (!music::copiedKey.available(chipnomadState->project)) {
+      screenMessage(MESSAGE_TIME,"Sample changed");
+      return;
+    }
+    batch.setScope(true);
+    batch.phraseKey=music::copiedKey.key;
+  } else if (id==E::PitchPattern || id==E::PitchPattern2) {
     batch.pitchMode=id==E::PitchPattern ? c+1:(c+4)%6;
     if (!batch.pitchMode) {
       batch.localKey=false;

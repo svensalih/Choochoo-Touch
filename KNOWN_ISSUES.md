@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 30a
+
+- Tonarten är ett förslag. Dur och parallellmoll har samma toner. De två första raderna visar alltid dur följt av moll. Lita på örat vid stark bas, ackord utan tydligt centrum, modala melodier, mycket trummor, övertoner eller tonartsbyten. En tydlig ton kan visas även i en mix.
+- Minst åtta fönster om cirka 200 ms behövs för Sample Key. Prova att trimma fram ett sammanhängande avsnitt med flera ackord. Ett helt stycke representeras av högst åtta sekunders utspridda utdrag. Ingen analys av en enskild chop eller justering för Pitch, Speed, FX eller Chain Transp.
+- Copy sparas bara under arbetet med aktuellt projekt. En sparad tonart är ett självständigt val och följer inte senare redigering av ljudet. Grundtonen på målinstrumentet behöver stämma för att Evolve Pitch ska kunna välja absoluta toner.
+- Syntetiska prov ger ingen uppskattning av träffsäkerhet på färdiga inspelningar. Verkliga ljud, batteri, väntetid, minnestoppar och samtidig uppspelning behöver provas på Android.
+
 # AMBR 0.3.0 Preview 30
 
 - Använd Save As på äldre filer. Nya rörelser och en ändrad Project Key kräver CCT 34. Även en vald grundton tillsammans med Free kan sparas i det formatet. Classic behåller tidigare rörelse tills en ny väljs.

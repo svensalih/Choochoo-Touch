@@ -103,7 +103,11 @@ static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 static TrackNameEdit trackNameEdit;
 static uint64_t ageSession=0;
+static root::Editor rootEditor;
 void resetSounds() {
+  rootEditor.close();
+  rootKeyView=false;
+  music::copiedKey.clear();
   ++ageSession;
   trackNameEdit={};
   if (arrangement.active) closeArrangement();

@@ -1,3 +1,25 @@
+# AMBR 0.3.0 Preview 30a
+
+## Automatiska prov
+
+- 147 godkända riktade Linuxprov med 551 356 kontroller för bland annat Musical Key, Root Note, Evolve, Memory och Interaction. `tracker/tests/test_musical_key.cpp` använder samma typer av syntetiska spektra som förstudien. I åtta grupper med 24 fall fanns referenstonarten bland de två första förslagen i 192 av 192 fall. Avstod i samtliga 24 fall med 56 cents förskjutning. Detta mäter täckning inom paret. Det mäter varken träffsäkerheten för första raden eller förmågan att avgöra dur mot moll i inspelad musik.
+- Tystnad, brus, en ton, två olika tonartsavsnitt, exakt trim, avbrott, återöppning, motfas och 8–192 kHz. Simulerad inklistring i en annan fras med annat instrument, Custom, Cancel, Apply, oförändrad Project Key och bevarad Root Note.
+- `bash scripts/test-touch-input.sh` godkänt. Verkliga tryckhanterare med simulerad uppspelning, redigeringshistorik och träffytor vid 320, 412, 591 och 1080 pixlars bredd. Kontroll i Node av testlistans tio kryssrutor, anteckningar, omladdning och nollställning med och utan tillgång till lagring.
+- Ingen emulator, fysisk telefon eller användarinspelning ingår i dessa prov.
+
+## Telefonprov
+
+- [ ] **01 · Välj ett musikstycke** Packa upp ZIP och installera APK. Preview 30 kan ligga kvar. Gör Save As på en kopia av ditt projekt. Ladda ett eget musikstycke via Sample → Load sample. Välj gärna 8–16 sekunder med tydliga ackord som växlar. Anteckna instrumentnumret.
+- [ ] **02 · Analysera** Öppna Instr, välj instrumentet och tryck på Root Note eller den redan sparade tonen. Tryck Preview och lyssna på avsnittet. Tryck Auto Detect. Vid tydligt underlag visas Sample Key med två eller tre förslag. Anteckna alla förslag eller meddelandet du får. Om svar saknas, prova ett längre avsnitt med mer melodi.
+- [ ] **03 · Jämför och avbryt** Tryck på de två första förslagen i tur och ordning. Tonerna på raden under ska vara samma, med olika startton. Major är dur och Minor är moll. Känn efter vilken ton som låter som hemma. Preview spelar samma källa hela tiden. Tryck Cancel. Kontrollera att Root Note och Project Key är kvar som tidigare.
+- [ ] **04 · Kopiera till en annan fras** Analysera på nytt. Tryck på ett förslag och låt Copy for Phrase vara markerat. Tryck Copy. Öppna en annan fras med till exempel ett stämt basljud. Välj Phrase → Menu → Evolve → + Parameter → Pitch. Om Pitch redan är aktiv, öppna detaljerna via namnet. Tryck på raden med Project Key, Phrase eller Classic. Tryck Paste … to Ph. Kontrollera instrumentnumret i raden och att This Phrase blir valt.
+- [ ] **05 · Lyssna före Apply** Använd en vanlig sampling med rätt Root Note, Speed 100 %, Loop av och utan rad-FX. Välj Rotate, Both och 7 st i Pitch. Spela tillsammans med musiksamplingen. Växla Bypass för att jämföra. Cancel ska lämna frasen som den var. Klistra in igen, tryck Apply och kontrollera att övriga frasers tonart är oförändrad.
+- [ ] **06 · Byt Project Key** Låt en fras följa Project Key med Rotate. Behåll This Phrase i en annan. Analysera musiken igen, välj en tonart och tryck Set Project Key. Kontrollera antalet Linked phrases. Testa Cancel först. Upprepa och tryck Apply. Kontrollera att frasen som följer projektet får den nya tonarten medan undantaget ligger kvar.
+- [ ] **07 · Prova en ensam ton** Ladda ett ljud som håller en tydlig ton. Tryck Instr → Root Note → Auto Detect. Du bör se ton, oktav och frekvens. Kontrollera Preview, välj en annan ton manuellt och tryck Cancel. Prova sedan Apply. Samplets hastighet och originaltonhöjd ska vara oförändrade.
+- [ ] **08 · Byt avsnitt** Kopiera ett förslag på nytt. Ändra Trim på samma instrument och bekräfta. Det gamla Paste-valet ska nu försvinna i Pitch. Analysera den nya delen. Jämför en harmonisk del, ett trumintro och en mycket kort del. Tonartsanalysen kräver minst cirka 1,6 sekunder. En enstaka ton kan fortfarande kännas igen.
+- [ ] **09 · Avbryt under uppspelning** Starta låten. Kör Auto Detect på ett längre stereoljud. Gå genast tillbaka och välj ett annat instrument. Starta en ny analys. Lyssna efter avbrott och kontrollera att bara resultatet från det aktuella instrumentet visas. Anteckna telefonmodell och eventuella ljudglapp.
+- [ ] **10 · Spara och öppna igen** Bekräfta en egen tonart med Apply i en fras och en annan tonart för projektet. Välj Song → Save, stäng och öppna projektet igen. Kontrollera båda valen och instrumentens Root Note. Ett tillfälligt kopierat förslag ska vara borta. Prova också i flygplansläge.
+
 # Förstudie för Preview 30a • Musical Key Detection
 
 - [Studie](docs/AMBR_MUSICAL_KEY.md) och [mätvärden](tools/ambr_key_study/results.txt). Linuxprov med Preview 30:s detektor och 468 jämförelser av tillåtna intervall i PitchPlan. 216 syntetiska testfall för dur och moll, ytterligare kontroller för bland annat tystnad, enskilda toner, ackord, motfas och olika tonala avsnitt. Tidsprov av befintligt FFT-bibliotek.

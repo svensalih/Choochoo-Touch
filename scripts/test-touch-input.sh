@@ -19,7 +19,7 @@ c++ -std=c++17 -Isrc tests/touch_layout_check.cpp -o build/touch_layout_check
 build/touch_layout_check
 c++ -std=c++17 -Isrc tests/touch_instrument_check.cpp -o build/touch_instrument_check
 build/touch_instrument_check
-c++ -std=c++17 -pthread -Isrc -I../chipnomad_lib tests/touch_root_check.cpp -o build/touch_root_check
+c++ -std=c++17 -pthread -Isrc -I../chipnomad_lib -I../chipnomad_lib/external/signalsmith tests/touch_root_check.cpp ../chipnomad_lib/scale.cpp -o build/touch_root_check
 build/touch_root_check
 c++ -std=c++17 -Isrc -I../chipnomad_lib tests/touch_chain_check.cpp -o build/touch_chain_check
 build/touch_chain_check

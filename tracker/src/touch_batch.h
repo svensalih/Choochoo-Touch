@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "touch_key_input.h"
 #include "phrase_evolve.h"
 #include "swing_ticks.h"
 #include "synth/instrument_eq.h"

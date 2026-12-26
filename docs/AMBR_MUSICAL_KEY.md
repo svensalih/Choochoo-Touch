@@ -1,5 +1,7 @@
 # Tonart från en musiksampling
 
+[Använd Sample Key i Preview 30a](AMBR_EVOLVE.md#sample-key) · [Teknisk implementation](../ARCHITECTURE.md#musical-key-detection). Nedan följer den ursprungliga förstudien.
+
 **AMBR · Förstudie för Preview 30a · Extra High · Utgångspunkt [Preview 30](https://github.com/svensalih/Choochoo-Touch/tree/a69889900de0445dd11e21c6bdf56cb8929a1fc7)**
 
 **Rekommendation.** Gå vidare med en separat tonartsanalys bakom samma **Auto Detect**. Låt musikern prova förslaget på exempelvis basen till en loop. Visa när olika tonarter delar tonerna. Skriv aldrig en gissad oktav i Root Note. Fråga innan Project Key ändras. Godkänn en begränsad prototyp i AMBR först efter jämförelser med egna samplingar.
