@@ -1,5 +1,7 @@
 # Preview 33 · Förstudie av Fill, Repeat och Ghost Notes
 
+> Preview 33 finns nu som [testversion](../BUILD.md). Se [spelguiden](AMBR_EVOLVE.md#fill-33) och [integrerade tester](../TESTING.md#preview-33). Nedan följer den ursprungliga förstudien mot Preview 32.
+
 [Hämta PDF och mobilmodell som ZIP](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-study-zip/AMBR-Preview-33-Forstudie.zip) · [Modellens källkod](../tools/ambr_fill_study/model.html) · [Mätvärden](../tools/ambr_fill_study/results.txt) · [Så fungerar Activity i Preview 32](AMBR_EVOLVE.md#activity-32)
 
 **Beslutsförslag.** Lägg Fill bredvid Thin och Build. Låt ett drag ange antalet extraslag, till exempel **+4** med målet **4 → 8**. Använd Repeat som ljudkälla. Ett tryck på Ghost Notes växlar mellan full och svagare styrka på extraslagen. Börja med att prova 15–45 % och låt användaren justera båda gränserna. Behåll neutral start i en ny fras.

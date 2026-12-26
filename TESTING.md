@@ -4,9 +4,33 @@
 
 [Spelguide och första lyssningsprov](docs/AMBR_EVOLVE.md#fill-33) · [Förstudie](#preview-33-study)
 
+- GitHub [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52019046532) för [242d0182](https://github.com/svensalih/Choochoo-Touch/commit/242d01821d297ef1badf30b094118b784bdc4401) godkände 1 771 testfall med 143 984 272 kontroller, inga överhoppade fall. Stretch och Beads klarade också sina separata minnesprov.
+- [GitHub Actions för Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/52019046512) byggde och laddade upp AMBR-0.3.0-preview33-arm64. Jobbets efterföljande värdtester godkände alla 1 771 fall med 143 984 282 kontroller. Den direkta ZIP-länken använder det lokala testbygget från samma kod med separat testsignatur.
+- Slutlig lokal omkörning med GCC på Linux, C++17, -O0, -g0, TEST och TEST_PORTMASTER_INPUT. Alla 1 771 testfall godkända med 143 984 290 kontroller, inga överhoppade fall. Stretch och Beads godkända.
 - Bygg värdproven i tracker med `make -f Makefile.test build`. Kör `ulimit -s 65536` och `build/tests/run_tests -tc="Fill*,Evolve Activity*"`. 26 prov med 85 969 kontroller godkända på Linux.
 - Omfattar bland annat förhandslyssning, Cancel, Apply, Ghost, skydd, urval, chop 128, Cycle, Swing, delad fras med Drift och Interaction, Freeze, Save as Phrase, WAV och separata spår, CCT 39 och felaktiga fält.
-- Telefonprov återstår. Använd en kopia av projektet och kontrollera särskilt övergångar på långa ljud, pekytorna och att den tidigare versionen fortfarande öppnar originalfilen.
+- Jämförelse med studiens modell för alla 16-stegsrytmer, samtliga åttastegsmönster med alla markeringar och ett 128-stegsfall med alla Cycle-längder under 128. Samtliga 3 172 450 kombinationer av tid och antal samt 503 290 genererade slag stämde.
+- Åtta spår med 128 steg och 127 extraslag per spår. I Linux vid 8 kHz gav Fill med fryst tid och ljudblock om 64, 117 och 512 ramar samma signal inom 0,00002 som utskrivna kopior med block om 250 ramar. Detta är ett prov av renderingen. Telefonens kapacitet vid normal samplingsfrekvens behöver mätas separat.
+- Lokala pekprov, fyra Java-kontroller för projektbyte, WAV-val, ljudimport och WAV-huvud samt fyra prov av webblagring godkända. Testlistan provades vid 320, 390 och 591 pixlars bredd i Chromium med simulerad lokal lagring. En del webbläsare begränsar lagring av kryss för lokala HTML-filer.
+- ARM64 lokalt med NDK 27.2 och Android SDK 36. Godkända kontroller av signatur v2/v3, zipalign 16 KiB, manifest, APK-arkiv och jämförelse av det inbäddade biblioteket med det kompilerade. ZIP-filen hämtades från GitHub och jämfördes byte för byte med originalet. Både APK och HTML i arkivet kontrollerades separat.
+
+**Upprepa jämförelsen i Linux från repots rot**
+
+```bash
+work=$(mktemp -d)
+make -s -C tracker -f Makefile.test -f ../tools/ambr_fill_study/study.mk -j4 \
+  BUILD_DIR="$work" CFLAGS="-std=c++17 -O0 -g0 -DTEST -DTEST_PORTMASTER_INPUT" study ARGS=--integrated
+```
+
+**Kvar att prova på telefon**
+
+[Hämta APK och kryssbar testlista](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-zip/AMBR-0.3.0-Preview-33.zip) · [Installation](BUILD.md)
+
+- [ ] 01–04. Vid 80 BPM ska fyra egna slag på 01, 05, 09 och 13 med +4 ge svagare extraslag på 03, 07, 11 och 15. Jämför Ghost Notes On och Off samt Bypass.
+- [ ] 05–08. Recovery, Protect i Thin och Build, Cancel, avgränsad markering och två olika chops. Lyssna särskilt efter avbrutna utklingningar och klick.
+- [ ] 09–12. En ensam källnot, Freeze, Save as Phrase, Undo, Save As, öppna igen och ett eget äldre projekt med flera samtidiga spår. Använd en kopia och kontrollera att Preview 32 fortfarande kan öppna originalfilen.
+
+Ingen Android-emulator eller fysisk telefon har använts för de automatiserade proven.
 
 <a id="preview-33-study"></a>
 

@@ -1,4 +1,4 @@
-// Only the isolated proposal and static snapshots use Fill. The engine is unmodified.
+// By default compare static study copies. --integrated checks the live planner against that reference.
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "phrase_memory.h"
@@ -391,11 +391,109 @@ void persistence(Project& p) {
   }
   printf("24 independent static copies saved and reopened via real projectSave and projectLoad.\n");
 }
+// Compare eight live and printed phrases through the actual render loop.
+PCM renderBank(int block,bool print) {
+  auto s=fresh();
+  auto& p=s->project;
+  p.tracksCount=8;
+  for (int t=0;t<8;++t) {
+    p.song[0][t]=t;
+    p.trackVolume[t]=60;
+    chainClear(&p.chains[t]);
+    p.chains[t].rows[0].phrase=t;
+    auto& ph=p.phrases[t];
+    phraseClear(&ph);
+    ph.length=128;
+    hit(ph,0,45+5*t);
+    auto& e=ph.evolve;
+    e=clock33();
+    e.select(0,true);
+    e.seed+=t;
+    e.activity=50;
+    e.fill={all(),127,1,15,45};
+    e.frozen=1;
+    e.frozenTick=96;
+    if (print) {
+      Phrase copy;
+      assert(renderFrozenPhrase(p,t,e,copy));
+      ph=copy;
+    }
+  }
+  chipnomadInitChips(s.get(),8000,nullptr);
+  assert(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  constexpr int frames=128*1500;
+  PCM pcm(2*frames);
+  for (int i=0;i<frames;i+=block) {
+    const int n=std::min(block,frames-i);
+    assert(chipnomadRender(s.get(),pcm.data()+2*i,n)==n);
+  }
+  for (float v:pcm) assert(std::isfinite(v));
+  for (int i=0;i<128;++i) assert(peak(pcm,i)>.0001f);
+  return pcm;
+}
+void bank() {
+  const auto copy=renderBank(250,true);
+  for (int block:{64,117,512}) {
+    const auto live=renderBank(block,false);
+    for (size_t i=0;i<live.size();++i) assert(std::abs(live[i]-copy[i])<.00002f);
+  }
+  printf("Eight simultaneous 128-step phrases with 127 extras each match printed audio at 8 kHz.\n");
+}
+
+// Verify all eight-step selections, every sixteen-step rhythm and long Cycles.
+void integrated(Project& p) {
+  auto& ph=p.phrases[0];
+  unsigned long long cases=0,steps=0;
+  auto run=[&](StepMask range) {
+    auto e=clock33();
+    e.activity=50;
+    e.fill={range,1,1,15,45};
+    Controls c{range};
+    Plan study; study.prepare(p,ph,range);
+    evolveFill::Plan app; app.prepare(p,ph,range);
+    assert(study.count==app.count);
+    for (int i=0;i<ph.steps();++i) {
+      assert(study.from[i]==app.from[i]);
+      assert(study.rank[i]==app.rank[i]);
+    }
+    for (int extra=0;extra<=app.count;++extra) {
+      e.fill.extra=extra; c.extra=extra;
+      for (int time:{0,48,96,144,192}) {
+        int n=study.active(e,c.amount,time,c.extra);
+        assert(n==app.active(e,time));
+        ++cases;
+      }
+    }
+    c.extra=app.count;
+    auto ref=study.snapshot(ph,c,e,96);
+    for (int i=0;i<ph.steps();++i) {
+      PhraseRow dst;
+      bool use=app.resolve(ph,e,i,96,dst);
+      assert(use==bool(study.rank[i]));
+      if (use) {
+        auto& row=ref.rows[i];
+        assert(dst.note==row.note && dst.instrument==row.instrument && dst.volume==row.volume);
+        assert(dst.dynamics.input==row.dynamics.input && dst.dynamics.gain==row.dynamics.gain);
+        ++steps;
+      }
+    }
+  };
+  for (int n:{8,16}) for (int pattern=0;pattern<(1<<n);++pattern) {
+    phraseClear(&ph);ph.length=n;
+    for (int i=0;i<n;++i) if (pattern>>i&1) hit(ph,i,1+(i*53)%127);
+    if (n==8) for (int mask=0;mask<256;++mask) run(StepMask(mask));
+    else run(StepMask(65535));
+  }
+  phraseClear(&ph);ph.length=128;hit(ph,0);
+  for (int i=0;i<128;++i) {ph.cycle=i;run(all());}
+  printf("%llu time + count cases, %llu generated hits, levels and positions match\n",cases,steps);
+}
 } // namespace
 int main(int argc,char** argv) {
   setbuf(stdout,nullptr);
   auto s=fresh(8192);
   auto& p=s->project;
+  if (argc>1 && !strcmp(argv[1],"--integrated")) { integrated(p); bank(); return 0; }
   if (argc>1 && !strcmp(argv[1],"--catalog")) {printCatalog(p); return 0;}
   masks(p); barriers(p); cycles(p); countAndMemory(p); audio(); repeats(); persistence(p);
   printf("PASS. Preview 32 engine, static study copies only.\n");

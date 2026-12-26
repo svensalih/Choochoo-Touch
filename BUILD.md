@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 33 · Fill, Repeat och Ghost Notes
+
+[Hämta ZIP från GitHub, cirka 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview33-zip/AMBR-0.3.0-Preview-33.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview33-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-33)
+
+1. Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna **AMBR-0.3.0-Preview-33.apk**. Tillåt installation från filhanteraren om Android frågar. Preview 32 kan ligga kvar.
+2. Starta **AMBR 0.3.0-preview33**. Ge den separata appen tillgång till din samplingsmapp. Använd **Save As** och välj ett nytt namn innan du sparar Fill i ett äldre projekt. Preview 32 kan inte öppna CCT 39.
+3. Öppna **AMBR-Preview-33-Testlista.html** i webbläsaren. Prov 01–04 tar dig från fyra korta slag till åtta. [Guide till Fill och Ghost Notes](docs/AMBR_EVOLVE.md#fill-33)
+
+ZIP-filen innehåller ett lokalt testbygge av [242d0182](https://github.com/svensalih/Choochoo-Touch/commit/242d01821d297ef1badf30b094118b784bdc4401) för ARM64 med paketnamn `se.svensalih.choochootouch.touch030p33` och versionskod 116. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/52019046512) bygger samma kod separat. Testbyggena har olika tillfälliga signaturer. Byt inte mellan dem utan att först spara projekt och ljud på en plats som finns kvar vid avinstallation.
+
+APK SHA-256 `66038e99ee99afb9dca4bdacae03fd6380e78bd0d0419f179c6cb2a534c0895a`.
+
+ZIP SHA-256 `b201f1e04a275877cf07005a2c57672b5cc1e030acb34b9c67490ba664da44c8`.
+
 # AMBR 0.3.0 Preview 32 · Evolve Activity
 
 [Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-zip/AMBR-0.3.0-Preview-32.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview32-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-32)
