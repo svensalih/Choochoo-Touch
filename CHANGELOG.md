@@ -1,3 +1,9 @@
+## Förstudie inför Preview 34 · Existing
+
+- [Teknisk analys](docs/AMBR_EVOLVE_EXISTING.md), [mobilmodell](tools/ambr_existing_study/model.html) och [provresultat](TESTING.md#preview-34-study) för fyra sätt att välja källor till extraslag.
+- Reproducerade hur en efterföljande not kan ärva fel instrument eller volym. Prövade en spärr för riskabla byten och sparade statiska kopior i den befintliga motorn.
+- App, APK och filformat är kvar på Preview 33. Ingen testlåt eller ljudfil ingår.
+
 ## AMBR 0.3.0 Preview 33 · Fill, Repeat och Ghost Notes
 
 - Under **Phrase → Menu → Evolve → Activity** kan Fill lägga till ett exakt antal extraslag. Repeat utgår från föregående skrivna samplenot i markeringen. Ett enda giltigt slag med ledigt utrymme räcker.

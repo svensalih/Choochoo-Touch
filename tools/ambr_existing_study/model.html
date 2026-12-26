@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMBR · Repeat och Existing · Förstudie 34</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#15110b;--panel:#30251a;--line:#91632d;--amber:#ffb54d;--hi:#ffd28b;--ink:#ffebce;--muted:#e3c39c}
+body{margin:0 auto;padding:16px;max-width:530px;background:var(--bg);color:var(--ink);font:16px/1.36 system-ui,sans-serif}
+header,.pair,.label,.legend{display:flex;justify-content:space-between;align-items:center;gap:6px}
+header,.number,#count,#grid,output{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{font-size:14px;color:var(--amber);border-bottom:1px solid var(--line);padding-bottom:10px}
+h1{font-size:27px;margin:9px 0;color:var(--hi);line-height:1.2}
+p{margin:8px 0}#count{font-size:23px;font-weight:700;color:var(--hi)}
+small,.legend,#hint,.muted,#fileInfo{font-size:14px;color:var(--muted)}
+button,summary,input,.pick{font:inherit;cursor:pointer;accent-color:var(--amber);touch-action:manipulation}
+button,.pick,summary{border:0;background:var(--panel);color:var(--hi);padding:8px 6px;min-height:48px}
+button:focus-visible,summary:focus-visible,input:focus-visible,.pick:focus-within{outline:2px solid white;outline-offset:1px}
+.pair button{flex:1}
+#mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:5px 0 12px}
+#mode button[aria-pressed=true]{color:var(--bg);background:var(--hi);font-weight:bold;text-decoration:underline;text-underline-offset:5px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+#grid button{min-width:0;display:grid;place-items:center;gap:3px;padding:4px 2px;line-height:1.16;font-size:17px}
+#grid .key{font-size:13px;color:var(--muted)}
+#grid .source{background:var(--hi);color:var(--bg);font-weight:bold}
+#grid .source .key{color:inherit}
+#grid .extra{color:var(--amber);outline:1px solid var(--line);outline-offset:-1px;background:#412c16}
+#grid .cursor{outline:3px solid white;outline-offset:-3px}
+.legend{gap:4px;font-size:13px}
+#hint{min-height:1.4em}
+input[type=range]{display:block;width:calc(100% - 24px);margin:0 12px;height:48px}
+output,strong{color:var(--hi);font-weight:bold}
+section{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#fileInfo{overflow-wrap:anywhere;display:block;padding:6px 0}
+.pick{display:flex;align-items:center;justify-content:center;position:relative}
+.pick input{width:100%;height:100%;position:absolute;inset:0;opacity:0}
+#play{background:var(--amber);color:var(--bg);font-weight:bold}
+button:disabled{opacity:.64;cursor:default}
+#play:disabled{background:var(--panel);color:var(--muted)}
+summary{padding:12px 10px}
+details{margin-top:6px}
+#levels summary{color:var(--amber)}
+#levels label{margin-top:9px}
+#why{font-size:15px;line-height:1.5}
+#base{background:transparent;text-decoration:underline;text-underline-offset:5px}
+@media (max-width:355px){body{padding:12px}#mode button{font-size:14px;padding:4px 2px}.legend{font-size:12px}h1{font-size:24px}#count{font-size:20px}}
+#grid button{min-height:57px;font-size:19px}
+#grid .key{font-size:14px}
+#grid .linked{outline:3px solid #fff6d8;outline-offset:-4px}
+#grid .extra .key{color:var(--hi)}
+#ghost{width:100%;margin:4px 0 8px;display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+#ghost[aria-pressed=true] strong{text-decoration:underline;text-underline-offset:5px}
+#hint{width:100%;display:flex;align-items:center;line-height:1.28;min-height:2.6em}
+#status{font-size:15px;min-height:1.4em;margin:8px 0;color:var(--hi)}
+summary{margin-top:8px}
+.pick{justify-content:flex-start;gap:12px;padding:8px 12px;text-align:left;margin:6px 0}
+.pick span{overflow-wrap:anywhere;min-width:0}
+.pick b{font:700 19px monospace;color:var(--amber)}
+#base{padding:0 6px}
+#why{font-size:15px}
+@media (max-width:355px){body{padding:11px} #count{font-size:17px} #hint{font-size:13px}}
+</style>
+<header><b>AMBR / EVOLVE</b><span>FÖRSTUDIE 34</span></header>
+<main>
+<div class="label"><h1>Fill · Source</h1><span id="count"></span></div>
+<div id="mode" role="group" aria-label="Välj hur luckorna fylls">
+<button>Original</button><button>Repeat</button><button>Existing</button>
+</div>
+<div class="label"><label for="amount">Extraslag vid målet</label><output id="value" for="amount"></output></div>
+<input id="amount" type="range" min="0" max="12" value="4">
+<div class="legend"><span>● Eget slag</span><span>+ Lånat slag</span><span>– Tomt</span></div>
+<div id="grid" role="group" aria-label="16 steg. Tryck på ett extraslag för att se varifrån det kommer."></div>
+<div class="label"><div id="hint" aria-live="polite"></div><button id="base">Återställ</button></div>
+<button id="ghost" aria-pressed="true"><span>Ghost Notes</span><strong>On · 15–45 %</strong></button>
+<div class="pair"><button id="play">Visa takt</button><button id="move">Förlopp · 6 s</button></div>
+<div id="status"></div>
+<details id="sounds"><summary>Prova med egna ljud</summary>
+<p>Välj korta WAV-filer, högst 2 MB per ljud. Alla ljud som används i rutorna behöver en fil. Du kan också följa markören utan ljud.</p>
+<label class="pick"><b>A</b><span>Välj ljud A</span><input type="file" accept=".wav,audio/wav" aria-label="Välj ljud A"></label>
+<label class="pick"><b>B</b><span>Välj ljud B</span><input type="file" accept=".wav,audio/wav" aria-label="Välj ljud B"></label>
+<label class="pick"><b>C</b><span>Välj ljud C</span><input type="file" accept=".wav,audio/wav" aria-label="Välj ljud C"></label>
+<small>Ljuden stannar på enheten och glöms när du stänger sidan. Provet kapar varje ljud vid nästa anslag med en kort uttoning.</small></details>
+<details id="why"><summary>Så läser du rutorna</summary>
+<p><strong>Original</strong> visar bara dina egna slag. Tryck på en ruta för att växla mellan A, B, C och tomt.</p>
+<p><strong>Repeat</strong> lånar föregående skrivna ljud. <strong>Existing</strong> väljer bland ljuden i hela markeringen, även senare slag. Jämför samma rutor i båda lägena. Tryck på ett + för att se källan.</p>
+<p><strong>Ghost Notes</strong> dämpar extraslagen. Tryck för att växla till full styrka. Valet påverkar bara nivån.</p>
+<p><strong>Förlopp</strong> bygger upp extraslagen under tre sekunder och tar sedan bort dem i omvänd ordning. Ett nytt tryck på stopp eller en ändring avbryter provet.</p>
+<p>Fristående modell med 16 steg, 80 BPM och hela frasen markerad. A, B och C motsvarar tre korta chops i samma instrument med lika grundvolym. Ljud och ändringar sparas inte i AMBR.</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=i=>String(i+1).padStart(2,'0'),letter=k=>'–ABC'[k];
+const initial=()=>[1,0,0,0,2,0,0,0,3,0,0,0,1,0,0,0];
+const modes=[...document.querySelectorAll('#mode button')],steps=[],clips=[null,null,null,null];
+let keys=initial(),mode=2,goal=4,ghost=true,linked=-1,plan,available=0,count=0;
+let ctx=null,raf=0,running=false,voices=[],loading=0;
+const tokens=[0,0,0,0];
+function reverse(i) {
+  let r=0;
+  for(let n=0;n<7;n++) {r=r*2+(i&1); i>>=1}
+  return r;
+}
+function order(mask) {
+  const ranks=Array(16).fill(0);
+  let first=0;
+  while(first<16 && !(mask & (1<<first))) first++;
+  for(let n=1;n<16;n++) {
+    let best=-1,space=0,last=first;
+    for(let i=first+1;i<16;i++) {
+      if((mask&(1<<i)) || ranks[i]) {last=i;continue}
+      let right=i+1;
+      while(right<16 && !(mask&(1<<right)) && !ranks[right]) right++;
+      const distance=Math.min(i-last,right-i);
+      if(distance>space || (distance===space && reverse(i)<reverse(best))) {
+        space=distance;best=i;
+      }
+    }
+    if(best<0)break;
+    ranks[best]=n;
+  }
+  return ranks;
+}
+function hash(n) {
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  return (n^(n>>>16))>>>0;
+}
+// In this small model every written source belongs to the same selection.
+function choose(notes,seed=1) {
+  const ranks=order(notes.reduce((mask,k,i)=>k?mask|(1<<i):mask,0));
+  const from=[],used=[0,0,0,0];
+  let prev=-1;
+  notes.forEach((v,i)=>{if(v)prev=i;from[i]=v||prev<0?-1:prev});
+  const first=[];
+  notes.forEach((v,i)=>{if(v && !first.includes(v))first.push(v)});
+  const chosen=from.slice();
+  for(let n=1;n<=Math.max(...ranks);n++) {
+    const i=ranks.indexOf(n),a=from[i];
+    let best=Infinity,low=Infinity,key=0;
+    for(const v of first) {
+      const cost=used[v]*2+Number(v===notes[a]);
+      const h=hash(seed^Math.imul(i+1,0x9e3779b9)^Math.imul(notes.indexOf(v)+1,0x85ebca6b));
+      if(cost<best || cost===best && h<low){best=cost;low=h;key=v}
+    }
+    let j=a;
+    if(notes[a]!==key){
+      j=notes.indexOf(key);
+      notes.forEach((v,t)=>{if(v===key && Math.abs(t-i)<Math.abs(j-i))j=t});
+    }
+    chosen[i]=j;used[key]++;
+  }
+  return {ranks,from,chosen};
+}
+function amount(){return mode?Math.min(goal,available):0}
+function source(i,k) {
+  if(keys[i])return i;
+  if(!plan.ranks[i] || plan.ranks[i]>k)return -1;
+  return mode===2?plan.chosen[i]:plan.from[i];
+}
+function level(i) {return keys[i]||!ghost?100:15+hash(Math.imul(0x9e3779b9,i+1)+1)%31}
+function show(k,cursor=-1) {
+  $('count').textContent=count+' → '+(count+k);
+  steps.forEach((b,i)=>{
+    const j=source(i,k),extra=j>=0 && j!==i;
+    b.className=keys[i]?'source':extra?'extra':'';
+    if(cursor===i)b.classList.add('cursor');
+    if(linked>=0 && (i===linked || i===source(linked,k)))b.classList.add('linked');
+    b.firstChild.textContent=fmt(i);
+    b.lastChild.textContent=j<0?'–':(extra?'+ ':'● ')+letter(keys[j]);
+    b.setAttribute('aria-label','Steg '+fmt(i)+(j<0?', tomt':extra?', extra '+letter(keys[j])+' från '+fmt(j):', eget '+letter(keys[j])));
+  });
+}
+function ready(){return keys.some(Boolean) && keys.every(k=>!k || clips[k])}
+function refresh(){
+  plan=choose(keys);available=Math.max(...plan.ranks);count=keys.filter(Boolean).length;
+  $('amount').disabled=!mode||!available;
+  $('amount').max=available||1;$('amount').value=amount();
+  $('value').textContent='+'+amount()+' av '+available;
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+  $('ghost').hidden=!mode;
+  $('ghost').style.display=mode?'flex':'none';
+  $('ghost').setAttribute('aria-pressed',String(ghost));
+  $('ghost').lastChild.textContent=ghost?'On · 15–45 %':'Off · 100 %';
+  $('play').disabled=!count || !!loading;$('move').disabled=!amount() || !!loading;
+  $('play').textContent=ready()?'Spela takt':'Visa takt';
+  const need=[...new Set(keys.filter(k=>k&&!clips[k]))].sort().map(letter);
+  $('status').textContent=loading?'Läser ljud…':!count?'Lägg ett eget slag först.':ready()?'Klart för provlyssning · 80 BPM':'Tyst läge · välj ljud för '+need.join(', ')+'.';
+  let text=!mode?'Tryck på en ruta för A, B, C eller tomt.':!count?'Tryck i en tom ruta.':!available?'Inga luckor efter dina slag.':new Set(keys.filter(Boolean)).size===1?'Ett enda ljud ger samma val i båda lägena.':'Tryck på ett + för att se källan.';
+  if(linked>=0){
+    const j=source(linked,amount());
+    if(j>=0)text=fmt(linked)+' hämtar '+letter(keys[j])+' från '+fmt(j)+' · '+level(linked)+' % av styrkan.';
+  }
+  $('hint').textContent=text;
+  show(amount());
+}
+function stop() {
+  running=false;cancelAnimationFrame(raf);
+  for(const s of voices){try{s.stop()}catch{}}
+  voices=[];refresh();
+}
+function edit(f){stop();linked=-1;f();refresh()}
+for(let i=0;i<16;++i){
+  const b=document.createElement('button');
+  b.innerHTML='<span class="key"></span><span></span>';
+  b.onclick=()=>edit(()=>{if(!keys[i] && source(i,amount())>=0)linked=i;else keys[i]=(keys[i]+1)%4});
+  steps.push(b);$('grid').appendChild(b);
+}
+modes.forEach((b,i)=>b.onclick=()=>edit(()=>{mode=i}));
+$('base').onclick=()=>edit(()=>{keys=initial();mode=2;goal=4;ghost=true});
+$('ghost').onclick=()=>edit(()=>{ghost=!ghost});
+$('amount').oninput=()=>{const v=+$('amount').value;edit(()=>{goal=v})};
+async function play(move){
+  if(running){stop();return}
+  if(!count||loading)return;
+  linked=-1;
+  const sound=ready();
+  if(sound && ctx.state!=='running'){
+    try{await ctx.resume()}catch{ $('status').textContent='Ljudet är pausat. Prova igen.';return }
+    if(!ready()||running||document.hidden)return;
+  }
+  const time=()=>sound?ctx.currentTime:performance.now()/1000;
+  const t0=time()+.07,stepTime=.1875,slots=move?32:16;
+  const at=s=>move?Math.round(amount()*(16-Math.abs(16-s))/16):amount();
+  running=true;$('play').textContent='Stopp';$('move').disabled=true;
+  const hits=[];
+  for(let s=0;s<slots;s++){
+    const j=source(s%16,at(s));
+    if(j>=0)hits.push({s,j});
+  }
+  if(sound)hits.forEach(({s,j},idx)=>{
+    const b=clips[keys[j]],node=ctx.createBufferSource(),g=ctx.createGain();
+    const pos=t0+s*stepTime,duration=Math.min(b.duration,((hits[idx+1]?.s??slots)-s)*stepTime);
+    node.buffer=b;node.connect(g).connect(ctx.destination);
+    const v=.65*level(s%16)/100;
+    g.gain.setValueAtTime(v,pos);
+    g.gain.setValueAtTime(v,pos+Math.max(0,duration-.004));
+    g.gain.linearRampToValueAtTime(0,pos+duration);
+    node.start(pos,0,duration);voices.push(node);
+  });
+  let last=-1;
+  function tick(){
+    if(!running)return;
+    const s=Math.floor((time()-t0)/stepTime);
+    if(s>=slots){stop();return}
+    if(s>=0 && s!==last){
+      last=s;show(at(s),s%16);
+      $('status').textContent=(sound?'':'Tyst · ')+(move?(s<16?'Duration':'Recovery'):'Vid målet')+' · steg '+fmt(s%16);
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  tick();
+}
+$('play').onclick=()=>play(false);$('move').onclick=()=>play(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+document.querySelectorAll('input[type=file]').forEach((input,i)=>{
+  const k=i+1;
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;
+    const token=++tokens[k];input.value='';loading++;stop();
+    let fail='';
+    try{
+      if(file.size<44 || file.size>2097152)throw 1;
+      const bytes=await file.arrayBuffer(),head=new DataView(bytes);
+      if(head.getUint32(0)!==0x52494646||head.getUint32(8)!==0x57415645)throw 1;
+      ctx??=new AudioContext();
+      const clip=await ctx.decodeAudioData(bytes);
+      if(token===tokens[k]){
+        clips[k]=clip;
+        input.previousElementSibling.textContent=file.name;
+      }
+    }catch{fail='Välj en läsbar WAV på högst 2 MB.'}
+    finally{loading--;refresh();if(fail&&token===tokens[k])$('status').textContent=fail}
+  };
+});
+refresh();
+</script>
+</html>

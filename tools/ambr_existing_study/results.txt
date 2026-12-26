@@ -1,0 +1,21 @@
+Four extras on AAAB, 4096 seeds per method
+  Rows      prev 63.09%, B 24.83%, unique 1.681, only one 31.88%, next seed 37.02% different
+  Uniform   prev 50.29%, B 49.95%, unique 1.880, only one 11.96%, next seed 50.45% different
+  Different prev 0.00%, B 75.00%, unique 2.000, only one 0.00%, next seed 0.00% different
+  Balanced  prev 25.00%, B 50.00%, unique 2.000, only one 0.00%, next seed 0.00% different
+Seed 1 at 03,07,11,15: BBAA
+Four extras on ABCA, 4096 seeds per method
+  Rows      prev 37.70%, B 25.12%, unique 2.323, only one 6.62%, next seed 62.83% different
+  Uniform   prev 33.24%, B 32.95%, unique 2.405, only one 3.54%, next seed 67.42% different
+  Different prev 0.00%, B 37.30%, unique 2.496, only one 0.00%, next seed 50.99% different
+  Balanced  prev 6.41%, B 37.54%, unique 3.000, only one 0.00%, next seed 50.70% different
+Seed 1 at 03,07,11,15: BCAB
+65,536 rhythm/selection pairs, 101945 count cases, 36409 extras. Masks, progress, freeze time, bypass and source immutability OK.
+10 barriers, 16768 length/Cycle/Continue configurations, source 128 OK.
+Inherited level: signed signal ratio unguarded 0.400, guarded 1.000 vs original
+Inherited instrument: signed signal ratio unguarded -1.000, guarded 1.000 vs original
+Only chop 128 contains data. Explicit SLI 128 and reset 0, 25% gain, blocks 64/117/250/512 match.
+Inherited note in next phrase OK. Tail after a short replacement: 0.00000 vs 0.03088 without Fill.
+Memory on selected sources, two independent tracks. After one missed turn 0.55 vs steady 0.40.
+24 static snapshots saved and reopened via real projectSave and projectLoad. No live Existing fields.
+PASS. Preview 33 engine and offline study plans.

@@ -2,13 +2,21 @@
 
 Android · 0.3.0 Preview 33 · Separat testgren
 
+## Inför Preview 34 · Existing
+
+**Förstudie klar på High.** [Analys](docs/AMBR_EVOLVE_EXISTING.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview34-study-zip/AMBR-Preview-34-Forstudie.zip) · [Prov](TESTING.md#preview-34-study)
+
+Föreslaget nästa steg är ett källval i Fill. Repeat behåller dagens beteende. Existing fördelar extraslagen mellan befintliga noter, instrument och chops i samma markerade område. Behåll valen under upprepning och återgång. Undvik att ändra instrument och nivå som nästa skrivna not kan ärva.
+
+Prova gärna med egna ljud och jämför en tät loop med en fras med sällsynta accenter. Telefonproven för 32 och 33 återstår. En implementation kräver nytt klartecken. Rekommenderad nivå är Extra High för att testa liveändringar och frysta kopior tillsammans med sparformatet. Mutation och Scale ligger kvar för senare bedömning.
+
 ## Preview 33 · Fill, Repeat och Ghost Notes
 
 [Spelguide](docs/AMBR_EVOLVE.md#fill-33) · [Förstudie](docs/AMBR_EVOLVE_FILL.md) · [Prov](TESTING.md#preview-33)
 
 **Nästa utvärdering på telefon.** Prova först fyra korta slag som växer till åtta. Byt mellan svaga och jämnstarka extraslag. Jämför ett längre ljud, två olika chops och en markerad del av frasen. Prova Freeze och Save as Phrase samt en projektkopia. Testa också Thin, Build och Protect från Preview 32, där telefonproven sköts upp.
 
-Bedöm hur placeringen upplevs och om det går tillräckligt snabbt att ställa antal och nivå. Existing, Mutation, Scale och skydd av enskilda tomma steg ligger kvar för senare bedömning. Nästa uppdatering kräver nytt klartecken.
+Bedöm hur placeringen upplevs och om det går tillräckligt snabbt att ställa antal och nivå. Förstudien för Existing finns ovan. Skydd av enskilda tomma steg återstår att bedöma. Nästa uppdatering kräver nytt klartecken.
 
 ## Preview 32 · Evolve Activity
 
@@ -189,7 +197,7 @@ Tryck på Activity för att välja hur markerade anslag prioriteras, riktning oc
 - **Protect** låter användaren trycka på enskilda noter för att skydda dem från vila i Evolve Activity. Markera skyddet med en symbol. Behåll minst ett av de valda slagen och alla skyddade slag även vid 100 %. Lämna omarkerade noter orörda. Skyddet påverkar inte andra processer som Mute eller Interaction.
 - **Prov.** Jämför först lägena vid 50 % med åtta hi-hats och sedan med skydd på 01 och 09. Testa alla sex lägen i båda riktningarna. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
 
-#### Activity • nya anslag, [förstudie inför Preview 33](docs/AMBR_EVOLVE_FILL.md)
+#### Activity • nya anslag, [Fill](docs/AMBR_EVOLVE_FILL.md) och [Existing](docs/AMBR_EVOLVE_EXISTING.md)
 
 - **Fill** lägger gradvis till anslag på helt tomma steg inom markeringen. Behåll de programmerade slagen.
 - **Ghost Notes** ger extraslagen individuellt varierande, lägre styrka inom ett justerbart intervall relativt källans nivå. Prova 15–45 % som utgångspunkt.

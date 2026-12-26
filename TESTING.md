@@ -1,3 +1,34 @@
+<a id="preview-34-study"></a>
+
+# Förstudie inför Preview 34 · Existing
+
+[PDF och webbläsarprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview34-study-zip/AMBR-Preview-34-Forstudie.zip) · [Analys och avgränsning](docs/AMBR_EVOLVE_EXISTING.md) · [Mätvärden](tools/ambr_existing_study/results.txt)
+
+- Linux och C++17 med värdobjekt från Preview 33. Två rytmer med fyra metoder och 4 096 startvärden per metod. Godkänt för 65 536 kombinationer av åttastegsmönster och markeringar, 101 945 kombinationer med valbart antal, tio slags hinder och 16 768 kombinationer av längd, Cycle och Continue. Upprepad körning gav samma resultat.
+- Signalprov med statiska kopior i Preview 33 vid 8 kHz. Ärvt instrument och nivå med och utan spärr, nästa fras med ärvd not, avbruten lång utklingning, SLI 128 och 0 med olika blockstorlekar samt separata minnestillstånd. 24 statiska kopior sparades och öppnades igen med rätt värden.
+- Chromium utan nätverk och med avstängd ljudutgång. Rang och källrader stämde i 4 096 mönster mot C++. Provade tryck, val av WAV, felhantering, byte av källa, schemalagda ljudbuffertar och stopp vid 320, 360, 390 och 591 pixlars bredd. Fullt förlopp vid 390 pixlar. ZIP hämtades från GitHub och jämfördes byte för byte med originalet, inklusive PDF och mobilmodell.
+- Ingen implementation i APK, inga emulator- eller telefonprov. Återstår att lyssna på egna samplingar och senare prova ärvda parametrar, Freeze, Undo, export, CCT samt faktisk uppspelning med delade fraser och flera spår.
+
+**Upprepa provet i Linux från repots rot**
+
+```bash
+work=$(mktemp -d)
+make -s -C tracker -f Makefile.test -f ../tools/ambr_existing_study/study.mk -j4 \
+  BUILD_DIR="$work" CFLAGS="-std=c++17 -O0 -g0 -DTEST -DTEST_PORTMASTER_INPUT" existing
+(cd "$work" && ulimit -s 65536 && ./existing-study > results.txt && ./existing-study --catalog > catalog.txt)
+diff -u tools/ambr_existing_study/results.txt "$work/results.txt"
+python3 tools/ambr_existing_study/check_web.py "$work/catalog.txt"
+```
+
+Bygg med samma beroenden som Makefile.test, på en volym där program får köras. Webbläsarprovet kräver Playwright för Python och Chromium i /usr/bin/chromium eller sökvägen angiven i CHROMIUM.
+
+**Att bedöma på telefon med egna ljud**
+
+- [ ] Växla mellan Repeat och Existing med fyra extraslag. Bedöm om det är lätt att förstå vilket ljud som valts.
+- [ ] Tryck på ett extraslag och jämför mot källan. Prova Ghost Notes av och på.
+- [ ] Prova en tydlig accent på endast ett steg. Bedöm om den hörs för ofta.
+- [ ] Jämför ett kort och ett långt ljud. Bedöm avbrutna utklingningar och om ljudvalen bör ligga kvar från varv till varv.
+
 <a id="preview-33"></a>
 
 # Preview 33 · Fill, Repeat och Ghost Notes
