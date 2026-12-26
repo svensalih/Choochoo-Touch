@@ -606,7 +606,16 @@ class AudioCommandQueue {
     return false;
   }
   struct PendingStart { PlaybackMode mode; int trackIdx; int songRow; int chainRow; int loop; uint64_t waitUntilMicros; };
-  void requestStop() { stopRequested_.store(1, std::memory_order_release); }
+  void discardPublishedStart() {
+    const int old = pendingStartPublished_.exchange(-1, std::memory_order_acq_rel);
+    if (old >= 0) releasePublished(pendingStartSlots_, old);
+  }
+  void requestStop() {
+    // Drop the unclaimed request here. The audio thread clears its own held
+    // copy on Stop and can still accept a new start queued after this call.
+    discardPublishedStart();
+    stopRequested_.store(1, std::memory_order_release);
+  }
 
   int takeStopRequest() { return stopRequested_.exchange(0, std::memory_order_acq_rel); }
 
@@ -942,8 +951,7 @@ class AudioCommandQueue {
   // degrades to an immediate start too). A later request replaces an
   // earlier pending one.
   int pushPendingStart(int songRow, int chainRow, int loop, uint64_t waitUntilMicros, PlaybackMode mode = PlaybackMode::song, int trackIdx = 0) {
-    int old = pendingStartPublished_.exchange(-1, std::memory_order_acq_rel);
-    if (old >= 0) releasePublished(pendingStartSlots_, old);
+    discardPublishedStart();
     int slot = findFree(pendingStartSlots_);
     if (slot < 0) return 0;
     pendingStartSlots_[slot].value.mode = mode;

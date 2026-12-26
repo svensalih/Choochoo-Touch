@@ -2,6 +2,7 @@
 
 - **Phrase → Menu → Evolve → Activity** har Weakest, Follow Velocity, Random, Rotate, Wander och Wave. Välj Thin eller Build och se antalet aktiva slag från start till mål.
 - **Protect** låser enskilda källrader för Activity. Tryck på radnumret, rulla genom upp till 128 steg och följ vilorna i realtid. Cycle, upprepad förlängning, Freeze och Save as Phrase använder samma källrader.
+- Stop avbryter även en tidsstyrd start som ännu väntar i kön. En ny start som begärs efter Stop fungerar fortfarande.
 - CCT 38 används för nya lägen, Build eller skydd. Befintliga urval behålls. Separat Androidpaket med versionskod 115. [Användning](docs/AMBR_EVOLVE.md#activity-32).
 
 ## Förstudie inför Preview 32 · Evolve Activity

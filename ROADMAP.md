@@ -6,6 +6,8 @@ Android · 0.3.0 Preview 32 · Separat testgren
 
 **För telefonprov.** [Phrase → Menu → Evolve → Activity](docs/AMBR_EVOLVE.md#activity-32) har sex urval, Thin, Build och Protect. Använd 50 % för att jämföra rytmer och 75 % med 01 och 09 skyddade för att kontrollera att pulsen hålls kvar. Prova även Freeze och Save as Phrase. [Förstudie](docs/AMBR_EVOLVE_ACTIVITY.md) · [Prov](TESTING.md#preview-32)
 
+Transportprovet visade att en tidsstyrd start kunde bli kvar efter Stop. Preview 32 innehåller även en avgränsad rättning av kön.
+
 Lyssna särskilt på gränsen när Build börjar om och hur snabbt Wander ändras. Kontrollera äldre projekt och långa fraser före nästa steg. Fill, Ghost Notes och Mutation ligger kvar som senare uppgifter. Undersök separat stöd för uttryckliga SLI-kommandon. Nästa uppdatering kräver nytt klartecken och en rekommendation om nivå.
 
 ## Preview 31g · Beat 1 på vågformen

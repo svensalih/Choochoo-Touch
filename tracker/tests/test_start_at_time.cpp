@@ -123,6 +123,22 @@ TEST_CASE("stop request cancels a held timed start") {
   CHECK(chipnomadGetPlaybackStatus(state)->isPlaying == 0);
 }
 
+TEST_CASE("Stop cancels an unclaimed timed start but preserves a subsequent restart") {
+  StartAtTimeFixture fixture;
+  auto* state = fixture.state;
+  // A nonzero deadline in the past makes this independent of machine speed.
+  // Stop precedes the audio callback, so even a due request must be dropped.
+  float buffer[2*882] = {};
+  REQUIRE(chipnomadQueuePlaybackStartSongAtTime(state, 0, 0, 1, 1));
+  chipnomadQueuePlaybackStop(state);
+  chipnomadRender(state, buffer, 882);
+  CHECK_FALSE(chipnomadGetPlaybackStatus(state)->isPlaying);
+  chipnomadQueuePlaybackStop(state);
+  REQUIRE(chipnomadQueuePlaybackStartSongAtTime(state, 0, 0, 1, 1));
+  chipnomadRender(state, buffer, 882);
+  CHECK(chipnomadGetPlaybackStatus(state)->isPlaying == 1);
+}
+
 TEST_CASE("conditional start survives a pending stop") {
   StartAtTimeFixture fixture;
   ChipNomadState* state = fixture.state;
