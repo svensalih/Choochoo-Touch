@@ -1,3 +1,46 @@
+<a id="preview-31c"></a>
+
+# AMBR 0.3.0 Preview 31c · Stabilisering och BPM
+
+[ZIP med APK och tolv telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31c-zip/AMBR-0.3.0-Preview-31c.zip) · [Installation](BUILD.md) · [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Förstudie på 31b](docs/AMBR_STABILITY_PREVIEW31C.md)
+
+## Automatiska prov på Linux
+
+- Både [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51988359639) och [AMBR APK på Ubuntu 24.04](https://github.com/svensalih/Choochoo-Touch/actions/runs/51988359810) godkändes på `b8805c18`. Båda loggarna visar samma antal testfall och kontroller som den lokala körningen. Även det avslutande steget efter uppladdningen av APK-filen gick igenom.
+- Alla 1 732 testfall och 143 938 834 kontroller godkända, inga överhoppade fall. Stretch och Beads klarade livslängdsproven. Ett riktat urval klarade 26 fall med 9 303 kontroller. Den ändrade testfilen byggdes även med Ubuntus GCC 13.3.0 som gav fel i 31b.
+- Simulerade pekningar, projektprov och Java-proven ProjectReplace, WavTap, AudioImport och AudioExtract godkända med JDK 17. ASan och UBSan rapporterade inga fel i tempoanalysen med 180 kombinationer av format och trimgränser samt 80 snabba avbrott.
+- Lokalt ARM64-testbygge kontrollerat med aapt, apksigner v2/v3, zipalign för 16 KiB och unzip. Ljudbiblioteket i APK-filen jämfördes byte för byte. Checklistans kryss, anteckningar, omladdning och återställning kontrollerades i Node med simulerad lagring. GitHub-länken hämtades på nytt. ZIP-filen var byteidentisk och båda filerna klarade uppackningskontrollen.
+
+## Tempoanalys
+
+[Det nya testfallet](tracker/tests/test_tempo_detect.cpp) går att köra med `run_tests --test-case="Sample BPM*"`. Med svaga impulser under starkare toner och brus hittade 31b inget tempo i 16 försök. I 31c låg samtliga 16 förslag inom 0,3 BPM och märktes som Estimate. Även alla 16 starkare signaler låg inom 0,3 BPM. Separata kontroller på sju samplingsfrekvenser gav rätt tempo inom 0,1 BPM i 119 av 119 regelbundna fall. Inga förslag för 168 fall med tystnad, en jämn ton eller brus.
+
+En utökad jämförelse använde [Signal::bed och Signal::pulses](tracker/tests/tempo_fixture.h) vid 8, 44,1, 48, 96 och 192 kHz med samma åtta tempon som i det nya testfallet. Mono vid 8 kHz, i övrigt stereo i motfas. Varje rad i tabellen har 40 försök. Vanlig längd var 9 s, start 80 ms, amplitud 2 000 och tidsvariation ±5 ms. I 31b gav samtliga 200 försök tomt svar.
+
+| Testsignal i 31c | Inom 0,5 BPM | Halvt eller dubbelt tempo | Inget förslag |
+| --- | ---: | ---: | ---: |
+| Enbart bakgrund utan slag | – | – | 40 |
+| Svaga slag med amplitud 1 300 | 40 | 0 | 0 |
+| Extra slag i halva tempot med ett halvt slags förskjutning | 4 | 36 | 0 |
+| Tidsvariation ±16 ms | 40 | 0 | 0 |
+| 29 sekunder med slag | 40 | 0 | 0 |
+
+Samtliga förslag i tabellen visades som Estimate. Vid två möjliga pulser behöver du ofta välja **Half** eller **Double**. Den extra pulsen hade amplitud 1 100 och tidsvariation ±9 ms. Alla signaler var syntetiska. Inspelningen från felrapporten fanns inte kvar.
+
+## Uppspelning och lagring
+
+- [Motorprovet](tools/ambr_stability/preview31_check.inc) följde en 500 ms lång sampling vid 150 → 80 → 180 BPM. Första utsnittet slutade vid 410 ms. Vid 80 BPM rymdes inget helt slag. Den gamla markeringen försvann och ljudet gick till 500 ms. Vid 180 BPM syntes det nya slutet vid 343,33 ms. Fyra frysta utsnitt, Memory och en fast fraskopia kontrollerades efter återöppning av CCT 37.
+- [Sex mätningar](tools/ambr_stability/preview31c.txt) om vardera en minut, åtta spår, 128 steg, 180 BPM, 48 kHz och 256 ramar per buffert. Med och utan Beat, två körningar utan redigering och fyra med ändring var sjätte buffert. Inga uppmätta allokeringar eller frigöranden efter uppvärmning. Processortid motsvarande 6,24–7,40 % av ljudets längd. 99:e percentilen låg mellan 0,73 och 1,99 ms.
+- 39 av 67 500 buffertar tog längre än 5,33 ms på den delade Linuxvärden. Sex av dessa sammanföll med de 7 500 redigeringarna. Toppar förekom även utan redigering. Resultaten räcker inte för att avgöra om uppspelningen är fri från avbrott på telefonen.
+
+## Telefonprov återstår
+
+- [ ] 01–05. Prova egen musik med både tydlig och svag puls. Kontrollera BPM, första slaget och markeringarna i slutet.
+- [ ] 06–08. Kontrollera korta eller otydliga ljud, omanalys, manuell inmatning och jämförelsen med Instrument.
+- [ ] 09–12. Kontrollera ändringar i låttempo, delade fraser, sparande och belastning. Lyssna särskilt efter sena anslag, klick och avbrott.
+
+Ingen emulator, fysisk Androidtelefon eller lyssningskontroll användes i denna körning.
+
 <a id="preview-31b"></a>
 
 # AMBR 0.3.0 Preview 31b · Beat Selection

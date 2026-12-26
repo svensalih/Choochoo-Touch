@@ -52,6 +52,8 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 
 ## Sample BPM
 
+I Preview 31c öppnar du analysen från **Instr** eller **Evolve**. Fliken **Sample** saknar en egen genväg. I **Instr** kan du läsa av tempot och välja om låten ska följa det. I [Evolve → Whole Sample → Beat](#beat-selection) sparar du källtempot och första slaget per fras och instrument med **Apply** och **Song → Save**. En korrigering i Instr överförs inte automatiskt till Beat.
+
 1. Välj ett samplat instrument i **Instr**. Tryck på **Root Note** eller dess sparade ton och sedan på **Auto Detect**. AMBR söker efter tempo, tonart och en möjlig enskild ton i det trimmade ljudet.
 2. Om **Sample Key** visas, tryck på BPM-raden ovanför Auto Detect. Vid tydlig puls utan tonartsförslag öppnas **Sample BPM** direkt. I tonväljaren finns BPM-raden under Preview efter analys. **Preview** spelar det valda avsnittet vid originalhastighet.
 3. Prova **Half**, **Auto** och **Double** om pulsen kan räknas på olika sätt. Vid 86,4 BPM ger det ungefär 43,2, 86,4 eller 172,8 BPM. Flera tryck på samma val ger samma tempo.

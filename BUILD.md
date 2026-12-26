@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 31c
+
+[Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31c-zip/AMBR-0.3.0-Preview-31c.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31c-zip/SHA256SUMS) · [Verifiering](TESTING.md#preview-31c)
+
+1. Packa upp APK-filen och den svenska checklistan på en ARM64-telefon med Android 8 eller senare. Öppna APK-filen från filhanteraren och tillåt installation från den om telefonen frågar. Behåll 31b.
+2. Starta **AMBR 0.3.0-preview31c**, välj samplingsmapp och använd **Save As** för att arbeta i en projektkopia. Aktiva Beat-projekt använder fortfarande CCT 37.
+3. Öppna HTML-filen i webbläsaren. Börja med prov 01–05. [Beat-guiden](docs/AMBR_EVOLVE.md#beat-selection) förklarar hur du korrigerar förslaget.
+
+ZIP-filen innehåller ett lokalt testbygge från [b8805c18](https://github.com/svensalih/Choochoo-Touch/commit/b8805c18a2772cd60524f216a6fec974711c8f77) med NDK 27.2, JDK 17, -Os, -g0, versionskod 110 och paket `se.svensalih.choochootouch.touch030p31c`. Samma byggsteg som för Preview 28 nedan. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/51988359810) bygger separat `AMBR-0.3.0-preview31c-arm64`. Båda använder tillfälliga testnycklar. Håll dig till samma hämtning för 31c eftersom Android kräver samma signatur vid uppdatering av samma paket.
+
+APK SHA-256 `263cc38fe6b4d0b218f2cb00a54ec164e15b68fb52b8ba3c34992b7fdfe476f9`.
+
 # AMBR 0.3.0 Preview 31b
 
 [Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-zip/AMBR-0.3.0-Preview-31b.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31b-zip/SHA256SUMS). Packa upp APK och svensk testlista. Öppna APK i filhanteraren på Android 8 eller senare med ARM64. Tillåt installation från filhanteraren om telefonen frågar. Behåll Preview 31a. Välj din samplingsmapp i det nya testpaketet och gör Save As på en kopia av ditt projekt.
