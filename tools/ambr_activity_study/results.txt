@@ -1,0 +1,26 @@
+31g parity: 3145728 row decisions, 256 real renderFrozenPhrase comparisons
+8 hits: 310272 cases (6 modes x 2 directions x 256 masks x 101 amounts), 12 protected 75% endpoints
+Lengths, Cycle and Continue: 100608 combinations. Empty, Rest, missing input and SLI 128 checked.
+Freeze, cold rebuild and Recovery Off: 108 checks, up to 4,000,000,000 ticks
+PhraseMemory: one skipped return 0.55, continuous 0.40 (independent tracks)
+Weakest          50%, 256 transitions: 0.000 replacements per 4, 256 unchanged
+Follow Velocity  50%, 256 transitions: 4.000 replacements per 4,   0 unchanged
+Random           50%, 256 transitions: 2.051 replacements per 4,   2 unchanged
+Rotate           50%, 256 transitions: 4.000 replacements per 4,   0 unchanged
+Wander           50%, 256 transitions: 0.457 replacements per 4, 146 unchanged
+Wave             50%, 256 transitions: 1.000 replacements per 4,   0 unchanged
+Build 50%, changed rows out of 4 at 256 wraps (mean). Protected rows 01+09.
+Weakest          normal 0.000, protected 0.000, change at full 0.000
+Follow Velocity  normal 4.000, protected 2.000, change at full 0.000
+Random           normal 2.051, protected 1.352, change at full 0.000
+Rotate           normal 4.000, protected 2.000, change at full 0.000
+Wander           normal 0.457, protected 0.293, change at full 0.000
+Wave             normal 1.000, protected 0.750, change at full 0.000
+Thin 75%, protected 01+09: active at bar boundaries vs predicted attacks in each bar
+Weakest          8/7 6/6 5/5 3/3 2/2 3/4 5/6 6/8
+Follow Velocity  8/8 6/5 5/4 3/3 2/2 3/4 5/6 6/7
+Random           8/7 6/5 5/4 3/3 2/2 3/5 5/6 6/7
+Rotate           8/7 6/6 5/5 3/3 2/2 3/4 5/6 6/8
+Wander           8/7 6/6 5/5 3/3 2/3 3/4 5/6 6/8
+Wave             8/8 6/6 5/4 3/3 2/3 3/5 5/5 6/7
+sizeof(Ranking)=136; mask=16; phrases=1024; tracks=8

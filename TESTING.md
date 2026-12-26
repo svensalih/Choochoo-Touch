@@ -1,3 +1,23 @@
+<a id="preview-32-study"></a>
+
+# Förstudie inför Preview 32 · Evolve Activity
+
+[PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-study-zip/AMBR-Preview-32-Forstudie.zip) · [Teknik, instruktioner och provkod](docs/AMBR_EVOLVE_ACTIVITY.md) · [Resultat](tools/ambr_activity_study/results.txt)
+
+**Automatiskt på Linux.** 160 riktade testfall med 562 860 kontroller i 31g passerade. 1 596 övriga fall ingick inte i urvalet. Filter för den befintliga testbinären i tracker var `--test-case="*Activity*,*Follow Velocity*,*Evolve*,*Memory*,*Healing*,*Freeze*,*Save as Phrase*"`.
+
+- Fristående C++-prov mot 31g gav samma beslut i 3 145 728 jämförelser av befintlig Activity och 256 jämförelser med renderFrozenPhrase för befintliga lägen.
+- Förslaget klarade 310 272 kombinationer av urval, riktning, skydd och mängd samt 100 608 kombinationer med varierande fraslängd, Cycle och Continue. 108 provkontroller omfattade fryst tid, omberäkning och Recovery Off. Separat kontroll av Healing på två spår.
+- Chromium utan nätverk eller hörbar utgång klarade modellen vid 320, 360, 390 och 591 pixlars bredd. Skydd, riktning, byte av förlopp, ordningar från C++, avkodning, start, avbrott och felmeddelanden kontrollerades. Inget Androidprov och ingen ny APK.
+
+**Efter framtida integration i appen**
+
+- [ ] Jämför Thin och Build vid 50 % i alla sex lägen. Upprepa med skydd på 01 och 09. Prova därefter 75 % och verifiera att samma två skyddade slag återstår i det glesaste läget.
+- [ ] Lyssna över gränsen mellan två Build-förlopp med Rotate. Kontrollera Wander i flera förlopp, Recovery Off, Bypass, Cancel, Apply och Undo.
+- [ ] Prova kort och lång Phrase, Cycle med Continue, delad fras på två spår, ärvda värden, höga chops med SLI, Timing, Memory, Interaction och långa utklingande ljud.
+- [ ] Frys mitt i båda riktningarna. Jämför uppspelning, visning och Save as Phrase. Spara, öppna igen och jämför med äldre projekt.
+- [ ] Mät ljudavbrott vid samtidig redigering och åtta spår på fysisk Androidtelefon. Kontrollera rullning och markering ända till rad 128.
+
 <a id="preview-31g"></a>
 
 # AMBR 0.3.0 Preview 31g · Beat 1 på vågformen

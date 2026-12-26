@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMBR · Förstudie 32 · Evolve Activity</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#15110b;--panel:#30251a;--line:#91632d;--amber:#ffb54d;--hi:#ffd28b;--text:#ffebcb;--sub:#ddbf94}
+body{background:var(--bg);color:var(--text);font:16px/1.42 system-ui,sans-serif;max-width:660px;margin:auto;padding:16px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,6vw,32px);line-height:1.2;margin:7px 0}
+h2{font-size:19px;color:var(--hi);margin:18px 0 6px}
+small,.hint{font-size:14px;color:var(--sub)}
+button,summary,input{font:inherit;cursor:pointer;touch-action:manipulation;accent-color:var(--amber)}
+button,summary{border:0;min-height:48px;color:var(--hi);background:var(--panel);padding:7px 9px;border-radius:2px}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:1px}
+button[aria-pressed=true]{color:var(--bg);background:var(--hi);font-weight:bold}
+button:disabled{opacity:.52}strong{color:var(--hi)}button[aria-pressed=true] strong{color:inherit}
+.flex{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.brow,.number,.matrix,.num{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.brow{color:var(--amber);font-size:14px;letter-spacing:1.3px}.num{font-size:20px;color:var(--amber)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:12px 0}
+#direction button{font:17px monospace}#direction button[aria-pressed=true]{font-weight:bold;text-decoration:underline;text-underline-offset:5px}
+input[type=range]{width:calc(100% - 24px);margin:0 12px;min-height:46px}
+#position{margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
+#guide{background:none;font-size:15px;text-align:right;padding-right:2px}
+.matrix{display:grid;grid-template-columns:minmax(102px,34%) repeat(8,1fr);align-items:center;width:100%;padding:0 3px;gap:0;white-space:nowrap;line-height:1.1}
+.matrix span{text-align:center}.matrix span:first-child{text-align:left;padding-left:4px;white-space:normal}
+#rows button{font-size:clamp(13px,3.8vw,17px);border-bottom:1px solid var(--bg)}
+#rows button[aria-pressed=false]{background:#281f15}
+#rows button span:not(:first-child){font-size:20px}
+.matrix span:nth-child(4),.matrix span:nth-child(6),.matrix span:nth-child(8){border-left:1px solid #91632d99}
+#head{font-size:clamp(13px,3.5vw,16px);color:var(--sub);padding-block:7px}
+.legend{font-size:14px;display:flex;justify-content:space-evenly;gap:8px;color:var(--sub);margin:6px 0}
+#desc{margin:10px 0;min-height:50px}
+details{margin:9px 0}summary{padding:12px 10px}
+#locks{display:grid;grid-template-columns:repeat(4,1fr);gap:5px 0;margin-top:8px}
+label{display:flex;min-height:48px;align-items:center;gap:8px}
+input[type=checkbox]{width:21px;height:21px}
+#sound{border-top:1px solid var(--line);margin-top:16px;padding:8px 0}
+#pick{background:var(--panel);color:var(--hi);justify-content:center;cursor:pointer;margin-top:8px}#pick:has(+input:focus-visible){outline:2px solid white}
+#file{position:absolute;width:1px;height:1px;opacity:0}#status{min-height:1.5em;display:block;overflow-wrap:anywhere}
+#limit{color:var(--hi);font-size:15px}
+#turn{flex:1;background:none;text-align:left;color:var(--amber);padding-left:0}
+#reset{width:100%;margin-top:20px}footer{margin-top:17px}
+@media (max-width:360px){body{padding:10px}#rows button span:not(:first-child){font-size:17px}.pair button{font-size:14px}}
+</style>
+<main>
+<header>
+<div class="flex brow"><b>AMBR / EVOLVE</b><span>FÖRSTUDIE 32</span></div>
+<h1>Vilka slag får vila?</h1>
+<p>Åtta hi-hats i en takt. Jämför samma ögonblick i sex lägen. Tryck på ett namn för att läsa hur det fungerar.</p>
+</header>
+<div id="direction" class="pair"><button id="thin">Thin</button><button id="build">Build</button></div>
+<label class="flex" for="depth"><span>Activity · andel som får vila</span><output id="pct" class="num"></output></label>
+<input id="depth" type="range" min="0" max="100" step="1" value="50">
+<div id="position" class="flex"><span id="phase"></span><strong id="active" aria-live="polite"></strong></div>
+<input id="time" type="range" min="0" max="7" value="4" step="1" aria-label="Hela takter från början">
+<div class="flex"><button id="turn" aria-label="Växla till nästa förlopp"></button><button id="guide">Till målet</button></div>
+<div class="matrix" id="head"><span>Rad</span></div>
+<div id="rows"></div>
+<div class="legend"><span>● Spelar</span><span>– Vilar</span><span>◆ Skyddat</span></div>
+<p id="desc"></p>
+<div class="pair"><button id="anchors">Skydda 01 och 09</button><button id="levels">Olika nivåer</button></div>
+<p id="limit"></p>
+<details id="choose"><summary>Protect · välj enskilda rader</summary>
+<div id="locks"></div><button id="release">Ta bort skydden</button>
+<p class="hint">Skydd gäller bara Activity. Raderna räknas fortfarande med i de åtta slagen.</p></details>
+<section id="sound">
+<h2>Lyssna med ett eget ljud</h2>
+<p class="hint">Välj ett kort trumljud, gärna en hi-hat i WAV-format. Det stannar på din enhet. Tryck sedan på ett läge i listan för att höra en takt vid 80 BPM. Högst 280 ms av ljudet används per slag.</p>
+<label for="file" id="pick">Välj eget trumljud</label>
+<input id="file" type="file" accept="audio/*,.wav" aria-label="Eget kort ljud">
+<div class="pair"><button disabled id="play">Lyssna</button><button disabled id="all">Alla åtta</button></div>
+<small id="status" role="status">Ingen ljudfil vald.</small>
+</section>
+<details><summary>Så läser du modellen</summary>
+<p>Thin går från alla slag till ett glesare mönster. Build går åt andra hållet. Flytta tidsreglaget för att se början, målet efter fyra takter och återgången under de fyra följande. Nästa förlopp visar hur ordningen kan ändras. Efter åtta exempel börjar demonstrationen om.</p>
+<h2>Prova två jämförelser</h2>
+<p>Välj 50 %, gå till målet och växla förlopp. Jämför hur ofta Wander och Random byter slag. Prova sedan 75 % med skydd på 01 och 09. Alla får då samma glesaste läge. Gå två takter bakåt för att se hur de tog sig dit.</p>
+<h2>Vad spelas?</h2>
+<p>Du hör ett fryst urval med samma ljud på varje rad. Olika nivåer ger raderna olika grundstyrka. För Follow Velocity används Velocity 75 % med Rotate vid rangordning. Själva Velocity-effekten, andra spår och ljudmotorn ingår inte i provlyssningen.</p>
+</details>
+<button id="reset">Återställ jämförelsen</button>
+<footer class="hint">Fristående modell för Preview 32 · Inga projekt eller ljud sparas. AMBR 31g påverkas inte.</footer>
+</main>
+<script>
+'use strict';
+const orders=[[["73516240","73516240","73516240","73516240","73516240","73516240","73516240","73516240"],["04267351","15370462","26401573","37512604","40623715","51734026","62045137","73156240"],["34576021","62573014","26734105","30642175","67240351","15407236","52437061","16275043"],["73516240","04627351","15730462","26041573","37152604","40263715","51374026","62405137"],["76403215","76403125","67043125","67013452","67130452","61730542","61735402","61753402"],["01726354","12037465","23140576","34251607","45362710","56473021","67504132","70615243"]],[["61372540","61372540","61372540","61372540","61372540","61372540","61372540","61372540"],["62043715","13576042","62401357","31756204","64023175","15736420","62041357","13756240"],["34576021","62573014","26734105","30642175","67240351","15407236","52437061","16275043"],["73516240","04627351","15730462","26041573","37152604","40263715","51374026","62405137"],["76403215","76403125","67043125","67013452","67130452","61730542","61735402","61753402"],["01726354","12037465","23140576","34251607","45362710","56473021","67504132","70615243"]]];
+const names=['Weakest','Follow Velocity','Random','Rotate','Wander','Wave'];
+const help=[
+ 'Lägst Volume får vila först. Vid lika styrka sprids vilorna över takten.',
+ 'Utgår från hur svaga slagen blir med Evolve Velocity vid full effekt. Här används Rotate på 75 %.',
+ 'Varje förlopp får en ny lottning. Slagen återkommer i omvänd ordning.',
+ 'Ett utspritt mönster flyttas en plats för varje nytt förlopp. Jämför två i följd.',
+ 'Varje slag får en långsamt skiftande prioritet. Ibland ligger samma slag kvar flera förlopp.',
+ 'Vilorna samlas kring ett slag. Gruppen växer eller krymper och mitten flyttas ett steg vid nästa förlopp.'
+];
+const el=id=>document.getElementById(id);
+const label=i=>String(1+i*2).padStart(2,'0');
+const pressed=(b,v)=>b.setAttribute('aria-pressed',String(v));
+const volumes=[100,55,78,62,93,85,41,74];
+let mode=4, cycle=0, build=false, varied=true, locks=0;
+function pattern(order,amount,bar,grow,mask){
+  const pool=Array.from(order,Number).filter(i=>!(mask>>i&1));
+  const target=Math.min(pool.length,7,Math.round(amount*8/100));
+  const p=Math.min(bar,8-bar)/4;
+  const n=Math.round(target*(grow?1-p:p));
+  return {target,n,rest:new Set(pool.slice(0,n))};
+}
+function show(){
+  stop();
+  const amount=Number(el('depth').value),bar=Number(el('time').value);
+  const data=orders[+varied].map(order=>pattern(order[cycle],amount,bar,build,locks));
+  const {target,n}=data[mode];
+  el('thin').textContent='Thin  8 → '+(8-target);
+  el('build').textContent='Build  '+(8-target)+' → 8';
+  pressed(el('thin'),!build);pressed(el('build'),build);
+  el('pct').textContent=amount+' %';
+  el('turn').textContent='Förlopp '+(1+cycle)+'/8  ›';
+  el('phase').textContent=bar===0?'Start':bar===4?'Mål efter 4 takter':bar<4?'Efter '+bar+(bar===1?' takt':' takter'):'Återgång '+(bar-4)+'/4';
+  el('active').textContent=(8-n)+' av 8 spelar';
+  buttons.forEach((b,k)=>{
+    const text=data[k],hits=[];
+    for (let i=0;i<8;i++){
+      b.children[i+1].textContent=locks>>i&1?'◆':text.rest.has(i)?'–':'●';
+      if(!text.rest.has(i))hits.push(label(i));
+    }
+    pressed(b,k===mode);
+    b.setAttribute('aria-label',names[k]+', aktiva rader '+hits.join(', '));
+  });
+  el('desc').textContent=help[mode];
+  pressed(el('levels'),varied);
+  pressed(el('anchors'),locks===17);
+  el('anchors').textContent=locks===17?'Ta bort skydd':'Skydda 01 och 09';
+  el('limit').textContent=target<Math.min(7,Math.round(amount*8/100))?'Skyddet har företräde. Minst '+(8-target)+' slag är kvar.':
+    target && n+checksCount()===8?'Nu spelar bara skyddade slag. Flytta tidsreglaget för att se skillnader.':
+    amount===100?'Minst ett av de valda slagen finns alltid kvar.':'';
+  checks.forEach((b,i)=>b.checked=!!(locks>>i&1));
+  el('play').textContent='Hör '+names[mode];
+}
+function checksCount(){return locks.toString(2).split('1').length-1}
+const checks=Array.from({length:8},(_,i)=>{
+ const title=document.createElement('span');title.textContent=label(i);el('head').append(title);
+ const entry=document.createElement('label'),b=document.createElement('input');
+ b.type='checkbox';b.onchange=()=>{locks^=1<<i;show()};
+ entry.append(b,label(i));el('locks').append(entry);return b;
+});
+const buttons=names.map((name,i)=>{
+ const b=document.createElement('button');b.className='matrix';
+ b.innerHTML='<span>'+name+'</span>'+'<span></span>'.repeat(8);
+ b.onclick=()=>{mode=i;show();if(clip)hear(false)};el('rows').append(b);return b;
+});
+el('time').oninput=el('depth').oninput=show;
+el('turn').onclick=()=>{cycle=(cycle+1)%8;show()};
+el('guide').onclick=()=>{el('time').value=4;show()};
+el('thin').onclick=()=>{build=false;show()};
+el('build').onclick=()=>{build=true;show()};
+el('release').onclick=()=>{locks=0;show()};
+el('anchors').onclick=()=>{locks=locks===17?0:17;show()};
+el('levels').onclick=()=>{varied=!varied;show()};
+el('reset').onclick=()=>{
+ cycle=0;mode=4;build=false;varied=true;locks=0;
+ el('time').value=4;el('depth').value=50;show();
+};
+let ctx,clip,voices=[],fileId=0,take=0,timer;
+function stop(){
+ take++;
+ for(const v of voices) v.stop();
+ clearTimeout(timer);
+ if(voices.length) el('status').textContent='Redo för nästa jämförelse.';
+ voices=[];
+}
+el('file').onchange=async()=>{
+ const file=el('file').files[0];
+ const id=++fileId;
+ stop(); clip=null; el('play').disabled=el('all').disabled=true;
+ if(!file){el('status').textContent='Ingen ljudfil vald.';return}
+ if(file.size>2*1024*1024){el('status').textContent='Välj ett kortare ljud på högst 2 MB.'; return}
+ try{
+   ctx=ctx||new AudioContext();
+   el('status').textContent='Öppnar ljudet…';
+   const decoded=await ctx.decodeAudioData(await file.arrayBuffer());
+   if(id!==fileId)return;
+   clip=decoded;
+   el('play').disabled=el('all').disabled=false;
+   el('status').textContent='Valt ljud · '+file.name;
+ }catch{if(id===fileId)el('status').textContent='Kunde inte läsa filen. Prova en kort WAV.'}
+};
+async function hear(all){
+ stop();if(!clip)return;
+ const token=take;
+ try{
+   await ctx.resume();
+   if(token!==take||!clip)return;
+   const state=pattern(orders[+varied][mode][cycle],+el('depth').value,+el('time').value,build,locks);
+   const length=Math.min(clip.duration,.28);
+   const start=ctx.currentTime+.04;
+   for(let i=0;i<8;i++){
+     if(!all&&state.rest.has(i))continue;
+     const v=ctx.createBufferSource(),g=ctx.createGain(),t=start+i*.375;
+     v.buffer=clip;v.connect(g).connect(ctx.destination);
+     g.gain.setValueAtTime(.65*(varied?volumes[i]/100:1),t);
+     g.gain.setValueAtTime(.65*(varied?volumes[i]/100:1),t+length-Math.min(.004,length/3));
+     g.gain.linearRampToValueAtTime(0,t+length);
+     v.start(t,0,length);voices.push(v);
+   }
+   el('status').textContent=voices.length?'Spelar '+voices.length+' slag.':'Inga slag.';
+   timer=setTimeout(stop,3080);
+ }catch{stop();el('status').textContent='Kunde inte spela. Öppna sidan i en webbläsare med ljudstöd.'}
+}
+el('play').onclick=()=>hear(false);
+el('all').onclick=()=>hear(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+show();
+</script>
+</html>

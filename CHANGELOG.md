@@ -1,3 +1,8 @@
+## Förstudie inför Preview 32 · Evolve Activity
+
+- [Teknisk analys](docs/AMBR_EVOLVE_ACTIVITY.md) och [fristående jämförelse](tools/ambr_activity_study/model.html) med eget ljud. Prova sex sätt att välja vilka slag som får vila, vänd förloppet med Build och skydda enskilda slag.
+- Mätt hur ofta urvalet byts och vad som händer när Build börjar om. [Testprotokoll](TESTING.md#preview-32-study). App, APK och filformat är kvar på 31g.
+
 ## AMBR 0.3.0 Preview 31g · Beat 1 på vågformen
 
 - **Sample eller Instr → BPM / Key → Beat 1** visar en dragbar etta på det trimmade ljudet. Tryck för att sätta den, dra för korta prov och släpp för att höra slaget. En vit linje följer ljudet. Nyp för att zooma och dra vid sidan om ettan för att panorera.

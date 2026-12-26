@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 31g · Separat testgren
 
+## Inför Preview 32 · Evolve Activity
+
+**Förstudie på High klar.** [Analys och mätningar](docs/AMBR_EVOLVE_ACTIVITY.md) · [PDF och jämförelse med eget ljud](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview32-study-zip/AMBR-Preview-32-Forstudie.zip) · [Prov](TESTING.md#preview-32-study)
+
+Rekommendationen är att börja med de sex urvalen, Thin, Build och Protect i befintliga Evolve. Visa antalet slag vid start och mål. Kontrollera särskilt bytet när Build börjar om och vilka chops som kan delta. Fill, Ghost Notes och Mutation ligger kvar som senare steg. Appen är fortfarande 31g. Integration på Extra High kräver nytt klartecken.
+
 ## Preview 31g · Beat 1 på vågformen
 
 **För telefonprov.** Justera första slaget på gehör i Sample info från Sample och Instr. Prova främst hur snabbt du hittar ett anslag, om ljudproven är lagom långa och om det går att zooma och panorera utan att flytta ettan. Kontrollera att slagläget går vidare till Beat Chop och Harmony med Follow beat. [Guide](docs/AMBR_EVOLVE.md#beat-marker) · [APK och telefonprov](TESTING.md#preview-31g)
@@ -156,7 +162,7 @@ Låt varje markerad not börja på en föränderlig position i sitt ljud. Behål
 
 **Verifiera före integration.** Prova alla fem mönster i båda enheterna med trimmade ljud, mycket korta och olika långa chops samt chop 128. Jämför markören med den verkliga ljudstarten. Kontrollera Duration, Recovery, Bypass, Cancel, Freeze, Save as Phrase, Reset start på en enskild not och återöppning. Bevara ljudet i äldre projekt.
 
-### Evolve → Activity • planerat
+### Evolve → Activity • förstudie klar, integration planerad
 
 Tryck på Activity för att välja hur markerade anslag prioriteras, riktning och Protect. Behåll programmets noter och volymer. Äldre projekt behåller sitt beteende med Original (Weakest) eller Follow Velocity och Thin.
 
@@ -171,7 +177,7 @@ Tryck på Activity för att välja hur markerade anslag prioriteras, riktning oc
 
 - **Thin** börjar med alla valda slag och glesar ut under Duration. **Build** börjar med det glesa urvalet och tar gradvis in resten av de programmerade slagen. Recovery leder tillbaka till utgångsläget. Off håller slutläget. Visa antalet slag vid start och mål.
 - **Protect** låter användaren trycka på enskilda noter för att skydda dem från vila i Evolve Activity. Markera skyddet med en symbol. Behåll minst ett av de valda slagen och alla skyddade slag även vid 100 %. Lämna omarkerade noter orörda. Skyddet påverkar inte andra processer som Mute eller Interaction.
-- **Prov.** Testa alla sex lägen i båda riktningarna med åtta hi-hats och skydd på 01 och 09. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
+- **Prov.** Jämför först lägena vid 50 % med åtta hi-hats och sedan med skydd på 01 och 09. Testa alla sex lägen i båda riktningarna. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
 
 #### Activity • nya anslag, planerat efter Thin och Build
 
