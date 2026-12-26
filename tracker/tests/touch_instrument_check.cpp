@@ -53,6 +53,9 @@ bool selected(int) { return false; }
 static InstrumentReturn instrumentReturn, sampleReturn, slotDestination;
 static void openSound() {}
 namespace root { static const char* name(int) { return "F"; } }
+static bool musicOpened;
+static void openSampleMusic() { musicOpened=true; }
+static const char* sampleMusicLabel(bool) { return "96 BPM"; }
 static bool rootOpened;
 static void openRoot() { rootOpened=true; }
 #include "touch_instruments.inc"
@@ -184,6 +187,11 @@ int main() {
   assert(!strcmp(instrumentRow(2,1),"Root Note"));
   instrumentTap(2,1);
   assert(rootOpened && !deleting);
+  musicRow=true;
+  assert(!strcmp(instrumentRow(2,2),"96 BPM"));
+  instrumentTap(2,2);
+  assert(musicOpened && !deleting);
+  musicRow=false;
   state.project.instruments[127].chip.sample.rootMidi=65;
   assert(!strcmp(instrumentRow(2,1),"Root F4"));
   instrumentTap(2,2);

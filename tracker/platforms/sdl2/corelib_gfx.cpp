@@ -2247,7 +2247,7 @@ static void drawTouchPanel() {
       const char* split=full.mode==touch::Page::phrase && full.tools==touch::Dock::chops &&
         (r==11 || r==12) ? strchr(text,'/'):nullptr;
       // Two short lines share the existing header hit area. Never cover the grid.
-      const char* hint=expanded && r==1 &&
+      const char* hint=expanded && (r==1 || (r==2 && full.mode==touch::Page::instruments)) &&
         (full.mode==touch::Page::phrase || full.mode==touch::Page::instruments) ? strchr(text,'\n'):nullptr;
       if (hint && hint-text<64) {
         char title[64]={};

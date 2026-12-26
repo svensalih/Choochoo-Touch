@@ -118,6 +118,7 @@ static const char* instrumentRow(int r,int c) {
       snprintf(line,sizeof(line),"Root %s%d",root::name(key),int(key)/12-1);
       return line;
     }
+    if (musicRow && c==2) return sampleMusicLabel(true);
     if (c) return inst.type==InstrumentType::none ? "":"Delete";
     snprintf(line,sizeof(line),"%02d  %.12s",cInstrument,
       inst.type==InstrumentType::none ? "Type":getInstrumentDefinition(inst.type)->uiName);
@@ -153,6 +154,7 @@ static void instrumentTap(int r,int c) {
   if (r==1) { if (c!=1) scroll(c ? 7:-7); return; }
   if (r==2) {
     if (c==1 && p.instruments[cInstrument].type==InstrumentType::Sample) openRoot();
+    else if (musicRow && c==2) openSampleMusic();
     else if (c) confirmDelete();
     else chooseType();
     return;

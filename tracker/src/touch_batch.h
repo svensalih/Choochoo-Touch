@@ -2,6 +2,7 @@
 #include "project.h"
 #include "touch_key_input.h"
 #include "touch_beat.h"
+#include "touch_sample_music.h"
 #include "phrase_evolve.h"
 #include "swing_ticks.h"
 #include "synth/instrument_eq.h"

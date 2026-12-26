@@ -104,7 +104,11 @@ static void cancelBatch();
 static TrackNameEdit trackNameEdit;
 static uint64_t ageSession=0;
 static root::Editor rootEditor;
+static int musicSlot=-1;
 void resetSounds() {
+  musicSlot=-1;
+  musicPad=musicRow=false;
+  source::library.reset();
   rootEditor.close();
   rootKeyView=rootTempoView=false;
   music::copiedKey.clear();
@@ -274,8 +278,14 @@ static void previewBeat(const InstrumentSample& region) {
   if (!playingBeat) screenMessage(MESSAGE_TIME,"Cannot preview beat");
 }
 #include "touch_batch.inc"
+#include "touch_sample_music.inc"
 
 Page page() {
+  if (musicSlot>=0) {
+    if (sampleMusicCurrent()) return Page::sampleInfo;
+    closeSampleMusic();
+  }
+  musicRow=false;
   if (trackFXOpen && currentScreen!=&screenMixer) {
     trackFX.interaction.cancel();
     trackFXOpen=false;
@@ -346,11 +356,18 @@ Page page() {
   }
   if (soundSlot>=0) return Page::sound;
   if (currentScreen == &screenInstrument) {
+    const auto& inst=chipnomadState->project.instruments[cInstrument];
+    musicRow=inst.type==InstrumentType::Sample && inst.chip.sample.data && inst.chip.sample.frameCount;
     rootShortcut=chipnomadState->project.instruments[cInstrument].type==InstrumentType::Sample;
     return pickerSlot==cInstrument ? Page::types:Page::instruments;
   }
   pickerSlot=-1;
-  if (currentScreen == &screenSampleSettings) return Page::sampler;
+  if (currentScreen == &screenSampleSettings) {
+    const auto& inst=chipnomadState->project.instruments[cInstrument];
+    musicRow=!chopOpen && !recording() && inst.type==InstrumentType::Sample &&
+             inst.chip.sample.data && inst.chip.sample.frameCount;
+    return Page::sampler;
+  }
   if (currentScreen == &screenMixer && screenMixerGetPage()==0) return Page::mixer;
   if (currentScreen == &screenAudioInput) return Page::inputs;
   return Page::detail;
@@ -494,6 +511,7 @@ static const char* captureStatus() {
 const char* cell(int r,int c) {
   auto& p=chipnomadState->project;
   const Page v=page();
+  if (v==Page::sampleInfo) return sampleMusicText(r,c);
   if (volumePad==v && v!=Page::detail && r>=11 && r<=13) {
     if (r<13) return number("%d",chopDigit(r,c));
     return !c ? (v==Page::phrase ? "Clear":"Cancel"):c==1 ? number("Vol %d",draft):"Done";
@@ -560,6 +578,7 @@ const char* cell(int r,int c) {
     return "";
   }
   if (r==2) {
+    if (musicRow && c) return sampleMusicLabel(false);
     if (const char* status=captureStatus()) return status;
     if (const char* status=gestureReadout()) return status;
     auto& inst=p.instruments[cInstrument];
@@ -569,6 +588,12 @@ const char* cell(int r,int c) {
       snprintf(info,sizeof(info),"Chop %d / %d   Instr %d",chop.selected+1,
                sampleDecodeSliceCount(inst.chip.sample.slice),cInstrument);
       return info;
+    }
+    if (musicRow) {
+      if (!inst.name[0]) return number("I%02d",cInstrument);
+      char shortName[12];
+      snprintf(shortName,sizeof(shortName),"%.11s",inst.name);
+      return caption(shortName);
     }
     return inst.chip.sample.frameCount && inst.name[0] ? caption(inst.name):number("Sample  /  Instr %d",cInstrument);
   }
@@ -593,6 +618,7 @@ const char* cell(int r,int c) {
 
 bool focus(int r,int c) {
   auto v=page();
+  if (v==Page::sampleInfo) return sampleMusicFocus(r,c);
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
@@ -690,6 +716,7 @@ static void returnToStep(const InstrumentReturn&,int);
 static int storageSlot=-1;
 void pollImport() {
   pollRoot();
+  pollSampleMusic();
   if (interactionOpen && chipnomadState && trackFX.interaction.poll()) touchInvalidate();
   pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
@@ -905,6 +932,7 @@ void activate(int r,int c) {
   auto v=page();
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,dock()}.columnsAt(r)) return;
+  if (v==Page::sampleInfo) { sampleMusicTap(r,c); return; }
   if (confirmNew && !(v==Page::song && r==1 && tools==Dock::closed)) confirmNew=false;
   if (!*cell(r,c)) {
     if (v==Page::fxValue) fxEditor.close();
@@ -936,6 +964,7 @@ void activate(int r,int c) {
   if (v==Page::sampler && !recording()) {
     auto& inst=p.instruments[cInstrument];
     auto& sample=inst.chip.sample;
+    if (r==2 && c && musicRow) { openSampleMusic(); return; }
     if (thresholdOpen && r==2) return;
     if (r==2 && sample.data && !trimOpen) {
       silence();

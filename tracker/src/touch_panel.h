@@ -58,10 +58,11 @@ void press(int id);
 }
 
 namespace touch {
-enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange };
+enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, chain, types, slots, sources, sound, fxPick, fxList, fxValue, batch, arrange, sampleInfo };
 inline int effectColumns=0;
 enum class SoundGroup { basic, envelope, filter, stretch, age, replace, root };
 inline bool rootShortcut=false;
+inline bool musicRow=false,musicPad=false;
 inline bool rootKeyView=false,rootTempoView=false;
 inline SoundGroup soundGroup=SoundGroup::basic;
 constexpr int ageTypeAt(int r,int c) {
@@ -163,7 +164,7 @@ struct EvolvePanel {
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
     Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
-    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint,
+    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, SourceKey, KeyHint,
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
     CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
   };
@@ -187,7 +188,7 @@ struct EvolvePanel {
     case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;
     case CutMotion2: return cutHit?3:2;
     case CutType: case CutRatio: case CutGridA: case CutGridB: return 3;
-    case CutBeat: case CutBack: case CutEdges: case CutEnter: return 2;
+    case CutDone: case CutBeat: case CutBack: case CutEdges: case CutEnter: return 2;
     case CutUnit: return cutUnits;
     case Motion: return classic ? 4:3;
     case RootA: case RootB: case CustomA: case CustomB: return 6;
@@ -304,6 +305,12 @@ struct Surface {
   Dock tools=Dock::closed;
   static constexpr int count = 15;
   int columnsAt(int r) const {
+    if (mode==Page::sampleInfo) {
+      if (musicPad) return r>=5 && r<=8 ? 3:r==10 ? 2:1;
+      return r==3 || r==10 ? 3:r==6 ? 5:r==8 || r==9 ? 6:r==12 || r==14 ? 2:1;
+    }
+    if (r==2 && musicRow && mode==Page::sampler) return 2;
+    if (r==2 && musicRow && mode==Page::instruments && rootShortcut) return 4;
     if (mode!=Page::detail && volumePad==mode && r>=11 && r<=13) return r==13?3:5;
     if (mode==Page::sampler && r==3 && !chopOpen) return 2;
     if (tempoPad(mode,r)) return r==13 ? 2:tappingTempo ? 1:5;
@@ -397,6 +404,7 @@ struct Surface {
       return width*c/std::max(1,evolvePanel.columns(r));
     }
     if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
+    if (mode==Page::sampler && r==2 && musicRow && c==1) return width*2/5;
     if (mode==Page::chain && tools==Dock::chains && r==13 && c==1) return width*2/3;
     if (mode==Page::phrase && tools==Dock::step && r==13) {
       constexpr int units[]={0,3,10,13,20};

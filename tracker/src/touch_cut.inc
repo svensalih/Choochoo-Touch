@@ -297,6 +297,13 @@ static void cutTap(int id,int c) {
     previewBeat(region);
     return;
   } else if (id==E::CutBeat || id==E::CutDone) {
+    if (id==E::CutDone && c) {
+      auto& draft=batch.beatDraft[beatSlot()];
+      if (draft.pending()) return;
+      if (source::borrow(source::library.get(beatSlot(),*src.sample),batch.beats[beatSlot()],draft,true))
+        cutChanged();
+      return;
+    }
     field=id==E::CutBeat ? 6:0;
     return;
   } else if (id==E::CutGridA || id==E::CutGridB) {

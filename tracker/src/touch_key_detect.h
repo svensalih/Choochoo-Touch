@@ -13,6 +13,7 @@ struct Result {
   State state=State::shortClip;
   EvolveKey choices[3]{};
   int count=0;
+  int preferred=0; // keep the existing major/minor list order
 };
 namespace detail {
 constexpr double tau=6.283185307179586;
@@ -188,6 +189,7 @@ inline Result detect(const Input& in,const std::atomic<bool>& cancel) {
   out.choices[0]=key(major);
   out.choices[1]=key(minor);
   out.count=2;
+  out.preferred=top.id==minor ? 1:0;
   for (const auto& candidate:ranked) if (outside(candidate.id)) {
     if (top.score-candidate.score<.052) {
       out.choices[out.count++]=key(candidate.id);

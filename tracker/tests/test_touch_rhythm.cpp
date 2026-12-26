@@ -2011,3 +2011,194 @@ TEST_CASE_FIXTURE(Editor,"Evolve Beat retry distinguishes an estimate, absent pu
   CHECK_FALSE(p.phrases[0].evolve.enabled());
 }
 }
+
+#include "touch_root.h"
+#include "key_fixture.h"
+namespace touch::rhythm_test {
+static int screenSampleSettings,screenInstrument,musicSlot=-1;
+static struct { bool active() const { return false; } } chop;
+static bool projectModified;
+static void silence() {}
+static bool appHasProject() { return true; }
+static bool recording() { return false; }
+static uint64_t editHistoryRevision() { return 0; }
+#include "touch_sample_music.inc"
+
+struct MusicEditor: Editor {
+  Project& project=chipnomadState->project;
+  InstrumentSample& sample=project.instruments[0].chip.sample;
+  MusicEditor() {
+    currentScreen=&screenSampleSettings;
+    source::library.reset();
+    cInstrument=0;
+    projectModified=false;
+    auto& inst=project.instruments[0];
+    getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+    tempo_fixture::Signal clip(8000,8);
+    clip.pulses(120,.125);
+    sample.channels=1; sample.sampleRate=8000; sample.frameCount=clip.s.frameCount;
+    sample.data=static_cast<int16_t*>(calloc(sample.frameCount,sizeof(int16_t)));
+    std::copy(clip.pcm.begin(),clip.pcm.end(),sample.data);
+    sample.rootMidi=62;
+    project.phrases[0].rows[0].instrument=0;
+    batch.mask=1;
+  }
+  ~MusicEditor() {
+    source::library.reset();
+    closeSampleMusic();
+    currentScreen=&screenPhrase;
+  }
+  void finishScan() {
+    for (int i=0;i<5000 && musicDetect;++i) {
+      pollSampleMusic();
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    REQUIRE_FALSE(musicDetect);
+    REQUIRE(sampleMusicCurrent());
+  }
+  void tap(int action,int c=0) {
+    const int row=evolvePanel.rowFor(action);
+    REQUIRE(row>=0);
+    REQUIRE(c<evolvePanel.columns(row));
+    evolveTap(row,c);
+  }
+};
+
+TEST_CASE_FIXTURE(MusicEditor,"Sample music two entry points, decimal values, Cancel and exact loop") {
+  const float clock=project.tickRate;
+  pollSampleMusic();
+  openSampleMusic();
+  finishScan();
+  CHECK(std::abs(int(musicDraft.data.milliBpm)-120000)<100);
+  CHECK_FALSE(sample.music.valid());
+  CHECK_FALSE(projectModified);
+  sampleMusicTap(3,0);
+  sampleMusicTap(14,0);
+  CHECK_FALSE(sample.music.valid());
+  currentScreen=&screenInstrument;
+  openSampleMusic();
+  sampleMusicTap(6,1);
+  CHECK(musicDraft.data.milliBpm==60000);
+  sampleMusicTap(2,0);
+  REQUIRE(musicPad);
+  sampleMusicTap(7,1); sampleMusicTap(6,2); sampleMusicTap(8,0); sampleMusicTap(6,0);
+  sampleMusicTap(10,1);
+  CHECK(musicDraft.data.milliBpm==86400);
+  sampleMusicTap(4,0); sampleMusicTap(5,0); sampleMusicTap(5,1); sampleMusicTap(6,1);
+  sampleMusicTap(10,1);
+  CHECK(musicDraft.data.first==1000);
+  sampleMusicTap(12,1);
+  CHECK(beatFirst==1000);
+  CHECK(beatLast==6556);
+  sampleMusicTap(8,2); sampleMusicTap(10,1);
+  CHECK(sampleMusicFocus(8,2));
+  CHECK(sampleMusicFocus(10,1));
+  sampleMusicTap(14,1);
+  CHECK(projectModified);
+  CHECK(sample.music.key==15);
+  CHECK(sample.music.milliBpm==86400);
+  CHECK(sample.music.first==1000);
+  CHECK(sample.rootMidi==62);
+  CHECK(project.tickRate==clock);
+  CHECK(project.grooveSettings.pitchKey==EvolveKey{});
+  CHECK(std::string(sampleMusicLabel(true))=="86.4 BPM\nDm");
+  currentScreen=&screenSampleSettings;
+  CHECK(std::string(sampleMusicLabel(false))=="86.4 BPM  Dm");
+  projectModified=false;
+  openSampleMusic();
+  sampleMusicTap(14,1);
+  CHECK_FALSE(projectModified);
+  openSampleMusic();
+  sampleMusicTap(3,1);
+  finishScan();
+  CHECK(std::abs(int(musicDraft.data.milliBpm)-120000)<100);
+  sampleMusicTap(14,0);
+  CHECK(sample.music.milliBpm==86400);
+}
+
+TEST_CASE_FIXTURE(MusicEditor,"Sample music provides new Beat defaults but keeps local edits and timing") {
+  using E=EvolvePanel;
+  currentScreen=&screenPhrase;
+  sample.music={source::identity(sample),441,86425,15};
+  openBatch(int(BatchOp::evolve));
+  tap(E::Add); tap(E::Pick+E::Start); tap(E::CutScope,2); tap(E::CutType,2);
+  beatTick();
+  REQUIRE(beatReady(false));
+  CHECK(batch.beats[0].milliBpm==86425);
+  CHECK(batch.beats[0].first==441);
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  sample.music.milliBpm=160000;
+  sample.music.first=80;
+  openBatch(int(BatchOp::evolve));
+  beatTick();
+  CHECK(batch.beats[0].milliBpm==86425);
+  CHECK(batch.beats[0].first==441);
+  int x=0;
+  while (x<400 && evolveHit(E::Start,x,400,800)!=EvolveHit::Name) ++x;
+  REQUIRE(evolveNameGesture(E::Start,x,x,400,800,true,false));
+  tap(E::CutScope,2); tap(E::CutBeat);
+  tap(E::CutDone,1);
+  CHECK(batch.beats[0].milliBpm==160000);
+  CHECK(batch.beats[0].first==80);
+  tap(E::Transport,2);
+  CHECK(project.phrases[0].evolve.beats[0].milliBpm==86425);
+  CHECK(sample.music.milliBpm==160000);
+}
+
+TEST_CASE_FIXTURE(MusicEditor,"Sample music pitch uses a source key only on request, preserving project and root") {
+  using E=EvolvePanel;
+  currentScreen=&screenPhrase;
+  sample.music={source::identity(sample),0,0,15};
+  openBatch(int(BatchOp::evolve));
+  tap(E::Add); tap(E::Pick+E::Pitch); tap(E::PitchKey);
+  CHECK_FALSE(batch.localKey);
+  tap(E::SourceKey);
+  CHECK(batch.localKey);
+  CHECK(batch.phraseKey==EvolveKey{2,EvolveKey::Minor,0});
+  CHECK(project.grooveSettings.pitchKey==EvolveKey{});
+  tap(E::Apply);
+  CHECK(project.phrases[0].evolve.ownKey);
+  CHECK(project.phrases[0].evolve.pitchKey==EvolveKey{2,EvolveKey::Minor,0});
+  CHECK(sample.rootMidi==62);
+}
+
+TEST_CASE_FIXTURE(MusicEditor,"Sample music rejects a stale result and survives chop edits") {
+  source::Library scans;
+  scans.request(0,sample);
+  sample.data[111]^=123;
+  for (int i=0;i<3000 && scans.working(0,source::identity(sample));++i) {
+    CHECK_FALSE(scans.poll(project));
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  CHECK(scans.get(0,sample).pulse==beat::Idle);
+  sample.music={source::identity(sample),10,97225,22};
+  sample.slice=8;
+  sample.sliceBounds[1]=500;
+  CHECK(scans.get(0,sample).saved);
+  openSampleMusic();
+  sample.trimFirst=32; sample.trimLast=500;
+  CHECK_FALSE(scans.get(0,sample).saved);
+  pollSampleMusic();
+  CHECK(musicSlot==-1);
+  openSampleMusic();
+  finishScan();
+  CHECK(musicDraft.pulse==beat::Short);
+  CHECK(!musicDraft.data.key);
+}
+
+TEST_CASE("Sample music keeps both major and minor candidates and uses the strongest suggestion") {
+  for (int id=1;id<=24;++id) CHECK(source::keyCode(source::keyOf(id))==unsigned(id));
+  CHECK(source::keyCode(EvolveKey{})==0);
+  key_fixture::PCM audio;
+  const std::atomic<bool> stop(false);
+  for (int id:{0,2,12,14}) {
+    audio.fill(id);
+    auto keys=music::detect(music::Input::copy(audio.s),stop);
+    REQUIRE(keys.count>=2);
+    CHECK(keys.choices[0].scale==EvolveKey::Major);
+    CHECK(keys.choices[1].scale==EvolveKey::Minor);
+    CHECK(source::keyCode(keys.choices[keys.preferred])==unsigned(id+1));
+  }
+}
+}

@@ -8,6 +8,23 @@ static const char* pitchScale(int index) {
   static constexpr const char* names[]={"Free","Chromatic","Major","Minor","Major Pent","Minor Pent","Blues","Custom"};
   return names[index];
 }
+// Only offer a shortcut when the selected pitch rows name one source.
+static int pitchSourceSlot() {
+  const auto& p=chipnomadState->project;
+  const auto& ph=p.phrases[batchPhrase];
+  int slot=-1;
+  for (int i=0;i<ph.steps();++i) if (batch.evolvePitchRows.has(i)) {
+    const auto n=ph.rows[i].instrument;
+    if (n>=PROJECT_MAX_INSTRUMENTS || p.instruments[n].type!=InstrumentType::Sample ||
+        (slot>=0 && slot!=n)) return -1;
+    slot=n;
+  }
+  return slot;
+}
+static source::Result pitchSource(int slot) {
+  if (slot<0) return {};
+  return source::library.get(slot,chipnomadState->project.instruments[slot].chip.sample);
+}
 static void layoutPitchKey(EvolvePanel& panel) {
   using E=EvolvePanel;
   panel.append(E::KeyBack);
@@ -20,12 +37,14 @@ static void layoutPitchKey(EvolvePanel& panel) {
   panel.append(E::ScalesC);
   const bool copied=music::copiedKey.available(chipnomadState->project);
   if (copied) panel.append(E::CopiedKey);
+  const bool fromSample=pitchSource(pitchSourceSlot()).data.key!=0;
+  if (fromSample) panel.append(E::SourceKey);
   if (batch.selectedKey().scale==EvolveKey::Custom) {
-    if (!copied) panel.append(E::CustomLabel);
+    if (!copied && !fromSample) panel.append(E::CustomLabel);
     panel.append(E::CustomA);
     panel.append(E::CustomB);
   }
-  panel.append(E::KeyHint);
+  if (panel.size+4<=E::capacity) panel.append(E::KeyHint);
   panel.append(E::Switches);
   panel.append(E::Apply);
   panel.append(E::Transport);
@@ -69,6 +88,14 @@ static const char* pitchKeyText(int id,int c) {
     snprintf(buf,sizeof(buf),"Inherit   %s %s",global.scale ? pitchNote(global.root):"",pitchScale(global.scale));
     return buf;
   }
+  if (id==E::SourceKey) {
+    const int slot=pitchSourceSlot();
+    const auto value=pitchSource(slot);
+    if (!value.data.key) return "";
+    const auto k=source::keyOf(value.data.key);
+    snprintf(buf,sizeof(buf),"Use I%02d %s%s %s in Ph",slot,value.saved ? "":"~",pitchNote(k.root),pitchScale(k.scale));
+    return buf;
+  }
   if (id==E::CopiedKey) {
     const auto& clip=music::copiedKey;
     snprintf(buf,sizeof(buf),"Paste %02d %s %s to Ph",clip.slot,pitchNote(clip.key.root),pitchScale(clip.key.scale));
@@ -92,7 +119,12 @@ static bool pitchKeyFocus(int id,int c) {
 static void pitchKeyTap(int id,int c) {
   using E=EvolvePanel;
   if (id==E::PitchKey || id==E::KeyBack) { evolvePanel.keyOpen=id==E::PitchKey; return; }
-  if (id==E::CopiedKey) {
+  if (id==E::SourceKey) {
+    const auto value=pitchSource(pitchSourceSlot());
+    if (!value.data.key) return;
+    batch.setScope(true);
+    batch.phraseKey=source::keyOf(value.data.key);
+  } else if (id==E::CopiedKey) {
     if (!music::copiedKey.available(chipnomadState->project)) {
       screenMessage(MESSAGE_TIME,"Sample changed");
       return;

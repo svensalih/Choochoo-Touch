@@ -166,6 +166,20 @@ int main() {
     touch::rootShortcut=true;
     assert(instruments.columnsAt(2)==3);
     assert(instruments.hit(l.width/2,instruments.y(2))==117);
+    touch::musicRow=true;
+    assert(instruments.columnsAt(2)==4);
+    touch::Surface waveInfo{l.width,l.height,Page::sampler};
+    assert(waveInfo.columnsAt(2)==2);
+    assert(waveInfo.hit(l.width*3/4,waveInfo.y(2))==117);
+    touch::Surface info{l.width,l.height,Page::sampleInfo};
+    for (bool pad:{false,true}) {
+      touch::musicPad=pad;
+      for (int r=0;r<15;++r) for(int c=0;c<info.columnsAt(r);++c) {
+        auto box=info.bounds(r,c);
+        assert(info.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+      }
+    }
+    touch::musicPad=touch::musicRow=false;
     touch::rootShortcut=false;
     assert(instruments.columnsAt(2)==2);
     touch::soundGroup=touch::SoundGroup::root;

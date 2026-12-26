@@ -88,6 +88,14 @@ static void beatTick() {
     const auto signature=sampleMotion::onsetSource(s);
     if (b.source!=signature) { b={signature,sampleFirst(s),0}; d={}; }
     if (d.state!=beat::Queued && (b.valid() || d.state!=beat::Idle)) continue;
+    if (!b.valid() && d.state==beat::Idle) {
+      auto value=source::library.get(slot,s);
+      if (source::borrow(value,b,d)) {
+        rhythmDirty=true;
+        touchInvalidate();
+        continue;
+      }
+    }
     d.state=beat::Working;
     task.start(s,batchPhrase,slot,signature);
     touchInvalidate();
@@ -123,7 +131,13 @@ static const char* beatText(const CutSource& src,int id,int c) {
   const auto state=draft.state;
   if (id==E::CutGridA || id==E::CutGridB) return beatDivision(1u<<(c+3*(id==E::CutGridB)));
   if (id==E::CutRatio) return c==0?"Half":c==1?"Detect":"Double";
-  if (id==E::CutDone) return "< Back to Beat";
+  if (id==E::CutDone) {
+    if (!c) return "< Beat";
+    const auto value=source::library.get(slot,s).data;
+    if (!value.milliBpm) return "";
+    snprintf(buf,sizeof(buf),"Use %.1f BPM",value.milliBpm/1000.);
+    return buf;
+  }
   if (id==E::CutListen) return "Hear beat 1";
   if (id==E::CutBeatInfo) {
     if (draft.pending()) return "Analysing tempo...";
