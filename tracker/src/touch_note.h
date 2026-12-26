@@ -28,6 +28,7 @@ inline int tapInstrument(const Project& p,const PhraseRow& row,int selected,int 
 }
 
 inline void writeNote(PhraseRow& step, int note, int instrument) {
+  if (step.note!=note) { step.dynamics.cut={}; step.dynamics.held={}; }
   step.dynamics.rest=0;
   step.note=note;
   if (step.instrument==EMPTY_VALUE_8) step.instrument=instrument;
@@ -70,6 +71,7 @@ inline bool writeChop(PhraseRow& row,int index,int instrument,int length) {
     if (!lane && fx.command==FX_ID_EMPTY) lane=&fx;
   }
   if (index>=length && !lane) return false;
+  row.dynamics.cut={}; row.dynamics.held={};
   if (index>=length) *lane={fxSLI,uint8_t(index+1)};
   else if (lane && lane->command==fxSLI) lane->value=0;
   writeNote(row,index<length ? index:0,instrument);

@@ -114,6 +114,13 @@ inline WaveArea waveArea(int width) {
   const int grip=metrics ? int(metrics&65535):width*12/100;
   return {margin,std::max(1,width-2*margin),std::clamp(grip,1,std::max(1,width/4))};
 }
+struct CutGraphData {
+  const int16_t* pcm=nullptr;
+  int channels=0;
+  uint32_t first=0,last=0,left=0,right=0,heard=0,end=0;
+  uint32_t boundaries[128]{},count=0;
+};
+CutGraphData cutGraph();
 struct WaveHandles {
   int start=-1,end=-1,loop=-1,active=-1;
 };
@@ -155,11 +162,15 @@ struct EvolvePanel {
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
     Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
-    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint, Pick // Pick + parameter ID
+    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint,
+    CutBack, CutScope, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
+    CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
   bool picking=false,classic=false,keyOpen=false;
+  bool cutOpen=false,cutHit=false;
+  int cutField=0,cutUnits=0;
   void append(int action) {
     if (size<capacity) actions[size++]=action;
   }
@@ -172,6 +183,10 @@ struct EvolvePanel {
   int columns(int row) const {
     switch (action(row)) {
     case -1: return 0;
+    case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;
+    case CutMotion2: return cutHit?3:2;
+    case CutBack: case CutEdges: case CutEnter: return 2;
+    case CutUnit: return cutUnits;
     case Motion: return classic ? 4:3;
     case RootA: case RootB: case CustomA: case CustomB: return 6;
     case KeyScope: case ScalesC: return 2;

@@ -207,6 +207,9 @@ class EvolveMemory {
     int pitchCents;
     uint32_t rate;
     int phrase;
+    SampleCut cut;
+    int row;
+    bool report;
   };
   PendingStart pendingStart[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
@@ -257,6 +260,13 @@ class EvolveMemory {
       const auto& e=p.phrases[id].evolve;
       if (!e.enabled()) continue;
       display.phrasePlusOne=id+1;
+      if (e.range.active() && !e.bypass) {
+        display.pattern=e.range;
+        if (previous.phrasePlusOne==display.phrasePlusOne && previous.pattern==e.range) {
+          memcpy(display.cuts,previous.cuts,sizeof(display.cuts));
+          display.cutRevision=previous.cutRevision;
+        }
+      }
       if (e.startMs && !e.bypass && previous.phrasePlusOne==display.phrasePlusOne)
         display.lastStartPlusOne=previous.lastStartPlusOne;
       display.ticks=e.timeAt(elapsed[t][id]);
@@ -286,6 +296,10 @@ class EvolveMemory {
   void cancelStart(int t) {
     if (t<PROJECT_MAX_TRACKS) { pendingStart[t]={}; pendingMemory[t]=0; }
   }
+  int ageSlice(int t,const InstrumentSample& s,int fallback) const {
+    if (t>=PROJECT_MAX_TRACKS || !pendingStart[t].cut.valid()) return fallback;
+    return int(sampleMotion::sliceAt(s,pendingStart[t].cut.first));
+  }
   void trigger(SampleVoice& voice,int t,ChipNomadState& state) {
     // All gain contributors have staged their values. Commit at noteOn,
     // including Drift's split callback. A cancelled launch spends nothing.
@@ -303,7 +317,12 @@ class EvolveMemory {
     }
     const auto request=pendingStart[t];
     cancelStart(t);
-    const auto frames=voice.noteOn(request.start,request.pitchCents);
+    const auto frames=voice.noteOn(request.start,request.pitchCents,request.cut);
+    if (request.report && active[t].phrasePlusOne==request.phrase+1 && request.cut.valid() &&
+        voice.active() && voice.playbackFrame()==request.cut.first) {
+      active[t].cuts[request.row]=request.cut;
+      ++active[t].cutRevision;
+    }
     if (request.start.amountMs && active[t].phrasePlusOne==request.phrase+1)
       active[t].lastStartPlusOne=uint16_t(1+(uint64_t(frames)*10000+request.rate/2)/request.rate);
   }
@@ -319,7 +338,7 @@ class EvolveMemory {
     return trim*evolveMultiplier(e,group,row,atAttack(t,id,0));
   }
   struct AttackGain { float voice=1.f, source=1.f; };
-  AttackGain attack(Project& p,int t,const PlaybackTrackState& track,const PlaybackState& playback) {
+  AttackGain attack(Project& p,int t,const PlaybackTrackState& track,const PlaybackState& playback,unsigned original) {
     const int id=soundingPhrase(p,track,t);
     if (id<0) return {};
     const auto& ph=p.phrases[id];
@@ -330,15 +349,15 @@ class EvolveMemory {
         track.livePosition<ph.steps() && interactionHit(p,track,t))
       pendingMemory[t]=uint16_t(id+1);
     const AttackGain trim{row.trim(),row.sourceTrim()};
-    const bool live=(e.velocity || e.startMs || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
-    const bool fixed=row.dynamics.startMicros && evolveStartEligible(p,row);
+    const bool live=(e.velocity || e.starts() || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
+    const bool fixed=(row.dynamics.startMicros || row.dynamics.cut.valid()) && evolveStartEligible(p,row);
     const bool pitched=row.dynamics.pitchCents && evolvePitchEligible(p,row);
     if (!live && !fixed && !pitched) return trim;
     auto& group=groups[t];
     if (live && group.phrase!=id) group.prepare(p,id);
     for (auto table:{track.note.instrumentTable.tableIdx,track.note.auxTable.tableIdx})
       if (table!=EMPTY_VALUE_8 && !tableIsEmpty(&p,table)) return trim;
-    const bool moving=live && e.startMs && group.startPosition[track.liveStep];
+    const bool moving=live && e.starts() && group.startPosition[track.liveStep];
     const bool tune=live && e.pitchCents && group.pitchPosition[track.liveStep];
     if ((fixed || moving || pitched || tune) &&
         track.chordVoiceCount==1 && !track.note.layerGainActive && !track.midiPending &&
@@ -357,7 +376,14 @@ class EvolveMemory {
       }
       if (clean) {
         SampleStart start{};
+        SampleCut cut{};
+        const auto& sample=p.instruments[row.instrument].chip.sample;
         if (!track.note.fx[fxSPT].isOn) {
+          if ((moving && e.range.active()) || (fixed && row.dynamics.cut.valid())) {
+            cut=sampleMotion::resolve(sample,row,original,e,
+                moving?group.startPosition[track.liveStep]:0,group.startCount,
+                track.liveStep,elapsed[t][id],track.liveGrid,p.tickRate);
+          }
           if (moving) start=evolveSampleStart(e,group,track.liveStep,elapsed[t][id]);
           if (fixed) start.baseMicros=row.dynamics.startMicros;
         }
@@ -374,7 +400,9 @@ class EvolveMemory {
         }
         const int movement=tune ? evolvePitch(e,group,track.liveStep,elapsed[t][id]):0;
         const int cents=combinedPitch(pitched ? row.dynamics.pitchCents:0,movement);
-        pendingStart[t]={start,cents,p.instruments[row.instrument].chip.sample.sampleRate,id};
+        if (cut.valid()) start={};
+        pendingStart[t]={start,cents,sample.sampleRate,id,cut,track.liveStep,
+                         moving && e.range.active()};
       }
     }
     if (!live) return trim;
@@ -4423,7 +4451,7 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
       const auto multiplier=sequenced ?
-        state->audioCommands->evolve.attack(*project,trackIdx,*track,*playback):EvolveMemory::AttackGain{};
+        state->audioCommands->evolve.attack(*project,trackIdx,*track,*playback,sampleRegion(*track,0,sliceCount)):EvolveMemory::AttackGain{};
       if (sequenced && interaction.listens(trackIdx) && sequencedInteractionHit(state,trackIdx))
         interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier.voice,multiplier.source);
       for (int slot=0;slot<track->chordVoiceCount;++slot) {
@@ -4446,7 +4474,8 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         const bool attack=track->note.noteTriggered;
         if (!attack && (!age.timed || !age.amount)) continue;
         // A held voice retains the region selected at note-on, even under pitch FX.
-        const int region=attack ? int(sampleRegion(*track,slot,sliceCount)):voices[slot]->ageRegion(sample);
+        const int region=attack ? state->audioCommands->evolve.ageSlice(
+          trackIdx,*sample,sampleRegion(*track,slot,sliceCount)):voices[slot]->ageRegion(sample);
         if (unsigned(region)>=PROJECT_SAMPLE_MAX_SLICES || (attack && !track->note.volume)) continue;
         regions[slot]=uint8_t(region);
         const auto saved=held.hit[trackIdx][region];

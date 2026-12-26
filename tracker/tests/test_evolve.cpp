@@ -3897,3 +3897,155 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch keeps all 128 hits, respects Cycle and
   std::remove(path);
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve cuts share a bounded source window across motions, tempos and SLI 128") {
+  using namespace sampleMotion;
+  using P=StartPattern;
+  CHECK(duration(480,true,800,48000,48000)==18000);
+  CHECK(duration(480,true,1200,48000,48000)==12000);
+  CHECK(duration(150000,false,800,48000,48000)==7200);
+  CHECK(duration(480,true,800,48000,4)==4);
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  auto& row=ph.rows[0];
+  auto& a=p.instruments[0].chip.sample;
+  auto& e=ph.evolve;
+  e.select(0,true);
+  auto get=[&](uint64_t grid){return resolve(a,row,0,e,1,1,0,96,grid,p.tickRate);};
+  e.range={100000,900000,10000,P::Whole,2,100,0,1};
+  const auto original=get(1);
+  REQUIRE(original.valid());
+  CHECK(original==get(1));
+  CHECK_FALSE(original==get(2));
+  e.range.eachHit=0;
+  CHECK(get(1)==get(2));
+  for (int i=1;i<=5;++i) {
+    e.range.motion=i;
+    for (unsigned j=0;j<128;++j) {
+      auto cut=resolve(a,row,0,e,j+1,128,j,j,123,p.tickRate);
+      REQUIRE(cut.valid());
+      CHECK(cut.first>=72);
+      CHECK(cut.last<=648);
+      CHECK(cut.last-cut.first==80);
+    }
+  }
+  e.range={0,5000,0,P::Current,5,100,1,0};
+  CHECK(get(0).first==360);
+  e.range={0,45000,0,P::Current,5,100,0,0};
+  CHECK(get(0).first==360);
+  CHECK(get(0).last==720);
+  e.range={1,128,0,P::Chops,5,100,0,0};
+  CHECK_FALSE(get(0).valid());
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  REQUIRE(touch::writeChop(row,127,0,p.pitchTable.length));
+  CHECK(originalIndex(a,p.instruments[0],row,p.pitchTable.length,0)==127);
+  auto last=get(0);
+  REQUIRE(last.valid());
+  CHECK(sliceAt(a,last.first)==127);
+  CHECK(last.last==720);
+  e.frozen=1;
+  CHECK_FALSE(get(0).valid());
+  row.dynamics.held=last;
+  CHECK(get(1)==last);
+  a.data[0]++;
+  CHECK_FALSE(get(1).valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Free Chop is heard, reported, frozen and written as an independent fixed Phrase") {
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.range={500000,1000000,20000,StartPattern::Whole,2,100,0,1};
+  begin();
+  auto samples=ticks(1);
+  const auto now=read();
+  REQUIRE(now.pattern==e.range);
+  REQUIRE(now.cutRevision>0);
+  auto heard=now.cuts[0];
+  CHECK(heard.first==360);
+  CHECK(heard.last==520);
+  CHECK(std::any_of(samples.begin(),samples.end(),[](float v){return std::abs(v)>.001f;}));
+  CHECK_FALSE(s->sampleVoices[0][0]->active());
+  EvolveSettings frozen=e;
+  frozen.frozen=1;
+  frozen.frozenTick=96;
+  Phrase copy{};
+  REQUIRE(renderFrozenPhrase(p,0,frozen,copy,0,nullptr,0,now.cuts));
+  CHECK(copy.rows[0].dynamics.cut==heard);
+  CHECK_FALSE(copy.evolve.enabled());
+  CHECK_FALSE(ph.rows[0].dynamics.cut.valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve CCT 35 saves active, frozen and printed windows, validates and downgrades") {
+  const char* path="build/tests/cut35.cct";
+  EvolveRig other;
+  hit(0,0,false);
+  hit(1,0,false);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1};
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  CHECK(save().find("Module 35.0")!=std::string::npos);
+  CHECK(other.p.phrases[0].evolve.range==e.range);
+  const SampleCut fixed{50,510,4000000001u};
+  p.phrases[1].rows[0].dynamics.cut=fixed;
+  e.frozen=1;
+  ph.rows[0].dynamics.held=fixed;
+  const auto text=save();
+  CHECK(other.p.phrases[0].rows[0].dynamics.held==fixed);
+  CHECK(other.p.phrases[1].rows[0].dynamics.cut==fixed);
+  auto reject=[&](const std::string& str,const std::string& bad) {
+    auto broken=text;
+    auto at=broken.find(str);
+    REQUIRE(at!=std::string::npos);
+    broken.replace(at,str.size(),bad);
+    std::ofstream(path,std::ios::binary)<<broken;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(other.p.phrases[1].rows[0].dynamics.cut==fixed);
+  };
+  reject("windows 2","windows 1");
+  reject("50 510","510 50");
+  reject("4000000001","4294967296");
+  reject("1000000 480","1000001 480");
+  e={};
+  ph.rows[0].dynamics.held={};
+  CHECK(save().find("Module 35.0")!=std::string::npos);
+  p.phrases[1].rows[0].dynamics.cut={};
+  CHECK(save().find("Module 35.0")==std::string::npos);
+  std::remove(path);
+}
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve cuts hold both endpoints through live reconfiguration until retrigger") {
+  auto& a=p.instruments[0].chip.sample;
+  SampleVoice voice{};
+  voice.init(8000);
+  voice.configure(&a,0,1,100,0,255,0,16000,0);
+  voice.noteOn({},0,{320,600,1});
+  REQUIRE(voice.playbackFrame()==320);
+  float pcm[1500]{};
+  voice.render(pcm,100);
+  CHECK(voice.playbackFrame()==420);
+  voice.configure(&a,0,.7f,100,0,255,0,16000,0,-1,-1,-1,-1,-1,4,0);
+  voice.render(pcm,100);
+  CHECK(voice.active());
+  CHECK(voice.playbackFrame()==520);
+  voice.render(pcm,120);
+  CHECK_FALSE(voice.active());
+  voice.noteOn();
+  CHECK(voice.playbackFrame()==0);
+  // The new four-way split ends at 180. The existing 3 ms de-click
+  // tail continues for 24 frames at 8 kHz without reading past that cut.
+  voice.render(pcm,179);
+  CHECK(voice.playbackFrame()==179);
+  voice.render(pcm,26);
+  CHECK_FALSE(voice.active());
+}

@@ -46,6 +46,13 @@ inline bool evolveStartEligible(Project& project,const PhraseRow& row) {
   return s.sampleRate && s.speedPercent==100 && s.start<s.end && evolveVelocityEligible(project,row);
 }
 
+inline bool startSupports(const Project& project,const PhraseRow& row,const StartPattern& pattern) {
+  if (pattern.scope!=StartPattern::Chops) return true;
+  if (row.instrument>=PROJECT_MAX_INSTRUMENTS) return false;
+  const auto& inst=project.instruments[row.instrument];
+  return inst.type==InstrumentType::Sample && pattern.low<=sampleDecodeSliceCount(inst.chip.sample.slice);
+}
+
 // A row Pitch FX supplies the base tuning. Only remove it from this
 // eligibility check, never from playback or the existing Start ranking.
 inline bool evolvePitchEligible(Project& project,const PhraseRow& row) {
@@ -216,8 +223,8 @@ struct EvolveGroup {
       timingPosition[i]=position[i] || (slice && settings.timingMode) ? ++timingCount:0;
       pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
           ? ++pitchCount:0;
-      const bool sample=(settings.startMs || settings.memory) && selected && evolveStartEligible(project,ph.rows[i]);
-      startPosition[i]=settings.startMs && sample ? ++startCount:0;
+      const bool sample=(settings.starts() || settings.memory) && selected && evolveStartEligible(project,ph.rows[i]);
+      startPosition[i]=settings.starts() && sample && startSupports(project,ph.rows[i],settings.range) ? ++startCount:0;
       memoryPosition[i]=settings.memory && sample ? ++memoryCount:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
     }
@@ -417,6 +424,8 @@ inline float combinedTimingMs(const PhraseRow& row,const EvolveSettings& e,float
   return std::clamp(row.dynamics.micros*.001f+offset,-limit,limit);
 }
 
+#include "evolve_cut.h"
+
 // Only plain sample hits or a single SLI reach this path. Resolve the
 // source window for the selected Chain occurrence, using the same unsigned
 // transpose, pitch clamp and explicit slice precedence as the player.
@@ -437,7 +446,7 @@ inline uint32_t evolveStartFrames(const Project& p,const PhraseRow& row,int tran
 // Evaluate the editor draft, which may have a different selection and settings
 // from the committed phrase. Only the reachable source rows are materialized.
 inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result,int transpose=0,
-                               const EvolveKey* key=nullptr,int track=-1) {
+                               const EvolveKey* key=nullptr,int track=-1,const SampleCut* captured=nullptr) {
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e,transpose,key,track);
@@ -450,12 +459,20 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
     auto& d=row.dynamics;
     if (group.pitchPosition[i])
       d.pitchCents=int16_t(combinedPitch(d.pitchCents,evolvePitch(e,group,i,e.frozenTick)));
-    if (group.startPosition[i]) {
+    if (group.startPosition[i] && e.range.active()) {
+      const auto& inst=p.instruments[row.instrument];
+      const auto& s=inst.chip.sample;
+      auto original=sampleMotion::originalIndex(s,inst,row,p.pitchTable.length,transpose);
+      auto cut=sampleMotion::resolve(s,row,original,e,group.startPosition[i],group.startCount,i,
+        e.frozenTick,0,p.tickRate,captured?captured+i:nullptr);
+      if (cut.valid()) {d.cut=cut;d.startMicros=0;}
+    } else if (group.startPosition[i] && !d.cut.valid()) {
       auto start=evolveSampleStart(e,group,i,e.frozenTick);
       start.baseMicros=d.startMicros;
       const auto frames=evolveStartFrames(p,row,transpose,start);
       d.startMicros=SampleStart::micros(frames,p.instruments[row.instrument].chip.sample.sampleRate);
     }
+    d.held={};
     if (group.timingPosition[i] && e.timing) {
       const float timing=evolveTimingMs(e,group,i,e.frozenTick,p.tickRate);
       d.micros=int32_t(std::lround(1000.*combinedTimingMs(row,e,timing)));

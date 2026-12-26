@@ -2,6 +2,7 @@
 #define __CHIPNOMAD_LIB__PROJECT_H__
 
 #include "drift.h"
+#include "sample_cut.h"
 #include <stdio.h>
 #include <stdint.h>
 #include "project_instruments.h"
@@ -481,9 +482,12 @@ struct StepDynamics {
   // Zero reuses gain, including all projects predating CCT 31.
   uint16_t sourceGain;
   uint8_t wideTiming; // Preserve the extended scheduler on printed short shifts.
+  SampleCut cut;  // A printed decision, independent of Evolve bypass.
+  SampleCut held; // Latest heard decision for a frozen source row.
+  void resetStart() { cut={}; held={}; startMicros=0; }
   static constexpr int maxMicros=20000000;
 
-  bool any() const { return micros || gain || rest || startMicros || pitchCents; }
+  bool any() const { return micros || gain || rest || startMicros || pitchCents || cut.valid() || held.valid(); }
   int level() const {
     const int v=(uint32_t(input)*gain+32767u)/65535u;
     return v ? v:1;
@@ -554,6 +558,8 @@ struct EvolveSettings {
   // Same five motion IDs as Timing. Legacy (0) ignores project keys.
   uint8_t pitchMode, ownKey;
   EvolveKey pitchKey;
+  StartPattern range;
+  bool starts() const { return startMs || range.active(); }
   EvolveKey key(EvolveKey global) const {
     return !pitchMode ? EvolveKey{}:ownKey ? pitchKey:global;
   }
@@ -566,7 +572,7 @@ struct EvolveSettings {
   static constexpr int maxMemory=75;
   static constexpr int maxPitch=1200;
   static constexpr int maxTimingMs=250;
-  bool enabled() const { return velocity || timing || activity || startMs || pitchCents || memory; }
+  bool enabled() const { return velocity || timing || activity || starts() || pitchCents || memory; }
   float memoryGain(float load) const { return bypass ? 1.f:1.f-load*(memory*.01f); }
   bool followsVelocity() const { return activity && velocity && followVelocity; }
   uint32_t timeAt(uint32_t ticks) const { return frozen ? frozenTick:ticks; }

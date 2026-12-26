@@ -241,6 +241,10 @@ void directTick(unsigned now) {
 }
 
 bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned now) {
+#ifdef ANDROID_BUILD
+  if (evolveMenu && evolvePanel.cutOpen && page()==Page::batch &&
+      cutContact(event,finger,x,y,w,h)) return true;
+#endif
   using G=DirectGesture;
   auto& g=direct;
   if (event==Contact::down && g.kind==G::idle) {

@@ -2239,6 +2239,7 @@ bool writeBatch(touch::Batch& b,int instrument) {
       p.grooveSettings.pitchKey=b.projectKey;
     }
     p.phrases[phraseIdx].evolve=b.evolveValues(false);
+    b.setHeldCuts(p.phrases[phraseIdx]);
   } else if (b.editsGroove()) {
     if (!editHistoryCapture(EditObject::groove)) return false;
     b.setGroove(p.grooveSettings,*pSongTrack);
@@ -2306,7 +2307,10 @@ void touchEditStep(int action,int value) {
   if (action==1) step=copied;
   if (action==2) { Phrase blank; phraseClear(&blank); step=blank.rows[0]; }
   if (action==3) step.setLevel(value==EMPTY_VALUE_16 ? EMPTY_VALUE_16 : std::clamp(value,0,127));
-  if (action==4) step.instrument=value;
+  if (action==4) {
+    if (step.instrument!=value) { step.dynamics.cut={}; step.dynamics.held={}; }
+    step.instrument=value;
+  }
   if (action==5 || action==6) {
     if (action==5) {
       if (!touchTapNote(step,value)) {
@@ -2336,7 +2340,7 @@ void touchEditStep(int action,int value) {
     chipnomadState->project.phrases[phraseIdx].evolve.remove(row);
   if (action==8) { step.timing=std::clamp(value,-5,5); step.dynamics.micros=0; step.dynamics.wideTiming=0; }
   if (action==10) step.dynamics.rest=0;
-  if (action==11) step.dynamics.startMicros=0;
+  if (action==11) step.dynamics.resetStart();
   if (action==12) step.dynamics.pitchCents=0;
   projectModified=1;
   canonicalFinishEdit();

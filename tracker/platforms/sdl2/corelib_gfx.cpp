@@ -1984,6 +1984,50 @@ static void panelText(SDL_Rect box,const char* text,int color,bool left=false,bo
   }
 }
 
+// The edit page can show any selected row, independently of the sampler.
+// Bound the preview to 32 probes per pixel, even for long recordings.
+static void drawTouchCut(const touch::Surface& panel) {
+  const auto a=touch::cutGraph();
+  if (!a.pcm || a.first>=a.last) return;
+  const auto rail=touch::waveArea(physicalW);
+  const int y=panel.y(2),h=panel.y(6)-y;
+  const int grip=std::max(4,rail.grip/5);
+  auto paint=[&](int x,int top,int width,int height,int color) {
+    SDL_Rect rect{x,top,width,height};
+    setColor(color);
+    SDL_RenderFillRect(renderer,&rect);
+  };
+  auto frame=[&](int i){return a.first+uint32_t(uint64_t(i)*(a.last-a.first)/rail.width);};
+  for (int i=0;i<rail.width;++i) {
+    const auto f=frame(i),end=std::max(f+1,frame(i+1));
+    const bool lit=f<a.right && end>a.left;
+    const bool playing=f<a.end && end>a.heard;
+    const int x=rail.left+i;
+    if (lit || playing) paint(x,y,1,h,playing?0x704e22:touch::panel);
+    int peak=0;
+    for (uint64_t j=f;j<end;j+=1+(end-f-1)/32)
+      for (int c=0;c<a.channels;++c)
+        peak=std::max(peak,std::abs(int(a.pcm[j*a.channels+c])));
+    const int amp=peak*(h/2)/32768;
+    paint(x,y+h/2-amp,1,2*amp+1,playing?touch::bright:lit?touch::amber:touch::line);
+  }
+  auto marker=[&](uint32_t f,int side) {
+    if (f<a.first || f>a.last) return;
+    const int x=rail.left+int(uint64_t(f-a.first)*(rail.width-1)/(a.last-a.first));
+    paint(x,y,side?2:1,h,side?touch::bright:0xffffff);
+    if (side) paint(x-grip/2,side<0?y:y+h-grip,grip,grip,touch::bright);
+  };
+  for (uint32_t i=0;i<a.count;++i) {
+    const auto f=a.boundaries[i];
+    if (f<a.first || f>a.last) continue;
+    const int x=rail.left+int(uint64_t(f-a.first)*(rail.width-1)/(a.last-a.first));
+    paint(x,y,1,h,touch::line);
+  }
+  marker(a.left,-1);
+  marker(a.right,1);
+  if (a.heard<a.end) { marker(a.heard,0); marker(a.end,0); }
+}
+
 // Paint in the same window coordinates used by the Trim and Chop gestures.
 // The bitmap is cached by the sample editor. No PCM scan on the render path.
 static void drawTouchWave(const touch::Surface& panel) {
@@ -2250,6 +2294,7 @@ static void drawTouchPanel() {
     }
   }
   if (full.mode==touch::Page::batch && touch::eqMenu) drawTouchEQ(full);
+  if (full.mode==touch::Page::batch && touch::evolveMenu && touch::evolvePanel.cutOpen) drawTouchCut(full);
   if (full.mode==touch::Page::sampler) drawTouchWave(full);
   if (expanded) {
     extern const char* screenGetActiveMessage();

@@ -1671,3 +1671,56 @@ TEST_CASE_FIXTURE(Editor,"Musical Key paste targets only the Evolve Pitch phrase
   CHECK(ph.evolve.pitchKey==key);
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Sample Start opens the same draft for Whole Sample, All Chops and Current") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.channels=1; a.sampleRate=8000; a.frameCount=16000;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  a.slice=sampleEncodeSlice(sliceModeEqual,8);
+  auto& ph=p.phrases[0];
+  REQUIRE(writeChop(ph.rows[0],2,0,p.pitchTable.length));
+  batch.mask=1;
+  openBatch(int(BatchOp::evolve));
+  auto tap=[&](int id,int c=0) {
+    int r=evolvePanel.rowFor(id);
+    REQUIRE(r>=0);
+    REQUIRE(c<evolvePanel.columns(r));
+    evolveTap(r,c);
+  };
+  tap(E::Add); tap(E::Pick+E::Start);
+  tap(E::CutScope,2);
+  REQUIRE(evolvePanel.cutOpen);
+  CHECK(evolvePanel.size==15);
+  CHECK(cutGraph().last==16000);
+  CHECK(std::string(cutFreezeLabel())=="Freeze 0/1");
+  auto plan=hear().phrase.evolve.range;
+  CHECK(plan.length==480);
+  CHECK(plan.eachHit==1);
+  tap(E::CutUnit,2);
+  CHECK(hear().phrase.evolve.range.length==uint32_t(std::lround(480.*625000./cutBPM())));
+  tap(E::CutUnit);
+  tap(E::CutKeys1); tap(E::CutKeys2,1); tap(E::CutKeys4,1); tap(E::CutEnter,1);
+  CHECK(hear().phrase.evolve.range.length==150000);
+  const auto left=waveArea(400).left;
+  CHECK(cutContact(Contact::down,4,left,160,400,800));
+  CHECK(cutContact(Contact::motion,4,200,160,400,800));
+  CHECK(cutContact(Contact::up,4,200,160,400,800));
+  CHECK(hear().phrase.evolve.range.low==500000);
+  tap(E::CutScope,1);
+  CHECK(hear().phrase.evolve.range.high==8);
+  CHECK(cutGraph().count==7);
+  tap(E::CutScope,0);
+  CHECK(cutGraph().last-cutGraph().first==2000);
+  tap(E::CutUnit,1);
+  CHECK(hear().phrase.evolve.range.high==400);
+  tap(E::CutBack);
+  CHECK_FALSE(evolvePanel.cutOpen);
+  tap(E::Transport,2);
+  CHECK_FALSE(ph.evolve.enabled());
+}
+}

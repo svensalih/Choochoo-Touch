@@ -76,6 +76,7 @@ void SampleVoice::init(float outputSampleRate) {
   timeStretch_ = 1.0f;
   granular_ = false;
   grainExhausted_ = false;
+  pinned_=false; configuredFirst_=configuredLast_=0;
   startFrame_ = 0;
   endFrame_ = 0;
   active_ = false;
@@ -418,6 +419,7 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
                             uint8_t sliceIndex, uint8_t stretchMode, float tickRateHz,
                             uint8_t speedAlgorithm, uint8_t forceReverse, uint8_t loopStart,
                             uint8_t xfade, bool filterFX) {
+  if (sample_!=sample || !sample || configuredPCM_!=sample->data) pinned_=false;
   sample_ = sample;
   configuredPCM_=sample ? sample->data:nullptr;
   post_.setGain(gain);
@@ -440,8 +442,16 @@ void SampleVoice::configure(const InstrumentSample* sample, float pitchCents,
   }
 
   const auto window=samplePlaybackWindow(*sample_,start,end,sliceCount,sliceIndex,forceReverse);
-  startFrame_=window.first;
-  endFrame_=window.last;
+  configuredFirst_=window.first;
+  configuredLast_=window.last;
+  // configure also runs between attacks. Keep the playing window pinned
+  // until the next trigger, while still accepting live gain/filter edits.
+  if (!active_ || endFrame_>sample->frameCount || window.reverse || loopMode ||
+      speedPercent!=100 || useStretch_) pinned_=false;
+  if (!pinned_) {
+    startFrame_=window.first;
+    endFrame_=window.last;
+  }
   reverse_=window.reverse;
   if (!kCacheConfigurations || !stepConfigured_ || stepSampleRate_ != sample_->sampleRate ||
       stepPitchCents_ != pitchCents) {
@@ -670,7 +680,11 @@ void SampleVoice::moveAge(float wear) {
   ageDSP_.move(*sample_,wear);
 }
 
-uint32_t SampleVoice::noteOn(SampleStart start,int pitchCents) {
+uint32_t SampleVoice::noteOn(SampleStart start,int pitchCents,SampleCut cut) {
+  pinned_=cut.valid() && sample_ && cut.last<=sample_->frameCount &&
+    !reverse_ && !loopMode_ && !granular_ && !useStretch_ && timeStretch_==1.f;
+  startFrame_=pinned_ ? cut.first:configuredFirst_;
+  endFrame_=pinned_ ? cut.last:configuredLast_;
   if (!sample_ || !sample_->data || endFrame_ <= startFrame_) { pendingAge_=0; return 0; }
   // Hold the offset across tick reconfiguration, including changes to the
   // underlying instrument tuning. A plain retrigger restores the base step.

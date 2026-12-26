@@ -42,6 +42,17 @@ struct EvolveMarks {
                    combinedPitch(row.dynamics.pitchCents,evolvePitch(e,group,i,ticks))!=row.dynamics.pitchCents)
             change|=StepMask::single(i);
           else if (group.startPosition[i] && evolveStartEligible(p,row)) {
+            if (e.range.active()) {
+              const auto& inst=p.instruments[row.instrument];
+              const auto& s=inst.chip.sample;
+              const auto origin=sampleMotion::originalIndex(s,inst,row,p.pitchTable.length,transpose);
+              const auto w=sampleMotion::fromSample(s,sampleDecodeSliceCount(s.slice),origin);
+              const auto cut=e.frozen ? sampleMotion::resolve(s,row,origin,e,group.startPosition[i],
+                group.startCount,i,ticks,0,p.tickRate):status.evolve[track].cuts[i];
+              if (sampleMotion::matches(s,row,cut) && (cut.first!=w.first || cut.last!=w.last))
+                change|=StepMask::single(i);
+              continue;
+            }
             auto start=evolveSampleStart(e,group,i,ticks);
             start.baseMicros=row.dynamics.startMicros;
             const auto frames=evolveStartFrames(p,row,transpose,start);

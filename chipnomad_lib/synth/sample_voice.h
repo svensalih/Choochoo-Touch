@@ -9,6 +9,7 @@
 #include "loop_xfade.h"
 #include "sample_age_dsp.h"
 #include "sample_start.h"
+#include "../sample_cut.h"
 
 struct InstrumentSample;
 
@@ -39,7 +40,7 @@ class SampleVoice {
   }
   void moveAge(float wear);
   // Returns the number of source frames skipped by the Start preview.
-  uint32_t noteOn(SampleStart start={},int pitchCents=0);
+  uint32_t noteOn(SampleStart start={},int pitchCents=0,SampleCut cut={});
   float ageAtAttack() const { return ageWear_; }
   void noteOff();
   void kill();
@@ -89,6 +90,8 @@ class SampleVoice {
   uint32_t grainSize_;
   uint32_t grainHop_;
   float grainWindowScale_;
+  uint32_t configuredFirst_=0,configuredLast_=0;
+  bool pinned_=false;
   uint32_t startFrame_;
   uint32_t endFrame_;
   // Loop wrap point: the LOOP START marker when a loop mode is active,

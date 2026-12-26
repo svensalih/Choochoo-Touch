@@ -48,7 +48,15 @@ struct Batch {
   bool evolveFrozen=false;
   uint32_t evolveFrozenTick=0;
   int evolveCount=0,evolveTotal=0,evolveReachable=0;
+  // Legacy uses milliseconds. In range mode the surface slider is Amount.
   int evolveStartMs=0,evolveStarts=0;
+  StartPattern startPlan{};
+  SampleCut heard[PHRASE_STEPS]{};
+  void setHeldCuts(Phrase& ph) const {
+    for (int i=0;i<ph.steps();++i)
+      ph.rows[i].dynamics.held=ph.evolve.frozen && ph.evolve.range.scope>=StartPattern::Chops &&
+          ph.evolve.selected(i) ? heard[i]:SampleCut{};
+  }
   int evolvePitch=0,evolvePitches=0,evolveDirection=0;
   bool evolveSemitones=false;
   uint8_t pitchMode=EvolveSettings::Turn;
@@ -94,7 +102,9 @@ struct Batch {
     evolveSemitones=e.semitones;
     evolvePitches=0;
     evolvePitchRows=0;
-    evolveStartMs=e.startMs;
+    startPlan=e.range;
+    evolveStartMs=startPlan.active()?startPlan.amount:e.startMs;
+    for (int i=0;i<PHRASE_STEPS;++i) heard[i]=ph.rows[i].dynamics.held;
     evolveStarts=0;
     evolveStartRows=0;
     evolveRows=0;
@@ -154,7 +164,10 @@ struct Batch {
     e.seed=evolveSeed;
     e.memory=uint8_t(evolveMemory);
     e.healing=uint8_t(evolveMemory ? evolveHealing:0);
-    e.startMs=uint8_t(evolveStartMs);
+    if (startPlan.scope && evolveStartMs) {
+      e.range=startPlan;
+      e.range.amount=uint8_t(evolveStartMs);
+    } else e.startMs=uint8_t(evolveStartMs);
     if (evolvePitch) {
       e.pitchCents=uint16_t(evolvePitch);
       e.pitchDirection=uint8_t(evolveDirection);
@@ -369,6 +382,7 @@ struct RhythmPreview {
     if (original || !b.rhythm()) return;
     if (b.op==BatchOp::evolve) {
       phrase.evolve=b.evolveValues(true);
+      b.setHeldCuts(phrase);
       if (b.updateKey() && !b.evolveBypass) groove.pitchKey=b.projectKey;
     }
     else if (b.editsGroove()) b.setGroove(groove,track);

@@ -587,6 +587,7 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);
+    if (id>=EvolvePanel::CutBack && id<=EvolvePanel::CutEnter) return cutFocus(id,c);
     if (id>=EvolvePanel::PitchPattern && id<=EvolvePanel::KeyHint) return pitchKeyFocus(id,c);
     return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
       (id==EvolvePanel::Motion && batch.evolveMode==(c+1)%4) ||
@@ -700,7 +701,7 @@ void pollImport() {
     const auto& now=status.evolve[batchTrack];
     const int shown=!evolveLive(status,batchTrack,batchPhrase) ? -1:now.percent+(now.returning ? 101:0);
     const int playing=evolvePlaying(status);
-    const int start=batch.evolveStartMs && !batch.evolveActivity ? now.lastStartPlusOne:0;
+    const int start=batch.startPlan.scope ? int(now.cutRevision):batch.evolveStartMs && !batch.evolveActivity ? now.lastStartPlusOne:0;
     const int memory=batch.evolveMemory ? 256*now.memoryRow+now.memoryLevel:0;
     if (shown!=previous || playing!=previousCount || start!=previousStart || memory!=previousMemory) touchInvalidate();
     previousMemory=memory;
