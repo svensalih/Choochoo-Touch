@@ -1,3 +1,25 @@
+# AMBR 0.3.0 Preview 30b
+
+## Automatiska prov
+
+- 158 riktade Linuxprov med 551 653 godkända kontroller. Urvalet inkluderar BPM, Root Note, Musical Key, Evolve, Memory och Interaction. `tracker/tests/test_tempo_detect.cpp` kontrollerar bland annat 63 kombinationer av puls och samplingsfrekvens, motfas, brus, tystnad, otillräckligt underlag, tempobyte, trimgränser, avbrott, långa utdrag, halvtempo, dubbeltempo, kända takter och återläsning av 86,4 BPM från CCT. `test_touch_direct.cpp` kontrollerar också decimalvisning vid Tap tempo.
+- Separat syntetiskt kontrollprov med samma impulsgenerator. Avvikelsen låg inom 0,1 BPM i 119 jämna fall och 24 fall med sinusformad tidsvariation på 5–20 ms. Inget tempoförslag i 168 prov med tystnad, brus eller stationär sinus. Dessa resultat beskriver syntetiska signaler och kan inte användas som träffsäkerhet på musik.
+- `bash scripts/test-touch-input.sh` godkänt. Simulerade tryck på fyra skärmbredder inklusive växling mellan tonart och tempo, val av antal takter vid tystnad, extern klocka, Cancel, Apply, ändring av PCM i samma minne och bibehållen grundton. Node kontrollerade tio kryssrutor, anteckningar, omladdning och nollställning med och utan tillgång till lagring.
+- Ingen emulator, fysisk telefon eller egen musikinspelning har använts i dessa prov.
+
+## Telefonprov
+
+- [ ] **01 · Välj en sampling** Packa upp ZIP och installera APK. Preview 30a kan ligga kvar. Gör Save As på en kopia av ett eget projekt. Ladda en egen loop eller en skärminspelning via Sample → Load sample. Välj gärna 8–16 sekunder med tydliga slag och ett tempo du känner till. Skriv upp projektets nuvarande BPM.
+- [ ] **02 · Hitta tempot** Välj samplingen i Instr. Tryck Root Note eller den sparade tonen, exempelvis Root F4. Tryck Auto Detect. Om Sample Key visas, tryck på BPM-raden över Auto Detect. En tydlig puls kan öppna Sample BPM direkt. Om du ser tonväljaren, tryck på BPM-raden under Preview. Anteckna tempot eller meddelandet.
+- [ ] **03 · Jämför halvtempo och dubbeltempo** Tryck Half, Auto och Double. Vid 86,4 BPM ska du få ungefär 43,2, 86,4 och 172,8 BPM. Flera tryck på Half ska ge samma värde. Jämför med pulsen du själv räknar i musiken. Preview spelar originalet. Projektets tempo ska ligga kvar.
+- [ ] **04 · Avbryt och bekräfta** Välj ett värde som skiljer sig från projektets. Tryck Set Project BPM och sedan Cancel. Kontrollera att det gamla tempot är kvar. Kör analysen igen och välj Set Project BPM → Apply. Se att rätt värde visas i Phrase och Song. Lyssna på låten. Uppspelningshastigheten för vanliga samplingar ska vara oförändrad.
+- [ ] **05 · Räkna takter på en exakt loop** Trimma från första slaget fram till nästa etta efter fyra hela takter i 4/4 och bekräfta trimningen. Kör Auto Detect igen. Öppna Sample BPM, välj 4 under Exact loop (4/4 bars). Om fyra takter är 12 sekunder ska du få 80 BPM. Tryck 2 för 40 BPM och 8 för 160 BPM. Välj Auto för att återgå till analysen om den hittade en puls.
+- [ ] **06 · Kontrollera att rätt del används** Analysera två olika trimmade delar av samma längre ljud. Välj gärna en del med tydliga trummor och en med få slag. Kontrollera längden i sekunder i Sample BPM. Om två delar har olika tempo, testa även hela ljudet och anteckna om du ser BPM varies.
+- [ ] **07 · Prova ett svårt ljud** Prova tystnad, en ensam stadig ton eller ett kort engångsljud. Kontrollera om AMBR avstår från att gissa. Prova sedan en ojämn inspelning. Om du ser BPM / Count bars eller BPM varies, tryck på raden. Takträkning fungerar även när pulsen är otydlig. Använd den bara för en exakt avgränsad takt eller loop.
+- [ ] **08 · Kontrollera tonart och grundton** Använd en längre sampling med både skiftande ackord och slag. Öppna Sample Key och gå till BPM-raden. Prova Half. Gå tillbaka via Sample Key och välj en tonart. Kontrollera att Copy eller Set Project Key → Apply lämnar projektets BPM orört. Ett separat tempoändringsprov ska lämna Project Key och Root Note orörda.
+- [ ] **09 · Byt ljud under analys** Spela upp projektet och starta Auto Detect på ett långt stereoljud. Gå genast tillbaka, byt instrument och analysera igen. Kontrollera att resultatet hör till rätt ljud. Anteckna väntetid, telefonmodell och eventuella ljudglapp. Testa också i flygplansläge.
+- [ ] **10 · Spara och öppna igen** Bekräfta ett tempo med en decimal om möjligt. Öppna och stäng BPM-inmatningen utan att skriva något. Värdet ska ligga kvar. Spara via Song → Save, stäng och öppna projektet igen. Kontrollera tempot. Prova sedan ett vanligt heltal och långtryck på BPM för Tap tempo på en kopia.
+
 # AMBR 0.3.0 Preview 30a
 
 ## Automatiska prov

@@ -62,7 +62,7 @@ enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, cha
 inline int effectColumns=0;
 enum class SoundGroup { basic, envelope, filter, stretch, age, replace, root };
 inline bool rootShortcut=false;
-inline bool rootKeyView=false;
+inline bool rootKeyView=false,rootTempoView=false;
 inline SoundGroup soundGroup=SoundGroup::basic;
 constexpr int ageTypeAt(int r,int c) {
   return r>=3 && r<=4 && c>=0 && c<2 ? (r-3)*2+c:-1;
@@ -350,6 +350,7 @@ struct Surface {
     if (mode==Page::types || mode==Page::sources) return 1;
     if (mode==Page::instruments && rootShortcut && r==2) return 3;
     if (mode==Page::sound && soundGroup==SoundGroup::root) {
+      if (rootTempoView) return r==6 ? 3:r==8 ? 5:r==12 ? 2:1;
       if (rootKeyView) return r==12 ? 2:1;
       if (r==7 || r==8) return 6;
       if (r==10 || r==11) return r==10 ? 5:4;

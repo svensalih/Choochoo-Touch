@@ -1,5 +1,6 @@
 // Included in app.cpp so touch commands share the tracker's input lifecycle.
 #include "touch_panel.h"
+#include "touch_tempo.h"
 static const AppScreen* detailed;
 #include "screens/screen_audio_input.h"
 #include "screens/screen_project.h"
@@ -76,9 +77,7 @@ const char* label(int id) {
   if (!mainPage() && (id < 15 || id == 33)) return "";
   if (currentScreen == &screenSampleSettings && id == 28) return "";
   if (id == 18 && currentScreen == &screenSong) {
-    static char bpm[12];
-    snprintf(bpm,sizeof(bpm),"%d BPM",(int)(chipnomadState->project.tickRate * 2.5f + 0.5f));
-    return bpm;
+    return tempo::text(tempo::projectValue(chipnomadState->project.tickRate));
   }
 
   if (currentScreen == &screenPhrase && id >= 5 && id < 20) {

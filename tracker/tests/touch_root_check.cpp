@@ -5,11 +5,14 @@
 #include <cstring>
 #include <thread>
 #include "key_fixture.h"
+#include "tempo_fixture.h"
 
 namespace touch {
 static int cInstrument,screenInstrument,*currentScreen=&screenInstrument,soundSlot=-1;
 static bool detailed,audition,projectModified;
 static int edits,previews,frame=-1;
+enum class ClockSource { internal, external };
+static struct { ClockSource clockSource=ClockSource::internal; } appSettings;
 static struct { Project project; } state,*chipnomadState=&state;
 static root::Editor rootEditor;
 static int captures;
@@ -112,6 +115,12 @@ int main() {
   }
   rootTap(14,1);
   assert(soundSlot==0 && !projectModified);
+  // A key and tempo share one analysis. Switching pages is non-destructive.
+  assert(strstr(rootText(2,0),"BPM"));
+  rootTap(2,0);
+  assert(rootTempoView && !rootKeyView && strstr(rootText(11,0),"Sample Key"));
+  rootTap(11,0);
+  assert(rootKeyView && !rootTempoView && !projectModified);
   rootTap(12,1);
   assert(!rootKeyView && strstr(rootText(13,0),"Sample Key"));
   rootTap(13,0); rootTap(6,0);
@@ -155,5 +164,73 @@ int main() {
   assert(rootEditor.status==root::Editor::tooShort);
   rootTap(7,2); rootTap(14,1);
   assert(edits==4 && s.rootMidi==62);
-  puts("Root Note and Musical Key touch handlers passed (mock preview)");
+  tempo_fixture::Signal beat(22050,12,2);
+  beat.pulses(86.4,.08);
+  s=beat.s; s.rootMidi=62;
+  p.tickRate=32;
+  projectModified=false;
+  const auto originalKey=p.grooveSettings.pitchKey;
+  auto findTempo=[] {
+    openRoot(); rootTap(3,0);
+    for (int i=0;i<5000 && rootEditor.status==root::Editor::working;++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      pollRoot();
+    }
+    if (rootKeyView) rootTap(2,0);
+    else if (!rootTempoView) rootTap(13,0);
+    assert(rootTempoView && !rootKeyView && !*rootText(14,1));
+  };
+  findTempo();
+  assert(!strcmp(rootText(5,0),"86.4 BPM"));
+  assert(!strcmp(rootText(9,0),"Project  80 BPM"));
+  assert(rootEditor.selected(6,1));
+  for (int width:{320,412,591,1080}) {
+    Surface grid{width,width*19/10,Page::sound};
+    assert(grid.columnsAt(6)==3 && grid.columnsAt(8)==5);
+    assert(grid.columnsAt(12)==2 && grid.columnsAt(14)==4);
+    for (int r=1;r<15;++r) for (int c=0;c<grid.columnsAt(r);++c) {
+      const auto box=grid.bounds(r,c);
+      assert(grid.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+    }
+  }
+  rootTap(6,0); rootTap(6,0);
+  assert(rootEditor.selected(6,0) && !strcmp(rootText(5,0),"43.2 BPM"));
+  rootTap(6,2);
+  assert(rootEditor.selected(6,2) && !strcmp(rootText(5,0),"172.8 BPM"));
+  rootTap(8,2);
+  assert(rootEditor.selected(8,2) && !strcmp(rootText(5,0),"80 BPM"));
+  assert(!strcmp(rootText(10,0),"Already at this BPM"));
+  rootTap(6,1); rootTap(10,0);
+  assert(!strcmp(rootText(14,1),"Apply") && strstr(rootText(13,0),"86.4 BPM"));
+  rootTap(6,0);
+  assert(!*rootText(14,1));
+  rootTap(10,0); rootTap(14,0);
+  assert(!rootTempoView && !projectModified && edits==4 && p.tickRate==32);
+  findTempo();
+  rootTap(10,0);
+  appSettings.clockSource=ClockSource::external;
+  assert(!strcmp(rootText(10,0),"External clock"));
+  rootTap(14,1);
+  assert(p.tickRate==32 && !projectModified);
+  appSettings.clockSource=ClockSource::internal;
+  rootTap(10,0); rootTap(14,1);
+  assert(tempo::projectValue(p.tickRate)==864 && edits==5 && projectModified);
+  assert(s.rootMidi==62 && p.grooveSettings.pitchKey==originalKey && s.speedPercent==100);
+  assert(!rootTempoView && soundSlot==-1);
+  findTempo();
+  rootTap(8,2); rootTap(10,0);
+  const int oldErrors=errors;
+  s.data[1234]^=1;
+  rootTap(14,1);
+  assert(errors==oldErrors+1 && edits==5 && tempo::projectValue(p.tickRate)==864);
+  // No automatic guess in silence. An exact trim can still be counted manually.
+  std::fill(beat.pcm.begin(),beat.pcm.end(),0);
+  s.trimFirst=44100; s.trimLast=176400;
+  findTempo();
+  assert(!strcmp(rootText(4,0),"No clear pulse") && !*rootText(10,0));
+  rootTap(8,1);
+  assert(!strcmp(rootText(5,0),"80 BPM"));
+  rootTap(10,0); rootTap(14,1);
+  assert(edits==6 && p.tickRate==32 && s.rootMidi==62);
+  puts("Root Note, Musical Key and Sample BPM touch handlers passed (mock preview)");
 }

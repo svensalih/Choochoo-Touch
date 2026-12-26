@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 30a
+# Evolve i AMBR 0.3.0 Preview 30b
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -49,6 +49,16 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 - **Bypass** låter dig höra nivån utan dämpning medan slagen fortsätter räknas. **Apply** behåller inställningarna, **Cancel** tar tillbaka det sparade läget. Stop → Play börjar om med full styrka om frasen är ofryst.
 - **Freeze** tar senast hörda Memory-värde för varje rad på det aktiva spåret. En rad som ännu inte spelat får full styrka. **Apply** sparar den frysta bilden för hela frasen, även dess andra användningar. **Save as Phrase** gör i stället en separat kopia med fasta nivåer. Välj **Unfreeze** för att komma åt Healing och släppa fram rörelsen igen. Under uppspelning fortsätter varje rad från sin frysta nivå första gången den hörs på respektive spår, även om du precis har öppnat projektet.
 - **Save As** rekommenderas när du vill behålla en äldre fil. Memory kräver minst Preview 25. Om ett annat spår reagerar på frasen via Interaction ska det reagera likadant efter **Save as Phrase**. Från Preview 25a sparas vid behov en separat styrnivå i kopian. Då krävs Preview 25a eller senare för att öppna projektet (CCT 31). Kopior gjorda i Preview 25 behåller sitt tidigare beteende. Gör en ny kopia från originalet om det andra spåret reagerar fel.
+
+## Sample BPM
+
+1. Välj ett samplat instrument i **Instr**. Tryck på **Root Note** eller dess sparade ton och sedan på **Auto Detect**. AMBR söker efter tempo, tonart och en möjlig enskild ton i det trimmade ljudet.
+2. Om **Sample Key** visas, tryck på BPM-raden ovanför Auto Detect. Vid tydlig puls utan tonartsförslag öppnas **Sample BPM** direkt. I tonväljaren finns BPM-raden under Preview efter analys. **Preview** spelar det valda avsnittet vid originalhastighet.
+3. Prova **Half**, **Auto** och **Double** om pulsen kan räknas på olika sätt. Vid 86,4 BPM ger det ungefär 43,2, 86,4 eller 172,8 BPM. Flera tryck på samma val ger samma tempo.
+4. Vet du exakt hur lång loopen är? Markera hela takter i **Trim**, bekräfta och kör Auto Detect igen. Välj **1, 2, 4, 8 eller 16** under **Exact loop (4/4 bars)**. Fyra hela takter på tolv sekunder motsvarar 80 BPM. Beräkningen fungerar även när AMBR inte hittar en regelbunden puls. Streck betyder att värdet ligger utanför projektets intervall.
+5. Jämför med **Project**. Tryck **Set Project BPM → Apply** för att byta tempo. Om tempot redan är rätt visas **Already at this BPM**. Använd **Cancel** för att bara läsa av resultatet. Välj **Song → Save** om du vill spara ändringen.
+
+Analysen körs lokalt. Förslaget gäller originalinspelningen före instrumentets Pitch, Speed, Stretch och effekter. Om du vill att samplingen ska följa ett annat projekttempo behöver du själv välja lämplig Stretch. Du kan gå mellan Sample Key, Root Note och Sample BPM utan ny analys. Varje val bekräftas separat.
 
 ## Sample Key
 

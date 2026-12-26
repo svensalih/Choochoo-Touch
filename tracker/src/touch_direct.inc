@@ -7,9 +7,7 @@ static unsigned digitTime;
 static int currentBpm() { return int(chipnomadState->project.tickRate*2.5f+.5f); }
 static void setBpm(int value) {
   if (appSettings.clockSource!=ClockSource::internal || value<3 || value>500) return;
-  auto& tickRate=chipnomadState->project.tickRate;
-  if (tickRate==value*.4f) return;
-  tickRate=value*.4f;
+  if (!tempo::update(chipnomadState->project.tickRate,value*10)) return;
   projectModified=1;
   appPublishProjectEdit();
   touchInvalidate();
@@ -37,11 +35,12 @@ static void openTempo(bool tapping) {
   touchInvalidate();
 }
 static const char* bpmText() {
-  return number("%d BPM",bpmDraft>=0 ? bpmDraft:currentBpm());
+  return bpmDraft>=0 ? number("%d BPM",bpmDraft):
+    tempo::text(tempo::projectValue(chipnomadState->project.tickRate));
 }
 static const char* padText(int r,int c) {
   if (r==13) return c ? "Close":tappingTempo ? "Digits":"Tap tempo";
-  if (tappingTempo) return r==11 ? "Tap to the beat":number("%d BPM",currentBpm());
+  if (tappingTempo) return r==11 ? "Tap to the beat":bpmText();
   return number("%d",chopDigit(r,c));
 }
 static void tempoKey(int r,int c,unsigned now) {

@@ -106,7 +106,7 @@ static uint64_t ageSession=0;
 static root::Editor rootEditor;
 void resetSounds() {
   rootEditor.close();
-  rootKeyView=false;
+  rootKeyView=rootTempoView=false;
   music::copiedKey.clear();
   ++ageSession;
   trackNameEdit={};
@@ -516,7 +516,7 @@ const char* cell(int r,int c) {
     static const char* transport[]={"Play","Stop","Rec","Loop","BPM"};
     c=transportKey(v,c);
     if (c==1 && recording()) return "Stop all";
-    if (c==4) return number("%d BPM",(int)(p.tickRate*2.5f+.5f));
+    if (c==4) return bpmText();
     return transport[c];
   }
   if (v==Page::mixer && trackFXOpen) return trackFX.text(r,c);

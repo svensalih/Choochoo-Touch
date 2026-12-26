@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 30a · Separat testgren
+Android · 0.3.0 Preview 30b · Separat testgren
+
+## Preview 30b • Automatisk BPM-detektion
+
+Auto Detect söker puls, tonart och grundton vid samma tillfälle. Lyssna på det trimmade ljudet, jämför Half, Auto och Double eller räkna BPM från känd längd i takter. Set Project BPM kräver Apply och intern klocka. [Användarguide](docs/AMBR_EVOLVE.md#sample-bpm) · [Telefonprov](TESTING.md).
+
+**Utvärdera före nästa uppdatering.** Prova egna loopar med fast och rörligt tempo. Anteckna om uppskattningen blir hälften, dubbelt eller en annan puls. Kontrollera även äldre projekt och långa stereoinspelningar under uppspelning. Sample Start ligger kvar i planen. Rekommendera nivå och invänta klartecken före fortsatt utveckling.
 
 ## Preview 30a • Musical Key Detection
 

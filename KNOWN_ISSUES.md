@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 30b
+
+- BPM är en uppskattning av pulsen i originalinspelningen. Synkoper, täta underdelningar och svaga slag kan ge halvtempo, dubbeltempo, annat värde eller inget förslag. Prova Half, Double eller trimma fram en tydligare del. En tempoändring i mitten av ett längre stycke kan missas.
+- Analysen behöver minst cirka 1,5 sekunder och fyra tydliga anslag. Längre ljud analyseras i utdrag. Välj gärna 8–16 sekunder med tydlig puls. **Exact loop** förutsätter att trimningen omfattar ett känt antal hela 4/4-takter utan extra tystnad. Felaktiga gränser ger fel tempo.
+- Set Project BPM ändrar projektets klocka. Det ändrar varken PCM, hastighetsreglage eller tonart. Befintliga tempoföljande funktioner som synkroniserad Stretch kan påverkas när låtens tempo ändras. Ingen automatisk placering av första slaget. Vid extern klocka kan resultat läsas men projektets tempo är låst.
+- Analyserade BPM visas och överförs med en decimal. Långa loopar kan över tid avvika från rutnätet. Manuell inmatning, Tap tempo och dragning väljer hela BPM som tidigare. Ta gärna en kopia med Save As innan du ändrar ett äldre projekt.
+- Träffsäkerhet på inspelningar, minnesförbrukning, väntetid och samtidig uppspelning på fysisk telefon återstår att kontrollera.
+
 # AMBR 0.3.0 Preview 30a
 
 - Tonarten är ett förslag. Dur och parallellmoll har samma toner. De två första raderna visar alltid dur följt av moll. Lita på örat vid stark bas, ackord utan tydligt centrum, modala melodier, mycket trummor, övertoner eller tonartsbyten. En tydlig ton kan visas även i en mix.

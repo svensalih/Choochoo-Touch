@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 30b
+
+## Automatisk BPM-detektion
+
+**Inläsning.** Tempot behöver sammanhängande ljud. Tonartsanalysens korta fönster går inte att lägga efter varandra utan att förvanska pulsen. `touch_tempo_detect.h` använder sampleFirst och sampleLast vid ursprunglig samplingsfrekvens. Analysen läser mono eller stereo med 8–192 kHz i minst 1,5 sekunder. Gränsen är 24 sekunder eller 2 304 000 ljudramar, det som inträffar först. En längre region representeras av tre lika långa utdrag i början, mitten och slutet. Inga tidsavstånd mäts över luckorna. Antalet takter beräknas alltid mot hela trimningen.
+
+**Arbetsminne.** PCM kopieras av redigeringstråden innan samma avbrytbara bakgrundsuppgift som i Preview 30a startar. Extra utrymme för tempoutdraget är högst 4,608 MB vid 48 kHz stereo och 9,216 MB vid 96–192 kHz stereo. Vid byte kan det tidigare jobbet fortfarande äga sin kopia. Kontrollera projektversion, instrument, PCM, trim och jämförda ljudramar före användning. Resultatet hör till den öppna vyn. Inga lås eller nya analyser i ljudtråden.
+
+**Metod.** Summera energi per kanal och frekvensband var femte millisekund. Filtren delar vid cirka 160 och 1 800 Hz. Positiva förändringar mot en lokal nivå ger en kurva över anslag. Vikta återkommande tidsavstånd och deras multiplar, kontrollera även intilliggande anslag och kräv kontrast mot bakgrunden. Minst fyra kandidater behövs. Sökområdet är ungefär 40–220 BPM. Jämför tidiga och sena delar. Avstå vid tydlig oenighet med tolerans för dubblerad puls. Förfina periodtiden över flera intervall inom varje utdrag. Uppskattningen är heuristisk. Den anger varken taktart, första taktslag eller en karta över tempoväxlingar.
+
+**Redigering.** `touch_root.h` håller separata utkast för tempo, tonart och grundton. `touch_tempo.h` räknar halvtempo och dubbeltempo från det oavrundade förslaget samt BPM för en känd 4/4-loop enligt 240 × antal takter / sekunder. Runda till närmaste tiondel i visning och vid överföring till projektet. Värden utanför projektets 3–500 BPM spärras. Ett ändrat val tar bort väntande bekräftelse. Vid Apply kontrolleras åter att klockan är intern. Projektets befintliga tickRate är BPM × 0,4 vid 24 tick per fjärdedel. Publicering sker via appPublishProjectEdit på samma sätt som för manuell tempoändring. Projektfiler har redan stöd för flyttal. Ingen ny metadata på ljudet eller i projektet.
+
 # AMBR 0.3.0 Preview 30a
 
 ## Musical Key Detection

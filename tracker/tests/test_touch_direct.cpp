@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "touch_panel.h"
+#include "touch_tempo.h"
 #include "touch_wave_edit.h"
 #include "screen_project.h"
 #include <vector>
@@ -228,6 +229,20 @@ TEST_CASE_FIXTURE(Fixture,"Wave audition keeps the instrument settings for an un
   chop.mode=ChopEditor::closed;
   tap(100,50,row(12));
   CHECK(heard==-1);
+}
+TEST_CASE_FIXTURE(Fixture,"BPM fractional display survives opening and closing the tempo pad") {
+  REQUIRE(tempo::update(state.project.tickRate,864));
+  const auto saved=state.project.tickRate;
+  CHECK(std::strcmp(bpmText(),"86.4 BPM")==0);
+  openTempo(false);
+  closeTempo();
+  CHECK(state.project.tickRate==saved);
+  openTempo(true);
+  CHECK(std::strcmp(padText(12,0),"86.4 BPM")==0);
+  closeTempo();
+  CHECK(state.project.tickRate==saved);
+  setBpm(80);
+  CHECK(std::strcmp(bpmText(),"80 BPM")==0);
 }
 TEST_CASE_FIXTURE(Fixture,"BPM pad has no erase action and an entered value replaces the current tempo") {
   tap(360,100,row(1));

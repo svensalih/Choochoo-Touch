@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 30b
+
+- **Instr → Root Note → Auto Detect** analyserar även BPM vid originalhastighet. Sample Key visar en direktlänk till Sample BPM. Puls utan tonartsförslag öppnar tempot direkt.
+- **Half**, **Auto** och **Double** utgår från samma mätning. **Exact loop** beräknar tempo från 1, 2, 4, 8 eller 16 hela takter i 4/4 och exakt trimlängd.
+- Bekräfta med **Set Project BPM → Apply**. Stöd för tiondels BPM i pekgränssnittet och befintligt filformat. Ingen automatisk tidssträckning. Tap tempo, sifferinmatning och vertikal dragning arbetar fortsatt i hela BPM.
+- [Separat ARM64-testpaket](BUILD.md) och [tio prov på telefon](TESTING.md).
+
 ## AMBR 0.3.0 Preview 30a
 
 - **Instr → Root Note → Auto Detect** söker både en enskild ton och tonart i det trimmade ljudet. Sample Key visar upp till tre möjliga tolkningar. Tryck på ett förslag för att se skalans toner.
