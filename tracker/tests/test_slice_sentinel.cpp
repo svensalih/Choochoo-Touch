@@ -123,8 +123,12 @@ TEST_CASE("Slice sentinel encoding, defaults and layout") {
     CHECK(sliceBytes >= 513);
     CHECK(sliceBytes <= 516);
     CHECK(offsetof(InstrumentSample, trimLast) == offsetof(InstrumentSample, trimFirst) + sizeof(uint32_t));
-    // Allow at most four bytes of final alignment padding as before.
-    CHECK(sizeof(InstrumentSample) - offsetof(InstrumentSample, autoSensitivity) <= 520 + 2 * sizeof(uint32_t));
+    // Source metadata follows trim without changing the slicing fields.
+    CHECK(offsetof(InstrumentSample, music) == offsetof(InstrumentSample, trimLast) + sizeof(uint32_t));
+    CHECK(sizeof(SampleMusic) == 4 * sizeof(uint32_t));
+    // Keep the original trim and padding budget, excluding only those four words.
+    CHECK(sizeof(InstrumentSample) - sizeof(SampleMusic) - offsetof(InstrumentSample, autoSensitivity)
+          <= 520 + 2 * sizeof(uint32_t));
   }
 }
 
