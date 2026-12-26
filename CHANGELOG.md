@@ -1,3 +1,8 @@
+## Förstudie inför Preview 31c · Stabilisering
+
+- Reproducerade felet i Ubuntus testbygge och provade en separat testkopia med explicit typ.
+- Nytt [motorprov](tools/ambr_stability/preview31_check.inc) för sparade Beat-utsnitt, tempobyten och snabb redigering på åtta spår. [Resultat och telefonprov](docs/AMBR_STABILITY_PREVIEW31C.md). Appen är kvar på 31b.
+
 ## AMBR 0.3.0 Preview 31b · Beat Selection
 
 - **Beat** i Evolve → Sample Start → Whole Sample. Sex rytmiska indelningar från 1/4 Beat till 2 Bars och val mellan Grid, ms eller Song beats.

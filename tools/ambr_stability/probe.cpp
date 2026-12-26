@@ -640,6 +640,7 @@ void dragStudy() {
     stats.peak,stats.jump,stats.silent);
 }
 #include "preview25_check.inc"
+#include "preview31_check.inc"
 #include "velocity_check.inc"
 } // namespace
 
@@ -659,6 +660,10 @@ int main(int argc,char** argv) {
   }
   if (argc==2 && !std::strcmp(argv[1],"drag25")) {
     timing25(256,true,true,120,true);
+    return 0;
+  }
+  if (argc==2 && !std::strcmp(argv[1],"review31")) {
+    review31();
     return 0;
   }
   if (argc==2 && !std::strcmp(argv[1],"review25")) {

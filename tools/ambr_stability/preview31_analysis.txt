@@ -1,0 +1,15 @@
+project_bytes=12243552 age_bytes=2105616
+settings_bytes=1732 phrase_bytes=10968 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=3 last=480..19680 furthest=24000
+tempo=180.0 cells=1 revision=7 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=8.566 p99_us=2134.21 max_us=236208.00 wallLate=23 cpuLate=23 alloc=0 free=0 rssKiB=117696/117708 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=7 cpu_pct=9.844 p99_us=2576.72 max_us=174664.29 wallLate=32 cpuLate=32 alloc=0 free=0 rssKiB=117784/117788 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=11 cpu_pct=10.267 p99_us=2855.72 max_us=127146.39 wallLate=32 cpuLate=31 alloc=0 free=0 rssKiB=118100/118100 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=3 cpu_pct=9.554 p99_us=2431.74 max_us=56851.29 wallLate=12 cpuLate=10 alloc=0 free=0 rssKiB=118100/118100 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=11 cpu_pct=11.166 p99_us=3061.98 max_us=160615.13 wallLate=22 cpuLate=22 alloc=0 free=0 rssKiB=118116/118116 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=9.278 p99_us=2714.76 max_us=154808.43 wallLate=13 cpuLate=13 alloc=0 free=0 rssKiB=118132/118132 cuts=ff age=ff evolve=ff memory=ff

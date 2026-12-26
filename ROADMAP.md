@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 31b · Separat testgren
 
+## Inför Preview 31c · Stabiliseringsanalys
+
+[Analys och rekommendationer](docs/AMBR_STABILITY_PREVIEW31C.md) · [Mätvärden](tools/ambr_stability/preview31_analysis.txt)
+
+**Utrett på 31b.** Föreslagen ordning efter klartecken är att rätta testets initialisering för Ubuntu, rensa inaktuella Beat-markeringar vid tempobyte och följa upp tidsbudget på Android. Behåll CCT 37 och nuvarande ljudbeteende. Telefonprov för 31a och 31b kvarstår. Ingen 31c-APK byggd.
+
 ## Preview 31b • Beat Selection
 
 **Redo för telefonprov.** [Guide](docs/AMBR_EVOLVE.md#beat-selection) · [Testprotokoll](TESTING.md#preview-31b) · [Installation](BUILD.md).
