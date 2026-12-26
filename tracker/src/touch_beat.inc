@@ -9,7 +9,7 @@ static sampleMotion::BeatGrid beatGrid(const CutSource& src) {
 }
 static bool cutCurrent(const EvolveReading& r) {
   const auto e=batch.evolveValues(true);
-  return r.pattern==e.range && r.beatStamp==e.beatStamp();
+  return r.pattern==e.range && r.beatStamp==sampleMotion::readingStamp(e,chipnomadState->project.tickRate);
 }
 static const char* beatDivision(unsigned grid) {
   switch (grid) {
@@ -25,9 +25,9 @@ static const char* beatProblem(const InstrumentSample& s,int slot) {
   const auto& b=batch.beats[slot];
   const auto state=batch.beatDraft[slot].state;
   if (s.sampleRate<8000 || s.sampleRate>192000) return "Use 8-192 kHz";
-  if (b.source!=sampleMotion::onsetSource(s) || state==beat::Working) return "Analysing...";
+  if (b.source!=sampleMotion::onsetSource(s) || batch.beatDraft[slot].pending()) return "Analysing...";
   if (!b.valid()) return state==beat::Variable ? "Tempo varies":state==beat::Short ?
-    "Short clip":"Set BPM";
+    "Need 1.5 s":"No clear pulse";
   if (!sampleMotion::BeatGrid::make(s,b,batch.startPlan,sampleMotion::fromSample(s),cutBPM()).count())
     return "No full beat";
   return nullptr;
@@ -87,7 +87,7 @@ static void beatTick() {
     if (s.sampleRate<8000 || s.sampleRate>192000 || (s.channels!=1 && s.channels!=2)) continue;
     const auto signature=sampleMotion::onsetSource(s);
     if (b.source!=signature) { b={signature,sampleFirst(s),0}; d={}; }
-    if (b.valid() || d.state!=beat::Idle) continue;
+    if (d.state!=beat::Queued && (b.valid() || d.state!=beat::Idle)) continue;
     d.state=beat::Working;
     task.start(s,batchPhrase,slot,signature);
     touchInvalidate();
@@ -119,14 +119,19 @@ static const char* beatText(const CutSource& src,int id,int c) {
   const int slot=beatSlot();
   const auto& b=batch.beats[slot];
   const auto& s=*src.sample;
-  const auto state=batch.beatDraft[slot].state;
+  const auto& draft=batch.beatDraft[slot];
+  const auto state=draft.state;
   if (id==E::CutGridA || id==E::CutGridB) return beatDivision(1u<<(c+3*(id==E::CutGridB)));
   if (id==E::CutRatio) return c==0?"Half":c==1?"Detect":"Double";
   if (id==E::CutDone) return "< Back to Beat";
   if (id==E::CutListen) return "Hear beat 1";
   if (id==E::CutBeatInfo) {
+    if (draft.pending()) return "Analysing tempo...";
+    if (state==beat::Variable) return b.valid() ? "Tempo varies - BPM kept":"Tempo varies - trim";
+    if (state==beat::Short) return b.valid() ? "Too short - BPM kept":"Need 1.5 s or more";
+    if (state==beat::Unclear) return b.valid() ? "No pulse - BPM kept":"No pulse - tap BPM";
     if (auto msg=beatProblem(s,slot)) return b.valid() ? "Shorten grid or length":msg;
-    if (state==beat::Variable) return "Tempo varies";
+    if (state==beat::Estimate) return "Estimate - check by ear";
     if ((state==beat::Suggested || state==beat::Check) && !batch.beatDraft[slot].anchored)
       return "Check beat 1";
     return "Drag 1 above the wave";
@@ -135,20 +140,32 @@ static const char* beatText(const CutSource& src,int id,int c) {
     const auto f=b.source==sampleMotion::onsetSource(s) ? std::max(b.first,src.whole.first):src.whole.first;
     snprintf(buf,sizeof(buf),"Beat 1   %.2f ms",1000.*(f-src.whole.first)/s.sampleRate);
   } else if (id==E::CutTempo) {
+    if (draft.pending()) return "Analysing...";
     if (!b.valid()) return "Set source BPM";
-    snprintf(buf,sizeof(buf),"Source  %.3f BPM",b.milliBpm/1000.);
+    snprintf(buf,sizeof(buf),state==beat::Estimate ? "Estimate %.2f BPM":"Source  %.3f BPM",b.milliBpm/1000.);
   } else if (c) {
     const auto g=beatGrid(src);
-    if (!g.count()) return b.valid()?"No full beat":beatDivision(batch.startPlan.grid);
+    if (!g.count() && b.valid()) {
+      if (batch.evolveFrozen) return "Frozen";
+      const auto& ph=chipnomadState->project.phrases[batchPhrase];
+      const auto& row=ph.rows[cutEditor.row];
+      const auto preview=batch.evolveValues(true);
+      if (preview.bypass || !ph.evolve.selected(cutEditor.row) || !(ph.evolve.range==preview.range) ||
+          ph.evolve.beatStamp()!=preview.beatStamp()) return "No full beat";
+      return sampleMotion::matches(s,row,row.dynamics.cut) ? "No fit - fixed":"No fit - original";
+    }
+    if (!g.count()) return beatDivision(batch.startPlan.grid);
     snprintf(buf,sizeof(buf),"%s  (%u)",beatDivision(batch.startPlan.grid),g.count());
   } else {
+    if (draft.pending()) return "Analysing...";
     if (!b.valid()) {
-      if (state==beat::Working) return "Analysing...";
+      if (state==beat::Unclear) return "No pulse / BPM";
       if (state==beat::Variable) return "Varies / Set BPM";
       if (state==beat::Short) return "Short / Set BPM";
       return "Set source BPM";
     }
-    if (b.milliBpm%1000) snprintf(buf,sizeof(buf),"%.3f BPM",b.milliBpm/1000.);
+    if (state==beat::Estimate) snprintf(buf,sizeof(buf),"~%.2f BPM",b.milliBpm/1000.);
+    else if (b.milliBpm%1000) snprintf(buf,sizeof(buf),"%.3f BPM",b.milliBpm/1000.);
     else snprintf(buf,sizeof(buf),"%u BPM",b.milliBpm/1000);
   }
   return buf;

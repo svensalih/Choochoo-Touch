@@ -27,6 +27,16 @@ struct Signal {
       add(i,level*(seed/2147483648.-1));
     }
   }
+  // Mask a low-level pulse with sustained, slowly modulated tones.
+  void bed() {
+    noise(210);
+    for (unsigned i=0;i<s.frameCount;++i) {
+      const double t=6.28318530718*i/s.sampleRate;
+      add(i,6700*std::sin(t*218.5)*(1+.20*std::sin(t*.72))+
+        3300*std::sin(t*347)*(1+.31*std::cos(t*1.14))+
+        1690*std::sin(t*851+std::sin(double(i)/s.sampleRate)));
+    }
+  }
   void pulses(double bpm,double offset=0,double end=1e6,int strength=14000,double jitter=0) {
     const int limit=std::min(double(s.frameCount),end*s.sampleRate);
     for (int n=0;;++n) {

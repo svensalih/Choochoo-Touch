@@ -47,6 +47,7 @@ static const char* tempoResultText(int r,int c) {
       return label;
     case 4:
       if (d.bars) return d.bars==1 ? "From 1 bar":number("From %d bars",d.bars);
+      if (ed.pulse==tempo::State::estimate) return "Estimate - check by ear";
       if (ed.pulse==tempo::State::varies) return "Tempo varies - trim";
       if (ed.pulse==tempo::State::shortClip) return "Try a longer region";
       return value ? "At original speed":"No clear pulse";

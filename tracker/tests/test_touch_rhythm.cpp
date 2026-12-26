@@ -62,7 +62,7 @@ struct Editor {
     projectInitAY(&p);
     for (auto& row:p.phrases[0].rows) { row.note=48; row.volume=80; }
     tools=Dock::selection;
-    batch={}; batch.mask=5;
+    batch=Batch{}; batch.mask=5;
     track=step=songRow=chainRow=commits=refreshes=0;
   }
   ~Editor() {
@@ -1950,5 +1950,64 @@ TEST_CASE_FIXTURE(Editor,"Evolve Beat touch setup on short samples, multiple ins
   CHECK(ph.evolve.beats[0].milliBpm==120000);
   CHECK(ph.evolve.beats[1].milliBpm==80000);
   CHECK(ph.evolve.range.grid==4);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Beat retry distinguishes an estimate, absent pulse and manual entry") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  tempo_fixture::Signal clip(24000,14,2);
+  clip.bed();
+  clip.pulses(97,.08,14,900,.004);
+  a.channels=2; a.sampleRate=24000; a.frameCount=clip.s.frameCount;
+  a.data=static_cast<int16_t*>(calloc(clip.pcm.size(),sizeof(int16_t)));
+  std::copy(clip.pcm.begin(),clip.pcm.end(),a.data);
+  p.phrases[0].rows[0].instrument=0;
+  batch.mask=1;
+  const auto original=p.tickRate;
+  openBatch(int(BatchOp::evolve));
+  auto tap=[&](int id,int c=0) {
+    const auto row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    evolveTap(row,c);
+  };
+  auto finish=[&] {
+    beatTick();
+    for (int i=0;i<4000 && batch.beatDraft[0].pending();++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      beatTick();
+    }
+    REQUIRE_FALSE(batch.beatDraft[0].pending());
+  };
+  tap(E::Add); tap(E::Pick+E::Start); tap(E::CutScope,2); tap(E::CutType,2);
+  tap(E::CutBeat);
+  tap(E::CutRatio,1);
+  CHECK(std::string(cutText(E::CutTempo,0))=="Analysing...");
+  finish();
+  REQUIRE(batch.beatDraft[0].state==beat::Estimate);
+  CHECK(std::abs(int(batch.beats[0].milliBpm)-97000)<300);
+  CHECK(std::string(cutText(E::CutTempo,0)).find("Estimate")!=std::string::npos);
+  std::fill_n(a.data,clip.pcm.size(),0);
+  tap(E::CutRatio,1);
+  finish();
+  REQUIRE_FALSE(beatReady(false));
+  CHECK(std::string(cutText(E::CutBeatInfo,0))=="No pulse - tap BPM");
+  tap(E::CutTempo); tap(E::CutKeys3,1); tap(E::CutKeys4,1); tap(E::CutEnter,1);
+  tap(E::CutAnchor); tap(E::CutKeys2,1); tap(E::CutEnter,1);
+  REQUIRE(batch.beats[0].first==120);
+  tap(E::CutRatio,1);
+  CHECK_FALSE(beatReady(false));
+  finish();
+  CHECK(beatReady(false));
+  CHECK(batch.beats[0].milliBpm==80000);
+  CHECK(batch.beats[0].first==120);
+  CHECK(std::string(cutText(E::CutBeatInfo,0))=="No pulse - BPM kept");
+  CHECK(p.tickRate==original);
+  tap(E::Transport,2);
+  CHECK_FALSE(p.phrases[0].evolve.enabled());
 }
 }

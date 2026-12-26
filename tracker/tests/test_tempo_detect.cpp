@@ -152,3 +152,18 @@ TEST_CASE("Sample BPM round trips a fractional tempo in a normal project without
   projectFree(p.get()); projectFree(q.get());
 }
 }
+
+TEST_CASE("Sample BPM recovers masked pulse as an estimate without changing confident results") {
+  for (double bpm:{72.,83.,86.4,97.,111.,130.,164.,186.}) {
+    CAPTURE(bpm);
+    for (int strength:{900,2250,6000,15000}) {
+      CAPTURE(strength);
+      Signal signal(24000,14,2);
+      signal.bed();
+      signal.pulses(bpm,.08,14,strength,.004);
+      const auto result=analyze(signal);
+      CHECK(result.state==(strength<6000 ? State::estimate:State::found));
+      CHECK(std::abs(result.bpm-bpm)<.3);
+    }
+  }
+}

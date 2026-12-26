@@ -1,5 +1,6 @@
 #pragma once
 #include "project_instruments.h"
+#include <signalsmith-linear/fft.h>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -48,7 +49,7 @@ struct Input {
   }
 };
 
-enum class State { shortClip, unclear, varies, found };
+enum class State { shortClip, unclear, varies, found, estimate };
 struct Result {
   State state=State::shortClip;
   double bpm=0;
@@ -116,6 +117,70 @@ inline Hits onsets(const Input& in,int part,const std::atomic<bool>& cancel) {
     if (v<threshold || v<=l || v<r) continue;
     const double t=(i-1+.5*(l-r)/(l-2*v+r))/hz;
     Hit hit{t,std::sqrt(std::min(1.,v/peak))};
+    if (!out.empty() && t-out.back().time<.065) {
+      if (hit.weight>out.back().weight) out.back()=hit;
+    } else out.push_back(hit);
+  }
+  return out;
+}
+
+// A second pass for quiet, repeated attacks masked by sustained tones.
+// Measure positive spectral changes against neighbouring bins, independently
+// in each excerpt. All FFT work happens on the analysis worker.
+inline Hits spectralHits(const Input& in,int part,const std::atomic<bool>& cancel) {
+  constexpr int n=512,hopHz=100;
+  const unsigned stride=in.rate/8000;
+  const unsigned samples=in.frames/stride;
+  const auto* src=in.pcm.data()+part*in.stride();
+  std::vector<std::array<float,2>> pcm(samples);
+  for (unsigned j=0;j<samples;++j) {
+    if (!(j%1024) && cancel.load()) return {};
+    for (int c=0;c<in.channels;++c) {
+      int sum=0;
+      for (unsigned k=0;k<stride;++k) sum+=src[(j*stride+k)*in.channels+c];
+      pcm[j][c]=float(sum)/stride;
+    }
+  }
+  signalsmith::linear::SimpleFFT<float> fft(n);
+  std::array<float,n> x{},zero{},re{},im{},window{};
+  for (int i=0;i<n;++i) window[i]=float(.5-.5*std::cos(6.28318530718*i/n));
+  const int count=int(uint64_t(in.frames)*hopHz/in.rate);
+  std::vector<float> flux(count);
+  std::array<float,n/2> old{};
+  float maxBin=0,peak=0;
+  for (int h=0;h<count;++h) {
+    if (cancel.load()) return {};
+    const unsigned start=uint64_t(h)*in.rate/(hopHz*stride);
+    if (start+n>samples) break;
+    std::array<float,n/2> bins{};
+    for (int c=0;c<in.channels;++c) {
+      for (int j=0;j<n;++j) x[j]=window[j]*pcm[start+j][c];
+      fft.fft(x.data(),zero.data(),re.data(),im.data());
+      for (int j=1;j<n/2;++j) bins[j]+=re[j]*re[j]+im[j]*im[j];
+    }
+    maxBin*=.99f;
+    for (auto& v:bins) { v=std::sqrt(v); maxBin=std::max(maxBin,v); }
+    if (h && maxBin>n*2) {
+      for (int j=2;j<n/2-1;++j) {
+        const auto prev=std::max({old[j-1],old[j],old[j+1]});
+        flux[h]+=std::max(0.f,bins[j]-prev-maxBin*.006f);
+      }
+      peak=std::max(peak,flux[h]);
+    }
+    old=bins;
+  }
+  if (peak<=0) return {};
+  Hits out;
+  for (int i=1;i<count-1;++i) {
+    const auto v=flux[i];
+    if (v<=flux[i-1] || v<flux[i+1] || v<peak*.09) continue;
+    const int a=std::max(0,i-20),z=std::min(count,i+21);
+    double avg=0;
+    for (int j=a;j<z;++j) avg+=flux[j];
+    if (v<2.5*avg/(z-a)) continue;
+    const double delta=.5*(flux[i-1]-flux[i+1])/(flux[i-1]-2.*v+flux[i+1]);
+    const double t=(i+delta-.5)/hopHz+.5*n*stride/in.rate;
+    Hit hit{t,std::sqrt(v/peak)};
     if (!out.empty() && t-out.back().time<.065) {
       if (hit.weight>out.back().weight) out.back()=hit;
     } else out.push_back(hit);
@@ -201,25 +266,28 @@ inline Result detect(const Input& in,const std::atomic<bool>& cancel,
       (in.parts!=1 && in.parts!=3) || (in.channels!=1 && in.channels!=2) ||
       in.frames<in.rate*3/2 || in.frames>std::min(in.rate*24u,2304000u) ||
       in.pcm.size()!=in.stride()*in.parts) return {};
-  std::array<detail::Hits,3> hits;
-  detail::Pulse all,early,late;
   const double duration=double(in.frames)/in.rate;
-  for (int i=0;i<in.parts;++i) {
-    hits[i]=detail::onsets(in,i,cancel);
-    if (cancel.load()) return {};
-    all.add(hits[i],0,duration);
-    if (!i) early.add(hits[i],0,in.parts==1 ? duration/2:duration);
-    if (i==in.parts-1) late.add(hits[i],in.parts==1 ? duration/2:0,duration);
+  for (bool fallback:{false,true}) {
+    std::array<detail::Hits,3> hits;
+    detail::Pulse all,early,late;
+    for (int i=0;i<in.parts;++i) {
+      hits[i]=fallback ? detail::spectralHits(in,i,cancel):detail::onsets(in,i,cancel);
+      if (cancel.load()) return {};
+      all.add(hits[i],0,duration);
+      if (!i) early.add(hits[i],0,in.parts==1 ? duration/2:duration);
+      if (i==in.parts-1) late.add(hits[i],in.parts==1 ? duration/2:0,duration);
+    }
+    const double left=early.period(),right=late.period();
+    if (left && right) {
+      const double ratio=std::max(left,right)/std::min(left,right);
+      if (ratio>1.045 && std::abs(ratio-2)>.09) return {State::varies};
+    }
+    const double period=all.period();
+    if (!period) continue;
+    const double bpm=60/detail::refine(hits,period);
+    if (keep) *keep=std::move(hits);
+    return {fallback ? State::estimate:State::found,bpm};
   }
-  const double left=early.period(),right=late.period();
-  if (left && right) {
-    const double ratio=std::max(left,right)/std::min(left,right);
-    if (ratio>1.045 && std::abs(ratio-2)>.09) return {State::varies};
-  }
-  const double period=all.period();
-  if (!period) return {State::unclear};
-  const double bpm=60/detail::refine(hits,period);
-  if (keep) *keep=std::move(hits);
-  return {State::found,bpm};
+  return {State::unclear};
 }
 } // namespace touch::tempo

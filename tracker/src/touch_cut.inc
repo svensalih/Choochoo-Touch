@@ -309,7 +309,10 @@ static void cutTap(int id,int c) {
   } else if (id==E::CutRatio) {
     auto& b=batch.beats[beatSlot()];
     auto& tmp=batch.beatDraft[beatSlot()];
-    if (c==1) { b={}; tmp={}; }
+    if (c==1) {
+      if (tmp.pending()) return;
+      tmp.state=beat::Queued;
+    }
     else {
       const auto next=c==0 ? (b.milliBpm+1)/2:b.milliBpm*2;
       if (!b.valid() || next<3000 || next>500000) {

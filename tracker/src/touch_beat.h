@@ -6,10 +6,11 @@
 #include <memory>
 
 namespace touch::beat {
-enum State : uint8_t { Idle, Working, Suggested, Manual, Unclear, Short, Variable, Check };
+enum State : uint8_t { Idle, Working, Suggested, Manual, Unclear, Short, Variable, Check, Estimate, Queued };
 struct Draft {
   State state=Idle;
   bool anchored=false;
+  bool pending() const { return state==Queued || state==Working; }
 };
 struct Result {
   uint32_t milliBpm=0,first=0;
@@ -22,13 +23,14 @@ inline Result analyse(const tempo::Input& x,const std::atomic<bool>& stop) {
   std::array<tempo::detail::Hits,3> parts;
   auto r=tempo::detect(x,stop,&parts);
   Result out{0,x.first,Unclear};
-  if (r.state!=tempo::State::found || !(r.bpm>=3 && r.bpm<=500)) {
+  const bool estimate=r.state==tempo::State::estimate;
+  if ((!estimate && r.state!=tempo::State::found) || !(r.bpm>=3 && r.bpm<=500)) {
     if (r.state==tempo::State::varies) out.state=Variable;
     if (r.state==tempo::State::shortClip) out.state=Short;
     return out;
   }
   out.milliBpm=uint32_t(std::lround(1000*r.bpm));
-  out.state=Check;
+  out.state=estimate ? Estimate:Check;
   const double beat=60/r.bpm,gate=std::min(.025,.12*beat);
   tempo::detail::Hits hits;
   double total=0;
@@ -57,7 +59,7 @@ inline Result analyse(const tempo::Input& x,const std::atomic<bool>& stop) {
     if (std::abs(d)>gate) continue;
     out.first=x.first+uint32_t(std::clamp(std::llround((h.time-d)*x.rate),0ll,
                                          static_cast<long long>(x.last-x.first-1)));
-    out.state=Suggested;
+    if (!estimate) out.state=Suggested;
     break;
   }
   return out;
@@ -89,8 +91,11 @@ class Worker {
     stop.reset();
     input.reset();
     if (valid) {
-      b.milliBpm=result.milliBpm;
-      if (!draft.anchored) b.first=result.first;
+      // A retry without a pulse must not erase a tempo the user entered.
+      if (result.milliBpm) {
+        b.milliBpm=result.milliBpm;
+        if (!draft.anchored) b.first=result.first;
+      }
       draft.state=result.state;
     } else if (waiting) draft.state=Idle;
     return true;
