@@ -4,7 +4,7 @@ Android · 0.3.0 Preview 34 · Separat testgren
 
 ## Preview 34 · Existing
 
-[Spelguide](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md) · [Prov](TESTING.md#preview-34)
+[Androidbygge och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md) · [Prov](TESTING.md#preview-34)
 
 Fill har nu två källval. Repeat är förval. Existing väljer bland skrivna toner, instrument och chops i den markerade delen av frasen. Den tidigare planen för placering, förlopp och Ghost Notes används i båda lägena.
 

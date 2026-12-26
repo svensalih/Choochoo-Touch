@@ -4,9 +4,15 @@
 
 [Spelguide och lyssningsprov](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md)
 
+- GitHub [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52025615105) för [282d6bad](https://github.com/svensalih/Choochoo-Touch/commit/282d6bade5bec598a240664e38ddb10ed5747fbf) godkände samtliga 1 781 fall med 143 991 815 kontroller. Även webbkontrollerna godkändes.
+- [GitHub Actions för Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/52025615101) byggde och laddade upp AMBR-0.3.0-preview34-arm64. Värdtester efter Androidbygget godkände samtliga 1 781 fall med 143 991 805 kontroller. Den direkta ZIP-länken gäller ett lokalt bygge av samma källkod med egen testsignatur.
+- På Linux med GCC, C++17, -O0, -g0, TEST och TEST_PORTMASTER_INPUT godkändes samtliga 1 781 fall med 143 991 831 kontroller. Ingen av de tre körningarna hoppade över några fall. Stretch och Beads klarade minnesproven i samtliga körningar.
+- Det lokala tilläggsprovet med 24 000 blandade fall granskade 291 531 luckor med olika urval, Cycle, noter, chopnummer, instrument och nivåer. Kontroll av tillåten källa, första möjliga byte samt skydd före ofullständiga rader och slutgräns godkänd. Den tillfälliga provkoden byggdes med AddressSanitizer och UndefinedBehaviorSanitizer mot vanliga värdobjekt. Läckkontroll ingick inte i detta prov.
 - Riktad körning av `Existing*,Fill*,Evolve Activity*` på Linux gav 36 godkända fall och 93 507 kontroller. Inkluderar redigering, rangordning, gränser, ärvda inställningar, Cycle, chop 128, förhandskö, fryst kopia, delad Chain, Undo och Redo, export och CCT 39/40.
 - Jämförelse med studiens fristående algoritm gav samma val i 78 016 konfigurationer med 288 545 lånade slag. Kör från roten med `make -C tracker -f Makefile.test -f ../tools/ambr_existing_study/study.mk existing ARGS=--integrated` efter värdbygget.
 - Lokal APK för ARM64 kontrollerad med apksigner, paketinfo, arkivtest och jämförelse av ljudbiblioteket. Pektester med simulerade indata, fyra Java-körningar och fyra lagringstester godkända.
+- Den [publicerade ZIP-filen](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview34-zip/AMBR-0.3.0-Preview-34.zip) hämtades från GitHub. Både arkivet och de två ingående filerna jämfördes byte för byte med bygget. [Installation och kontrollsummor](BUILD.md).
+- Testlistan har provats offline i Chromium vid 320, 390 och 591 pixlars bredd. Alla 12 rutor, räknaren, återläsning med simulerad lagring och nollställning med bibehållna anteckningar godkända.
 
 **Telefonprov återstår.** Börja med korta chops enligt spelguiden och Ghost Notes av. Lyssna även med längre ljud, delade fraser och flera spår. Kontrollera återöppning av en ny projektkopia. Ingen emulator eller fysisk telefon har använts för dessa resultat.
 
