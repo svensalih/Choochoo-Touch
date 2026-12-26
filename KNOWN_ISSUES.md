@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 31d
+
+- En automatisk tonart är ett förslag. Relativ dur och moll kan förväxlas. Några få toner, trumslag och tonartsbyten räcker ofta inte för en säker bedömning. Enskilda ackord identifieras inte. Kontrollera även halvt eller dubbelt tempo och lyssna på första slaget.
+- Informationen hör till en instrumentplats och det aktuella trimmade ljudet. Två separata instrument med samma WAV kan ha egna tolkningar. Äldre appar kan släppa den frivilliga informationen vid omsparning. Testa på en kopia.
+- En lagrad analys identifieras med format, trim och 64 stickprov per kanal. En lokal ändring av PCM mellan stickproven i en externt ändrad fil kan undgå kontrollen. Välj Detect och spara om vid tveksamhet.
+- Inget lyssningsprov eller test på fysisk Androidtelefon ännu. Kontrollera stora filer och täta byten under uppspelning. Se även begränsningarna från 31c.
+
 # AMBR 0.3.0 Preview 31c
 
 - Den rapporterade inspelningen fanns inte kvar. Prova egna ljud. Estimate är ett förslag och kan följa en underdelning eller en annan puls. Beat söker en jämn puls på ungefär 40–220 BPM. Ett enda tempo fungerar dåligt vid stora tempoväxlingar. Kortare ljud än 1,5 sekunder kräver ett manuellt värde.

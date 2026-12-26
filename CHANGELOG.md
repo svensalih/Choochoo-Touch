@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 31d · Gemensamt källtempo och tonart
+
+- Sample och Instr visar samma BPM och tonart. Tryck på värdena för att rätta förslaget, höra första slaget eller välja dur och moll. Apply sparar i instrumentet. Originalljud, Root Note, projektets tempo och tonart ligger kvar.
+- Evolve Beat hämtar källtempo och första slag när en egen inställning saknas. Ett nytt värde kan hämtas till en sparad fras med Use … BPM. Pitch erbjuder källans tonart som lokalt val för ett instrument i markeringen.
+- Valfria värden i projekt och enskilda instrument. Oförändrad ljudmotor. Separat Android-testpaket med versionskod 111. [Guide](docs/AMBR_EVOLVE.md#sample-info) · [Testprotokoll](TESTING.md#preview-31d).
+
 ## AMBR 0.3.0 Preview 31c · Stabilisering och BPM
 
 - **Detect** provar även förändringar i frekvensinnehållet när den första analysen saknar tydlig puls. **Estimate** flaggar ett försiktigare förslag i Evolve och Instrument. Beat visar pågående analys och skäl till uteblivet förslag. Misslyckad omanalys bevarar tidigare källtempo.

@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31c · Separat testgren
+Android · 0.3.0 Preview 31d · Separat testgren
+
+## Preview 31d · Gemensam information om samplingen
+
+Sample och Instr delar källtempo, första slag och tonart. Evolve använder dem som utgångspunkt och behåller frasens lokala val. [Guide](docs/AMBR_EVOLVE.md#sample-info) · [Telefonprov](TESTING.md#preview-31d).
+
+Utvärdera träffytor, analys av egna ljud och återöppning innan nästa uppdatering. Nästa föreslagna del är Beat Chop och Smart Beat. Harmonisk chopping behöver en separat förstudie. Activity och de tidigare lyssningsproven står kvar.
 
 ## Preview 31c · Stabilisering och BPM
 

@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 31d
+
+**Gemensam källa.** InstrumentSample har en valfri SampleMusic med källidentifierare, första slagets absoluta PCM-ram, BPM i tusendelar och en kod för dur eller moll. Koden 0 betyder okänd tonart, 1–12 dur och 13–24 moll från C. Textfältet `- AMBR music` sparas i CCT och CNI med samma läsare. Det saknas i äldre filer och ignoreras av äldre läsare som kan öppna respektive projektversion. Inga nya krav på CCT-version och ingen ändring av ljudmotorns beräkningar.
+
+**Analys.** [Library](tracker/src/touch_sample_music.h) hanterar en bakgrundsanalys i taget för aktuellt ljud. Arbetaren får kopior av avgränsade PCM-utdrag. Den återanvänder Beat för tempo och fas samt Musical Key för tonart. Rankningen behåller båda parallelltonarterna i den befintliga listan och pekar separat ut den starkaste kandidaten. Resultatet kontrolleras mot utdragen före publicering. Förslag ligger i en tillfällig tabell per instrumentplats och rensas vid projektbyte. Varken ljudtråden eller projektfilen får automatiska ändringar.
+
+**Korrigering.** [Sample info](tracker/src/touch_sample_music.inc) arbetar på ett utkast med kontroll av ägare, ljud och historik. Apply lagrar källvärden. Sökväg, chops, pitch och effekter ingår inte i identifieraren. En ändrad trimgräns bryter kopplingen. Ny fil och ny inspelning nollställer fälten. Instrumentets ursprungliga grundton förblir separat.
+
+**Evolve.** Beat använder i första hand frasens befintliga BeatSource, därefter sparade källvärden eller tillgängligt analysförslag. Det tidigare lokala analysjobbet finns kvar när förslag saknas. Use … BPM kopierar både tempo och etta till utkastet. Pitch visar en genväg när markerade spelbara toner har en gemensam instrumentplats. Valet kopieras till This Phrase. Vanligt Apply och Cancel i Evolve gäller fortfarande. En senare ändring i Sample skriver inte över ett lokalt val.
+
 # AMBR 0.3.0 Preview 31c
 
 **Tempo.** [Analysatorn](tracker/src/touch_tempo_detect.h) används av Instrument och Beat. Den tidigare trebandspassagen får första försöket. Vid oklar puls mäts positiva spektralförändringar i ett Hann-fönster över 512 nedprovade ramar var tionde millisekund. Beräkningen använder redan inkluderade Signalsmith Linear, summerar kanalernas effekt och jämför mot föregående spektrums närliggande frekvenser. En lokal tröskel filtrerar topparna före den befintliga periodanalysen. Inga intervall räknas över luckor mellan utdragen. Båda metoderna kräver minst fyra anslag. Motstridiga tempon i början och slutet kan fortfarande ge Tempo varies. Extraanalysen sker på befintlig bakgrundstråd och kan avbrytas.

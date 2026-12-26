@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31c
+# Evolve i AMBR 0.3.0 Preview 31d
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -50,9 +50,20 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 - **Freeze** tar senast hörda Memory-värde för varje rad på det aktiva spåret. En rad som ännu inte spelat får full styrka. **Apply** sparar den frysta bilden för hela frasen, även dess andra användningar. **Save as Phrase** gör i stället en separat kopia med fasta nivåer. Välj **Unfreeze** för att komma åt Healing och släppa fram rörelsen igen. Under uppspelning fortsätter varje rad från sin frysta nivå första gången den hörs på respektive spår, även om du precis har öppnat projektet.
 - **Save As** rekommenderas när du vill behålla en äldre fil. Memory kräver minst Preview 25. Om ett annat spår reagerar på frasen via Interaction ska det reagera likadant efter **Save as Phrase**. Från Preview 25a sparas vid behov en separat styrnivå i kopian. Då krävs Preview 25a eller senare för att öppna projektet (CCT 31). Kopior gjorda i Preview 25 behåller sitt tidigare beteende. Gör en ny kopia från originalet om det andra spåret reagerar fel.
 
+## Sample info
+
+1. Välj en sampling. Tryck på **BPM och tonart** till höger om namnet i **Sample** eller mellan **Root Note** och **Delete** i **Instr**. Gå ur Chop om den vyn är öppen. Tryck på **BPM / Key** om analysen saknar svar. Dm betyder D Minor, D betyder D Major. Symbolen ~ markerar en uppskattning.
+2. Prova **Preview** för hela det trimmade ljudet och **Hear beat 1** för det första slaget. Tryck på **Beat 1** för att ange förskjutning i ms från den trimmade början. Analysen hittar en puls. Du avgör vilket slag som inleder takten.
+3. Tryck på **Source** för att skriva BPM med decimaler. Prova **Half**, **Double** eller **Detect** för en ny analys. Om markeringen är exakt en eller flera hela 4/4-takter kan du ange antalet under **Exact loop**. Då flyttas första slaget till markeringens början.
+4. Välj ton och **Major** eller **Minor**. **Clear key** tar bort tonarten i utkastet. Välj **Apply** för att knyta värdena till ljudet i det här instrumentet. **Song → Save** sparar dem i projektet. **Cancel** avbryter. Varken låttempo, projektonart, Root Note eller ljudfil ändras.
+5. [Evolve → Sample Start → Whole Sample → Beat](#beat-selection) börjar med källans BPM och första slag. Har du redan sparat ett eget värde i frasen kan du trycka på BPM-raden och välja **Use … BPM** för att hämta båda igen. Tryck på en indelning för att gå tillbaka och välj Apply.
+6. Under **Evolve → Pitch**, öppna tonartsraden och välj **Use I… in Ph**. Då får denna fras samplingens tonart. Om flera instrument ingår, markera rader för ett instrument innan du öppnar Evolve. Du kan också ställa tonarten för hand. **Root Note** behövs fortfarande för att stämma en enskild ton absolut.
+
+Exempelvis kan du ha en sampling i D-moll på 86,4 BPM i en låt på 80 BPM. Beat delar då upp källan enligt 86,4 BPM och låtens klocka fortsätter gå i 80 BPM. Detta tidssträcker inte ljudet.
+
 ## Sample BPM
 
-I Preview 31c öppnar du analysen från **Instr** eller **Evolve**. Fliken **Sample** saknar en egen genväg. I **Instr** kan du läsa av tempot och välja om låten ska följa det. I [Evolve → Whole Sample → Beat](#beat-selection) sparar du källtempot och första slaget per fras och instrument med **Apply** och **Song → Save**. En korrigering i Instr överförs inte automatiskt till Beat.
+Om du vill ändra hela låtens tempo finns även den tidigare funktionen kvar.
 
 1. Välj ett samplat instrument i **Instr**. Tryck på **Root Note** eller dess sparade ton och sedan på **Auto Detect**. AMBR söker efter tempo, tonart och en möjlig enskild ton i det trimmade ljudet.
 2. Om **Sample Key** visas, tryck på BPM-raden ovanför Auto Detect. Vid tydlig puls utan tonartsförslag öppnas **Sample BPM** direkt. I tonväljaren finns BPM-raden under Preview efter analys. **Preview** spelar det valda avsnittet vid originalhastighet.
