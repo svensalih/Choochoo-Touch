@@ -70,6 +70,25 @@ Låt varje markerad not börja på en föränderlig position i sitt ljud. Behål
 
 **Verifiera före integration.** Prova alla fem mönster i båda enheterna med trimmade ljud, mycket korta och olika långa chops samt chop 128. Jämför markören med den verkliga ljudstarten. Kontrollera Duration, Recovery, Bypass, Cancel, Freeze, Save as Phrase, Reset start på en enskild not och återöppning. Bevara ljudet i äldre projekt.
 
+### Evolve → Activity • planerat
+
+Tryck på Activity för att välja hur markerade anslag prioriteras, riktning och Protect. Behåll programmets noter och volymer. Äldre projekt behåller sitt beteende med Original (Weakest) eller Follow Velocity och Thin.
+
+| Läge | Hur slagen väljs |
+|---|---|
+| Weakest | Låt lägst programmerad Volume vila först. Behåll dagens ordning vid lika styrka. |
+| Follow Velocity | Prioritera slagen efter beräknad styrka vid maximal Evolve Velocity för aktuell cykel. |
+| Random | Slumpa en reproducerbar ordning per utvecklingscykel. Behåll ordningen under återgången. |
+| Rotate | Flytta vilorna i turordning mellan de valda anslagen. |
+| Wander | Låt varje slags benägenhet att vila förändras gradvis och självständigt. |
+| Wave | Låt vilorna röra sig som en våg genom frasen. |
+
+- **Thin** börjar med alla valda slag och glesar ut under Duration. **Build** börjar med det glesa urvalet och tar gradvis in resten av de programmerade slagen. Recovery leder tillbaka till utgångsläget. Off håller slutläget. Visa antalet slag vid start och mål.
+- **Protect** låter användaren trycka på enskilda noter för att skydda dem från vila i Evolve Activity. Markera skyddet med en symbol. Behåll minst ett av de valda slagen och alla skyddade slag även vid 100 %. Lämna omarkerade noter orörda. Skyddet påverkar inte andra processer som Mute eller Interaction.
+- **Prov.** Testa alla sex lägen i båda riktningarna med åtta hi-hats och skydd på 01 och 09. Vid 75 % ska Thin gå från åtta till två slag och Build från två till åtta. Testa även fler skyddade slag än målet, enbart skyddade slag, Cycle, Healing, Freeze, Save as Phrase och återöppning.
+
+**Utredningsidé, ej beslutad för implementation.** Nya slag på tomma steg kan prövas separat efter Build. Jämför först med att förbereda fler noter via Autofill. Ett eventuellt tillval bör skapa tillfälliga anslag från en vald källnot på helt tomma markerade steg. Bevara källans instrument och chop, respektera avsiktliga Rest och FX och lämna originalet intakt. Testa om extraslag avbryter tidigare ljud på samma spår. Skriv endast in nya noter vid uttryckligt val av Save as Phrase i en ny kopia.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.
