@@ -1,5 +1,6 @@
 ## Planering under telefonproven av Preview 25a
 
+- Planerade fem rörelsemönster för Sample Start med valbart intervall i ms eller procent, direktredigering på vågformen och individuell förflyttning inom varje chop.
 - Lade till fem rörelsemönster för Pitch, skalor med Custom, gemensam projekttonart med undantag per Phrase samt manuell Root Note och Auto Detect i Instrument i utvecklingsplanen.
 - Planerade fem rörelsemönster, tre riktningar och val mellan ms och Beats i Evolve Timing. Preview 25a är oförändrad.
 - Lade till en plan för mer lättåtkomliga ändlägen på reglagen och ett telefonprov med Androids gestnavigering.

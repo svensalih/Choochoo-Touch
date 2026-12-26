@@ -52,6 +52,24 @@ Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both.
 
 **Verifiera före integration.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
 
+### Evolve → Sample Start • planerat
+
+Låt varje markerad not börja på en föränderlig position i sitt ljud. Behåll notens tid i Phrase, originalfilen, trimningen och alla chopgränser. En ändring hörs vid nästa anslag.
+
+- **Intervall och enhet.** Tryck på Sample Start för att välja rörelsemönster, ms eller procent samt lägsta och högsta startpunkt. Mät från början av varje vald chop eller från trimstart för ett odelat sample. Procent följer respektive regions längd. Ett intervall på 10–30 % motsvarar 20–60 ms i en chop på 200 ms och 50–150 ms i en chop på 500 ms.
+- **Vågform.** Visa vald region, två dragbara intervallgränser och en separat markör för den faktiska startpunkten vid senaste anslaget. Visa chopnummer och värden i vald enhet. Ge handtagen utrymme från skärmkanterna och stöd nypzoom för finjustering.
+- **Individuell rörelse.** Beräkna startläget separat inom varje chop, även när flera noter använder samma instrument. Anpassa för stora ms-värden till spelbart område och visa begränsningen. Starten får aldrig hamna i nästa chop eller efter sista spelbara ljudramen.
+
+| Rörelsemönster | Startpunkt inom intervallet |
+|---|---|
+| Rotate | Låt olika startlägen rotera mellan de markerade noterna. |
+| Random | Ge varje not ett eget slumpat mål per Evolve-cykel. |
+| Wander | Låt varje not vandra gradvis från sitt föregående startläge. |
+| Wave | Låt startlägena röra sig i en mjuk våg genom frasen. |
+| Together | Låt alla följa samma relativa position i sina respektive intervall. |
+
+**Verifiera före integration.** Prova alla fem mönster i båda enheterna med trimmade ljud, mycket korta och olika långa chops samt chop 128. Jämför markören med den verkliga ljudstarten. Kontrollera Duration, Recovery, Bypass, Cancel, Freeze, Save as Phrase, Reset start på en enskild not och återöppning. Bevara ljudet i äldre projekt.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.
