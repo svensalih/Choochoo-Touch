@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 31a
+
+## Anslagsanalys i Whole Sample
+
+[Scanner](tracker/src/touch_onsets.h) samlar instrument som behövs av aktiva, ofrysta Transient-fraser och aktuell förhandslyssning. Analysen använder [den befintliga spektralanalysen](chipnomad_lib/synth/sample_transient.cpp) på separata kanalkopior, med 99 i intern detektionskänslighet. Därmed kan ett anslag i en kanal eller motfas överleva. En privat kopia om högst 262 144 ljudramar eller sex sekunder plus överlapp lämnas åt en bakgrundsuppgift i taget. Vid högre frekvenser än 48 kHz medelvärdesbildas grupper av ramar före detektionen. Finjustering söker den lokala energiökningen i originalets upplösning. Överlapp ger analyskontext men bara blockets egna starter förs vidare.
+
+Källan kontrolleras på nytt när ett block är klart. Kvarvarande kandidater sorteras på styrka med tidsordning vid lika värden. Vid närliggande toppar inom 50 ms behålls den starkaste. Högst 128 positioner och relativa styrkor 1–100 per instrument återstår. En färdig tabell följer projektets befintliga publicering till ljudtråden. Den fasta tabellen kostar cirka 82 KiB per projektkopia. Ingen ny PCM lagras i projektet. Under analys kan fri uppspelning fortsätta. De tillfälliga valen rapporteras inte som frysbara anslag.
+
+[Rösten och vågformen](chipnomad_lib/evolve_cut.h) använder samma urval. Känslighet 0–100 lagras som 1–101 så att 0 återger Preview 31. Ett anslag godkänns när dess relativa styrka är minst 100 minus känsligheten. Det ska också ligga inom From–To och rymma vald fast källängd. Natural behåller den fasta inställningen i bakgrunden och använder nästa godkända position eller högergränsen som exklusivt slut. Utan startpunkter används Free. Känslighetsändringar skickas via frasutkastet. På ljudtråden filtreras högst 128 heltal per anslag utan väntan, FFT eller ny minnestilldelning.
+
+Den tidigare rörelsen väljer index bland de godkända starterna. Ursprung är närmaste start till ursprungsregionen. Vid Random per anslag kan ett lika resultat dras om en gång från övriga nåbara index. Minnet sätts när rösten startar. Freeze och Save as Phrase återanvänder de faktiska ramarna från Preview 31. Ändringar påverkar kommande anslag.
+
+**CCT 36** utökar Evolve-raden med känslighet och Natural. Efter listan över utsnitt ligger antalet sparade analyser och en rad per analyserat instrument som refereras av Transient. Även tom analys kan sparas. Läsningen kontrollerar antal, ordning, styrkor, kombinationer och dubbletter innan projektet ersätts. Vid avspelning kontrolleras källidentitet och intervall. Utan Transient skrivs inga analyser och formatet väljs enligt tidigare regler.
+
 # AMBR 0.3.0 Preview 31
 
 ## Ett utsnitt per anslag

@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 31a
+
+[Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31a-zip/AMBR-0.3.0-Preview-31a.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31a-zip/SHA256SUMS). Packa upp APK och svensk testlista. Öppna APK i filhanteraren på Android 8 eller senare med ARM64. Tillåt installation från filhanteraren om telefonen frågar. Behåll Preview 31. Välj din samplingsmapp i det nya testpaketet och gör Save As på en kopia av ditt projekt.
+
+Lokalt ARM64-testbygge med NDK 27.2, -Os, -g0, versionskod 108 och paket `se.svensalih.choochootouch.touch030p31a`. Samma byggsteg som för Preview 28 nedan. GitHub Actions bygger separat `AMBR-0.3.0-preview31a-arm64` med eget löpnummer och tillfällig signering. Använd samma distributionskälla på telefonen. En testnyckel från ett annat bygge kan inte uppdatera en redan installerad APK med samma paketnamn.
+
 # AMBR 0.3.0 Preview 31
 
 [Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31-zip/AMBR-0.3.0-Preview-31.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview31-zip/SHA256SUMS). Packa upp APK och svensk testlista. Öppna APK i filhanteraren på Android 8 eller senare med ARM64. Tillåt installation från filhanteraren om telefonen frågar. Behåll Preview 30b. Välj din samplingsmapp i det nya testpaketet och gör Save As på en kopia av ditt projekt.

@@ -1,3 +1,12 @@
+# AMBR 0.3.0 Preview 31a
+
+- Transient uppskattar anslag utifrån förändringar i ljudet. Den kan missa mjuka attacker, blanda ihop täta slag eller markera brus. Högst 128 kandidater per instrument sparas. Det minsta avståndet är 50 ms och kan vara större vid låg samplingsfrekvens.
+- Vid **0 hits – Free** används fria utsnitt inom sökområdet. Med fasta längder kan en träff falla bort nära To. Välj Natural eller kortare längd. Även vid Natural kan nästa not på spåret avsluta ljudet tidigare.
+- Vid analys kan Free höras tillfälligt. Vänta tills räknaren visar dina träffar innan du fryser. Två likadana starter kan följa på varandra om bara ett alternativ är nåbart, exempelvis i början av uppgången.
+- Trim, redigerat PCM eller ändrade chops kan göra en tidigare analys inaktuell. Källkontrollen använder stickprov. Ändringar mellan dem kan missas. Android kan analysera om källan medan projektet spelas. Frysta val med annan källidentitet kan förbigås.
+- Spara en kopia för att behålla en äldre projektfil. Aktiva Transient-inställningar kräver Preview 31a. Beat-synkroniserad detektion av startpunkter ingår inte.
+- Installation, tidsåtgång på telefon, UI-respons och hörbarhet i riktiga inspelningar behöver telefonprov.
+
 # AMBR 0.3.0 Preview 31
 
 - Använd framåtriktade engångsljud med Speed 100 %. Undvik loop, stretch, Tables, ackord, modulation och styrande rad-FX. Explicit Slice kan användas upp till chop 128. Random Slice och Sample Start FX kan ta över ett anslag.

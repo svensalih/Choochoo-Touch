@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 31a · Transient och Natural Length
+
+- Whole Sample får valet **Free / Transient**. Analysen markerar möjliga anslag i vågformen, även på odelade samplingar. Free är kvar som grundval.
+- **Sensitivity** filtrerar markeringarna direkt. **Natural** spelar fram till nästa godkända anslag eller To. Fasta längder i ms och Beats kan fortfarande väljas.
+- Random med Each hit undviker att ta samma start i följd på samma instrument och spår när det finns alternativ inom räckhåll. Tidigare frysta val och instrumentets chops behålls.
+- CCT 36 sparar Transient-inställningar och analyserade anslag. Äldre lägen fortsätter använda tidigare format. [Användning](docs/AMBR_EVOLVE.md#transient-och-natural-length) · [Test](TESTING.md#preview-31a) · [Installation](BUILD.md).
+
 ## AMBR 0.3.0 Preview 31 · Evolve Sample Start
 
 - **Whole Sample** väljer fria utsnitt från en hel trimmad inspelning. **All Chops** väljer bland färdiga chops. **Current** flyttar startpunkten inom det aktuella ljudet. Det tidigare ms-läget finns kvar.

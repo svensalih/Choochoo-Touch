@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31
+# Evolve i AMBR 0.3.0 Preview 31a
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -99,6 +99,25 @@ Låt anslagen i en fras byta ton medan loopen går. Varje anslag får sin ton n�
 
 Välj **Save As** för att behålla det äldre projektet och spara sedan via Song → Save. De nya rörelserna och projekttonarten kräver Preview 30. Classic och fasta Pitch-värden kräver minst Preview 21. Läs [begränsningarna](../KNOWN_ISSUES.md) om du använder Loop, Stretch, Tables eller FX.
 
+## Transient och Natural Length
+
+Vill du att slumpen ska hamna på början av ett slag? Använd ett eget ljud med flera tydliga anslag. Ingen manuell uppdelning behövs.
+
+1. Börja med Speed 100 %, framåt, Loop och Stretch av, utan Tables eller rad-FX. Lägg samma instrument på raderna 01, 05, 09 och 13.
+2. Välj **Phrase → Menu → Evolve → + Parameter → Sample Start → Whole Sample**. Om parametern redan finns trycker du på namnet i Evolve och sedan Whole Sample.
+3. Tryck **Play**. Lyssna på Free och tryck sedan **Transient**. Låt analysen bli klar. Raderna och instrumentets vanliga chops finns kvar.
+4. Dra **Sensitivity** medan det spelar. Siffran bredvid reglaget visar hur många starter som passar i visat område. Lågt värde väljer starkare träffar. Högre värde tar också med svagare. Tryck **Row** för att kontrollera en annan rad. Den ljusare ytan visar dess senast spelade utsnitt.
+5. Behåll **Natural** för att låta nästa godkända anslag bestämma slutet. Vill du ha lika långa bitar, välj **ms** eller **Beats**, tryck på längden och ange ett värde. Välj Natural igen för att gå tillbaka.
+6. Välj **Random → Each hit**, Amount 100 %, Duration 1 Bar och Recovery Off för en tydlig jämförelse. Duration och Recovery finns under **< Evolve**. De andra rörelserna fungerar också.
+7. Vänta tills **Freeze** visar att önskade rader har spelat. Tryck **Freeze → Apply** och sedan **Song → Save As**. Vill du i stället skriva en egen fast fras använder du **Freeze → < Evolve → Save as Phrase**.
+
+**Exempel.** Tre anslag finns vid 100, 300 och 900 ms. To står på 1 200 ms. När alla tre räknas väljer Natural mellan bitar på 200, 600 och 300 ms. Sänker du känsligheten så att det svaga slaget vid 300 ms försvinner blir första biten 800 ms. Slaget ligger kvar i ljudet men fungerar inte längre som gräns.
+
+Om **0 hits – Free** visas fortsätter Evolve med fria utsnitt inom området och den underliggande fasta längden. Höj Sensitivity, bredda From–To eller välj Natural om fasta bitar inte ryms. En enda möjlig start betyder att samma bit återkommer. En senare not på spåret kan avbryta ett långt utsnitt.
+
+**Spara en kopia.** Projekt med aktiv Transient använder CCT 36 och kräver Preview 31a. Behåll även dina ljudfiler. Beat som automatisk startpunkt ingår inte i denna version. **Beats** är ett mått på längden.
+
+
 ## Prova Free Chop och Chop Selection
 
 **Första försöket.** Välj en inspelning där flera olika ljud hörs. Använd Speed 100 %, framåtriktad uppspelning och stäng av Loop, Stretch, Tables och rad-FX. Lägg samma instrument på raderna 01, 05, 09 och 13. Öppna **Phrase → Menu → Evolve → + Parameter → Sample Start → Whole Sample**. Har du redan lagt till parametern trycker du på dess namn. Starta uppspelningen och låt några takter gå.
@@ -127,7 +146,7 @@ Tryck **< Evolve** för att ställa Duration och Recovery utan att lämna utkast
 
 ## Spara Sample Start
 
-**Använd först Save As** för att behålla en äldre projektfil. De nya områdena, frysta utsnitten och fasta kopiorna kräver Preview 31. Den äldre enkla ms-parametern kan fortfarande sparas i sitt tidigare format.
+**Använd först Save As** för att behålla en äldre projektfil. De nya områdena, frysta utsnitten och fasta kopiorna kräver minst Preview 31. Aktiva Transient-inställningar kräver Preview 31a. Den äldre enkla ms-parametern kan fortfarande sparas i sitt tidigare format.
 
 - **Apply** behåller rörelsen i frasen. Den följer med överallt där samma fras används. Tryck **Song → Save** för att spara projektet på telefonen. Med en ofryst fras börjar rörelsen om när du startar om låten.
 - **Freeze → Apply** håller kvar läget. Det följer med när du sparar och öppnar projektet. **Unfreeze** fortsätter rörelsen.

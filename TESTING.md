@@ -1,3 +1,28 @@
+<a id="preview-31a"></a>
+
+# AMBR 0.3.0 Preview 31a · Transient
+
+## Automatiserat
+
+Hela Linux-sviten passerade med 1 721 av 1 721 testfall och 143 930 230 kontroller. Livslängdsproven för Stretch och Beads passerade också. Ett tidigt prov förväntade sig avslutad röst innan motorns korta klickskydd hade klingat ut. Det korrigerade provet kontrollerar både ljudets exakta slutposition och att rösten därefter släpps.
+
+- Sex nya fall i [test_evolve.cpp](tracker/tests/test_evolve.cpp) och [test_touch_rhythm.cpp](tracker/tests/test_touch_rhythm.cpp) passerade 402 kontroller. Tillsammans med fem riktade regressionsprov från 31 passerade 11 fall och 3 086 kontroller. Kör `run_tests --test-case="Evolve Transient*"` från testmiljön.
+- Provar bland annat tystnad, motfasstereo, blockgränser, upp till 192 kHz, ändrat PCM under analys, starka och svaga träffar, båda längdtyperna, alla rörelser, upprepningsskydd, släpp av röst efter klickskydd, Freeze, fraskopia, 128 kandidater, skadade projekt och återgång till CCT 35.
+- I ett separat syntetiskt prov med fyra avtagande anslag hittade första försöket åtta markeringar för låga 100 Hz-pulser vid 192 kHz. Efter anpassning av analysfrekvensen hittades fyra i alla 18 kombinationerna av impulser, 100 Hz och 3 500 Hz vid 8, 22,05, 44,1, 48, 96 och 192 kHz. Impulserna landade på rätt ram. De låga testpulserna markerades upp till cirka 1,3 ms efter start. Provet säger inget om träffsäkerheten i en mix.
+- Mobilproven med simulerade ingångar samt Java-proven för projekt, WAV och import passerade. APK för ARM64 kontrollerad med apksigner v2/v3, zipalign 16 KiB, aapt och unzip. HTML-listans tolv prov, sparade kryss, anteckningar och återställning kontrollerades i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+[Hämta ZIP med avkryssningsbar lista](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31a-zip/AMBR-0.3.0-Preview-31a.zip) · [Instruktioner](docs/AMBR_EVOLVE.md#transient-och-natural-length).
+
+- [ ] Jämför samma odelade ljud i Free och Transient. Kontrollera träffar i både höger och vänster kanal.
+- [ ] Dra Sensitivity från 0 till 100 % under spelning. Kontrollera streck, antal, hörda starter och att klick eller avbrott inte uppstår.
+- [ ] Jämför Natural, 150 ms och 0,5 Beats. Prova snäva gränser och områden utan träffar.
+- [ ] Frys, spara en kopia, öppna den och jämför. Prova Save as Phrase, Reset start och Undo.
+- [ ] Kontrollera ett projekt från Preview 31 samt långa inspelningar och flera spår med Drift och Age.
+
+Ingen emulator eller fysisk hårdvara användes i denna körning.
+
 <a id="preview-31-app"></a>
 
 # AMBR 0.3.0 Preview 31 · Sample Start

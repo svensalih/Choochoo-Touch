@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31 · Separat testgren
+Android · 0.3.0 Preview 31a · Separat testgren
+
+## Preview 31a • Transient och Natural Length
+
+**Redo för telefonprov.** [Praktisk guide](docs/AMBR_EVOLVE.md#transient-och-natural-length) · [Testprotokoll](TESTING.md#preview-31a) · [Installation](BUILD.md).
+
+Whole Sample kan välja starter vid anslag och låta varje ljud spela till nästa markerade anslag. Lyssna medan du drar Sensitivity. Freeze och Save as Phrase behåller de valda utsnitten. Spara nya projekt med Transient som kopior för att behålla det äldre formatet på originalen.
+
+**Nästa beslut.** Utvärdera markeringar och ljud med riktiga samplingar samt svarstider vid långa inspelningar. Automatisk placering av startpunkter på beats är ett separat förslag till 31b. Invänta nytt klartecken.
 
 ## Preview 31 • Sample Start, Chop Selection och Free Chop
 
