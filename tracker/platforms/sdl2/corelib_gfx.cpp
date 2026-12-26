@@ -1987,10 +1987,12 @@ static void panelText(SDL_Rect box,const char* text,int color,bool left=false,bo
 // The edit page can show any selected row, independently of the sampler.
 // Bound the preview to 32 probes per pixel, even for long recordings.
 static void drawTouchCut(const touch::Surface& panel) {
-  const auto a=touch::cutGraph();
+  const bool firstBeat=panel.mode==touch::Page::sampleInfo;
+  const auto a=firstBeat ? touch::beatMarkerGraph():touch::cutGraph();
   if (!a.pcm || a.first>=a.last) return;
   const auto rail=touch::waveArea(physicalW);
-  const int y=panel.y(touch::evolvePanel.rowFor(touch::EvolvePanel::CutGraph)),h=panel.y(6)-y;
+  const int y=panel.y(firstBeat ? touch::beatWaveTop:touch::evolvePanel.rowFor(touch::EvolvePanel::CutGraph));
+  const int h=panel.y(firstBeat ? touch::beatWaveBottom:6)-y;
   const int grip=std::max(4,rail.grip/5);
   auto paint=[&](int x,int top,int width,int height,int color) {
     SDL_Rect rect{x,top,width,height};
@@ -2023,9 +2025,11 @@ static void drawTouchCut(const touch::Surface& panel) {
     const int x=rail.left+int(uint64_t(f-a.first)*(rail.width-1)/(a.last-a.first));
     paint(x,y,1,h,touch::line);
   }
-  marker(a.left,-1);
-  marker(a.right,1);
-  if (a.heard<a.end) { marker(a.heard,0); marker(a.end,0); }
+  if (!firstBeat) {
+    marker(a.left,-1);
+    marker(a.right,1);
+    if (a.heard<a.end) { marker(a.heard,0); marker(a.end,0); }
+  } else if (a.cursor<a.last) marker(a.cursor,0);
   if (a.beatOne>=a.first && a.beatOne<a.last) {
     const int x=rail.left+int(uint64_t(a.beatOne-a.first)*(rail.width-1)/(a.last-a.first));
     const int tab=std::max(8,std::min(h/3,rail.left*2));
@@ -2302,6 +2306,7 @@ static void drawTouchPanel() {
   }
   if (full.mode==touch::Page::batch && touch::eqMenu) drawTouchEQ(full);
   if (full.mode==touch::Page::batch && touch::evolveMenu && touch::evolvePanel.cutOpen) drawTouchCut(full);
+  if (full.mode==touch::Page::sampleInfo && touch::beatMarkerOpen && !touch::musicPad) drawTouchCut(full);
   if (full.mode==touch::Page::sampler) drawTouchWave(full);
   if (expanded) {
     extern const char* screenGetActiveMessage();

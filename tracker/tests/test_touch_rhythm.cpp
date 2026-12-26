@@ -4,6 +4,7 @@
 #include "project_utils.h"
 #include "playback_internal.h"
 #include "touch_panel.h"
+#include "touch_wave_edit.h"
 #include "touch_eq.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
@@ -51,6 +52,7 @@ static bool writeBatch(Batch& b,int) {
   return true;
 }
 static uint32_t beatFirst,beatLast;
+static int editorPreviewFrame(const void*) { return beatLast ? int(beatFirst+1):-1; }
 static void previewBeat(const InstrumentSample& s) { beatFirst=sampleFirst(s); beatLast=sampleLast(s); }
 static void stopBeatPreview() { beatFirst=beatLast=0; }
 #include "touch_batch.inc"
@@ -2055,6 +2057,20 @@ struct MusicEditor: Editor {
     closeSampleMusic();
     currentScreen=&screenPhrase;
   }
+  void marker(uint32_t first=4000,uint32_t bpm=120000) {
+    sample.trimFirst=4000;
+    sample.trimLast=52000;
+    sample.slice=8;
+    sample.sliceBounds[1]=10000;
+    sample.music={source::identity(sample),first,bpm,15};
+    openSampleMusic();
+    sampleMusicTap(4,0);
+    REQUIRE(beatMarkerOpen);
+    REQUIRE_FALSE(musicPad);
+  }
+  bool contact(Contact action,int x,unsigned now,int id=1,int y=350) {
+    return beatMarkerContact(action,id,waveArea(400).left+x,y,400,800,now);
+  }
   void finishScan() {
     for (int i=0;i<5000 && musicDetect;++i) {
       pollSampleMusic();
@@ -2106,8 +2122,15 @@ TEST_CASE_FIXTURE(MusicEditor,"Sample music two entry points, decimal values, Ca
   sampleMusicTap(7,1); sampleMusicTap(6,2); sampleMusicTap(8,0); sampleMusicTap(6,0);
   sampleMusicTap(10,1);
   CHECK(musicDraft.data.milliBpm==86400);
-  sampleMusicTap(4,0); sampleMusicTap(5,0); sampleMusicTap(5,1); sampleMusicTap(6,1);
+  sampleMusicTap(4,0);
+  REQUIRE(beatMarkerOpen);
+  sampleMusicTap(12,0);
+  REQUIRE(musicPad);
+  sampleMusicTap(5,0); sampleMusicTap(5,1); sampleMusicTap(6,1);
   sampleMusicTap(10,1);
+  REQUIRE_FALSE(musicPad);
+  CHECK(beatMarker.frame==1000);
+  sampleMusicTap(14,1);
   CHECK(musicDraft.data.first==1000);
   sampleMusicTap(12,1);
   CHECK(beatFirst==1000);
@@ -2136,6 +2159,158 @@ TEST_CASE_FIXTURE(MusicEditor,"Sample music two entry points, decimal values, Ca
   CHECK(std::abs(int(musicDraft.data.milliBpm)-120000)<100);
   sampleMusicTap(14,0);
   CHECK(sample.music.milliBpm==86400);
+}
+
+TEST_CASE_FIXTURE(MusicEditor,"Beat marker taps play from trim and keep the original until Apply") {
+  const int w=waveArea(400).width;
+  marker();
+  CHECK(beatMarkerGraph().first==4000);
+  CHECK(beatMarkerGraph().cursor==UINT32_MAX);
+  CHECK(beatMarkerGraph().last==52000);
+  CHECK(beatMarkerGraph().beatOne==4000);
+  CHECK_FALSE(contact(Contact::down,w/2,80,1,1));
+  CHECK_FALSE(contact(Contact::down,w/2,85,1,750));
+  REQUIRE(contact(Contact::down,w/2,100));
+  CHECK(beatLast==0);
+  REQUIRE(contact(Contact::up,w/2,120));
+  CHECK(beatMarkerGraph().beatOne==28000);
+  CHECK(beatMarkerGraph().cursor==28001);
+  CHECK(beatFirst==28000);
+  CHECK(beatLast==32000);
+  CHECK(musicDraft.data.first==4000);
+  sampleMusicTap(14,0);
+  CHECK_FALSE(beatMarkerOpen);
+  CHECK(beatLast==0);
+  CHECK(musicDraft.data.first==4000);
+  sampleMusicTap(4,0);
+  REQUIRE(contact(Contact::down,w/4,400));
+  REQUIRE(contact(Contact::up,w/4,450));
+  sampleMusicTap(14,1);
+  CHECK(musicDraft.data.first==16000);
+  CHECK(sample.music.first==4000);
+  CHECK_FALSE(projectModified);
+  sampleMusicTap(14,0);
+  CHECK(sample.music.first==4000);
+  CHECK_FALSE(projectModified);
+  openSampleMusic(); sampleMusicTap(4,0);
+  REQUIRE(contact(Contact::down,w/2,600));
+  REQUIRE(contact(Contact::up,w/2,630));
+  sampleMusicTap(14,1); sampleMusicTap(14,1);
+  CHECK(projectModified);
+  CHECK(sample.music.first==28000);
+  CHECK(sample.music.key==15);
+  CHECK(sample.music.milliBpm==120000);
+  CHECK(sample.trimFirst==4000);
+  CHECK(sample.trimLast==52000);
+  CHECK(sample.sliceBounds[1]==10000);
+  CHECK(sample.slice==8);
+}
+TEST_CASE_FIXTURE(MusicEditor,"Beat marker drag previews bounded probes and a final beat on release") {
+  currentScreen=&screenInstrument;
+  const int w=waveArea(400).width;
+  marker();
+  REQUIRE(contact(Contact::down,10,100));
+  REQUIRE(contact(Contact::motion,10+w/4,240));
+  CHECK(beatFirst==16000);
+  CHECK(beatLast==16800);
+  REQUIRE(contact(Contact::motion,10+w/2,260));
+  CHECK(beatMarkerGraph().beatOne==28000);
+  CHECK(beatFirst==16000);
+  REQUIRE(contact(Contact::motion,10+w/2+1,380));
+  CHECK(beatFirst>28000);
+  CHECK(beatLast-beatFirst==800);
+  REQUIRE(contact(Contact::up,10+w/2,410));
+  CHECK(beatFirst==28000);
+  CHECK(beatLast==32000);
+  REQUIRE(contact(Contact::down,w/2,600));
+  REQUIRE(contact(Contact::up,w+15,645));
+  CHECK(beatFirst==51999);
+  CHECK(beatLast==52000);
+  sampleMusicTap(13,0);
+  CHECK(beatMarker.frame==4000);
+  CHECK(beatFirst==4000);
+  CHECK(beatLast==8000);
+}
+TEST_CASE_FIXTURE(MusicEditor,"Beat marker pinch and pan never place, play or apply a beat") {
+  const int w=waveArea(400).width;
+  marker(16000);
+  REQUIRE(contact(Contact::down,w/4,0));
+  REQUIRE(contact(Contact::motion,w/4+10,140));
+  CHECK(beatFirst>16000);
+  REQUIRE(contact(Contact::down,w*3/4,150,2));
+  CHECK(beatLast==0);
+  REQUIRE(contact(Contact::motion,0,180));
+  REQUIRE(contact(Contact::motion,w,190,2));
+  REQUIRE(contact(Contact::up,0,250));
+  REQUIRE(contact(Contact::motion,w-10,280,2));
+  REQUIRE(contact(Contact::up,w,300,2));
+  CHECK(beatLast==0);
+  CHECK(beatMarker.frame==16000);
+  CHECK(beatMarker.view.span()<48000);
+  const auto left=beatMarker.view.first;
+  REQUIRE(contact(Contact::down,w*3/4,400));
+  REQUIRE(contact(Contact::motion,w/2,570));
+  REQUIRE(contact(Contact::up,w/2,600));
+  CHECK(beatMarker.view.first>left);
+  CHECK(beatMarker.view.first>beatMarker.frame);
+  CHECK(std::string(sampleMusicText(1,0)).front()=='<');
+  CHECK(beatMarker.view.last<=52000);
+  CHECK(beatMarker.frame==16000);
+  CHECK(beatLast==0);
+  sampleMusicTap(13,1);
+  CHECK(beatFirst==16000);
+  CHECK(beatMarker.view.first<=beatMarker.frame);
+  CHECK(beatMarker.view.last>beatMarker.frame);
+  sampleMusicTap(13,0);
+  CHECK(beatMarkerGraph().first==4000);
+  CHECK(beatMarkerGraph().beatOne==4000);
+}
+TEST_CASE_FIXTURE(MusicEditor,"Beat marker interrupt and stale source discard the gesture") {
+  const int w=waveArea(400).width;
+  marker();
+  REQUIRE(contact(Contact::down,0,0));
+  REQUIRE(contact(Contact::motion,w/2,151));
+  CHECK(beatFirst==28000);
+  cancelBeatContact();
+  CHECK(beatLast==0);
+  CHECK(beatMarker.frame==4000);
+  CHECK_FALSE(contact(Contact::up,w/2,200));
+  REQUIRE(contact(Contact::down,0,300));
+  REQUIRE(contact(Contact::motion,w/2,500));
+  sample.trimLast=51000;
+  CHECK_FALSE(beatMarkerGraph().pcm);
+  pollSampleMusic();
+  CHECK(beatLast==0);
+  CHECK_FALSE(beatMarkerOpen);
+  CHECK(sample.music.first==4000);
+}
+TEST_CASE_FIXTURE(MusicEditor,"Beat marker manual offset and preview work with no source tempo") {
+  marker(4000,0);
+  sampleMusicTap(12,0);
+  REQUIRE(musicPad);
+  CHECK_FALSE(beatMarkerGraph().pcm);
+  sampleMusicTap(5,0); sampleMusicTap(8,0); sampleMusicTap(6,1);
+  sampleMusicTap(10,1);
+  CHECK(beatMarker.frame==4012);
+  CHECK(beatFirst==4012);
+  CHECK(beatLast==8012);
+  sampleMusicTap(12,0);
+  for (int i=0;i<4;i++) sampleMusicTap(7,2);
+  sampleMusicTap(10,1);
+  CHECK(musicPad);
+  sampleMusicTap(10,0);
+  CHECK(beatMarkerOpen);
+  CHECK(beatMarker.frame==4012);
+  sampleMusicTap(14,1);
+  sampleMusicTap(10,2);
+  sampleMusicTap(14,1);
+  CHECK(musicSlot==0);
+  CHECK_FALSE(projectModified);
+  sampleMusicTap(2,0);
+  sampleMusicTap(7,1); sampleMusicTap(8,1); sampleMusicTap(10,1);
+  sampleMusicTap(14,1);
+  CHECK(sample.music.first==4012);
+  CHECK(sample.music.milliBpm==80000);
 }
 
 TEST_CASE_FIXTURE(MusicEditor,"Sample music provides new Beat defaults but keeps local edits and timing") {

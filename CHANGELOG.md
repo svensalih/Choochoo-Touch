@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 31g · Beat 1 på vågformen
+
+- **Sample eller Instr → BPM / Key → Beat 1** visar en dragbar etta på det trimmade ljudet. Tryck för att sätta den, dra för korta prov och släpp för att höra slaget. En vit linje följer ljudet. Nyp för att zooma och dra vid sidan om ettan för att panorera.
+- Tryck på tidsvärdet för exakt inmatning i millisekunder. To start går till trimstart. Set tar valt läge till Sample info. Apply bekräftar det för instrumentet. Cancel avbryter respektive nivå.
+- Separat Androidpaket med versionskod 114. Samma projektformat, trim, chops och låttempo. [Guide](docs/AMBR_EVOLVE.md#beat-marker).
+
 ## AMBR 0.3.0 Preview 31f · Harmonic Chop
 
 - **Sample → Chop → Harmony** söker klangbyten i det trimmade ljudet. Växla mellan Strict och More cuts. När källans BPM är känt kan Follow beat flytta snitt högst 50 ms till närmaste slag. Grundläget är av.

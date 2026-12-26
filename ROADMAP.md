@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31f · Separat testgren
+Android · 0.3.0 Preview 31g · Separat testgren
+
+## Preview 31g · Beat 1 på vågformen
+
+**För telefonprov.** Justera första slaget på gehör i Sample info från Sample och Instr. Prova främst hur snabbt du hittar ett anslag, om ljudproven är lagom långa och om det går att zooma och panorera utan att flytta ettan. Kontrollera att slagläget går vidare till Beat Chop och Harmony med Follow beat. [Guide](docs/AMBR_EVOLVE.md#beat-marker)
+
+Lyssningsprov för Harmony och tidigare funktioner kvarstår. Ingen ändring av befintliga Evolve-inställningar i fraser.
 
 ## Preview 31f · Harmonic Chop
 

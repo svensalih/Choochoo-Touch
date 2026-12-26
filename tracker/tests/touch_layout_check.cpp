@@ -172,14 +172,19 @@ int main() {
     assert(waveInfo.columnsAt(2)==2);
     assert(waveInfo.hit(l.width*3/4,waveInfo.y(2))==117);
     touch::Surface info{l.width,l.height,Page::sampleInfo};
-    for (bool pad:{false,true}) {
+    for (bool marker:{false,true}) for (bool pad:{false,true}) {
+      touch::beatMarkerOpen=marker;
       touch::musicPad=pad;
+      if (marker && !pad) {
+        assert(info.columnsAt(12)==1 && info.columnsAt(13)==2 && info.columnsAt(14)==2);
+        assert(info.y(touch::beatWaveBottom)>info.y(touch::beatWaveTop)+l.height/2);
+      }
       for (int r=0;r<15;++r) for(int c=0;c<info.columnsAt(r);++c) {
         auto box=info.bounds(r,c);
         assert(info.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
       }
     }
-    touch::musicPad=touch::musicRow=false;
+    touch::beatMarkerOpen=touch::musicPad=touch::musicRow=false;
     touch::rootShortcut=false;
     assert(instruments.columnsAt(2)==2);
     touch::soundGroup=touch::SoundGroup::root;

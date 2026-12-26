@@ -62,7 +62,8 @@ enum class Page { detail, song, phrase, sampler, instruments, mixer, inputs, cha
 inline int effectColumns=0;
 enum class SoundGroup { basic, envelope, filter, stretch, age, replace, root };
 inline bool rootShortcut=false;
-inline bool musicRow=false,musicPad=false;
+inline bool musicRow=false,musicPad=false,beatMarkerOpen=false;
+constexpr int beatWaveTop=2,beatWaveBottom=12;
 inline bool rootKeyView=false,rootTempoView=false;
 inline SoundGroup soundGroup=SoundGroup::basic;
 constexpr int ageTypeAt(int r,int c) {
@@ -120,9 +121,10 @@ struct CutGraphData {
   int channels=0;
   uint32_t first=0,last=0,left=0,right=0,heard=0,end=0;
   uint32_t boundaries[128]{},count=0;
-  uint32_t beatOne=UINT32_MAX;
+  uint32_t beatOne=UINT32_MAX,cursor=UINT32_MAX;
 };
 CutGraphData cutGraph();
+CutGraphData beatMarkerGraph();
 struct WaveHandles {
   int start=-1,end=-1,loop=-1,active=-1;
 };
@@ -308,6 +310,7 @@ struct Surface {
   int columnsAt(int r) const {
     if (mode==Page::sampleInfo) {
       if (musicPad) return r>=5 && r<=8 ? 3:r==10 ? 2:1;
+      if (beatMarkerOpen) return r>=13 ? 2:1;
       return r==3 || r==10 ? 3:r==6 ? 5:r==8 || r==9 ? 6:r==12 || r==14 ? 2:1;
     }
     if (r==2 && musicRow && mode==Page::sampler) return 2;

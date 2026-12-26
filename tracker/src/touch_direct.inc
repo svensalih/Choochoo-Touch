@@ -168,6 +168,9 @@ static const char* gestureReadout() {
 }
 
 void directCancel() {
+#ifdef ANDROID_BUILD
+  if (beatMarkerOpen) cancelBeatContact();
+#endif
   direct.rollback();
   direct.kind=DirectGesture::idle;
   previousWave={};
@@ -236,13 +239,15 @@ void directTick(unsigned now) {
   // Refresh during the preview and once more to erase the final cursor.
   static int lastFrame=-1;
   int frame=-1;
-  if (currentScreen==&screenSampleSettings && chipnomadState && audition && !recording())
+  if ((currentScreen==&screenSampleSettings || beatMarkerOpen) && chipnomadState && audition && !recording())
     frame=editorPreviewFrame(chipnomadState->project.instruments[cInstrument].chip.sample.data);
   if (lastFrame!=frame) { lastFrame=frame; touchInvalidate(); }
 }
 
 bool directContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned now) {
 #ifdef ANDROID_BUILD
+  if (beatMarkerOpen && !musicPad && page()==Page::sampleInfo &&
+      beatMarkerContact(event,finger,x,y,w,h,now)) return true;
   if (evolveMenu && evolvePanel.cutOpen && page()==Page::batch &&
       cutContact(event,finger,x,y,w,h)) return true;
 #endif

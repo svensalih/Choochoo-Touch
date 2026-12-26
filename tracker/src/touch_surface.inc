@@ -108,7 +108,7 @@ static root::Editor rootEditor;
 static int musicSlot=-1;
 void resetSounds() {
   musicSlot=-1;
-  musicPad=musicRow=false;
+  musicPad=musicRow=beatMarkerOpen=false;
   source::library.reset();
   rootEditor.close();
   rootKeyView=rootTempoView=false;
@@ -275,7 +275,8 @@ static void stopBeatPreview() {
   playingBeat=false;
 }
 static void previewBeat(const InstrumentSample& region) {
-  silence();
+  // Drag probes reuse the active voice so the retrigger can fade the previous tail.
+  if (!beatMarkerOpen || !playingBeat) silence();
   audition=playingBeat=playEditorRegion(&region,false);
   if (!playingBeat) screenMessage(MESSAGE_TIME,"Cannot preview beat");
 }

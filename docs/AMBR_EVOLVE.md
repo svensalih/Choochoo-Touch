@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 31f
+# Evolve i AMBR 0.3.0 Preview 31g
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -91,13 +91,25 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 ## Sample info
 
 1. Välj en sampling. Tryck på **BPM och tonart** till höger om namnet i **Sample** eller mellan **Root Note** och **Delete** i **Instr**. Gå ur Chop om den vyn är öppen. Tryck på **BPM / Key** om analysen saknar svar. Dm betyder D Minor, D betyder D Major. Symbolen ~ markerar en uppskattning.
-2. Prova **Preview** för hela det trimmade ljudet och **Hear beat 1** för det första slaget. Tryck på **Beat 1** för att ange förskjutning i ms från den trimmade början. Analysen hittar en puls. Du avgör vilket slag som inleder takten.
+2. Prova **Preview** för hela det trimmade ljudet och **Hear beat 1** för det första slaget. Tryck på **Beat 1** för att [flytta ettan direkt på vågformen](#beat-marker). Analysen hittar en puls. Du avgör vilket slag som inleder takten.
 3. Tryck på **Source** för att skriva BPM med decimaler. Prova **Half**, **Double** eller **Detect** för en ny analys. Om markeringen är exakt en eller flera hela 4/4-takter kan du ange antalet under **Exact loop**. Då flyttas första slaget till markeringens början.
 4. Välj ton och **Major** eller **Minor**. **Clear key** tar bort tonarten i utkastet. Välj **Apply** för att knyta värdena till ljudet i det här instrumentet. **Song → Save** sparar dem i projektet. **Cancel** avbryter. Varken låttempo, projektonart, Root Note eller ljudfil ändras.
 5. [Evolve → Sample Start → Whole Sample → Beat](#beat-selection) börjar med källans BPM och första slag. Har du redan sparat ett eget värde i frasen kan du trycka på BPM-raden och välja **Use … BPM** för att hämta båda igen. Tryck på en indelning för att gå tillbaka och välj Apply.
 6. Under **Evolve → Pitch**, öppna tonartsraden och välj **Use I… in Ph**. Då får denna fras samplingens tonart. Om flera instrument ingår, markera rader för ett instrument innan du öppnar Evolve. Du kan också ställa tonarten för hand. **Root Note** behövs fortfarande för att stämma en enskild ton absolut.
 
 Exempelvis kan du ha en sampling i D-moll på 86,4 BPM i en låt på 80 BPM. Beat delar då upp källan enligt 86,4 BPM och låtens klocka fortsätter gå i 80 BPM. Detta tidssträcker inte ljudet.
+
+<a id="beat-marker"></a>
+
+## Hitta första slaget på gehör
+
+1. Öppna **Sample** eller **Instr**. Tryck på samplingens BPM och tonart och välj **Beat 1** i Sample info. Vänta ut eventuell analys. Som exempel kan du använda en egen loop med lite luft före första trumslaget.
+2. Tryck i vågformen där takten börjar. Den gula **1** flyttar dit. Det ljusare området visar ett slag. En vit linje följer uppspelningen. Vid 120 BPM varar provet en halv sekund. Om tempot är okänt spelas upp till en halv sekund. Provet slutar alltid vid trimslutet.
+3. Dra ettan åt vänster om början på slaget saknas eller åt höger om du hör för mycket före slaget. Du får korta ljudprov när du flyttar den och hör slaget när du släpper. **Hear beat 1** spelar samma avsnitt igen. **To start** flyttar ettan till trimstart.
+4. Nyp med två fingrar för att zooma. När du har zoomat kan du panorera genom att dra vid sidan av ettan. En pil visar om ettan ligger utanför bilden. Med **Hear beat 1** kommer den tillbaka i bild. Tryck på tidsvärdet under vågformen om du vill ange millisekunder från trimstart. **Set** på siffersidan återgår till vågformen.
+5. **Set** under vågformen tar med ettan till Sample info. **Cancel** tar dig tillbaka utan flytten. Kontrollera källans tempo och välj **Apply** i Sample info. Om varken tempo eller tonart finns behöver du ange BPM för att lagra en förflyttning. **Song → Save** sparar projektet.
+
+Ändringen påverkar framtida förslag i Beat, Smart Beat och Harmony med Follow beat. Befintliga chops, trimgränser, låtens BPM och tidigare sparade lokala Evolve-värden ligger kvar. **Exact loop** i Sample info flyttar ettan till trimstart. Välj därför antal takter före eventuell finjustering.
 
 ## Sample BPM
 

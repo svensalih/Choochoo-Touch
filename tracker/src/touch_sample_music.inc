@@ -1,7 +1,7 @@
 // One temporary editor for both entry points. Opening it never switches the
 // underlying screen, so the active sample and the return to Phrase survive.
 static source::Result musicDraft;
-static bool musicFromSample, musicDetect, musicFirst, musicMinor;
+static bool musicFromSample, musicDetect, musicMinor;
 static uint64_t musicRevision;
 static char musicDigits[14];
 
@@ -12,10 +12,12 @@ static bool sampleMusicCurrent() {
   const auto& inst=chipnomadState->project.instruments[musicSlot];
   return inst.type==InstrumentType::Sample && source::identity(inst.chip.sample)==musicDraft.data.source;
 }
+#include "touch_beat_marker.inc"
+
 static void closeSampleMusic() {
   stopBeatPreview();
   musicSlot=-1;
-  musicPad=musicDetect=false;
+  beatMarkerOpen=musicPad=musicDetect=false;
   touchInvalidate();
 }
 static int musicBeatMode=-1;
@@ -28,7 +30,7 @@ static void openSampleMusic(int beatMode) {
   musicBeatMode=beatMode;
   musicFromSample=currentScreen==&screenSampleSettings;
   musicRevision=editHistoryRevision();
-  musicPad=false;
+  beatMarkerOpen=musicPad=false;
   musicMinor=musicDraft.data.key>12;
   musicDetect=musicDraft.pulse==beat::Idle;
   touchInvalidate();
@@ -101,12 +103,30 @@ static const char* sampleMusicText(int r,int c) {
   const auto& m=musicDraft.data;
   static char text[64];
   if (musicPad) {
-    if (!r) return musicFirst ? "Beat 1 from trim in ms":"Source BPM   3 - 500";
+    if (!r) return beatMarkerOpen ? "Beat 1   milliseconds":"Source BPM   3 - 500";
     if (r==3) return *musicDigits ? musicDigits:"_";
     if (r>=5 && r<=7) return number("%d",3*(r-5)+c+1);
     if (r==8) return !c ? ".":c==1 ? "0":"Erase";
     if (r==10) return c ? "Set":"Back";
     return "";
+  }
+  if (beatMarkerOpen) {
+    switch (r) {
+      case 0:
+        if (!m.milliBpm) return "Beat 1   0.5 s preview";
+        snprintf(text,sizeof(text),m.milliBpm%1000 ? "Beat 1   %.3f BPM":"Beat 1   %.0f BPM",m.milliBpm/1000.);
+        return text;
+      case 1:
+        if (beatMarker.frame<beatMarker.view.first) return "< 1   Tap wave to move";
+        if (beatMarker.frame>=beatMarker.view.last) return "Tap wave to move   1 >";
+        return "Tap wave or drag 1";
+      case 12:
+        snprintf(text,sizeof(text),"%.2f ms from start",1000.*(beatMarker.frame-sampleFirst(s))/s.sampleRate);
+        return text;
+      case 13: return !c ? "To start":m.milliBpm ? "Hear beat 1":"Preview";
+      case 14: return !c ? "Cancel":"Set";
+      default: return "";
+    }
   }
   switch(r) {
     case 0: return number("< Sample info   I%02d",musicSlot);
@@ -148,7 +168,7 @@ static const char* sampleMusicText(int r,int c) {
 }
 static bool sampleMusicFocus(int row,int c) {
   const auto& m=musicDraft.data;
-  if (musicPad) return false;
+  if (musicPad || beatMarkerOpen) return false;
   if (row==8 || row==9) return m.key && int((m.key-1)%12)==(row-8)*6+c;
   return row==10 && c==int(musicMinor);
 }
@@ -163,11 +183,13 @@ static void sampleMusicTap(int r,int c) {
     else if (r==10 && c) {
       double value=std::strtod(musicDigits,nullptr);
       if (!n || !std::strcmp(musicDigits,".")) return;
-      if (musicFirst) {
+      if (beatMarkerOpen) {
         double frames=value*s.sampleRate/1000.;
         if (frames>=sampleLast(s)-sampleFirst(s)) { screenMessage(MESSAGE_TIME,"Outside trim"); return; }
-        m.first=sampleFirst(s)+uint32_t(std::llround(frames));
-        m.first=std::min(m.first,sampleLast(s)-1);
+        beatMarker.place(s,sampleFirst(s)+uint32_t(std::llround(frames)));
+        musicPad=false;
+        hearFirstBeat(s,beatMarker.frame);
+        return;
       } else {
         if (value<3 || value>500) { screenMessage(MESSAGE_TIME,"Use 3 - 500 BPM"); return; }
         m.milliBpm=uint32_t(std::llround(value*1000));
@@ -182,20 +204,31 @@ static void sampleMusicTap(int r,int c) {
     }
     return;
   }
+  if (beatMarkerOpen) {
+    if (r==12) {
+      musicPad=true;
+      musicDigits[0]=0;
+    } else if (r==13) {
+      beatMarker.place(s,c ? beatMarker.frame:sampleFirst(s));
+      hearFirstBeat(s,beatMarker.frame);
+    } else if (r==14) {
+      if (c && m.first!=beatMarker.frame) {
+        m.first=beatMarker.frame;
+        musicDraft.saved=false;
+      }
+      beatMarkerOpen=false;
+    }
+    return;
+  }
   if (!r || (r==14 && !c)) { closeSampleMusic(); return; }
   if (r==12) {
-    auto region=s;
-    if (c && m.milliBpm) {
-      region.trimFirst=m.first;
-      const uint32_t length=(uint64_t(60000)*s.sampleRate+m.milliBpm/2)/m.milliBpm;
-      region.trimLast=m.first+std::min(length,sampleLast(s)-m.first);
-    }
-    previewBeat(region);
+    if (c && m.milliBpm) hearFirstBeat(s,m.first);
+    else previewBeat(s);
     return;
   }
   if (musicDetect) return;
   if (r==14) {
-    if (musicBeatMode>=0 && !m.milliBpm) {
+    if (!m.milliBpm && (musicBeatMode>=0 || (!m.key && m.first!=sampleFirst(s)))) {
       screenMessage(MESSAGE_TIME,"Tap BPM to set tempo");
       return;
     }
@@ -210,8 +243,14 @@ static void sampleMusicTap(int r,int c) {
       chop.startBeat(s,source::library.get(cInstrument,s),musicBeatMode);
     return;
   }
-  if (r==2 || r==4) {
-    musicFirst=r==4;
+  if (r==4) {
+    beatMarker={};
+    beatMarker.frame=m.first;
+    beatMarker.view=regionOf(s);
+    beatMarkerOpen=true;
+    return;
+  }
+  if (r==2) {
     musicPad=true;
     musicDigits[0]=0;
     return;
