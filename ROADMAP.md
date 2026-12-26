@@ -1,18 +1,19 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 30b · Separat testgren
+Android · 0.3.0 Preview 31 · Separat testgren
 
-## Preview 31 • Kompletterande förstudie av Chop Selection och Free Chop
+## Preview 31 • Sample Start, Chop Selection och Free Chop
 
-**Beslutsunderlag klart.** [Teknisk rapport](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) · [Fristående modell](tools/ambr_chop_study/model.html) · [Protokoll](TESTING.md#preview-31-chop). Appen är kvar på 30b.
+**Redo för telefonprov.** [Praktisk guide](docs/AMBR_EVOLVE.md#prova-free-chop-och-chop-selection) · [Testprotokoll](TESTING.md#preview-31-app) · [Installation](BUILD.md).
 
-Börja efter godkännande med att binda ett enda val av start och slut till varje anslag. Prioritera Free Chop för odelade inspelningar. Anslut sedan Chop Selection med riktiga gränser och båda lägena för Random. Säkerställ Freeze, kopiering, historik och äldre projekt innan testversion byggs. Rekommenderad nivå är Extra High eftersom en klingande röst, nästa fördröjda träff och sparade val måste hållas isär. Telefonprov kvarstår. Invänta separat klartecken.
+Spela valfria utsnitt av en inspelning, välj bland riktiga chops eller flytta startpunkten inom varje chop. Den nya detaljvyn samlar vågform, längd och rörelse i Evolve. Frys valen och spara med frasen eller gör en fristående kopia.
 
-## Preview 31 • Förstudie av Evolve Sample Start
+**Nästa beslut.** Utvärdera hörbarhet, precision på liten skärm, Freeze, återöppning och belastning vid samtidiga spår på en fysisk telefon innan nästa version. Invänta nytt klartecken.
 
-**Förstudie klar. Ingen ändring av appen.** [Teknisk rapport](docs/AMBR_EVOLVE_SAMPLE_START_31.md) · [Fristående modell](tools/ambr_start_study/model.html) · [Provresultat och kvarstående prov](TESTING.md#preview-31).
+### Underlag för beslutet
 
-Rekommendationen är fem rörelser, ms eller procent, två gränser och en markör för den faktiska starten i varje chop. Behåll nuvarande beteende som Classic i äldre projekt. Bekräfta först den föreslagna hanteringen av Min, Recovery och fasta starter. Testa sedan ny lagring, markör och pekredigering stegvis. Rekommenderad nivå är Extra High eftersom en felaktig omräkning kan ändra ljudet i sparade fraser. Invänta klartecken före implementation. Telefonproven för 30b återstår också.
+- [Studie av Sample Start](docs/AMBR_EVOLVE_SAMPLE_START_31.md) · [Första modellen](tools/ambr_start_study/model.html) · [Provresultat](TESTING.md#preview-31).
+- [Kompletterande studie av Chop Selection och Free Chop](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) · [Modell med de tre områdena](tools/ambr_chop_study/model.html) · [Provresultat](TESTING.md#preview-31-chop).
 
 ## Preview 30b • Automatisk BPM-detektion
 

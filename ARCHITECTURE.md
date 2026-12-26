@@ -1,3 +1,24 @@
+# AMBR 0.3.0 Preview 31
+
+## Ett utsnitt per anslag
+
+[StartPattern och SampleCut](chipnomad_lib/sample_cut.h) skiljer frasens rörelse från radens konkreta val. [Beräkningen](chipnomad_lib/evolve_cut.h) utgår från en framåtriktad engångston med 100 % Speed. Den använder samplePlaybackWindow för både lagrade och jämna chopgränser. Den avgränsar intervallet innan rörelsen beräknas. Varje beslut är ett halvöppet intervall i ljudfilens samplingsramar.
+
+- **Current** lagrar mikrosekunder eller hundradels procent av varje aktuell region. Minst 5 ms återstår om materialet räcker. Det ursprungliga ms-läget ligger kvar separat med sin tidigare begränsning till en fjärdedel av ljudet.
+- **All Chops** lagrar två inkluderande nummer 1–128. Det övre taket begränsas lokalt per instrument. Saknas en giltig chop används ursprunget.
+- **Whole Sample** lagrar miljondelar av den trimmade längden. Gränser på skärmen gäller visad rad i ms. Length lagras som mikrosekunder eller 1/960 slag. Källfrekvens och projektets tickRate vid anslaget avgör var slutet ligger. Tonhöjd och ett senare anslag kan ändra den hörda längden.
+- Evolve-gruppens ordning skiljer Sample Start från övriga parametrar. Slump använder frö, källrad och cykel. Each hit tar även med källstegets tid före Drift. Rörelsen utför inga filanrop eller allokeringar per anslag.
+
+[EvolveMemory](chipnomad_lib/chipnomad_lib.cpp) förbereder valet efter upplöst Slice. Age använder regionen där utsnittet börjar. Ett odelat ljud har en region. Vid verklig start tar [SampleVoice](chipnomad_lib/synth/sample_voice.cpp) över intervallet och håller det över omkonfigurering av volym och filter. Nästa anslag får sina egna gränser. Befintliga korta ramper används även här. En väntande start har eget tillstånd.
+
+[Detaljvyn](tracker/src/touch_cut.inc) arbetar på samma Batch-utkast som övriga Evolve. Den läser hörda val från uppspelningsstatus. Endast ett faktiskt startat utsnitt med rätt fras och mönster får räknas vid Freeze. All Chops och Whole Sample använder senast hörda val per källrad. En ohörd rad behåller originalet. Current följer Evolve-klockan. Apply skriver till frasen via befintlig historik. Save as Phrase skriver en fristående kopia med fasta ramar. Vågformen samplar högst 32 positioner per pixel och kanal på rittråden.
+
+## CCT 35 och kostnad
+
+[Projektläsaren](chipnomad_lib/project_io.cpp) hanterar inställningar på Evolve-raden. En räknad lista sparar enbart giltiga fasta och hållna utsnitt. Siffror, antal, dubbletter och kopplingen till en fryst markering kontrolleras innan projektet ersätts. Vid uppspelning kontrolleras också PCM-gränser, ton, instrument, Slice, trim, indelning och ett begränsat stickprov ur ljudet. Ändrat material kan göra att ett sparat val förbigås.
+
+I minnet ligger två 12-bytefält på varje rad så att normal kopiering, Undo och ljudtrådens ögonblicksbilder fungerar utan nya ägare eller pekare. Det kostar 3 MiB extra fält per full projektkopia vid 1 024 × 128 rader, utöver mönster och status. Ljudet dupliceras aldrig av funktionen. Mät toppminne, sparande och belastning vid samtidiga spår på telefon.
+
 # AMBR 0.3.0 Preview 30b
 
 ## Automatisk BPM-detektion

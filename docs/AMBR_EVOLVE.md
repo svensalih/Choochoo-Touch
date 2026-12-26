@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 30b
+# Evolve i AMBR 0.3.0 Preview 31
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -19,7 +19,7 @@
 | Velocity | 50 % | Rotate, Wander, Random eller Classic |
 | Timing | Rotate ±10 ms | Riktning, rörelse, ms eller Beats |
 | Pitch | Rotate ±5 st | Riktning, rörelse, tonart och Cents eller Semi |
-| Sample Start | 10 ms | Börjar längre in i ljudet |
+| Sample Start | 10 ms | Äldre grundläge, Current, All Chops eller Whole Sample |
 | Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
 | Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
 
@@ -99,16 +99,42 @@ Låt anslagen i en fras byta ton medan loopen går. Varje anslag får sin ton n�
 
 Välj **Save As** för att behålla det äldre projektet och spara sedan via Song → Save. De nya rörelserna och projekttonarten kräver Preview 30. Classic och fasta Pitch-värden kräver minst Preview 21. Läs [begränsningarna](../KNOWN_ISSUES.md) om du använder Loop, Stretch, Tables eller FX.
 
+## Prova Free Chop och Chop Selection
+
+**Första försöket.** Välj en inspelning där flera olika ljud hörs. Använd Speed 100 %, framåtriktad uppspelning och stäng av Loop, Stretch, Tables och rad-FX. Lägg samma instrument på raderna 01, 05, 09 och 13. Öppna **Phrase → Menu → Evolve → + Parameter → Sample Start → Whole Sample**. Har du redan lagt till parametern trycker du på dess namn. Starta uppspelningen och låt några takter gå.
+
+| Område | Vad hör jag? | Hur ställer jag in det? |
+| --- | --- | --- |
+| Current | Samma chop eller engångsljud med varierande attack. Slutet ligger kvar. | Ställ From och To i ms eller procent av varje enskild chop. Together och To 50 % flyttar starterna upp till mitten. |
+| All Chops | Anslaget spelar en av instrumentets befintliga chops från början till slut. | Välj t.ex. 3 till 6 för att bara höra 3, 4, 5 eller 6. Båda gränserna ingår. Kräver chops. |
+| Whole Sample | Free Chop hämtar nya utsnitt ur hela det trimmade ljudet. Inga förberedda chops behövs. | From och To anger sökområdet. Length väljer hur mycket källjud som ryms i varje anslag. 0,5 Beats vid 80 BPM ger 375 ms. Prova ms → Length → 150 → Set. |
+
+Den gula ytan visar dina gränser. Dra övre och nedre handtaget eller tryck på siffrorna. Nyp för att zooma och dra mellan handtagen för att panorera. Den ljusare markeringen och **Last** visar vad vald rad senast fick. Tryck **Row** för att visa nästa spelbara rad i markeringen. Samma inställningar tillämpas lokalt på varje ljud. Vill du alltid ha en stabil etta, markera bara övriga rader innan du öppnar Evolve.
+
+**Amount** styr hur långt starten kan flyttas. **Length** avser mängden källjud vid normal tonhöjd. Högre ton och nästa not på samma spår kan förkorta det du hör. Om bara ett utsnitt ryms ser du **One position**. Bredda intervallet eller förkorta Length.
+
+| Rörelse | Resultat |
+| --- | --- |
+| Rotate | Raderna turas om att nå olika delar av området. |
+| Random | Slumpar inom tillåtet område. I All Chops och Whole Sample växlar ett tryck mellan Each hit och Each cycle. |
+| Wander | Varje rad följer en gradvis skiftande bana. |
+| Wave | En våg rör sig genom raderna i urvalets ordning. |
+| Together | Raderna går samtidigt mot senaste tillåtna start. |
+
+Tryck **< Evolve** för att ställa Duration och Recovery utan att lämna utkastet. Prova 1 Bar och Recovery Off. När Amount har nått sin nivå kan **Each hit** fortsätta välja nya utsnitt. **Each cycle** behåller samma relativa slumpmål genom uppgång och återhämtning. Två dragningar kan bli lika. **Bypass** ger en tillfällig jämförelse. **Cancel** ångrar hela utkastet.
+
+**Freeze 3/4** betyder att tre av fyra möjliga rader har spelat ett utsnitt med nuvarande inställningar. I Whole Sample och All Chops sparar Freeze det senaste spelade valet per rad. Ohörda rader behåller originalet. Current fryser rörelsens klocka. Välj **Apply** och sedan **Song → Save**. Vill du ha en fristående kopia, välj **Freeze → < Evolve → Save as Phrase**. Kopian refererar till samma ljudfil. Återställ en fast rad med **Reset start**.
+
 ## Spara Sample Start
 
-**Använd först Save As** för att behålla en äldre projektfil. Projekt med Sample Start kräver Preview 20 eller senare.
+**Använd först Save As** för att behålla en äldre projektfil. De nya områdena, frysta utsnitten och fasta kopiorna kräver Preview 31. Den äldre enkla ms-parametern kan fortfarande sparas i sitt tidigare format.
 
 - **Apply** behåller rörelsen i frasen. Den följer med överallt där samma fras används. Tryck **Song → Save** för att spara projektet på telefonen. Med en ofryst fras börjar rörelsen om när du startar om låten.
 - **Freeze → Apply** håller kvar läget. Det följer med när du sparar och öppnar projektet. **Unfreeze** fortsätter rörelsen.
 - **Freeze → Save as Phrase (copy)** skapar en ny fras med fasta startlägen på aktuell rad i Chain. Evolve är av i kopian. Originalfrasen finns kvar. Tryck på ett radnummer i kopian och välj **Reset start** för att återfå attacken på den noten. Undo kan ångra ändringen.
 - **Cancel** tar bort hela utkastet. För att stänga av en sparad rörelse, dra Sample Start till Off och välj Apply. Fasta lägen i en sparad kopia finns kvar tills du återställer dem.
 
-## Prova Sample Start
+## Prova Sample Start i det äldre ms-läget
 
 **Sample Start** låter ett slag börja en liten bit in i ljudet. Det kan ge en mjukare attack eller plocka fram en annan detalj. Tidpunkten i Phrase och tonhöjden är kvar. Om det finns tystnad i början kan slaget upplevas tidigare.
 

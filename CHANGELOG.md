@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 31 · Evolve Sample Start
+
+- **Whole Sample** väljer fria utsnitt från en hel trimmad inspelning. **All Chops** väljer bland färdiga chops. **Current** flyttar startpunkten inom det aktuella ljudet. Det tidigare ms-läget finns kvar.
+- Fem rörelser och Amount. Random har Each hit och Each cycle i All Chops och Whole Sample. Välj Length i ms eller Beats i Whole Sample.
+- Pekstyrd vågform med gränser, zoom, radvisning och senast spelat utsnitt. Freeze visar antalet spelade källrader. Save as Phrase sparar fasta utsnitt i en ny fras med samma instrument.
+- CCT 35 för de nya inställningarna och utsnitten. Äldre projekt behåller tidigare format när ingen ny funktion krävs. [Guide](docs/AMBR_EVOLVE.md#prova-free-chop-och-chop-selection) · [Test](TESTING.md#preview-31-app) · [APK](BUILD.md).
+
 ## Kompletterande förstudie inför Preview 31 · Chop Selection och Free Chop
 
 - [Beslutsunderlag och provmodell](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) för slumpval ur befintliga chops och fria utsnitt inom trim, med styrning per anslag eller Evolve-varv.

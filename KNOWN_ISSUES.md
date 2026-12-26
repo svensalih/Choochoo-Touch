@@ -1,3 +1,12 @@
+# AMBR 0.3.0 Preview 31
+
+- Använd framåtriktade engångsljud med Speed 100 %. Undvik loop, stretch, Tables, ackord, modulation och styrande rad-FX. Explicit Slice kan användas upp till chop 128. Random Slice och Sample Start FX kan ta över ett anslag.
+- Fria utsnitt kan starta i tystnad. Ett kort område kan bara ge ett val. Ett nytt anslag på samma spår kan klippa föregående ljud. Vid ändrad tonhöjd beskriver Length mängden källjud.
+- Freeze av All Chops och Whole Sample utgår från den aktiva frasen på valt spår. Låt alla önskade rader höras före Freeze. En fras som delas av flera spår delar också de frysta valen. Current använder fryst tid.
+- Vågformen är ett begränsat stickprov och kan missa enstaka toppar i långa filer. Identitetskontrollen av källjudet kan missa ändringar mellan stickproven. En ändrad trim eller chopindelning kan inaktivera gamla val.
+- Använd Save As på en kopia. CCT 35 kräver Preview 31. Behåll även ljudfilerna. Projektfilen refererar till dem.
+- Androidinstallation, gestprecision, hörbara övergångar, belastning och återöppning med egna ljud på telefon behöver provas. Inga nya hårdvarutester har utförts.
+
 # AMBR 0.3.0 Preview 30b
 
 - BPM är en uppskattning av pulsen i originalinspelningen. Synkoper, täta underdelningar och svaga slag kan ge halvtempo, dubbeltempo, annat värde eller inget förslag. Prova Half, Double eller trimma fram en tydligare del. En tempoändring i mitten av ett längre stycke kan missas.

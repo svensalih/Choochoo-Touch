@@ -1,3 +1,30 @@
+<a id="preview-31-app"></a>
+
+# AMBR 0.3.0 Preview 31 · Sample Start
+
+## Automatiskt
+
+Fem nya prov i [test_evolve.cpp](tracker/tests/test_evolve.cpp) och [test_touch_rhythm.cpp](tracker/tests/test_touch_rhythm.cpp) klarade 2 684 kontroller på Linux. De täcker rörelser, 80 och 120 BPM, tidsenheter, SLI 128, ändrad ljudkälla, spelade ramar, Freeze, fristående kopia, gränser över omkonfigurering, normalt återanslag, CCT 35, skadade projektposter och återgång till äldre format. Pekprovet använder simulerad kontakt, inmatning, byte av område och Cancel.
+
+Samtliga **1 715 av 1 715** testfall passerade i slutkörningen med 143 929 828 kontroller, noll fel och noll överhoppade fall. Även livslängdsproven för Stretch och Beads gick igenom. Lokal byggyta i minnet med samma källfiler, testdata under tools, C++17, -O1 och 64 MiB stackgräns. De två DX7-proven behövde projektets befintliga testbank tillgänglig relativt testmappen.
+
+- Kör standardmålen i tracker/Makefile.test och bash scripts/test-touch-input.sh. För riktade prov kan run_tests köras med `--test-case="Evolve cuts*,Evolve Free Chop*,Evolve CCT 35*,Sample Start opens*"`.
+- Mobilkontrollerna med simulerade enheter och Java-proven för projektersättning, WAV-val, import och filhuvud gick igenom. Checklistans räknare, återläsning och nollställning provades i Node med simulerad lagring.
+- ARM64, Android 8+, versionskod 107. Kontrollerat med apksigner v2/v3, zipalign 16 KiB, aapt och unzip. Biblioteket i APK jämfördes byte för byte med det lokala ARM64-bygget.
+
+## På telefon
+
+[ZIP med svensk checklista och APK](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31-zip/AMBR-0.3.0-Preview-31.zip). Öppna HTML-filen lokalt och använd en egen inspelning. [Guide](docs/AMBR_EVOLVE.md#prova-free-chop-och-chop-selection).
+
+- [ ] Prova ett odelat ljud vid 80 BPM. Jämför 0,5 slag och 150 ms. Kontrollera även att ett för kort sökområde begränsar längden.
+- [ ] Prova zoom, panorering, båda handtagen och inmatning nära skärmkanterna. Kontrollera Last för flera rader.
+- [ ] Jämför Random per anslag och per cykel. Frys före och efter att alla rader spelats. Kontrollera Apply, Save, öppning, Save as Phrase, Reset start och Undo.
+- [ ] Prova Current i procent och ms på olika långa chops. Begränsa All Chops till några manuella gränser och prova chop 128.
+- [ ] Lyssna på flera spår med Drift och Age. Kontrollera glapp, klick, rader tätt intill varandra, markeringar och minnesanvändning på längre inspelningar.
+- [ ] Öppna en kopia av ett äldre projekt, jämför ms-läget med 30b och prova Cancel under uppspelning.
+
+Varken emulator eller fysisk telefon har använts i denna körning.
+
 <a id="preview-31-chop"></a>
 
 # Preview 31 · Kompletterande förstudie av Chop Selection och Free Chop
