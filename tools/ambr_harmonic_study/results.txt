@@ -1,0 +1,77 @@
+Linux desktop, 16 s stereo PCM, 200 ms analysis, 40 ms hop, 3 runs
+Hz   count   scratchPCM(B)   knownFFTarrays(B)  median(ms)  max(ms)
+8000 396 6400 43264 21.72 22.01
+44100 396 35280 330192 351.66 352.97
+48000 396 38400 333312 394.40 475.13
+96000 396 76800 666624 432.13 435.59
+192000 396 153600 1333248 980.06 1069.30
+31e Beat vs Smart Beat at 120 BPM. Offset / transient / centre cut from Beat / from Smart (ms)
+-40 0 1000 968.00
+-40 1 1000 960.00
+0 0 1000 1000.00
+0 1 1000 1000.00
+40 0 1000 1000.00
+40 1 1000 1000.00
+180 0 1000 1000.00
+180 1 1000 1000.00
+JS study   spectra=24 per condition   rates=12k   match=50ms
+condition    true  hits  false  misses    labels correct  wrong  unknown
+fifth            24     24      0      0     48      0      0
+relative         24     24      0      0     48      0      0
+quality          24     24      0      0     48      0      0
+drums            24     24      0      0     48      0      0
+detuned          24     24      0      0     48      0      0
+crossfade        24     15      9      9     48      0      0
+anti             24     24      0      0     48      0      0
+extra            24     24      0      0      0      0     48
+inversion         0      0      0      0     48      0      0
+gain              0      0      0      0     48      0      0
+noise             0      0      0      0      0      0     48
+solo              0      0      0      0      0      0     48
+silence           0      0      0      0      0      0     48
+clash             0      0      0      0      0      0     48
+Stress cases, 24 spectra each / true / hits / false / missed / proposed names for 48 exact regions
+quiet 24 24 0 0 48
+lead 0 0 24 0 0
+bass 0 0 24 0 0
+seventh 0 0 0 0 0
+Changing spectrum vs two clear different triads: condition / expected / hits false / strict hits false / labels given
+fifth        24 24 0 24 0 48
+relative     24 24 0 24 0 48
+quality      24 24 0 24 0 48
+drums        24 24 0 24 0 48
+detuned      24 24 0 24 0 48
+crossfade    24 15 9 15 9 48
+anti         24 24 0 24 0 48
+extra        24 24 0 0 0 0
+inversion    0 0 0 0 0 48
+gain         0 0 0 0 0 48
+noise        0 0 0 0 0 0
+solo         0 0 0 0 0 0
+silence      0 0 0 0 0 0
+clash        0 0 0 0 0 0
+quiet        24 24 0 24 0 48
+lead         0 0 24 0 0 0
+bass         0 0 24 0 0 0
+seventh      0 0 0 0 0 0
+harmonics    0 0 0 0 0 0
+Short interior segment / expected 2 / matched / spurious
+0.12 2 0 1
+0.24 2 1 0
+0.36 2 2 0
+0.48 2 2 0
+0.6 2 2 0
+Time contrasts (12 kHz): type / reference / proposed / snap / correct within 20ms before:after
+one change 0.96 [ 0.96 ] [ 1 ] 1 0
+one change 1 [ 1 ] [ 1 ] 1 1
+one change 1.04 [ 1.04 ] [ 1 ] 1 0
+one change 1.18 [ 1.18 ] [ 1.18 ] 1 1
+Grid references for 8 bars at 85 BPM
+2 Bars to 1/4 Beat = 4/8/16/32/64/128 regions
+Anti-phase stereo at 8, 44.1, 48, 96, 192 kHz OK
+120 new mixtures / reference changes 60 / tolerance 50 ms, also 20 ms
+spectrum { hit: 58, extra: 0, miss: 2, exact20: 30 }
+strict { hit: 51, extra: 2, miss: 9, exact20: 25 }
+strict+snap { hit: 50, extra: 3, miss: 10, exact20: 25 }
+Static cases cut by strict mode 0 of 60. Labels, exact reference regions: { correct: 230, wrong: 0, none: 10 }
+Equal labels out of 24. New voicing / quiet seventh / loud seventh: 24 24 0

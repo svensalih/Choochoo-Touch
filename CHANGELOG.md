@@ -1,3 +1,8 @@
+## Förstudie inför Preview 31f · Harmonic Chop
+
+- [Teknisk analys och fristående lyssningsprov](docs/AMBR_HARMONIC_CHOP.md) för egna WAV-filer. Jämför en försiktig analys, friare snitt och ett manuellt slagrutnät.
+- Isolerade tester av snitt, namngivning, tidsåtgång och risken med att välja delar enbart efter ackordnamn. Inga ändringar i app, ljudmotor, projektformat eller APK.
+
 ## AMBR 0.3.0 Preview 31e · Beat Chop och Smart Beat
 
 - **Sample → Chop** erbjuder sex indelningar från 2 Bars till 1/4 Beat. Förslaget siktar på åtta delar efter en eventuell upptakt. Saknas tempo öppnas Sample info.

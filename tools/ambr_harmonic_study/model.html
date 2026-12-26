@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'">
+<title>AMBR · Harmonic Chop · Fristående prov</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:18px clamp(12px,4vw,24px) 36px;background:#15110b;color:#ffe1b3;font:16px/1.45 system-ui,sans-serif}
+header,.bar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+header{color:#ffb54d;font:600 14px monospace;letter-spacing:1px;border-bottom:1px solid #91632d;padding-bottom:12px}
+h1{font-size:clamp(25px,7vw,34px);line-height:1.16;margin:18px 0 7px;letter-spacing:-.7px}p{margin:6px 0 14px}small,.hint{display:block;color:#e3c59a;font-size:15px}
+button,input,select,.file,summary{border:0;border-radius:0;min-height:48px;color:#ffd28b;background:#30251a;font:600 16px/1.15 system-ui,sans-serif;padding:9px 5px;text-align:center;min-width:0;width:100%;cursor:pointer}
+input,select{margin-top:5px;font:18px monospace;background:#221a12;border-bottom:1px solid #91632d}
+.file{position:relative;display:grid;place-items:center;overflow:hidden}#file{position:absolute;inset:0;opacity:0;margin:0}
+button[aria-pressed=true],.file,#play{background:#ffbf62;color:#15110b}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+button:disabled,#play:disabled{background:#251d14;color:#b29c7b;cursor:default}
+:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:end;margin:10px 0}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#name{overflow-wrap:anywhere;display:block;margin:7px 0 0;color:#ffcf80;font:16px monospace}
+#msg{min-height:24px;color:#ffd28b}#part{font:600 18px monospace}#times{font:15px monospace}
+#zone{background:#221a12;border-top:1px solid #91632d;border-bottom:1px solid #91632d;padding:10px 9px;margin:12px 0}
+canvas{display:block;width:100%;height:clamp(130px,21vh,215px);touch-action:pan-y;cursor:pointer;margin:8px 0}
+#loop{margin:0;width:22px;min-height:22px;height:22px;accent-color:#ffb54d}
+.loop{display:flex;gap:9px;min-height:48px;align-items:center}details{margin-top:14px}summary{text-align:left;padding:14px}
+#caption{margin-bottom:0}footer{margin-top:20px;border-top:1px solid #91632d;padding-top:12px}strong{color:#ffd28b}
+[hidden]{display:none!important}@media(max-width:370px){button,.file{font-size:15px}body{font-size:15px}.grid{gap:3px}}
+</style>
+<header><b>AMBR</b><span>PROV 31F · OFFLINE</span></header>
+<h1>Harmonic Chop</h1>
+<p>Hör var klangen byter karaktär. Jämför med jämna slag i samma ljud.</p>
+<label class="file">Välj egen WAV<input id="file" type="file" accept=".wav,audio/wav"></label>
+<span id="name"></span>
+<div id="range" class="grid" hidden>
+<label>Start · s<input id="start" type="number" step=".001" min="0" value="0" inputmode="decimal"></label>
+<label>Längd · s<input id="length" type="number" step=".001" min="1" max="16" value="16" inputmode="decimal"></label>
+<button id="analyse">Analysera</button>
+</div>
+<p id="msg" role="status">Välj en ljudfil för att börja.</p>
+<main id="lab" hidden>
+<div class="grid" id="modes" role="group" aria-label="Metod">
+<button id="strict" aria-pressed="true">Försiktig</button>
+<button id="broad" aria-pressed="false">Fler snitt</button>
+<button id="beat" aria-pressed="false">Beat</button>
+</div>
+<p class="hint" id="explain"></p>
+<div id="zone">
+<div class="bar"><span id="part"></span><span id="times"></span></div>
+<canvas id="wave" aria-label="Vågform. Tryck i en del eller använd Föregående och Nästa."></canvas>
+<p id="caption" class="hint">Tryck i en del för att lyssna på den.</p>
+</div>
+<div class="grid"><button id="prev">Föregående</button><button id="play">Spela</button><button id="next">Nästa</button></div>
+<div class="bar"><label class="loop"><input id="loop" type="checkbox">Upprepa delen</label><span id="guess"></span></div>
+<details id="pulse">
+<summary>Jämför med slag</summary>
+<div class="grid two"><label>Källans BPM<input id="bpm" type="number" min="3" max="500" step=".001" value="120" inputmode="decimal"></label>
+<label>Första slag · ms<input id="one" type="number" min="0" step=".001" inputmode="decimal" value="0"></label></div>
+<div class="grid two">
+<label>Intervall<select id="unit"><option value="8">2 takter</option><option value="4">1 takt</option><option value="2">2 slag</option><option value="1" selected>1 slag</option><option value=".5">½ slag</option><option value=".25">¼ slag</option></select></label>
+<button id="snap" aria-pressed="false">Följ slag · av</button></div>
+<p id="pulseStatus" class="hint"></p>
+</details>
+</main>
+<footer><small>Provsidan läser högst 16 sekunder åt gången. PCM-WAV, 16 eller 24 bitar, mono eller stereo, 8–192 kHz. Allt sker lokalt. Inget ljud sparas eller skickas vidare.</small>
+<details><summary>Så jämför du</summary>
+<p>Prova ett parti med flera ackord. <strong>Försiktig</strong> söker tydliga byten mellan dur- och mollklanger. <strong>Fler snitt</strong> reagerar också när en melodi eller bas byter ton. Båda lägena kan lämna hela ljudet i en del.</p>
+<p>Välj <strong>Beat</strong> och ange tempot själv. 120 BPM är bara ett startvärde. Första slaget räknas från det valda utsnittets början. En takt motsvarar fyra slag. Gå tillbaka till Försiktig och prova <strong>Följ slag</strong>. Bara förslag inom 50 ms från en slaglinje flyttas.</p>
+<p>Klangnamnet är en gissning om ett enkelt ackord i den valda delen. Ett streck betyder att modellen avstår. Tonarten i projektet berörs aldrig. Detta är ett fristående försök utanför AMBR.</p>
+</details></footer>
+<script id="analysis">
+/*core*/
+</script>
+<script>
+'use strict';
+/*reader*/
+const $=id=>document.getElementById(id);
+const say=text=>$('msg').textContent=text;
+let source=null,clip=null,serial=0,task=null,mode='strict',follow=false,part=0,edges=[];
+let context=null,node=null,cursor=0,raf=0;
+function closeWorker(){ if(task) task.terminate();task=null; }
+function stop(){
+  ++cursor;
+  cancelAnimationFrame(raf);
+  if(node){node.onended=null;node.stop();node.disconnect();node=null;}
+  $('play').textContent='Spela';
+  if(clip) draw();
+}
+function reset(){
+  ++serial;closeWorker();stop();clip=null;part=0;edges=[];
+  $('lab').hidden=true;
+}
+function validGrid(){
+  const bpm=$('bpm').valueAsNumber, one=Math.round($('one').valueAsNumber*clip.rate/1000);
+  return bpm>=3 && bpm<=500 && one>=0 && one<clip.n;
+}
+function choose(next){
+  if(!clip) return;
+  stop();mode=next;
+  const anchor=edges[part]||0;
+  for(const key of ['strict','broad','beat']) $(key).setAttribute('aria-pressed',mode===key);
+  $('snap').disabled=mode==='beat';
+  $('snap').setAttribute('aria-pressed',follow && mode!=='beat');
+  $('snap').textContent=mode==='beat'?'Jämna delar':follow?'Följ slag · på':'Följ slag · av';
+  const hints={strict:'Söker två tydliga, olika treklanger.',broad:'Även en framträdande melodi kan ge ett snitt.',beat:'Jämnt rutnät. Kontrollera BPM och första slaget nedan.'};
+  const bpm=$('bpm').valueAsNumber,unit=Number($('unit').value);
+  const grid=beats(clip.n,clip.rate,bpm,Math.round($('one').valueAsNumber*clip.rate/1000),unit);
+  const raw=mode==='beat'?grid:clip[mode];
+  const snap=follow && mode!=='beat' && validGrid();
+  const cuts=snap?align(raw,grid,clip.rate):raw;
+  const tooMany=cuts.length>=128;
+  const reason=tooMany?'Fler än 128 delar. Välj ett längre intervall.':!validGrid() && (mode==='beat'||follow)?'Ange 3–500 BPM och ett första slag inom utsnittet.':'';
+  const changed=cuts.filter((x,i)=>x!==raw[i]).length;
+  $('explain').textContent=hints[mode]+(snap?' '+changed+' snitt flyttade.':'');
+  $('pulseStatus').textContent='Manuellt tempo. Följ slag flyttar bara närliggande snitt, högst 50 ms.';
+  if(reason || mode==='beat') $('pulse').open=true;
+  say(reason || (cuts.length?cuts.length+' snitt · '+(cuts.length+1)+' delar':'Inga snitt. Du hör hela utsnittet.'));
+  edges=reason?[0,clip.n]:[0,...cuts,clip.n];
+  part=Math.max(0,edges.findIndex(v=>v>anchor)-1);
+  update();
+}
+function update(){
+  const a=edges[part],b=edges[part+1];
+  $('prev').disabled=part===0;
+  $('next').disabled=part===edges.length-2;
+  $('part').textContent='Del '+(part+1)+' / '+(edges.length-1);
+  $('times').textContent=[a,b].map(x=>((x+clip.start)/clip.rate).toFixed(3)).join(' – ')+' s';
+  const id=label(clip.features,a,b,clip.rate);
+  const name=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][id%12];
+  $('guess').textContent='Klangförslag '+(id<0?'—':name+(id<12?'-dur':'-moll')+'?');
+  $('caption').textContent=edges.length>2?'Tryck i en del för att lyssna på den.':'Lyssna med Spela eller prova ett annat läge.';
+  draw();
+}
+function draw(head){
+  if(!clip || edges.length<2) return;
+  const canvas=$('wave'), c=canvas.getContext('2d');
+  const w=canvas.width=Math.max(1,Math.round(canvas.clientWidth*devicePixelRatio));
+  const h=canvas.height=Math.round(canvas.clientHeight*devicePixelRatio);
+  const x=f=>f*w/clip.n;
+  c.fillStyle='#553818';c.fillRect(x(edges[part]),0,x(edges[part+1]-edges[part]),h);
+  c.fillStyle='#ffba55';
+  for(let i=0;i<w;++i){
+    const y=clip.envelope[Math.floor(i*clip.envelope.length/w)]*h*.46;
+    c.fillRect(i,h/2-y,1,Math.max(1,2*y));
+  }
+  c.fillStyle='#ffe0a6';
+  for(const f of edges)c.fillRect(Math.floor(x(f)),0,devicePixelRatio,h);
+  if(head>=0){c.fillStyle='#fff';c.fillRect(x(head)-1,0,devicePixelRatio*2,h);}
+}
+async function play(i){
+  if(!clip || i<0 || i>=edges.length-1) return;
+  stop();part=i;update();
+  const token=cursor;
+  try {
+    context ||= new AudioContext();
+    await context.resume();
+    if(token!==cursor) return;
+    const a=edges[i], b=edges[i+1], n=b-a;
+    const sound=context.createBuffer(clip.pcm.length,n,clip.rate);
+    clip.pcm.forEach((v,k)=>sound.copyToChannel(v.subarray(a,b),k));
+    node=context.createBufferSource();
+    node.buffer=sound;
+    node.loop=$('loop').checked;
+    node.connect(context.destination);
+    node.onended=()=>{if(token===cursor) stop();};
+    const t=context.currentTime;
+    node.start();$('play').textContent='Stopp';
+    function tick(){
+      if(token!==cursor) return;
+      draw(a+((context.currentTime-t)*clip.rate)%n);
+      raf=requestAnimationFrame(tick);
+    }
+    tick();
+  } catch(e){if(token===cursor){stop();say('Webbläsaren kan inte spela detta format. Prova 44,1 eller 48 kHz.');}}
+}
+$('wave').onclick=e=>{
+  const box=$('wave').getBoundingClientRect();
+  const f=Math.min(clip.n-1,(e.clientX-box.left)*clip.n/box.width);
+  play(edges.findIndex(v=>v>f)-1);
+};
+$('prev').onclick=()=>play(part-1);
+$('next').onclick=()=>play(part+1);
+$('play').onclick=()=>node?stop():play(part);
+$('loop').onchange=()=>{if(node)node.loop=$('loop').checked;};
+for(const id of ['strict','broad','beat']) $(id).onclick=()=>choose(id);
+$('snap').onclick=()=>{follow=!follow;choose(mode);};
+for(const id of ['bpm','one','unit']) $(id).onchange=()=>choose(mode);
+window.addEventListener('resize',()=>draw());
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stop();});
+</script>
+<script>
+'use strict';
+const compute='('+function(){
+  self.onmessage=e=>{
+    const {pcm,rate}=e.data;
+    const f=features(pcm,rate);
+    const envelope=new Float32Array(1500);
+    let maximum=0;
+    for(const channel of pcm) for(let j=0;j<channel.length;j++) {
+      const i=Math.floor(j*envelope.length/channel.length),v=Math.abs(channel[j]);
+      envelope[i]=Math.max(envelope[i],v);
+      maximum=Math.max(maximum,v);
+    }
+    if(maximum) for(let j=0;j<envelope.length;j++) envelope[j]/=maximum;
+    self.postMessage({features:f,strict:changes(f,rate,true),broad:changes(f,rate),
+      envelope,rate,n:pcm[0].length,pcm},pcm.map(v=>v.buffer));
+  };
+}.toString()+')();';
+async function analyse(){
+  reset();
+  if(!source) return;
+  const token=serial,{rate,length}=source;
+  const start=Math.round($('start').valueAsNumber*rate);
+  const dur=$('length').valueAsNumber;
+  const n=Math.min(length-start,Math.round(dur*rate));
+  if(!(start>=0 && dur>=1 && dur<=16 && n>=rate)) {
+    say('Välj 1–16 sekunder med minst en sekund kvar i filen.');return;
+  }
+  say('Analyserar lokalt …');
+  try{
+    const pcm=await source.read(start,n);
+    if(token!==serial)return;
+    const url=URL.createObjectURL(new Blob([$('analysis').textContent,compute],{type:'text/javascript'}));
+    try{ task=new Worker(url); }finally{URL.revokeObjectURL(url);}
+    task.onmessage=event=>{
+      if(token!==serial)return;
+      closeWorker();
+      clip={...event.data,start};
+      $('length').value=+(n/rate).toFixed(3);
+      $('lab').hidden=false;
+      choose(mode);
+    };
+    task.onerror=()=>{if(token===serial){closeWorker();say('Analysen avbröts. Öppna sidan i en webbläsare med stöd för lokala skript.');}};
+    task.postMessage({pcm,rate},pcm.map(v=>v.buffer));
+  }catch(e){if(token===serial){closeWorker();say('Läsningen misslyckades. Prova en annan WAV eller webbläsare.');}}
+}
+$('analyse').onclick=analyse;
+for(const field of ['start','length']) $(field).oninput=()=>{reset();say('Tryck Analysera för det nya utsnittet.');};
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  reset();source=null;const token=serial;
+  $('range').hidden=true;$('name').textContent=file.name;say('Läser WAV …');
+  try{
+    const parsed=await wav(file);if(token!==serial)return;
+    const seconds=parsed.length/parsed.rate;
+    if(seconds<1)throw Error('Prova en WAV som är minst en sekund lång.');
+    source=parsed;
+    $('name').textContent=file.name+' · '+seconds.toFixed(2)+' s';
+    $('start').value=0;$('length').value=Math.min(16,seconds).toFixed(3);
+    $('one').value=0;$('bpm').value=120;$('unit').value='1';
+    mode='strict';follow=false;$('pulse').open=false;
+    $('range').hidden=false;analyse();
+  }catch(err){if(token===serial)say(err.message);}
+};
+</script>
+</html>

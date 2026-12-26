@@ -1,3 +1,11 @@
+## Fristående förstudie inför Preview 31f
+
+[Metod och reproduktion](docs/AMBR_HARMONIC_CHOP.md) · [Råresultat](tools/ambr_harmonic_study/results.txt)
+
+- Nativeprovet på Linux mätte spektrumberäkning och kontrollerade Beat och Smart Beat från 31e. Node-proven använde syntetiska signaler, däribland 120 nya blandningar med 60 kända byten. Vid 50 ms tolerans hittade Försiktig 51 byten med två extra förslag. Fler snitt hittade 58 utan extra förslag på just denna serie, men gav 48 falska snitt i ett separat prov med stark melodi eller bas.
+- Sidans innehåll klarade simulerade pekprov i Chromium med ljudet avstängt, 320–591 px, 16/24-bitars WAV, regioner, loop, stopp, rutnät, filbyte och felaktig fil. Direkt öppning av lokal HTML blockerades av testmiljön. Inga ändrade appfiler eller nytt Androidbygge i denna förstudie.
+- [ ] Öppna provet på telefonen. Jämför egna avsnitt med Sample → Chop i 31e. Anteckna vilka snitt som går att använda direkt och vilka som skulle behöva korrigeras.
+
 <a id="preview-31e"></a>
 
 # AMBR 0.3.0 Preview 31e · Beat Chop och Smart Beat

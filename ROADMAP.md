@@ -2,13 +2,19 @@
 
 Android · 0.3.0 Preview 31e · Separat testgren
 
+## Inför Preview 31f · Harmonic Chop
+
+[Förstudie, källor och mätvärden](docs/AMBR_HARMONIC_CHOP.md) · [Fristående WAV-prov och PDF](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31f-study-zip/AMBR-Preview-31f-Forstudie.zip)
+
+**Förstudien är genomförd.** Jämför Försiktig och Fler snitt med Beat och 31e:s Smart Beat på egna inspelningar. Gå vidare med en begränsad prototyp i Sample om förslagen sparar tid. Avvakta med automatiskt chopval i Evolve och identifiering av tonartsbyten. Activity är nästa prioritet om nyttan är liten. Appen är kvar på 31e.
+
 ## Preview 31e · Beat Chop och Smart Beat
 
 I Sample → Chop går det att dela det trimmade ljudet efter källans tempo och första slag. Beat håller jämna avstånd. Smart Beat söker lokala anslag kring samma punkter. Båda använder de vanliga snitten i Phrase. [Guide](docs/AMBR_EVOLVE.md#beat-chop)
 
 **Redo för telefonprov.** [Hämta ZIP](BUILD.md) · [Testresultat](TESTING.md#preview-31e)
 
-Nästa avstämning gäller lyssningsprov med egna raka och löst spelade loopar, upptakt, zoom, Apply och återöppning på Android. Harmonisk chopping behöver fortfarande en separat förstudie. Activity och tidigare lyssningsprov står kvar.
+Nästa avstämning gäller lyssningsprov med egna raka och löst spelade loopar, upptakt, zoom, Apply och återöppning på Android. Activity och tidigare lyssningsprov står kvar.
 
 ## Preview 31d · Gemensam information om samplingen
 
