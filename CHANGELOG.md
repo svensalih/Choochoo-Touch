@@ -1,3 +1,9 @@
+## Förstudie inför Preview 31 · Evolve Sample Start
+
+- [Teknisk analys](docs/AMBR_EVOLVE_SAMPLE_START_31.md) av fem rörelser, lokal start inom varje chop, markör, begränsningar och kompakt lagring av längre förflyttningar.
+- Fristående pekmodell för egen WAV och [isolerade prov](TESTING.md#preview-31) av läspositioner, frysta förlopp och renderade impulser.
+- Ingen ändring av Android-appen, projektformatet eller versionsnumret. Senaste app är Preview 30b.
+
 ## AMBR 0.3.0 Preview 30b
 
 - **Instr → Root Note → Auto Detect** analyserar även BPM vid originalhastighet. Sample Key visar en direktlänk till Sample BPM. Puls utan tonartsförslag öppnar tempot direkt.

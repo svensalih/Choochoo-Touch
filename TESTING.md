@@ -1,3 +1,49 @@
+<a id="preview-31"></a>
+# Förstudie av Preview 31 · Evolve Sample Start
+
+**Appen är kvar på Preview 30b.** Den [tekniska rapporten](docs/AMBR_EVOLVE_SAMPLE_START_31.md) skiljer mellan dagens funktion, fristående försök och föreslagen integration. Se [protokoll med värden](tools/ambr_start_study/results.txt).
+
+## Reproducera i en separat arbetskopia på Linux
+
+Från projektroten med C++17, GNU make, Python 3 och Node. För gränssnittsprovet behövs dessutom Python Playwright och Chromium. Sätt CHROMIUM om sökvägen avviker från /usr/bin/chromium.
+
+```sh
+bash tools/ambr_start_study/run.sh
+python3 tools/ambr_start_study/check_web.py
+
+# NDK 27.2.12479018 med ANDROID_NDK_HOME satt till NDK-katalogen
+clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+for cxx in "$clang/clang++" "$clang/aarch64-linux-android26-clang++"
+do
+  "$cxx" -std=c++17 -Ichipnomad_lib -S -emit-llvm -o - tools/ambr_start_study/layout.cpp | grep ambr_layout
+done
+
+# Separat referensprov av befintlig kod i Preview 30b
+(
+  cd tracker
+  out=$(mktemp -d)
+  make -f Makefile.test -j3 BUILD_DIR="$out" \
+    TEST_SOURCES="tests/test_main.cpp tests/test_evolve.cpp tests/test_touch_rhythm.cpp tests/test_edit_history.cpp" \
+    CFLAGS="-std=c++17 -O1 -g0 -DTEST -DTEST_PORTMASTER_INPUT" "$out/run_tests" &&
+  ulimit -s 65536 && "$out/run_tests" && "$out/run_tests" '--test-case=*Sample Start*'
+)
+```
+
+- **Referensprov** · 177 godkända testfall med 552 392 kontroller, därav 12 med Sample Start i namnet och 29 722 kontroller. Ingen ändring av appen. Övriga tester ingick inte.
+- **C++ och Node** · run.sh kompilerar en tillfällig kopia av samplerrösten med en separat väg till den föreslagna beräkningen. Inga ändringar i produktionsfiler. Provet omfattar befintligt radurval, 128 chops, Cycle 5, SPT, fryst tid, Recovery Off, positiva gränsvärden från 1 till 4 294 967 295 ramar, exakt trim, sparade jämna och ojämna indelningar samt äldre jämn delning. Beräkningen för stora värden sker utan motsvarande PCM-allokering. Renderingsprovet använder en ensam testimpuls. Inga låtfiler behövs.
+- **Webbmodell** · Chromium läste dokumentet i minnet med nätverket avstängt. 320, 390, 450 och 591 CSS-pixlar. Testade visning, 48 px höga kontroller, enheter, radval, alla mönster, byte av varv, sifferfält, syntetisk pekdragning och nypning, tyst mono 16 bitar och stereo 24 bitar, 12-sekundersgräns, uppspelningsbuffertar, stopp och en trasig fil. Filöppning via Androids filhanterare återstår.
+- **ARM64** · Korskompilering av storlekskonstanter. Varken APK, emulatorprov eller telefonprov. Kort svensk [prova själv-guide](docs/AMBR_EVOLVE_SAMPLE_START_31.md#prova-utan-att-installera).
+
+## Acceptansprov först när en integrerad version finns
+
+- [ ] **Äldre projekt.** Jämför samma projekt i 30b och testversionen. Kontrollera Classic, noter med fast start, Freeze, Cycle, delade fraser och även återöppning utan ändring. Kontrollera version i filen och jämför anslag mot referensen.
+- [ ] **Två regioner.** Markera två olika långa chops. Prova Together, 10–30 %, fyra takter ut och fyra hem. Jämför med tabellen i rapporten vid samma förflutna tid. Växla till ms med olika rader i fokus. Byt tillbaka direkt och kontrollera att precisionen bevaras.
+- [ ] **Rörelser.** Prova alla fem i båda enheterna med en not, samma chop på flera rader och olika chops. Testa Recovery Off över flera varv. Kontrollera att ett korrekt fryst förlopp återskapas efter stopp och ny öppning.
+- [ ] **Gränser.** Prova 4 ms, 20 ms, en lång stereoinspelning, mycket täta manuella gränser och chop 128. Testa Equal, Threshold, Lazy och Manual. Kontrollera att startpunkten alltid ligger i rätt region, även när båda gränserna sammanfaller.
+- [ ] **Markör.** Lås raden. Låt andra rader spela och prova Drift, Cycle, Activity, Pitch, Memory och Chain-transponering. Kontrollera att markören motsvarar faktiskt spelad start, även vid uteblivet anslag, snabba omstarter och avbrutet utkast.
+- [ ] **Kopia och återställning.** Frys över 50 ms och över 6,6 sekunder. Prova Apply, Save as Phrase, Reset start på en not, Undo/Redo, Save As, återöppning och ändrad trim. Verifiera att kopian inte ändrar originalet. Testa slut på lediga fraser och avsiktligt felaktiga fält.
+- [ ] **Telefon och hörlurar.** Prova tunna transienter, röst och tysta slut med 8 spår under uppspelning. Dra båda handtagen nära kanterna, nyp och byt rad. Lyssna efter klick, hopp, fel chop eller avbrott. Mät CPU, tappade ljudbuffertar och minne vid upprepade redigeringar.
+
 # AMBR 0.3.0 Preview 30b
 
 ## Automatiska prov

@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>AMBR · Testa Sample Start</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15110b;color:#ffe4b9;font:16px/1.4 system-ui,sans-serif}
+main{width:min(100%,580px);margin:auto;padding:16px 16px 42px}
+h1,header,.line,.group,.val,input,button,.file{font-family:ui-monospace,monospace}
+header,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{color:#d8b27f;font-size:13px;border-bottom:1px solid #91632d;padding-bottom:9px}
+header b{font-size:20px;letter-spacing:3px;color:#ffb54d}
+h1{font-size:clamp(21px,6.6vw,29px);margin:14px 0 3px;color:#ffd28b}
+p{margin:6px 0 12px}.muted,.caption,small{font-size:14px;color:#dfc09b}
+button,input,.file{border:0;border-radius:0;font:inherit;color:#ffd28b;background:#30251a;min-height:48px;min-width:0;padding:7px;cursor:pointer;text-align:center;touch-action:manipulation}
+button,.file{font:600 16px ui-monospace,monospace}
+button[aria-pressed=true],.file{color:#15110b;background:#ffd28b;text-decoration:underline;text-underline-offset:4px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:1px}
+.group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:9px 0}
+#hits button{font-size:14px;font-weight:500;line-height:1.55;padding:6px 0}#hits b{display:block;font-weight:700;font-size:16px}
+#motion{grid-template-columns:repeat(6,1fr);margin:10px 0 0}
+#motion button{grid-column:span 2}#motion button:nth-child(n+4){grid-column:span 3}
+.line{font-size:14px;margin:12px 0 6px;color:#ffca76}
+canvas{display:block;width:100%;height:152px;touch-action:none;background:#261d14}
+#start{font-size:19px;color:#ffd28b}
+#hint{min-height:2.9em;margin:8px 0 6px}
+#source{overflow-wrap:anywhere}
+.row>*{flex:1}
+input[type=number]{background:transparent;border-bottom:1px solid #91632d;width:100%;font-size:18px}
+input[type=range]{accent-color:#ffb54d;padding:0;width:100%;margin:0}
+.units{flex:1.35;display:grid;grid-template-columns:1fr 1fr;gap:2px;align-self:end}
+#units{margin:8px 0}
+.file{display:block;position:relative;margin:10px 0;padding-top:13px}
+.file input{position:absolute;inset:0;width:100%;opacity:0}
+section{margin-top:16px;border-top:1px solid #91632d;padding-top:14px}
+#notice{color:#ffcf80;font-size:15px}#notice:empty{display:none}
+#nav{margin:3px 0 10px}#nav button{background:transparent;color:#ffc16a}
+#listen{margin-top:12px}
+a{color:#ffd28b}
+@media(max-width:360px){main{padding:10px 10px 36px}button{font-size:14px}#hits button{font-size:13px}.line{font-size:13px}#start{font-size:17px}}
+</style>
+<main>
+<header><b>AMBR</b>FÖRSTUDIE · PREVIEW 31</header>
+<h1>Evolve / Sample Start</h1>
+<p class="muted">Välj en rad och dra i förloppet. Jämför samma rörelse på två olika långa chops.</p>
+<div id="hits" role="group" aria-label="Vald rad" class="group"></div>
+<div class="line"><span id="region"></span><strong id="start"></strong></div>
+<canvas id="wave" role="img" aria-label="Vågform med två gränser och beräknad start"></canvas>
+<div class="row" id="nav"><button id="out" aria-label="Zooma ut">−</button><button id="fit">Hela</button><button id="zoom" aria-label="Zooma in">+</button></div>
+<div class="row" id="units">
+<label>Min<input id="lo" type="number" step="any" min="0" max="100" value="10" inputmode="decimal"></label>
+<label>Max<input id="hi" type="number" step="any" min="0" max="100" value="30" inputmode="decimal"></label>
+<div class="units"><button id="pct" aria-pressed="true">%</button><button id="ms" aria-pressed="false">ms</button></div>
+</div>
+<p id="notice"></p>
+<div class="line"><label for="progress">Förlopp</label><span id="stage"></span></div>
+<input id="progress" type="range" min="0" max="768" step="1" value="384">
+<div class="row"><button id="cycle">Nästa varv</button><button id="return" aria-pressed="true">Recovery på</button></div>
+<div id="motion" class="group" role="group" aria-label="Rörelse"></div>
+<p id="hint" class="caption"></p>
+<section><strong>Prova med ett eget ljud</strong>
+<p class="caption" id="source">Tyst skiss. A är 200 ms och B är 500 ms.</p>
+<label class="file">Välj WAV på telefonen<input type="file" id="file" accept=".wav,audio/wav"></label>
+<div class="row"><button id="whole">Helt ljud</button><button id="split">Två chops</button><button id="demo">Skiss</button></div>
+<div id="listen" class="row"><button id="plain" disabled>Original</button><button id="moved" disabled>Med Start</button><button id="stop" disabled>Stopp</button></div>
+<p class="caption" role="status" id="msg"></p>
+<p class="caption">Filen stannar i webbläsaren. Modellen använder högst de första 12 sekunderna i en PCM-WAV. Tryck för att höra ett enda anslag i taget. Sänk gärna telefonens volym först.</p>
+</section>
+<section>
+<b>Så läser du modellen</b>
+<p>De fyra raderna visar var varje not skulle börja vid samma ögonblick. I AMBR läser varje not sitt värde när den spelas.</p>
+<p>Den ljusa linjen visar den beräknade starten. Dra i det övre handtaget för Min eller det nedre för Max. Nyp för att zooma. Dra i bakgrunden för att flytta ett inzoomat utsnitt.</p>
+<p>Växla mellan procent och ms. Omräkningen utgår från den valda raden och kan ändra andra raders värden. I läget med två chops delas ljudet i förhållandet 2 till 5.</p>
+<p>Duration är fyra takter. Recovery ger fyra takter tillbaka. Med Recovery av stannar rörelsen vid målet.</p>
+<small>Fristående experiment. Skissen visar ett föreslaget beteende. Den öppnar inga AMBR-projekt och sparar inga ändringar.</small>
+</section></main>
+<script id="math">
+'use strict';
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+function hash(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return (x^(x>>>16))>>>0;
+}
+function wander(key,time){
+  const k=hash(key),pos=time*(1.5+(k&65535)*1.75/65535)+(k>>>16)/65536;
+  const i=Math.floor(pos),f=pos-i;
+  function level(j){
+    const t=(hash(key+0xa511e9b3+Math.imul(j,0x9e3779b9))&65535)/65535;
+    return t*t*(3-2*t);
+  }
+  return level(i)+(level(i+1)-level(i))*f*f*(3-2*f);
+}
+function travel(mode,slot,ticks,back=true) {
+  const turn=back?Math.floor(ticks/768):0;
+  const t=back?(ticks%768)/384:Math.min(1,ticks/384);
+  const p=t<=1?t:2-t;
+  const key=hash(Math.imul(4*slot+1,0xb5297a4d)+31+Math.imul(turn,0x85ebca6b));
+  switch(mode){
+    case 1:return p*(1-((slot+4-turn%4)%4)/3);
+    case 2:return p*(key&65535)/65535;
+    case 3:return p*wander(key,t);
+    case 4:return p*(.5-.5*Math.cos(2*Math.PI*(t*.5-slot/4)));
+    case 5:return p;
+  }
+}
+function span(n,rate,percent,lo,hi,base=0){
+  const end=Math.max(0,n-Math.ceil(rate/200));
+  const bound=v=>Math.round(v*(percent?n/100:rate/1000));
+  const limit=v=>clamp(bound(v),Math.min(base,end),end);
+  const low=limit(Math.min(lo,hi)),high=limit(Math.max(lo,hi));
+  return {low,high,end,limited:bound(Math.max(lo,hi))>end,
+    at:q=>low+Math.round((high-low)*clamp(q,0,1))};
+}
+</script>
+<script>
+// PCM reader from the Preview 30a study.
+const rateMin=8000,rateMax=192000;
+async function wav(file) {
+  async function bytes(pos,len) {
+    if(pos<0 || len<0 || pos+len>file.size) throw Error('Ofullständig WAV-fil.');
+    const data=await file.slice(pos,pos+len).arrayBuffer();
+    if(data.byteLength!==len) throw Error('Filen kunde inte läsas.');
+    return new DataView(data);
+  }
+  const tag=(v,k)=>String.fromCharCode(...new Uint8Array(v.buffer,k,4));
+  const head=await bytes(0,12);
+  if(tag(head,0)!=='RIFF'||tag(head,8)!=='WAVE') throw Error('Välj en okomprimerad PCM-WAV.');
+  let pcm,fmt;
+  const end=Math.min(file.size,head.getUint32(4,true)+8);
+  for(let i=0,pos=12;i<128 && pos+8<=end;++i) {
+    const h=await bytes(pos,8), type=tag(h,0), size=h.getUint32(4,true);
+    pos+=8;
+    if(pos+size>end) throw Error('Skadad WAV-fil.');
+    if(type==='fmt '&&size>=16) fmt=await bytes(pos,16);
+    if(type==='data') pcm={pos,size};
+    if(fmt&&pcm) break;
+    pos+=size+size%2;
+  }
+  if(!pcm||!fmt) throw Error('WAV-filen saknar format eller ljuddata.');
+  const codec=fmt.getUint16(0,true), channels=fmt.getUint16(2,true);
+  const rate=fmt.getUint32(4,true), stride=fmt.getUint16(12,true), bits=fmt.getUint16(14,true);
+  if(codec!==1 || ![16,24].includes(bits) || ![1,2].includes(channels) ||
+     rate<rateMin || rate>rateMax || stride!==channels*bits/8 || pcm.size%stride || !pcm.size)
+    throw Error('Använd PCM-WAV, 16 eller 24 bitar, mono eller stereo, 8–192 kHz.');
+  const length=pcm.size/stride;
+  async function read(start,n) {
+    if(start<0 || start+n>length) throw Error('Utsnittet ligger utanför ljudet.');
+    const view=await bytes(pcm.pos+stride*start,n*stride);
+    return Array.from({length:channels},(_,ch)=>{
+      const x=new Float32Array(n);
+      for(let i=0,p=ch*bits/8;i<n;i++,p+=stride)
+        x[i]=bits===16?view.getInt16(p,true)/32768:
+          (view.getInt8(p+2)*65536+view.getUint16(p,true))/8388608;
+      return x;
+    });
+  }
+  return {length,rate,read};
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const wave=$('wave'),ctx=wave.getContext('2d');
+const fx=['Rotate','Random','Wander','Wave','Together'];
+const hints=['Störst förflyttning går vidare till nästa rad för varje helt varv.',
+  'Varje rad får ett eget mål per varv. Dra tillbaka för att se samma värden igen.',
+  'Varje rad rör sig i små sammanhängande steg. Försök mitt i förloppet.',
+  'En mjuk våg passerar genom de valda raderna. Dra långsamt fram och tillbaka.',
+  'Alla når samma andel av sitt intervall. Jämför A och B i procent och i ms.'];
+let unitMemo=null;
+let rate=48000,total=33600,pcm=null,split=true,slot=0,mode=5,percent=true,low=10,high=30;
+let back=true,turn=0,left=0,width=1,ctxAudio=null,source=null,loadId=0;
+function group(id,labels,handler){
+  return labels.map((name,i)=>{
+    const b=document.createElement('button'); b.textContent=name;
+    b.onclick=()=>handler(i); $(id).append(b);return b;
+  });
+}
+const buttons=group('motion',fx,i=>{mode=i+1;draw()});
+const hits=group('hits',['01','05','09','13'],i=>{slot=i;fit()});
+const pressed=(b,on)=>b.setAttribute('aria-pressed',String(on));
+const fmt=x=>String(Number(x.toFixed(2))).replace('.',',');
+function region(i){
+  const cut=Math.round(total*2/7);
+  const a=split && i%2?cut:0,b=split && !(i%2)?cut:total;
+  const n=b-a,limits=span(n,rate,percent,low,high);
+  const f=limits.at(travel(mode,i,turn*768+Number($('progress').value),back));
+  return {a,n,f,limits,tag:split?(i%2?'B':'A'):'•'};
+}
+const toUnit=frames=>frames*(percent?100/region(slot).n:1000/rate);
+const precision=v=>Number(v.toFixed(percent?2:3));
+function fields(){
+  for(const [id,v] of [['lo',low],['hi',high]]){
+    $(id).max=percent?100:Math.ceil(total*1000/rate);
+    $(id).value=precision(v);
+  }
+}
+function setLimits(a,b){
+  unitMemo=null;
+  const max=percent?100:Math.ceil(total*1000/rate);
+  low=precision(clamp(a,0,max));high=precision(clamp(b,low,max));
+  fields();draw();
+}
+$('lo').onchange=()=>setLimits(Math.min(+$('lo').value,high),high);
+$('hi').onchange=()=>setLimits(low,Math.max(+$('hi').value,low));
+function unit(next){
+  if(next===percent)return;
+  const {n}=region(slot),factor=next?rate/(10*n):10*n/rate;
+  const restore=unitMemo && unitMemo.n===n && unitMemo.rate===rate ? unitMemo:null;
+  const previous={n,rate,low,high};
+  percent=next;
+  if(restore)setLimits(restore.low,restore.high);
+  else setLimits(low*factor,high*factor);
+  unitMemo=previous;
+}
+$('pct').onclick=()=>unit(true);$('ms').onclick=()=>unit(false);
+$('progress').oninput=draw;
+$('cycle').onclick=()=>{turn=(turn+1)%999;draw()};
+$('return').onclick=()=>{
+  back=!back;turn=0;$('progress').max=back?768:384;
+  $('return').textContent=back?'Recovery på':'Recovery av';draw();
+};
+function fit(){left=0;width=1;draw()}
+function zoom(factor,center=.5,target=center){
+  const old=width;width=clamp(width/factor,Math.min(1,32/region(slot).n),1);
+  left=clamp(left+old*center-width*target,0,1-width);draw();
+}
+$('zoom').onclick=()=>{const r=region(slot);zoom(2,clamp((r.f/r.n-left)/width,0,1),.5)};
+$('out').onclick=()=>zoom(.5);$('fit').onclick=fit;
+const margin=24;
+function paint(r) {
+  const w=wave.clientWidth,h=wave.clientHeight,unit=devicePixelRatio||1;
+  wave.width=w*unit;wave.height=h*unit;ctx.scale(unit,unit);
+  const pix=w-2*margin;
+  const x=f=>margin+(f/r.n-left)*pix/width;
+  const a=x(r.limits.low),b=x(r.limits.high),p=x(r.f);
+  ctx.save();ctx.beginPath();ctx.rect(margin,0,pix,h);ctx.clip();
+  ctx.fillStyle='#594221';ctx.fillRect(a,0,b-a,h);
+  for(let i=0;i<pix;i++){
+    const from=Math.floor(r.n*(left+i*width/pix));
+    const to=Math.min(r.n,Math.max(from+1,Math.floor(r.n*(left+(i+1)*width/pix))));
+    let amp=0;
+    if(pcm){
+      for(const ch of pcm)for(let k=from;k<to;k++)amp=Math.max(amp,Math.abs(ch[r.a+k]));
+    } else {
+      const t=from/r.n;
+      amp=(.07+.82*Math.exp(-t*9)+.34*Math.exp(-Math.abs(t-.34)*22)+.23*Math.exp(-Math.abs(t-.77)*20))*(.36+.6*Math.abs(Math.cos(t*333)*Math.sin(t*831)));
+    }
+    const size=Math.max(1,amp*h*.46);
+    ctx.fillStyle=margin+i<a||margin+i>b?'#a58050':'#ffd18a';
+    ctx.fillRect(margin+i,h/2-size,1,2*size);
+  }
+  ctx.restore();
+  function line(v,color,y0,y1,thick){
+    if(v<margin-.1||v>w-margin+.1)return;
+    ctx.fillStyle=color;ctx.fillRect(Math.round(v)-1,y0,thick,y1-y0);
+  }
+  for(const [k,y] of [[a,0],[b,h-23]]){
+    if(k<margin-.1||k>w-margin+.1)continue;
+    line(k,'#ffb54d',0,h,2);
+    ctx.fillStyle='#ffb54d';ctx.fillRect(k-21,y,42,23);
+    ctx.fillStyle='#15110b';ctx.font='bold 14px monospace';ctx.textAlign='center';
+    ctx.fillText(y?'MAX':'MIN',k,y+17);
+  }
+  line(p,'#1c130a',25,h-25,5);line(p,'#fff3d4',25,h-25,3);
+  if(p>=margin&&p<=w-margin){
+    ctx.fillStyle='#fff3d4';ctx.beginPath();ctx.moveTo(p-7,25);ctx.lineTo(p+7,25);ctx.lineTo(p,34);ctx.fill();
+  }
+}
+function draw(){
+  const r=region(slot);
+  const ms=f=>fmt(f*1000/rate)+' ms';
+  $('region').textContent=(split?'Chop '+r.tag:'Hela')+' · '+ms(r.n);
+  $('start').textContent=ms(r.f);
+  $('notice').textContent=r.limits.limited?'Kort ljud. Gränsen är '+ms(r.limits.end)+' för att behålla slutet.':'';
+  $('hint').textContent=hints[mode-1];
+  $('fit').textContent=width<.999?'Hela ×'+fmt(1/width):'Hela';
+  for(let i=0;i<4;i++){
+    const v=region(i);
+    hits[i].innerHTML='<b>'+String(1+4*i).padStart(2,'0')+' '+v.tag+'</b>'+ms(v.f);
+    pressed(hits[i],slot===i);
+  }
+  buttons.forEach((b,i)=>pressed(b,i===mode-1));
+  for(const [k,p] of [['pct',percent],['ms',!percent],['return',back],['whole',!split],['split',split]])pressed($(k),p);
+  const tick=Number($('progress').value);
+  $('stage').textContent='Varv '+(turn+1)+' · '+fmt(tick/96)+' / '+(back?8:4)+' takter';
+  $('cycle').disabled=!back;
+  $('plain').disabled=$('moved').disabled=!pcm;
+  $('stop').disabled=!source;
+  paint(r);
+}
+const pointers=new Map();
+let action='',prev=0;
+const point=e=>clamp((e.clientX-wave.getBoundingClientRect().left-margin)/(wave.clientWidth-2*margin),0,1);
+wave.onpointerdown=e=>{
+  if(pointers.size>=2)return;
+  wave.setPointerCapture(e.pointerId);
+  const v=point(e);pointers.set(e.pointerId,v);
+  if(pointers.size===2){action='pinch';return}
+  const r=region(slot),y=e.clientY-wave.getBoundingClientRect().top;
+  const near=f=>Math.abs((f/r.n-left)/width-v)*(wave.clientWidth-2*margin)<26;
+  action=y<wave.clientHeight/2&&near(r.limits.low)?'lo':
+    y>=wave.clientHeight/2&&near(r.limits.high)?'hi':'pan';
+  prev=v;
+};
+wave.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return;
+  const v=point(e),old=[...pointers.values()];pointers.set(e.pointerId,v);
+  if(pointers.size===2){
+    const [a,b]=pointers.values();
+    const d=Math.abs(old[0]-old[1]);
+    if(d>.018)zoom(Math.max(.01,Math.abs(a-b))/d,(old[0]+old[1])/2,(a+b)/2);
+  } else if(action==='pan'){
+    left=clamp(left+(prev-v)*width,0,1-width);draw();
+  } else if(action==='lo'||action==='hi'){
+    const n=region(slot).n;
+    const delta=toUnit(n*(v-prev)*width);
+    if(action==='lo')setLimits(Math.min(low+delta,high),high);
+    else setLimits(low,Math.max(low,Math.min(high,toUnit(n))+delta));
+  }
+  prev=v;
+};
+wave.onpointerup=wave.onpointercancel=wave.onlostpointercapture=e=>{
+  pointers.delete(e.pointerId);if(!pointers.size)action='';
+};
+window.addEventListener('resize',draw);
+function stop(){
+  if(source){source.stop();source.disconnect();source=null}
+  $('stop').disabled=true;
+}
+let listenId=0;
+async function play(moved){
+  stop();const token=++listenId;
+  if(!pcm)return;
+  try{
+    if(!ctxAudio)ctxAudio=new AudioContext();
+    await ctxAudio.resume();
+    if(token!==listenId||!pcm)return;
+    const {a,n,f}=region(slot),offset=moved?f:0;
+    const audio=ctxAudio.createBuffer(pcm.length,n-offset,rate);
+    for(let i=0;i<pcm.length;i++)audio.copyToChannel(pcm[i].subarray(a+offset,a+n),i);
+    const channel=ctxAudio.createBufferSource(),g=ctxAudio.createGain();
+    channel.buffer=audio;channel.connect(g);g.connect(ctxAudio.destination);
+    const t=ctxAudio.currentTime;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.42,t+Math.min(.002,audio.duration/3));
+    g.gain.setValueAtTime(.42,t+audio.duration-Math.min(.003,audio.duration/3));
+    g.gain.linearRampToValueAtTime(0,t+audio.duration);
+    source=channel;$('stop').disabled=false;
+    channel.onended=()=>{if(source===channel){source=null;$('stop').disabled=true}g.disconnect()};
+    channel.start(t);
+  }catch(e){$('msg').textContent='Webbläsaren kan inte spela upp ljudet med den här samplingsfrekvensen.'}
+}
+$('plain').onclick=()=>play(false);$('moved').onclick=()=>play(true);
+$('stop').onclick=()=>{++listenId;stop()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){++listenId;stop()}});
+function layout(two){
+  ++listenId;stop();split=two;slot=0;fit();
+}
+$('whole').onclick=()=>layout(false);$('split').onclick=()=>layout(true);
+function reset(){
+  ++loadId;++listenId;stop();pcm=null;rate=48000;total=33600;
+  $('file').value='';$('msg').textContent='';
+  $('source').textContent='Tyst skiss. A är 200 ms och B är 500 ms.';
+  unitMemo=null;percent=true;low=10;high=30;fields();layout(true);
+}
+$('demo').onclick=reset;
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  reset();const token=loadId;
+  try{
+    const w=await wav(file);const n=Math.min(w.length,w.rate*12);
+    if(n<8)throw Error('Ljudet är för kort.');
+    const data=await w.read(0,n);if(token!==loadId)return;
+    pcm=data;rate=w.rate;total=n;
+    $('source').textContent=file.name+' · '+fmt(total*1000/rate)+' ms'+(w.length>n?' · utdrag':'');
+    layout(false);
+  }catch(err){if(token===loadId)$('msg').textContent=err.message}
+};
+draw();
+</script></html>

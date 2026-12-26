@@ -1,0 +1,39 @@
+AMBR Preview 31 / Sample Start / Study only
+Reference source: 180b104a08d2ebe041e27284d599896330e15798 (Preview 30b)
+Linux, selected doctest cases followed by the Sample Start subset
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:    177 |    177 passed | 0 failed | 0 skipped
+[doctest] assertions: 552392 | 552392 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:    12 |    12 passed | 0 failed | 165 skipped
+[doctest] assertions: 29722 | 29722 passed | 0 failed |
+[doctest] Status: SUCCESS!
+
+Isolated build, sample voice and JS comparison
+legacy selection 128/128 eligible, Cycle 5 -> 5, weights 1 and 0.25, repeated targets OK
+range bounds=32724, six rates, 1..UINT32_MAX frames, minimum remainder OK
+motion and Freeze vectors=20500, 5 modes, 4 source rows, 4 cycles, Recovery off hold OK
+isolated voice windows=5045, cursor vs marker=302700, fixed-offset replays=302700, failures=0
+rendered impulses=36, first nonzero output at frame 137, both channels OK
+4 ms | classic cap 0.000 ms | proposed 10-30% 0.000..0.000 ms
+20 ms | classic cap 5.000 ms | proposed 10-30% 2.000..6.000 ms
+80 ms | classic cap 20.000 ms | proposed 10-30% 8.000..24.000 ms
+200 ms | classic cap 50.000 ms | proposed 10-30% 20.000..60.000 ms
+500 ms | classic cap 50.000 ms | proposed 10-30% 50.000..150.000 ms
+12000 ms | classic cap 50.000 ms | proposed 10-30% 1200.000..3600.000 ms
+model vs native depth n=20500, max difference 3.212e-7, max example frame difference 1
+
+Offline Chromium, HTML injected in memory. Muted audio, synthetic files and touch events
+390 px: offline layout, motion, touch, pinch, units, WAV buffers and error handling OK
+320 px: offline layout, motion, touch, pinch, units, WAV buffers and error handling OK
+450 px: offline layout, motion, touch, pinch, units, WAV buffers and error handling OK
+591 px: offline layout, motion, touch, pinch, units, WAV buffers and error handling OK
+
+Clang layout constants in bytes (not device measurements). Field order in layout.cpp
+clang++
+@ambr_layout = dso_local constant [12 x i32] [i32 16, i32 20, i32 16, i32 48, i32 52, i32 48, i32 6340, i32 6864, i32 6352, i32 536576, i32 12288, i32 7421536], align 16
+aarch64-linux-android26-clang++
+@ambr_layout = dso_local constant [12 x i32] [i32 16, i32 20, i32 16, i32 48, i32 52, i32 48, i32 6340, i32 6864, i32 6352, i32 536576, i32 12288, i32 7421536], align 4

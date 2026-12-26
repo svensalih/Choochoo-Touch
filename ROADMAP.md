@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 30b · Separat testgren
 
+## Preview 31 • Förstudie av Evolve Sample Start
+
+**Förstudie klar. Ingen ändring av appen.** [Teknisk rapport](docs/AMBR_EVOLVE_SAMPLE_START_31.md) · [Fristående modell](tools/ambr_start_study/model.html) · [Provresultat och kvarstående prov](TESTING.md#preview-31).
+
+Rekommendationen är fem rörelser, ms eller procent, två gränser och en markör för den faktiska starten i varje chop. Behåll nuvarande beteende som Classic i äldre projekt. Bekräfta först den föreslagna hanteringen av Min, Recovery och fasta starter. Testa sedan ny lagring, markör och pekredigering stegvis. Rekommenderad nivå är Extra High eftersom en felaktig omräkning kan ändra ljudet i sparade fraser. Invänta klartecken före implementation. Telefonproven för 30b återstår också.
+
 ## Preview 30b • Automatisk BPM-detektion
 
 Auto Detect söker puls, tonart och grundton vid samma tillfälle. Lyssna på det trimmade ljudet, jämför Half, Auto och Double eller räkna BPM från känd längd i takter. Set Project BPM kräver Apply och intern klocka. [Användarguide](docs/AMBR_EVOLVE.md#sample-bpm) · [Telefonprov](TESTING.md).
@@ -57,7 +63,7 @@ Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both.
 
 **Kvar att utvärdera på telefon.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
 
-### Evolve → Sample Start • planerat
+### Evolve → Sample Start • förstudie klar, implementation planerad
 
 Låt varje markerad not börja på en föränderlig position i sitt ljud. Behåll notens tid i Phrase, originalfilen, trimningen och alla chopgränser. En ändring hörs vid nästa anslag.
 
