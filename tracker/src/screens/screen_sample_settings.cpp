@@ -1674,6 +1674,7 @@ static void recordStop(void) {
   // A fresh recording starts with the full playback region, and an empty
   // instrument name picks up the file name (same as a file load). The loop
   // wrap marker belongs to the old audio, so it resets too.
+  sample->rootMidi=0;
   sample->trimFirst=sample->trimLast=0;
   sample->start = 0;
   sample->end = 255;
@@ -1735,6 +1736,7 @@ static void recordClear(void) {
     free(sample->data);
     sample->data = nullptr;
     sample->frameCount = 0;
+    sample->rootMidi = 0;
     sample->path[0] = 0;
     chipnomadQueueProjectRefresh(chipnomadState);
     audioManager.resume();

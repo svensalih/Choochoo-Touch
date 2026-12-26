@@ -1,6 +1,7 @@
 #include "touch_age_print.h"
 #include "touch_fx_values.h"
 #include "touch_note.h"
+#include "touch_root.h"
 #include "touch_length.h"
 #include "send_gain.h"
 #include "touch_context.h"
@@ -216,6 +217,7 @@ static void transport(int);
 static bool recording();
 #include "touch_age_actions.inc"
 #include "touch_sound.inc"
+#include "touch_root.inc"
 #include "touch_track_fx.inc"
 static TrackFXEditor trackFX;
 static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start,bool finish) {
@@ -329,8 +331,10 @@ Page page() {
     return Page::phrase;
   }
   if (soundSlot>=0) return Page::sound;
-  if (currentScreen == &screenInstrument)
+  if (currentScreen == &screenInstrument) {
+    rootShortcut=chipnomadState->project.instruments[cInstrument].type==InstrumentType::Sample;
     return pickerSlot==cInstrument ? Page::types:Page::instruments;
+  }
   pickerSlot=-1;
   if (currentScreen == &screenSampleSettings) return Page::sampler;
   if (currentScreen == &screenMixer && screenMixerGetPage()==0) return Page::mixer;
@@ -489,6 +493,7 @@ const char* cell(int r,int c) {
   if (v==Page::sound && soundGroup==SoundGroup::age && (r==8 || r==9) &&
       p.instruments[cInstrument].type==InstrumentType::Sample && p.instruments[cInstrument].chip.sample.age.amount)
     return ageReading(r-8);
+  if (v==Page::sound && soundGroup==SoundGroup::root) return rootText(r,c);
   if (v==Page::sound) return soundText(r,c);
   if (v==Page::sources) return inputListRow(r);
   if (v==Page::slots && r==13) return inputLink();
@@ -618,6 +623,7 @@ bool focus(int r,int c) {
       (r==11 && c==1) || (r==14 && c==1 && selected(30)) ||
       (r==(a.timed ? 12:7) && a.bypass);
   }
+  if (v==Page::sound && soundGroup==SoundGroup::root) return rootEditor.selected(r,c);
   if (v==Page::sound) return r==soundRow && soundValue(r).label;
   if (v==Page::slots) return slotPhrase>=0 && r>=3 && r<13 && slotTop+r-3==
     chipnomadState->project.phrases[slotPhrase].rows[slotRow].instrument;
@@ -667,6 +673,7 @@ static void returnToStep(const InstrumentReturn&,int);
 
 static int storageSlot=-1;
 void pollImport() {
+  pollRoot();
   if (interactionOpen && chipnomadState && trackFX.interaction.poll()) touchInvalidate();
   pollPrint();
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
@@ -947,6 +954,7 @@ void activate(int r,int c) {
       touchInvalidate();
     }
     if (v==Page::sound) {
+      if (soundGroup==SoundGroup::root) leaveRoot();
       soundSlot=-1;
       if (c==4) { silence(); return; }
     }
@@ -977,6 +985,7 @@ void activate(int r,int c) {
     }
     return;
   }
+  if (v==Page::sound && soundGroup==SoundGroup::root) { rootTap(r,c); return; }
   if (v==Page::sound) { soundTap(r,c); return; }
   if (v==Page::sources) { inputListTap(r); return; }
   if ((v==Page::slots && r==13) || (v==Page::instruments && r==1 && c==1) ||

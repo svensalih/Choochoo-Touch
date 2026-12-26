@@ -510,6 +510,9 @@ struct InstrumentSample : InstrumentVoicePostSettings {
   uint8_t stretchMode; // 0: off, 1: 1 beat, 2: 2 beats, 3: 1 bar, 4: 2 bars, 5: 4 bars, 6: 8 bars, 7: 6 bars
   uint8_t speedAlgorithm; // 0: dirty granular playback, 1: clean Signalsmith stretch
   uint8_t autoSensitivity; // AUTO transient detection strength, 1..99 (50 = default)
+  // Natural pitch at the file rate. MIDI 12..119 (C0..B8), zero if unset.
+  // This is descriptive metadata, independent of the tracker pitch table.
+  uint8_t rootMidi;
   uint8_t ambrResonance; // New sample response. Absent in older instruments.
   // Manual slice boundaries in frames (start of each slice; the last slice
   // ends at the loop end marker). Empty (all zero) = even/auto placement.

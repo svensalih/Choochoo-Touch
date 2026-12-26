@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 29
+
+- Instr visar Root Note för samplingar. Ange grundton och oktav direkt eller välj Auto Detect. Förslag, avvikelse i cent och indikation på osäkerhet visas i samma vy.
+- Preview använder den trimmade originalsignalen. Apply sparar instrumentets grundton, Cancel lämnar den orörd. Varken C-4, Pitch, Fine Tune, chops eller Evolve ändras.
+- Projekt och instrument kan innehålla en valfri grundton. Ny WAV eller en ny inspelning i samma plats rensar den. Separat Androidpaket för telefonprov.
+
 ## AMBR 0.3.0 Preview 28
 
 - Evolve → Timing har Rotate, Random, Wander, Wave och Together. Välj Ahead, Behind eller Both. Tryck på Timing för att visa eller dölja detaljerna. Andra aktiva parametrar fortsätter spela när detaljerna öppnas.

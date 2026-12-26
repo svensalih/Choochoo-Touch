@@ -391,6 +391,7 @@ static int loadInstrumentSoundFont(FILE* file, Instrument* instrument) {
 
 static int loadInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
+  sample->rootMidi = 0;
   sample->ambrResonance = 0;
   auto& held=instrument->ageFreeze;
   held={};
@@ -400,6 +401,12 @@ static int loadInstrumentSample(FILE* file, Instrument* instrument) {
     char* line = peekLine(file);
     if (line == NULL || line[0] == '#') break;
     if (strncmp(line, "- Sample path: ", 15) == 0) sscanf(line, "- Sample path: %255[^\n]", sample->path);
+    else if (strncmp(line, "- AMBR root: ", 13)==0) {
+      int note;
+      char extra;
+      if (sscanf(line+13,"%4d %c",&note,&extra)==1 && note>=12 && note<=119)
+        sample->rootMidi=uint8_t(note);
+    }
     else if (strncmp(line, "- AMBR resonance: ", 18) == 0) sample->ambrResonance = line[18] == '1';
     else if (strncmp(line, "- AMBR hold: ", 13)==0) {
       unsigned layout;
@@ -1204,6 +1211,8 @@ static int saveInstrumentBraids(FILE* file, Instrument* instrument) {
 static int saveInstrumentSample(FILE* file, Instrument* instrument) {
   InstrumentSample* sample = &instrument->chip.sample;
   fprintf(file, "- Sample path: %s\n", sample->path);
+  if (sample->rootMidi>=12 && sample->rootMidi<=119)
+    fprintf(file, "- AMBR root: %u\n", unsigned(sample->rootMidi));
   if (sample->age.amount || sample->age.recovery)
     fprintf(file, "- AMBR age: %u %u %u\n", unsigned(sample->age.amount),
             unsigned(std::min<int>(3,sample->age.recovery)), unsigned(sample->age.bypass));

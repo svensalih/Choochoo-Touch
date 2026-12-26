@@ -163,6 +163,22 @@ int main() {
       assert(title.hit(l.width/2,title.menu()+title.rowHeight()*title.choices())==99);
     }
     touch::Surface instruments{l.width,l.height,Page::instruments};
+    touch::rootShortcut=true;
+    assert(instruments.columnsAt(2)==3);
+    assert(instruments.hit(l.width/2,instruments.y(2))==117);
+    touch::rootShortcut=false;
+    assert(instruments.columnsAt(2)==2);
+    touch::soundGroup=touch::SoundGroup::root;
+    touch::Surface root{l.width,l.height,Page::sound};
+    for (int r=1;r<=14;r++) {
+      int count=(r==7 || r==8) ? 6:r==10 ? 5:r==11 || r==14 ? 4:r==12 ? 2:1;
+      assert(root.columnsAt(r)==count);
+      for (int c=0;c<count;c++) {
+        auto b=root.bounds(r,c);
+        assert(root.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+8*r+c);
+      }
+    }
+    touch::soundGroup=touch::SoundGroup::basic;
     assert(instruments.columnsAt(14)==3 && touch::tempoCell(Page::instruments,14,2));
     touch::Surface single{l.width,l.height,Page::phrase,Dock::step};
     assert(single.columnsAt(13)==4);

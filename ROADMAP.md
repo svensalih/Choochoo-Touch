@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 28 · Separat testgren
+Android · 0.3.0 Preview 29 · Separat testgren
+
+## Preview 29 • Root Note
+
+Grundton per samplat instrument. Ange manuellt eller välj Auto Detect, provlyssna på det trimmade ljudet och godkänn med Apply. Inställningen förändrar ingen uppspelning. [Telefonprov](TESTING.md) för oktavfel, trimning, avbrott och sparning. Lyssningsproven för Timing i Preview 28 kvarstår.
 
 ## Preview 28 • Timing
 
@@ -14,16 +18,16 @@ I [Evolve](docs/AMBR_EVOLVE.md) finns nu Rotate, Wander och Random. Classic beh�
 
 Ny fras börjar neutralt. Androids gestmarginal används för reglagen. Valda anslag räknas vid öppning och partiella urval märks i listan och vid värdet. Prova främst ändlägen och en sparad fras från 25a.
 
-## Evolve • efter Preview 28
+## Evolve • efter Preview 29
 
 Invänta nytt klartecken och rekommendera nivå före nästa uppdatering. Utvärdera särskilt Timing på telefon, tillsammans med Velocity, snabba loopar, Drive, Swing och Drift. Kontrollera hur reglagen upplevs, om anslag som byter ordning hörs tydligt och hur kollisioner låter. Granska övriga horisontella reglage separat.
 
-### Evolve → Pitch och Instrument → Root Note • planerat
+### Evolve → Pitch • planerat för Preview 30
 
 Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both. Visa skala och rörelsemönster när användaren trycker på Pitch. Ändringar ska höras från nästa berörda anslag.
 
-1. **Instrument → Root Note.** Ange samplingens klingande ton och oktav vid originalhastighet. Tillåt manuell inmatning och korrigering. Om en inspelad F-ton spelas på C-4 ska skalberäkningen utgå från F. Att ange grundton ska i sig lämna ljudfilen, C-4-hastigheten och befintliga noter orörda.
-2. **Instrument → Root Note → Auto Detect.** Analysera det aktiva sampleområdet lokalt på telefonen utanför ljudtråden. Föreslå ton och oktav, visa osäkerhet och låt användaren provlyssna, korrigera, godkänna eller avbryta. Vid otydlig ton, exempelvis brus, slagverk eller ackord, behåll tidigare värde och erbjud manuellt val. För ljud utan säker grundton ska relativa intervall vara möjliga. Hela ackordsamplingen transponeras tillsammans.
+1. **Instrument → Root Note, infört i Preview 29.** Ange samplingens klingande ton och oktav vid originalhastighet. Tillåt manuell inmatning och korrigering. Om en inspelad F-ton spelas på C-4 ska skalberäkningen utgå från F. Att ange grundton ska i sig lämna ljudfilen, C-4-hastigheten och befintliga noter orörda.
+2. **Instrument → Root Note → Auto Detect, infört i Preview 29.** Analysera det aktiva sampleområdet lokalt på telefonen utanför ljudtråden. Föreslå ton och oktav, visa osäkerhet och låt användaren provlyssna, korrigera, godkänna eller avbryta. Vid otydlig ton, exempelvis brus, slagverk eller ackord, behåll tidigare värde och erbjud manuellt val. För ljud utan säker grundton ska relativa intervall vara möjliga. Hela ackordsamplingen transponeras tillsammans.
 3. **Project Key.** Välj gemensam grundton och skala för projektets Evolve Pitch. Låt varje Phrase följa projektet med Inherit eller välja egen grundton och skala, inklusive Free. Ändrad projekttonart påverkar bara ärvande fraser. Återgång till Inherit ska direkt följa aktuell projekttonart. Behåll tidigare projekts fria tonhöjdsrörelse tills användaren väljer skala.
 4. **Scale.** Erbjud Free för steglös rörelse, Chromatic för alla halvtoner, Major, Minor, Pentatonic i dur och moll, Blues samt Custom. I Custom väljs tillåtna toner med direkttryck på de tolv tonnamnen. Kräv minst en ton. Respektera riktning och intervall. Visa när inget giltigt mål finns.
 

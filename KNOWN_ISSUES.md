@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 29
+
+- Auto Detect är avsett för en tydlig ton. Kraftiga övertoner, ackord, brus, glidande tonhöjd och trummor kan ge fel oktav, en delton eller inget säkert svar. Kontrollera med Preview och justera manuellt.
+- Automatisk uppskattning kräver minst 40 ms, tillräckligt många perioder och 8–192 kHz mono eller stereo. Analysområdet är ungefär 26–4000 Hz beroende på ljudets längd och samplingsfrekvens. Långa ljud analyseras i upp till fem utsnitt. Trimma till en uthållen ton om den hamnar mellan utsnitten.
+- Grundtonen gäller hela instrumentet. Den är gemensam för alla chops. Kontrollera grundtonen igen om trimningen byter ton. Projekttonart, skalor och kopplingen till Evolve Pitch återstår.
+- En äldre version kan tappa grundtonen när projektet sparas om. Använd Save As. Installation, fysisk provlyssning och påverkan på telefonens prestanda är ännu inte verifierade.
+
 # AMBR 0.3.0 Preview 28
 
 - Använd Save As före ändringar i äldre projekt. Projekt med nya Timing-lägen eller sparade utökade förskjutningar behöver Preview 28 eller senare. En sparad fraskopia behåller sin tid i ms vid tempobyte. En fryst Evolve-inställning i Beats följer fortfarande tempot.

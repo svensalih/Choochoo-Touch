@@ -10,7 +10,7 @@
 enum class InstrumentType { none, Synth, Sample };
 struct SelectionItem { const char* label; int value,childCount; };
 struct Instrument { InstrumentType type; char name[16]; int volume;
-  struct { struct { int pitch,frameCount; } sample; } chip;
+  struct { struct { int pitch,frameCount,rootMidi; } sample; } chip;
 };
 static struct { struct { int tracksCount; char trackNames[8][16]; Instrument instruments[128]; struct { struct { int instrument; } rows[16]; } phrases[1]; } project; } state,*chipnomadState=&state;
 static struct { const char* uiName; } definition{"Synth"};
@@ -52,6 +52,9 @@ void press(int) { assert(false && "No legacy command required for type selection
 bool selected(int) { return false; }
 static InstrumentReturn instrumentReturn, sampleReturn, slotDestination;
 static void openSound() {}
+namespace root { static const char* name(int) { return "F"; } }
+static bool rootOpened;
+static void openRoot() { rootOpened=true; }
 #include "touch_instruments.inc"
 static int trackSound[8],track=0,*pSongTrack=&track;
 static int stepTop,stepField,slotRow=-1,slotTop,slotPrevious,slotPhrase,selectedStep;
@@ -178,11 +181,16 @@ int main() {
   assert(changes==2 && currentScreen==&screenSampleSettings && touchCurrentType()==2);
   assert(state.project.instruments[126].type==InstrumentType::none);
   currentScreen=&screenInstrument;
+  assert(!strcmp(instrumentRow(2,1),"Root Note"));
   instrumentTap(2,1);
+  assert(rootOpened && !deleting);
+  state.project.instruments[127].chip.sample.rootMidi=65;
+  assert(!strcmp(instrumentRow(2,1),"Root F4"));
+  instrumentTap(2,2);
   assert(deleting && strstr(typeRow(4),"Used"));
   typeTap(8);
   assert(!deleting && touchCurrentType()==2);
-  instrumentTap(2,1);
+  instrumentTap(2,2);
   typeTap(10);
   assert(!deleting && touchCurrentType()==0 && pickerSlot<0);
   currentScreen=&screenPhrase;
@@ -285,7 +293,7 @@ int main() {
     resetCompletedTake(rec,16,16,true,path);
     assert(rec==RecordState::complete && *path);
     currentScreen=&screenInstrument;
-    instrumentTap(2,1);
+    instrumentTap(2,2);
     typeTap(10);
     assert(touchCurrentType()==0);
   }

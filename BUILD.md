@@ -1,3 +1,9 @@
+# AMBR 0.3.0 Preview 29
+
+[Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview29-zip/AMBR-0.3.0-Preview-29.zip). Packa upp APK och svensk testlista på en ARM64-telefon med Android 8 eller senare. Öppna APK i filhanteraren. Tillåt vid behov installation därifrån. Välj din samplingsmapp i AMBR. Preview 28 kan ligga kvar. Gör en kopia med Save As.
+
+Testpaket `se.svensalih.choochootouch.touch030p29`, lokal versionskod 103. Bygginstruktionerna för Preview 28 nedan gäller även denna version. ZIP-grenen innehåller lokalt testbygge och [kontrollsummor](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview29-zip/SHA256SUMS). GitHub Actions skapar också `AMBR-0.3.0-preview29-arm64` med eget löpnummer och tillfälligt certifikat. Blanda inte dessa båda byggen på samma enhet.
+
 # AMBR 0.3.0 Preview 28
 
 [Hämta ZIP från GitHub](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview28-zip/AMBR-0.3.0-Preview-28.zip). Android 8 eller senare på ARM64. Packa upp APK och krysslista. Tillåt vid behov installation från filhanteraren. Testpaket `se.svensalih.choochootouch.touch030p28`, version `0.3.0-preview28`, lokal versionskod 102. Preview 27 kan ligga kvar. Välj din samplingsmapp och använd Save As innan du ändrar ett äldre projekt. Med nya Timing-lägen eller fasta kopior av deras tidsförskjutningar kräver projektet Preview 28 eller senare.

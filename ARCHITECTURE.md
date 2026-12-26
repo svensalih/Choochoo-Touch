@@ -1,3 +1,13 @@
+# AMBR 0.3.0 Preview 29
+
+## Root Note
+
+InstrumentSample.rootMidi lagrar den klingande tonen vid originalhastighet. MIDI 12–119 motsvarar C0–B8 med A4 vid 440 Hz. Noll betyder okänd. Trackerindex 48 för C-4 och MIDI 60 för klingande C4 förblir skilda. Den valfria textraden `- AMBR root: 65` betyder F4. Samma läsare och skrivare används i CCT och CNI. Ett felaktigt eller utelämnat värde ger okänd grundton. Filversionen ändras inte. Äldre läsare hoppar över den okända raden och kan utelämna den när de sparar.
+
+**Analys.** touch_root_detect.h kopierar upp till fem jämnt fördelade fönster på högst 220 ms från sampleFirst till sampleLast, högst 844 800 byte PCM vid 192 kHz stereo. Beräkningen sker lokalt i en bakgrundstråd. Normaliserad autokorrelation uppskattar perioden i varje kanal. En frekvenskontroll med Hann-fönster på originalsignalen kräver mätbar energi i grundtonen. Det minskar risken att en gemensam period för två toner tas för en baston. Tysta fönster ignoreras. Motstridiga eller för svaga resultat ger inget förslag. Nära halvtonsgränser visas osäkerhet. Centvärdet är en mätuppgift.
+
+**Livscykel.** touch_root.h håller utkast, avbrottsflagga och analysresultat. Arbetaren äger kopierad PCM. Bara gränssnittstråden läser och uppdaterar instrumentet. Den kontrollerar plats, ljuddata, fil, samplingsfrekvens, kanalantal, längd, trim och sparad grundton. Manuell inmatning och navigering avbryter en pågående analys. Preview använder befintlig RegionPreview. Apply är den enda skrivvägen. Varken ljudtråd, sequencer eller tonhöjdsberäkning har fått någon ny analyskod.
+
 # AMBR 0.3.0 Preview 28
 
 ## Timing i Evolve

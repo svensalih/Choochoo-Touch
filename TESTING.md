@@ -1,3 +1,25 @@
+# AMBR 0.3.0 Preview 29
+
+## Automatiska prov
+
+- Hela Linuxkörningen godkände 1 690 av 1 690 testfall samt livslängdstesterna för Stretch och Beads.
+- Sju Root Note-fall med 209 godkända kontroller i Linuxbygget. Syntetiska mättoner, avklingande övertoner, ostämda toner, tysta och motfasiga kanaler, brus, korta ljud och ackord. Kontroll vid 8, 16, 22,05, 44,1, 48, 96 och 192 kHz.
+- Verifierade manuell korrigering, avbruten analys, samplebyte, normaliserade och exakta trimgränser, ogiltig och saknad grundton, CCT och CNI. En 44,1 kHz testsignal renderad vid 48 kHz gav samma ljudvärden och samma uppspelningsposition med och utan angiven grundton.
+- scripts/test-touch-input.sh kontrollerade navigering, träffytor och redigering med simulerad ljudutgång. Ingen emulator eller fysisk telefon har använts.
+
+## Telefonprov
+
+- [ ] **01 · Öppna instrumentet** Använd en kopia av ett eget projekt. Välj Instr och tryck på en plats med ett samplat instrument. Tryck på Root Note mellan instrumenttypen och Delete. Saved ska visa Unset för ett äldre sample. På en synt ska det saknas Root Note.
+- [ ] **02 · Hitta en känd ton** Välj en ren bas- eller pianoton som du vet namnet på. Tryck Auto Detect. Kontrollera ton och oktav, exempelvis A4 för 440 Hz. Anteckna om den väljer rätt ton men fel oktav. Saved ska vara oförändrat tills du godkänner förslaget.
+- [ ] **03 · Lyssna och korrigera** Tryck Preview för att höra det trimmade ljudet i originalhastighet. Tryck på F och sedan 4 i oktavraden. Root Note ska visa F4. Tryck Apply. Instrumentlistan ska visa Root F4. Öppna den igen och kontrollera Saved.
+- [ ] **04 · Jämför med Phrase** Spela upp en C-4 med samma instrument före och efter en ändrad grundton. Lyssna även på en annan not och en chop om du har en. Tonhöjd, längd och vald chop ska vara desamma som tidigare.
+- [ ] **05 · Avbryt och rensa** Byt ton och tryck Cancel. Öppna igen och kontrollera att den tidigare tonen är kvar. Tryck Clear och Cancel, kontrollera igen. Tryck sedan Clear och Apply. Fältet ska återgå till Root Note och Saved till Unset.
+- [ ] **06 · Kontrollera trimningen** Använd en egen inspelning med två olika toner efter varandra. Trimma till den första i Sample och kör Auto Detect. Flytta trimningen till den andra och kör igen. Förslaget ska följa den hörbara delen. För chops analyseras instrumentets hela trimmade område.
+- [ ] **07 · Prova ett otydligt ljud** Välj ett brusljud, en kort hi-hat eller ett ackord. Ange en grundton manuellt och välj Apply. Öppna igen och tryck Auto Detect. Titta efter No clear single note eller en osäker bedömning. En tydlig delton kan också ge ett förslag. Cancel ska alltid behålla det sparade värdet.
+- [ ] **08 · Byt ljud under analysen** Starta Auto Detect. Gå direkt tillbaka och välj ett annat instrument. Ett sent svar får aldrig ändra det nya instrumentet. Om du vill testa att byta ut en WAV, gör det i en projektkopia. Den nya filen ska börja utan grundton.
+- [ ] **09 · Spara och öppna igen** Ge två instrument olika grundtoner och tryck Apply för varje instrument. Använd Save As, stäng projektet och öppna kopian igen. Kontrollera att båda visar rätt ton och oktav. Originalprojektet ska vara oförändrat.
+- [ ] **10 · Testa under uppspelning** Starta en loop med flera spår. Kör Auto Detect flera gånger på ett långt ljud. Byt flik, prova Cancel och testa Preview. Lyssna efter avbrott, sprak eller att låten byter tempo. Anteckna telefonmodell och ljudtyp om något går fel.
+
 # AMBR 0.3.0 Preview 28
 
 ## Automatiska prov
