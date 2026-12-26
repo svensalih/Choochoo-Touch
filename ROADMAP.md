@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 31a · Separat testgren
 
+## Förstudie inför Preview 31b • Beat Selection
+
+**Förslag för beslut.** [Förstudie](docs/AMBR_BEAT_SELECTION.md) · [Skiss och guide i ZIP](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-study-zip/AMBR-Preview-31b-Beatstudie.zip) · [Prov](TESTING.md#beat-study).
+
+Erbjud Beat intill Free och Transient. Använd samplingens tempo och en flyttbar etta för att dela in ljudet. Projektets tempo fortsätter styra när raderna spelas. Börja med manuellt rutnät, prova rörelser och frysta utsnitt, lägg sedan till ett automatiskt förslag med enkel korrigering. Ingen förändring av appen. Vänta på godkännande innan integration. Telefonprov för Preview 31a kvarstår.
+
 ## Preview 31a • Transient och Natural Length
 
 **Redo för telefonprov.** [Praktisk guide](docs/AMBR_EVOLVE.md#transient-och-natural-length) · [Testprotokoll](TESTING.md#preview-31a) · [Installation](BUILD.md).

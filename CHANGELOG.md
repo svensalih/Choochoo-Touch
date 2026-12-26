@@ -1,3 +1,9 @@
+## Förstudie inför 0.3.0 Preview 31b · Beat Selection
+
+- [Teknisk analys](docs/AMBR_BEAT_SELECTION.md) och fristående prov av puls, upptakt, filslut och sex rytmiska indelningar med de fem Evolve-rörelserna.
+- [Interaktiv skiss](tools/ambr_beat_study/model.html) med egen WAV, flyttbar etta, separata tempon och Freeze. Manuell inmatning i skissen. Det automatiska förslaget utvärderas separat i C++.
+- Versionsnummer, Androidapp, projektformat och produktionskod är kvar på Preview 31a. Ingen APK i studiepaketet.
+
 ## AMBR 0.3.0 Preview 31a · Transient och Natural Length
 
 - Whole Sample får valet **Free / Transient**. Analysen markerar möjliga anslag i vågformen, även på odelade samplingar. Free är kvar som grundval.

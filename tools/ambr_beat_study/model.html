@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>AMBR · Beat Selection · Studie 31b</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15110b;color:#ffe4b9;font:16px/1.42 system-ui,sans-serif}
+main{width:min(100%,560px);margin:auto;padding:14px 14px 40px}
+h1,header,.line,.group,.val,input,button,.file{font-family:ui-monospace,monospace}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{color:#d8b27f;font-size:13px;border-bottom:1px solid #91632d;padding-bottom:9px}
+header b{font-size:20px;letter-spacing:3px;color:#ffb54d}
+h1{font-size:clamp(21px,6.6vw,29px);margin:14px 0 3px;color:#ffd28b}
+p{margin:6px 0 12px}.caption,.field{font-size:14px;color:#dfc09b}
+button,input,.file{border:0;border-radius:0;color:#ffd28b;background:#30251a;min-height:48px;min-width:0;padding:6px;cursor:pointer;text-align:center;touch-action:manipulation;font:600 16px ui-monospace,monospace}
+button[aria-pressed=true],.file{color:#15110b;background:#ffd28b;text-decoration:underline;text-underline-offset:4px}
+button:disabled,input:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:1px}
+.group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0}
+#hits{grid-template-columns:repeat(4,minmax(0,1fr))}
+#hits button{font-size:14px;font-weight:500;line-height:1.55;padding:6px 0}#hits b{display:block;font-weight:700;font-size:16px}
+#motion{grid-template-columns:repeat(6,1fr)}
+#motion button{grid-column:span 2}#motion button:nth-child(n+4){grid-column:span 3}
+.line{font-size:14px;margin:12px 0 6px;color:#ffca76}
+canvas{display:block;width:100%;height:138px;touch-action:none;background:#261d14}
+#info{min-height:2.9em;margin:8px 0 6px}#source{overflow-wrap:anywhere}
+input{display:block;width:100%;margin-top:5px}
+.file{display:block;position:relative;margin:10px 0 6px;padding-top:13px}
+.file input{position:absolute;inset:0;width:100%;opacity:0;margin:0}
+section{margin-top:16px;border-top:1px solid #91632d;padding-top:14px}
+#msg{color:#ffcf80;font-size:15px}#msg:empty{display:none}
+.field{text-align:center}.playing{outline:2px solid #fff;outline-offset:-3px}
+#listen{grid-template-columns:1fr 1.18fr .8fr}
+#moves{grid-template-columns:1fr 1fr}
+#info b{color:#ffb54d}
+@media(max-width:370px){main{padding:10px 10px 36px}button{font-size:14px}#hits button{font-size:13px}.line,.field{font-size:13px}}
+</style>
+<main>
+<header><b>AMBR</b>FÖRSTUDIE · 31b</header>
+<h1>Beat Selection</h1>
+<p class="caption">Flytta ettan i ljudet. Jämför med pulsen i Phrase.</p>
+<label class="file">Välj egen WAV<input id="file" type="file" accept=".wav,audio/wav"></label>
+<div class="caption" id="source">Tyst skiss · 8 s</div>
+<p role="status" id="msg"></p>
+<div class="group">
+<label class="field">Källa BPM<input id="src" type="number" step=".001" min="3" max="500" inputmode="decimal" value="120"></label>
+<label class="field">Beat 1 · ms<input id="offset" type="number" step=".001" min="0" inputmode="decimal" value="0"></label>
+<label class="field">Projekt BPM<input id="project" type="number" step=".1" min="3" max="500" inputmode="decimal" value="80"></label>
+</div>
+<div class="group" id="ratio"><button id="half">½ källa</button><button id="copy">Samma</button><button id="twice">2× källa</button></div>
+<canvas id="wave" role="img" aria-label="Vågform med flyttbar etta och valt utsnitt. Använd Beat 1 för exakt inmatning."></canvas>
+<p class="caption">Dra på vågformen för att flytta ettan. Skriv värdet ovan för finjustering.</p>
+<div class="line"><strong>Grid</strong><span id="count"></span></div>
+<div class="group" id="grid" role="group" aria-label="Rutnät"></div>
+<div id="info" aria-live="polite"></div>
+<div class="line"><strong id="turn"></strong><span id="label"></span></div>
+<div class="group" id="hits" role="group" aria-label="Vald rad i Phrase"></div>
+<div class="group" id="moves"><button id="next">Nästa takt</button><button id="freeze">Freeze</button></div>
+<div id="listen" class="group"><button id="one" disabled>Spela rad</button><button id="four" disabled>Spela takt</button><button id="stop" disabled>Stopp</button></div>
+<section><strong>Rörelse vid fullt utslag</strong>
+<div class="group" id="motion" role="group" aria-label="Rörelse"></div>
+<p id="hint" class="caption"></p>
+<button id="reset">Återställ</button>
+</section>
+<section>
+<b>Prova själv</b>
+<p>Välj ett ljud med jämn puls. Ange källans tempo för hand. Placera Beat 1 där du hör ettan. Testa först med samma BPM i båda fälten och 1 Beat. Samma kopierar källans tempo till projektfältet i skissen. ½ och 2× ändrar bara källan. Sänk sedan enbart projektets tempo.</p>
+<p>Spela rad spelar hela det valda utsnittet. Spela takt ger ett anslag på varje fjärdedel. Nästa not kan bryta ljudet. Modellen ändrar aldrig ljudets hastighet. Sänk volymen före provet.</p>
+<p>Tryck Nästa takt för att se en ny omgång vid fullt utslag. Freeze håller de fyra utsnitten. Du kan fortfarande välja rad och ändra projekttempo. Återställ behåller din WAV.</p>
+<p class="caption">Fristående skiss med manuellt tempo. Den automatiska analysen provas separat i C++. Ingen koppling till AMBR eller internet. Högst 30 s PCM-WAV, 16 eller 24 bitar, 1–2 kanaler, 8–192 kHz. Inget ljud ingår och inget sparas.</p>
+</section></main>
+<script id="math">
+'use strict';
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+function hash(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return (x^(x>>>16))>>>0;
+}
+function wander(key,time){
+  const k=hash(key),pos=time*(1.5+(k&65535)*1.75/65535)+(k>>>16)/65536;
+  const i=Math.floor(pos),f=pos-i;
+  function level(j){
+    const t=(hash(key+0xa511e9b3+Math.imul(j,0x9e3779b9))&65535)/65535;
+    return t*t*(3-2*t);
+  }
+  return level(i)+(level(i+1)-level(i))*f*f*(3-2*f);
+}
+function motionKey(m){
+  let x=Math.imul(m.row+1,0xb5297a4d)+m.seed+Math.imul(m.cycle,0x85ebca6b);
+  if(m.hit)x+=Math.imul(m.grid,0x9e3779b9)+Math.imul(Math.floor(m.grid/4294967296),0x6a09e667);
+  return hash(x);
+}
+function pick(lo,hi,anchor,m){
+  anchor=clamp(anchor,lo,hi);
+  const radius=Math.round((hi-lo)*m.amount*m.p/100);
+  const a=Math.max(lo,anchor-radius),b=Math.min(hi,anchor+radius);
+  if(a===b)return a;
+  const t=m.back?2-m.p:m.p;
+  let q=0;
+  switch(m.mode){
+    case 1:{
+      const n=m.count>1?m.count:4;
+      q=((m.slot+m.cycle%n)%n)/(n-1);break;
+    }
+    case 2:return a+Math.floor(motionKey(m)*(b-a+1)/4294967296);
+    case 3:q=wander(motionKey({...m,hit:false}),t);break;
+    case 4:q=.5-.5*Math.cos(2*Math.PI*(t*.5-m.slot/m.count));break;
+    case 5:return b;
+  }
+  return a+Math.round((b-a)*clamp(q,0,1));
+}
+</script>
+<script>
+// PCM reader from the Preview 30a study.
+const rateMin=8000,rateMax=192000;
+async function wav(file) {
+  async function bytes(pos,len) {
+    if(pos<0 || len<0 || pos+len>file.size) throw Error('Ofullständig WAV-fil.');
+    const data=await file.slice(pos,pos+len).arrayBuffer();
+    if(data.byteLength!==len) throw Error('Filen kunde inte läsas.');
+    return new DataView(data);
+  }
+  const tag=(v,k)=>String.fromCharCode(...new Uint8Array(v.buffer,k,4));
+  const head=await bytes(0,12);
+  if(tag(head,0)!=='RIFF'||tag(head,8)!=='WAVE') throw Error('Välj en okomprimerad PCM-WAV.');
+  let pcm,fmt;
+  const end=Math.min(file.size,head.getUint32(4,true)+8);
+  for(let i=0,pos=12;i<128 && pos+8<=end;++i) {
+    const h=await bytes(pos,8), type=tag(h,0), size=h.getUint32(4,true);
+    pos+=8;
+    if(pos+size>end) throw Error('Skadad WAV-fil.');
+    if(type==='fmt '&&size>=16) fmt=await bytes(pos,16);
+    if(type==='data') pcm={pos,size};
+    if(fmt&&pcm) break;
+    pos+=size+size%2;
+  }
+  if(!pcm||!fmt) throw Error('WAV-filen saknar format eller ljuddata.');
+  const codec=fmt.getUint16(0,true), channels=fmt.getUint16(2,true);
+  const rate=fmt.getUint32(4,true), stride=fmt.getUint16(12,true), bits=fmt.getUint16(14,true);
+  if(codec!==1 || ![16,24].includes(bits) || ![1,2].includes(channels) ||
+     rate<rateMin || rate>rateMax || stride!==channels*bits/8 || pcm.size%stride || !pcm.size)
+    throw Error('Använd PCM-WAV, 16 eller 24 bitar, mono eller stereo, 8–192 kHz.');
+  const length=pcm.size/stride;
+  async function read(start,n) {
+    if(start<0 || start+n>length) throw Error('Utsnittet ligger utanför ljudet.');
+    const view=await bytes(pcm.pos+stride*start,n*stride);
+    return Array.from({length:channels},(_,ch)=>{
+      const x=new Float32Array(n);
+      for(let i=0,p=ch*bits/8;i<n;i++,p+=stride)
+        x[i]=bits===16?view.getInt16(p,true)/32768:
+          (view.getInt8(p+2)*65536+view.getUint16(p,true))/8388608;
+      return x;
+    });
+  }
+  return {length,rate,read};
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const wave=$('wave'),ctx=wave.getContext('2d');
+const units=[1,2,4,8,16,32];
+const fmt=(x,n=1)=>Number(x.toFixed(n)).toLocaleString('sv-SE',{maximumFractionDigits:n});
+const buttons=(id,names,fn)=>names.map((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>fn(i);$(id).appendChild(b);return b;
+});
+const mark=(list,j)=>list.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===j)));
+const sizes=buttons('grid',['¼ Beat','½ Beat','1 Beat','2 Beats','1 Bar','2 Bars'],i=>{unit=i;restart()});
+const motions=buttons('motion',['Rotate','Random','Wander','Wave','Together'],i=>{mode=i+1;restart()});
+const rows=buttons('hits',['01','05','09','13'],i=>{focusRow=i;draw()});
+const hints=['Sprid ut starterna och flytta dem ett läge per omgång.','Välj ett nytt utsnitt per anslag. Undvik en direkt upprepning om det går.','Sök stegvis mellan mål. Här visas en enda punkt på varje bana.','Fördela stegen längs en våg. Här visas vågens topp för den första raden.','Alla går till det sista hela utsnittet vid fullt utslag.'];
+let pcm=null,rate=48000,total=384000,unit=2,mode=2,source=120000,bpm=800,offset=0,bar=0,focusRow=0;
+let plans=[],frozen=false,loadId=0,peaks=[],peakWidth=0;
+function edge(i){return offset+Math.round(i*rate*15000*units[unit]/source)}
+function count(){
+  const n=Math.floor(((total-offset+1)*source-Math.floor(source/2)-1)/(rate*15000*units[unit]));
+  return n+Number(edge(n)<total && edge(n+1)-total<=Math.floor(rate/200));
+}
+function plan(i){return plans[i]}
+function update(last=-1){
+  const n=count();plans=[];
+  if(n)for(let i=0;i<4;i++){
+    const m={mode,row:4*i,slot:i,count:4,seed:31,cycle:bar,grid:bar*96+24*i,hit:mode===2,amount:100,p:1,back:false};
+    let k=pick(0,n-1,0,m);
+    if(n>1&&mode===2&&k===last){
+      const other=Math.floor(hash(motionKey(m)^0x85ebca6b)*(n-1)/4294967296);
+      k=other+Number(other>=k);
+    }
+    plans.push({k,a:edge(k),b:Math.min(edge(k+1),total)});last=k;
+  }
+  draw();
+}
+function restart(){bar=0;update()}
+function paint(r){
+  const W=wave.clientWidth,H=wave.clientHeight,w=W-48,scale=window.devicePixelRatio||1;
+  wave.width=Math.round(W*scale);wave.height=Math.round(H*scale);
+  ctx.scale(scale,scale);
+  const x=f=>24+w*f/total;
+  if(r){ctx.fillStyle='#755121';ctx.fillRect(x(r.a),0,Math.max(1,x(r.b)-x(r.a)),H)}
+  if(peakWidth!==w){
+    peakWidth=w;peaks=[];
+    for(let i=0;i<w;i++){
+      let v=0;
+      if(pcm)for(const ch of pcm)for(let j=Math.floor(total*i/w);j<Math.floor(total*(i+1)/w);j++)v=Math.max(v,Math.abs(ch[j]));
+      else v=(.24+.60*Math.exp(-10*((16*i/w)%1)))*(.4+.6*Math.abs(Math.sin(i*17)));
+      peaks.push(v);
+    }
+  }
+  ctx.fillStyle='#ffcb7a';peaks.forEach((p,i)=>ctx.fillRect(24+i,H/2-51*p,1,1+102*p));
+  const n=count(),stride=Math.max(1,Math.ceil(n*6/w));
+  for(let i=0;i<=n;i+=stride){const t=x(Math.min(total,edge(i)));ctx.fillStyle='#c8914f';ctx.fillRect(t,0,1,H)}
+  if(r){ctx.fillStyle='#fff3d4';ctx.fillRect(x(r.a),0,2,H);ctx.fillRect(x(r.b)-1,0,2,H)}
+  const one=x(offset);
+  ctx.fillStyle='#ffb54d';ctx.fillRect(one-1,0,3,H);ctx.fillRect(one-15,0,30,22);
+  ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle='#15110b';ctx.fillText('1',one,16);
+}
+function draw(){
+  const n=count(),r=plans[focusRow],projectMs=600000/bpm;
+  $('count').textContent=n+' utsnitt';
+  $('turn').textContent='Phrase · takt '+(bar+1);
+  $('label').textContent=frozen?'Fryst':n?'Start '+fmt(r.a*1000/rate)+' ms':'';
+  $('hint').textContent=hints[mode-1];
+  $('half').disabled=frozen||source<6000;$('twice').disabled=frozen||source>250000;
+  $('offset').disabled=$('src').disabled=frozen;
+  for(const b of [...sizes,...motions])b.disabled=frozen;
+  rows.forEach((b,i)=>{
+    b.disabled=!n;
+    b.innerHTML='R'+String(i*4+1).padStart(2,'0')+'<b>'+(n?'#'+(plans[i].k+1):'–')+'</b>';
+  });
+  mark(sizes,unit);mark(motions,mode-1);mark(rows,focusRow);
+  $('freeze').textContent=frozen?'Släpp':'Freeze';$('freeze').setAttribute('aria-pressed',String(frozen));
+  $('freeze').disabled=$('next').disabled=!n;
+  $('four').disabled=$('one').disabled=!pcm||!n;
+  if(!n)$('info').textContent='Inget helt utsnitt ryms. Välj kortare Grid eller flytta ettan åt vänster.';
+  else{
+    const ms=(r.b-r.a)*1000/rate,delta=projectMs-ms;
+    const how=Math.abs(delta)<.1?'Längderna matchar.':delta>0?fmt(delta)+' ms paus före nästa not.':'Nästa not bryter efter '+fmt(projectMs)+' ms.';
+    $('info').innerHTML='<b>'+fmt(ms)+' ms</b> i ljudet · '+fmt(projectMs)+' ms per slag. '+how;
+  }
+  paint(r);
+}
+function sync(){
+  $('src').value=source/1000;$('project').value=bpm/10;
+  $('offset').max=1000*(total-1)/rate;
+  $('offset').value=Number((offset*1000/rate).toFixed(3));
+}
+for(const id of ['src','project','offset'])$(id).onchange=()=>{
+  const v=$(id).valueAsNumber;
+  if(!Number.isFinite(v)){sync();return}
+  if(id==='project'){bpm=clamp(Math.round(v*10),30,5000);sync();draw();return}
+  if(id==='src')source=clamp(Math.round(v*1000),3000,500000);
+  else offset=clamp(Math.round(v*rate/1000),0,total-1);
+  sync();restart();
+};
+$('half').onclick=()=>{source=Math.round(source/2);sync();restart()};
+$('twice').onclick=()=>{source*=2;sync();restart()};
+$('copy').onclick=()=>{bpm=Math.round(source/100);sync();draw()};
+$('next').onclick=()=>{bar++;if(!frozen)update(plans[3].k);else draw()};
+$('freeze').onclick=()=>{frozen=!frozen;if(frozen)draw();else update()};
+$('reset').onclick=()=>{offset=focusRow=0;frozen=false;unit=mode=2;source=120000;bpm=800;sync();restart()};
+let pointer=null;
+function drag(e){
+  if(e.pointerId!==pointer||frozen)return;
+  const rect=wave.getBoundingClientRect();
+  offset=clamp(Math.round((e.clientX-rect.left-24)*total/(rect.width-48)),0,total-1);
+  sync();restart();
+}
+wave.onpointerdown=e=>{if(pointer===null&&!frozen){pointer=e.pointerId;wave.setPointerCapture(pointer);drag(e)}};
+wave.onpointermove=drag;
+wave.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=null};
+new ResizeObserver(()=>paint(plans[focusRow])).observe(wave);
+let audioCtx=null,playing=[],timers=[],listenId=0;
+
+function halt(){
+  ++listenId;
+  for(const t of timers)clearTimeout(t);
+  timers=[];
+  for(const node of playing){node.onended=null;node.stop();node.disconnect()}
+  playing=[];rows.forEach(b=>b.classList.remove('playing'));$('stop').disabled=true;
+}
+async function play(all){
+  halt();if(!pcm)return;
+  const token=listenId;
+  const notes=all?[0,1,2,3]:[focusRow],part=notes.map(i=>plan(i));
+  try{
+    if(!audioCtx)audioCtx=new AudioContext();
+    await audioCtx.resume();
+    if(token!==listenId)return;
+    $('msg').textContent='';
+    const beat=600/bpm;
+    const buffers=part.map(r=>{
+      const size=Math.min(r.b-r.a,all?Math.round(rate*beat):total);
+      const data=audioCtx.createBuffer(pcm.length,size,rate);
+      pcm.forEach((channel,i)=>{
+        const output=data.getChannelData(i),fade=Math.max(1,Math.min(size/3,.003*rate));
+        for(let k=0;k<size;++k)output[k]=.42*channel[r.a+k]*Math.min(1,k/fade,(size-1-k)/fade);
+      });
+      return data;
+    });
+    const base=audioCtx.currentTime+.025;
+    buffers.forEach((data,i)=>{
+      const s=audioCtx.createBufferSource();
+      s.buffer=data;s.connect(audioCtx.destination);playing.push(s);
+      s.onended=()=>{
+        s.disconnect();
+        if(i===notes.length-1 && token===listenId){playing=[];rows.forEach(b=>b.classList.remove('playing'));$('stop').disabled=true}
+      };
+      timers.push(setTimeout(()=>rows.forEach((b,j)=>b.classList.toggle('playing',j===notes[i])),25+1000*beat*i));
+      s.start(base+beat*i);
+    });
+    $('stop').disabled=false;
+  }catch(e){halt();$('msg').textContent='Webbläsaren kan inte spela upp ljud med den här samplingsfrekvensen.'}
+}
+$('one').onclick=()=>play(false);$('four').onclick=()=>play(true);$('stop').onclick=halt;
+// Do not let the marked row or the displayed schedule silently change during a preview.
+document.addEventListener('click',e=>{
+  if(e.target.closest('button')&&e.target.id!=='freeze')halt();
+},true);
+document.addEventListener('input',halt,true);
+wave.addEventListener('pointerdown',halt,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  halt();const token=++loadId;$('msg').textContent='';$('file').value='';
+  try{
+    const w=await wav(file);const size=Math.min(w.length,w.rate*30);
+    if(size<128)throw Error('Ljudet är för kort för modellen.');
+    const data=await w.read(0,size);
+    if(token!==loadId)return;
+    halt();pcm=data;total=size;rate=w.rate;peakWidth=0;frozen=false;
+    $('source').textContent=file.name+' · '+fmt(size/rate,3)+' s'+(w.length>size?' · utdrag':'');
+    $('reset').click();
+  }catch(e){if(token===loadId)$('msg').textContent=e.message}
+};
+sync();restart();
+</script></html>

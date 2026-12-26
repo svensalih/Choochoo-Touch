@@ -1,0 +1,21 @@
+Steady 10 s, 6 rates x 6 tempi x 3 starts: 108/108 within 0.1 BPM, 108/108 within 5 ms
+Worst BPM error 0.02792, first pulse 2.223 ms, extrapolated after 32 beats 3.383 ms
+43 s / 3 excerpts      found     86.414 BPM   guess 138.77 ms (support 100.0%)
+trim 100 ms            found     86.406 BPM   guess 36.85 ms (support 98.1%)
+80 + even offbeats     found    160.000 BPM   guess 135.56 ms (support 100.0%)
+120 then 90            varies     0.000 BPM   manual
+silence                unclear    0.000 BPM   manual
+short                  short      0.000 BPM   manual
+120 / jitter + noise   found    120.028 BPM   guess 137.00 ms (support 97.1%)
+pickup / bar at 637    found    120.000 BPM   guess 135.58 ms (support 100.0%)
+Four complete bars retained: strict 52/60, allow up to 5 ms shorter at file end 60/60
+Geometry 1440 cases plus exact end, one frame short, no tempo, 360 regions. No cumulative frame error.
+127.35 BPM / 512 beats: vs 127.4 BPM 94.671 ms, vs repeated rounded frames 4.467 ms
+Five motions, six grids, three amounts, three phases: 69120 deterministic windows
+Voice +0 cents: 24000 frames before tail, no outside impulses
+Voice +1200 cents: 12000 frames before tail, no outside impulses
+Voice -1200 cents: 48000 frames before tail, no outside impulses
+390 px: offline layout, 6 grids, 5 motions, tempo, anchor, freeze, PCM scheduling, stop and invalid file OK
+320 px: offline layout, 6 grids, 5 motions, tempo, anchor, freeze, PCM scheduling, stop and invalid file OK
+450 px: offline layout, 6 grids, 5 motions, tempo, anchor, freeze, PCM scheduling, stop and invalid file OK
+591 px: offline layout, 6 grids, 5 motions, tempo, anchor, freeze, PCM scheduling, stop and invalid file OK

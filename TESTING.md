@@ -1,3 +1,26 @@
+<a id="beat-study"></a>
+
+# Förstudie inför Preview 31b · Beat Selection
+
+[Analys och tolkning](docs/AMBR_BEAT_SELECTION.md) · [Mätvärden](tools/ambr_beat_study/results.txt) · [Skiss och guide](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31b-study-zip/AMBR-Preview-31b-Beatstudie.zip).
+
+Från projektroten på Linux med C++17, Python 3, Playwright och Chromium. Sätt CHROMIUM om programmet ligger på annan plats än /usr/bin/chromium.
+
+```sh
+bash tools/ambr_beat_study/run.sh
+python3 tools/ambr_beat_study/check_web.py
+```
+
+- **C++** analyserade 108 jämna syntetiska insignaler. Alla hamnade inom 0,1 BPM och 5 ms till första puls. Jämnstarka mellanslag och upptakt demonstrerade två musikaliska feltolkningar. Vid 60 fyrtaktsprov bevarade en filslutstolerans på 5 ms sista takten i 60 fall mot 52 vid strikt gräns. I ett första trimprov saknades ett exklusivt slut. Efter att båda trimgränserna satts testades rätt region.
+- **Källpositioner** kontrollerades i 1 440 gränsfall och med 69 120 rörelseval. Den befintliga samplingsrösten kontrollerades med impulser utanför fönstret, normal tonhöjd och en oktav upp och ner. Ingen annan ljudmotorkod ändrades. Hela appsviten ingick inte i studien.
+- **HTML** kontrollerades offline i Chromium vid 320, 390, 450 och 591 pixlars bredd. Prov av sex indelningar, fem rörelser, markeringsdrag, frysning, tempo, ljudschemaläggning, stopp och felaktig fil. Tysta PCM-WAV i 16 bitar mono och 24 bitar stereo. Visuell granskning av skiss och PDF. Ingen subjektiv bedömning av ljudet.
+- **Återstår efter implementation.** Ingen Androidintegration, APK, emulator eller telefon testades här. Följande prov blir aktuella först vid appbygge.
+
+- [ ] Flytta Beat 1 över en upptakt medan andra spår spelar. Kontrollera att From och To inte flyttar rutnätet. Prova främst täta och överlappande grepp, zoom och precisionsinmatning.
+- [ ] Använd 120 BPM i källan och 80, 120 och 160 BPM i projektet. Kontrollera normal tonhöjd, Pitch, snabba omtriggningar, uppspelning över en frasgräns, Drift och hörbara klick.
+- [ ] Prova byte och trim av ljud medan analys pågår, flera instrument, åtta samtidiga spår och en lång fil med över 128 möjliga starter. Mät svarstid, minne och avbrott på telefonen.
+- [ ] Prova upplåsning efter Freeze, Apply, Cancel, Undo, Save as Phrase, Copy och Duplicate. Bekräfta att frysta områden verkligen har hörts. Spara, öppna och jämför äldre projekt med och utan Transient.
+
 <a id="preview-31a"></a>
 
 # AMBR 0.3.0 Preview 31a · Transient
