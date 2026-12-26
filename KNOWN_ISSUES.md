@@ -1,3 +1,10 @@
+# AMBR 0.3.0 Preview 31e
+
+- Beat utgår från en fast puls och fyra slag per takt. Smart Beat kan välja fel anslag i tätt ljud eller låta snittet ligga kvar när tempot rör sig mycket. Lyssna på första slaget och justera före uppdelning. Ingen automatisk tidssträckning.
+- Beat och Smart Beat skapar ett nytt förslag när man byter läge eller indelning. Dra linjerna sist. Apply ersätter instrumentets gamla snitt och stänger av Stretch. Befintliga noter kan då spela andra ljuddelar. Använd Undo eller en projektkopia.
+- Det finns plats för högst 128 delar inklusive eventuell upptakt. Vid en upptakt blir första hela slaget början av Chop 2. Intervall på högst 5 ms vid ytterkanterna går in i närmaste del.
+- Telefonprov återstår för markörprecision, flöde, hörbar kvalitet, CPU-tid och lyssning under belastning. Kontrollera särskilt 128 snitt på långa stereoinspelningar.
+
 # AMBR 0.3.0 Preview 31d
 
 - En automatisk tonart är ett förslag. Relativ dur och moll kan förväxlas. Några få toner, trumslag och tonartsbyten räcker ofta inte för en säker bedömning. Enskilda ackord identifieras inte. Kontrollera även halvt eller dubbelt tempo och lyssna på första slaget.

@@ -6,6 +6,8 @@ Android · 0.3.0 Preview 31e · Separat testgren
 
 I Sample → Chop går det att dela det trimmade ljudet efter källans tempo och första slag. Beat håller jämna avstånd. Smart Beat söker lokala anslag kring samma punkter. Båda använder de vanliga snitten i Phrase. [Guide](docs/AMBR_EVOLVE.md#beat-chop)
 
+**Redo för telefonprov.** [Hämta ZIP](BUILD.md) · [Testresultat](TESTING.md#preview-31e)
+
 Nästa avstämning gäller lyssningsprov med egna raka och löst spelade loopar, upptakt, zoom, Apply och återöppning på Android. Harmonisk chopping behöver fortfarande en separat förstudie. Activity och tidigare lyssningsprov står kvar.
 
 ## Preview 31d · Gemensam information om samplingen

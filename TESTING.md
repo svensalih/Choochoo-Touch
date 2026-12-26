@@ -1,3 +1,26 @@
+<a id="preview-31e"></a>
+
+# AMBR 0.3.0 Preview 31e · Beat Chop och Smart Beat
+
+[ZIP med APK och tolv telefonprov](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview31e-zip/AMBR-0.3.0-Preview-31e.zip) · [Installation](BUILD.md) · [Guide](docs/AMBR_EVOLVE.md#beat-chop)
+
+## Automatiska prov
+
+- [GitHub CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/51998123804) och [AMBR APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51998123787) godkändes på 1afbed63. Båda körde 1 744 testfall utan fel eller överhoppade fall. Android-jobbet byggde och laddade upp [en separat APK](https://github.com/svensalih/Choochoo-Touch/actions/runs/51998123787/artifacts/17932110083).
+- Lokalt på Linux passerade samtliga 1 744 testfall och 143 939 337 kontroller. Stretch och Beads klarade sina livslängdsprov. Även scripts/test-touch-input.sh och de nya tryckytorna för Beat och Smart Beat passerade.
+- Sex nya fall i test_touch_direct.cpp och test_touch_rhythm.cpp täcker åtta takter vid 85 BPM, sex indelningar, 128 delar, felfall, trim, upptakt, motfas i stereo, lokala anslag, jämn nivå, delvis sista takt och återgång från Sample info. De kontrollerar även direkta tryck, drag, enskild loop, Apply, Cancel, Undo och Redo med simulerad uppspelning. Testet av ändrat ljud sätter båda trimgränserna enligt sampleExactWindow.
+- I ett separat lokalt prov med ASan och UBSan för beräkningarna användes 14 kombinationer av mono och stereo vid 8–192 kHz. Med 128 delar och förskjutna testpulser flyttade Smart Beat 127 inre snitt till respektive anslag. CCT och CNI bevarade alla positioner vid återöppning. Notvalet för chop 128 fanns kvar i CCT efter initiering av effektnamnen som vid appstart. Detta prov gäller filernas värden och kräver ingen extern WAV.
+- 1 680 variationer av trim, BPM, första slag och indelning gav giltiga gränser eller avvisades. För alla storlekar från 2 till 128 delar kontrollerades 8 255 notval mot samplePlaybackWindow. Ljudkvalitet och prestanda på telefon återstår.
+- APK kontrollerades med aapt, apksigner v2/v3, zipalign 16 KiB, unzip och bytejämförelse av det inbäddade ljudbiblioteket. ZIP hämtades via den offentliga GitHub-länken, jämfördes byte för byte och klarade unzip. Checklistans 12 kryss, anteckningar, omladdning och nollställning kontrollerades i Node med simulerad lagring.
+
+## Telefonprov återstår
+
+- [ ] 01–06. Installera bredvid 31d, jämför källtempo och låttempo, prova 1 Bar och 1 Beat, lyssna på en del i taget och jämför med Smart Beat. Spela två olika delar i Phrase.
+- [ ] 07–09. Nyp, flytta en linje, avbryt och jämför. Prova Apply, Undo, Redo och återöppna en sparad kopia av projektet.
+- [ ] 10–12. Kontrollera en upptakt på 125 ms, 128 delar, för många delar och okänt tempo på ett kort ljud.
+
+Ingen emulator eller fysisk Androidtelefon användes i dessa kontroller.
+
 <a id="preview-31d"></a>
 
 # AMBR 0.3.0 Preview 31d · Gemensam information om samplingen

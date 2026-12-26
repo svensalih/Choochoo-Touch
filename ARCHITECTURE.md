@@ -1,3 +1,11 @@
+# AMBR 0.3.0 Preview 31e
+
+**Samma tidsaxel.** [BeatChop](tracker/src/touch_beat_chop.h) läser källinformationen för aktuellt instrument och trimområde. Varje punkt beräknas från första slagets absoluta PCM-ram med samma BeatGrid::frame som Evolve. Taktmåttet är 4/4. En takt motsvarar sexton sextondelar. En tabell med sex intervall ger ett förslag nära åtta delar, exklusive upptakt. Vid lika avstånd väljs det längre intervallet. Rester på högst 5 ms vid kanterna slås samman med närmaste del. Fler än 128 delar eller färre än två blockerar Apply.
+
+**Smart Beat.** Gränser beräknas en gång per val. Varje inre punkt efter första slaget får ett lokalt sökfönster om högst 40 ms per sida, begränsat till 20 % av kortaste intilliggande intervall. Toppar mäts över båda kanalerna i block nära 1 ms. Kandidater måste överskrida dubbla toppnivån från de sex föregående blocken plus 128 PCM-enheter. Bland ökningar på minst en fjärdedel av den starkaste ökningen används den närmaste. Sökningen utgår alltid från ursprungliga intervall. Den körs på redigeringstråden med fast arbetsminne. Ljudtråden gör ingen anslagsanalys.
+
+**Utkast.** ChopEditor återanvänder sin InstrumentSample-kopia och pekar på samma ljuddata under dragning, zoom och provlyssning. Apply kontrollerar ljudkällan, sparar en historikpost, kopierar den befintliga typen av snitt och deras positioner och stänger av Stretch som vid Equal. Inget läge behöver sparas för att få exakt samma snitt vid återöppning. Cancel återgår till Chop. Om BPM saknas öppnas Sample info först. Apply där sparar källinformationen separat, även om man senare avbryter snitten.
+
 # AMBR 0.3.0 Preview 31d
 
 **Gemensam källa.** InstrumentSample har en valfri SampleMusic med källidentifierare, första slagets absoluta PCM-ram, BPM i tusendelar och en kod för dur eller moll. Koden 0 betyder okänd tonart, 1–12 dur och 13–24 moll från C. Textfältet `- AMBR music` sparas i CCT och CNI med samma läsare. Det saknas i äldre filer och ignoreras av äldre läsare som kan öppna respektive projektversion. Inga nya krav på CCT-version och ingen ändring av ljudmotorns beräkningar.
