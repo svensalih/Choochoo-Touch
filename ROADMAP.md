@@ -15,6 +15,24 @@ Telefonproven fortsätter i oförändrad 25a. Invänta nytt klartecken före imp
 3. **Random som val i Evolve → Velocity.** Vid varje ny Evolve-cykel får varje markerat slag ett eget slumpat mål för anslagsstyrkan inom reglagets gränser. Behåll målet genom hela cykeln, även över flera frasvarv. Med Recovery Off hålls slutläget. Kontrollera att Freeze och Save as Phrase bevarar variationen och att omstart från samma läge ger samma följd.
 4. **Neutral start.** Öppna en ny Phrase utan förvald Evolve-parameter. Visa Duration och Recovery endast när minst en tidsstyrd parameter är aktiv. Behåll sparade val.
 
+### Evolve → Timing • planerat
+
+Tryck på namnet **Timing** för att visa rörelsemönster, riktning och enhet. Välj dem oberoende av varandra. Visa bara värdet och reglaget när inställningarna är hopfällda. Mängden anger den största förskjutningen från varje markerad nots ordinarie tid. Behåll noternas positioner i Phrase och låt omarkerade slag följa sin vanliga timing.
+
+| Rörelsemönster | Hur de markerade slagen flyttas |
+|---|---|
+| Rotate | Förskjutningarna roterar mellan slagen i en bestämd ordning. |
+| Random | Varje slag får ett eget slumpat mål per Evolve-cykel. Målet ligger kvar genom cykelns alla frasvarv. |
+| Wander | Varje slag rör sig gradvis och självständigt från sin föregående förskjutning. |
+| Wave | En mjuk våg passerar genom de markerade slagen i frasordning. |
+| Together | Alla markerade slag får samma förskjutning och behåller sina inbördes avstånd. |
+
+- **Riktning.** Ahead tillåter enbart tidigare slag, Behind enbart senare och Both båda riktningarna. Vid noll ligger alla kvar på sina ordinarie tider.
+- **ms.** Planerat område 0–250 ms, oberoende av tempo. Prova 0–30 ms på reglagets första halva för finjustering och 30–250 ms på den andra.
+- **Beats.** Tempoanpassat upp till 1 beat med snabbval för 1/32, 1/16, 1/8, 1/4, 1/2 och 1 beat. Vid 80 BPM motsvarar 1/2 beat 375 ms.
+
+**Verifiera före integration.** Prova alla 30 kombinationer med åtta hi-hats på vartannat steg mot en stadig kick. Kontrollera Duration, Recovery, tempobyten och samspel med Microtiming, Swing och Drift. Definiera hur samtidiga anslag hanteras på samma spår. Testa slag som byter ordning eller passerar gränser för takt, Phrase och Chain utan oavsiktliga bortfall eller dubbleringar. Kontrollera Freeze, Save as Phrase och återöppning med gamla och nya projekt. Dagens fraskopia lagrar mikrosekunder i ett signerat 16-bitarsfält. Utred hur större förskjutningar ska sparas utan överflöde eller precisionsförlust.
+
 ## History • förstudie genomförd
 
 [Motorprov och arbetsflöde](docs/AMBR_HISTORY.md). Föreslagen första funktion är att välja en avslutad takt på ett spår och spara de spelade anslagen i en ny, redigerbar Phrase. Behåll originalet och låt övriga spår vara kvar. En lägesbild vid taktslut missar variationer när Cycle spelar samma rad flera gånger.
