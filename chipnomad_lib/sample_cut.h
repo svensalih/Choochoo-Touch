@@ -11,6 +11,14 @@ struct SampleCut {
   }
 };
 
+// Derived once per instrument on a private PCM snapshot. The player reads
+// this fixed-size array, including during a live threshold change.
+struct OnsetBank {
+  static constexpr unsigned capacity=128;
+  uint32_t source,frame[capacity];
+  uint8_t strength[capacity],count;
+};
+
 struct StartPattern {
   enum Scope : uint8_t { Classic, Current, Chops, Whole };
   // Current: microseconds or hundredths of a percent. Chops: one-based
@@ -18,8 +26,12 @@ struct StartPattern {
   uint32_t low,high,length;
   uint8_t scope,motion,amount,unit;
   uint8_t eachHit;
+  // 0 keeps Preview 31 Free behaviour. 1..101 represents 0..100%.
+  uint8_t transient,natural;
   bool active() const { return scope && amount; }
   bool valid() const {
+    if (transient>101 || natural>1 || (natural && !transient) ||
+        (transient && scope!=Whole)) return false;
     if (!scope) return !(low || high || length || motion || amount || unit || eachHit);
     if (!motion || motion>5 || !amount || amount>100 || unit>1 || eachHit>1 || low>high ||
         (eachHit && (motion!=2 || scope==Current))) return false;
@@ -29,6 +41,7 @@ struct StartPattern {
   }
   bool operator==(const StartPattern& b) const {
     return low==b.low && high==b.high && length==b.length && scope==b.scope &&
-      motion==b.motion && amount==b.amount && unit==b.unit && eachHit==b.eachHit;
+      motion==b.motion && amount==b.amount && unit==b.unit && eachHit==b.eachHit &&
+      transient==b.transient && natural==b.natural;
   }
 };

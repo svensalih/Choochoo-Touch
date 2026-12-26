@@ -1474,12 +1474,25 @@ bool appStickUsedForMapping(int stick, int direction) {
 void androidStorage(int,const char*);
 #include "touch_actions.inc"
 #include "touch_storage.inc"
+#include "touch_onsets.h"
 #include "touch_surface.inc"
 #endif
 
 static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
+  static touch::onsets::Scanner scanner;
+  if (audioProjectDirty || (touch::evolveMenu && touch::rhythmDirty)) {
+    const bool editing=touch::batchOpen && touch::evolveMenu;
+    const auto draft=editing ? touch::batch.evolveValues(true):EvolveSettings{};
+    scanner.request(chipnomadState->project,editing?touch::batchPhrase:-1,&draft);
+  }
+  if (scanner.poll(chipnomadState->project)) {
+    // One full snapshot on completion. Slider movements only send the
+    // updated phrase, reusing the bank already visible to the mixer.
+    appPublishProjectEdit();
+    touchInvalidate();
+  }
   if (touch::eqMenu) {
     if (auto* block=chipnomadReadSpectrum(chipnomadState)) {
       touch::spectrumFrame=block;

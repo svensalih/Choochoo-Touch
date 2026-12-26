@@ -151,9 +151,48 @@ inline double currentMotion(Move m) {
     default:return p;
   }
 }
+// The same list drives the waveform and the resolver. A fixed length must
+// fit inside the selection. Natural uses the next accepted onset or To.
+inline U onsetSource(const InstrumentSample& s) {
+  return signature(s,PhraseRow{});
+}
+inline U starts(const OnsetBank& bank,const StartPattern& cfg,Window area,U length,U* out) {
+  if (!cfg.transient || !area.valid() || bank.count>OnsetBank::capacity) return 0;
+  U n=0;
+  for (U i=0;i<bank.count;++i) {
+    const U f=bank.frame[i];
+    if (f<area.first || f>=area.last || bank.strength[i]+cfg.transient<101) continue;
+    if (!cfg.natural && length>area.last-f) break;
+    out[n++]=f;
+  }
+  return n;
+}
+inline Window transientChop(const OnsetBank& bank,const StartPattern& cfg,Window area,
+                            U anchor,U length,Move m,U previous) {
+  U frames[OnsetBank::capacity];
+  const U n=starts(bank,cfg,area,length,frames);
+  if (!n) return {};
+  U base=0;
+  while (base+1<n && Wide(frames[base])+frames[base+1]<Wide(anchor)*2) ++base;
+  U selected=pick(0,n-1,base,m);
+  if (m.eachHit && m.mode==EvolveSettings::Scatter && frames[selected]==previous) {
+    // Redraw uniformly from the reachable indices excluding the last attack.
+    // No retry loop and no global PRNG state on the audio thread.
+    const U radius=U(std::llround(double(n-1)*m.amount*m.progress/100.));
+    const U lo=base-std::min(base,radius),hi=std::min(n-1,base+radius);
+    if (lo<hi) {
+      U alt=lo+U(Wide(evolveHash(key(m)^0x85ebca6bu))*(hi-lo)>>32);
+      selected=alt+(alt>=selected);
+    }
+  }
+  const U start=frames[selected];
+  const U end=cfg.natural ? (selected+1<n ? frames[selected+1]:area.last):start+length;
+  return {start,end};
+}
 inline SampleCut resolve(const InstrumentSample& s,const PhraseRow& row,U original,
                         const EvolveSettings& e,U rank,U count,U index,U ticks,Wide grid,
-                        float tickRate,const SampleCut* captured=nullptr) {
+                        float tickRate,const SampleCut* captured=nullptr,
+                        const OnsetBank* bank=nullptr,U previous=UINT32_MAX) {
   const auto& cfg=e.range;
   const auto& d=row.dynamics;
   const auto fixed=matches(s,row,d.cut)?d.cut:SampleCut{};
@@ -183,7 +222,12 @@ inline SampleCut resolve(const InstrumentSample& s,const PhraseRow& row,U origin
   } else {
     const auto area=search(whole,cfg);
     const U bpm10=tickRate>0 && tickRate<100000?U(std::lround(25.*tickRate)):0;
-    w=freeChop(whole,area,base.first,duration(cfg.length,cfg.unit,bpm10,s.sampleRate,area.length()),m);
+    const U length=duration(cfg.length,cfg.unit,bpm10,s.sampleRate,area.length());
+    if (cfg.transient && bank && bank->source==onsetSource(s))
+      w=transientChop(*bank,cfg,area,base.first,length,m,previous);
+    // Missing analysis, silence or a selection without usable hits keeps
+    // Preview 31 Free behaviour within the requested boundaries.
+    if (!w.valid()) w=freeChop(whole,area,base.first,length,m);
   }
   return w.valid()?SampleCut{w.first,w.last,signature(s,row)}:fixed;
 }

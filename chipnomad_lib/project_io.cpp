@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 35.0") == 0) {
+    if (strcmp(version, " 36.0") == 0) {
+      projectFileVersion = 36;
+    } else if (strcmp(version, " 35.0") == 0) {
       projectFileVersion = 35;
     } else if (strcmp(version, " 34.0") == 0) {
       projectFileVersion = 34;
@@ -1680,7 +1682,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   }
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
-    bool hasVelocityMode=false,hasPitchMode=false,hasRange=false;
+    bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1803,6 +1805,12 @@ static int projectLoadInternal(FILE* file, Project* project) {
                   !readField(tail,1,range.eachHit) || !readUnsigned(tail,range.low) ||
                   !readUnsigned(tail,range.high) || !readUnsigned(tail,range.length)) break;
               range.amount=uint8_t(amount);
+              if (projectFileVersion>=36) {
+                uint32_t sensitivity=0;
+                if (!readUnsigned(tail,sensitivity) || sensitivity>101 || !readField(tail,1,range.natural)) break;
+                range.transient=uint8_t(sensitivity);
+                hasTransient|=range.transient!=0;
+              }
               if (!range.valid() || (range.active() && start)) break;
               hasRange|=range.active();
             }
@@ -1917,6 +1925,42 @@ static int projectLoadInternal(FILE* file, Project* project) {
       line=peekLine(file);
       if (!valid || (line && (!strncmp(line,"## AMBR cut",11) || !strncmp(line,"## AMBR windows",15)))) {
         snprintf(projectFileError,40,"Invalid sample windows");
+        projectFree(&p);
+        return 1;
+      }
+    }
+    if (projectFileVersion>=36) {
+      // The sorted, scored positions are reusable across sensitivity edits.
+      // Empty banks are valid for silent recordings. An absent bank can be
+      // rebuilt on Android when a sample becomes available again.
+      uint32_t count=0;
+      const char* data=line && !strncmp(line,"## AMBR banks ",14) ? line+13:"";
+      bool valid=hasTransient && readUnsigned(data,count) && !*data && count<=PROJECT_MAX_INSTRUMENTS;
+      if (valid) consumeLine(file);
+      for (uint32_t j=0;valid && j<count;++j) {
+        line=peekLine(file);
+        data=line && !strncmp(line,"## AMBR peaks ",14) ? line+13:"";
+        uint32_t index,source,n;
+        if (!readUnsigned(data,index) || index>=PROJECT_MAX_INSTRUMENTS || p.onsets[index].source ||
+            !readUnsigned(data,source) || !source || !readUnsigned(data,n) || n>OnsetBank::capacity) {
+          valid=false;
+          break;
+        }
+        auto& dst=p.onsets[index];
+        dst.source=source;
+        dst.count=uint8_t(n);
+        for (uint32_t i=0;i<n;++i) {
+          uint32_t value;
+          if (!readUnsigned(data,dst.frame[i]) || (i && dst.frame[i]<=dst.frame[i-1]) ||
+              !readUnsigned(data,value) || !value || value>100) {valid=false;break;}
+          dst.strength[i]=uint8_t(value);
+        }
+        if (*data) valid=false;
+        if (valid) consumeLine(file);
+      }
+      line=peekLine(file);
+      if (!valid || (line && (!strncmp(line,"## AMBR peaks",13) || !strncmp(line,"## AMBR banks",13)))) {
+        snprintf(projectFileError,40,"Invalid Evolve transients");
         projectFree(&p);
         return 1;
       }
@@ -2623,12 +2667,23 @@ static int projectSaveInternal(FILE* file, Project* project) {
     return row.dynamics.held;
   };
   unsigned cutCount=0;
+  bool transient=false,saveBank[PROJECT_MAX_INSTRUMENTS]{};
   for (const auto& ph:project->phrases) {
-    if (ph.evolve.range.active() && ph.evolve.any()) format=35;
+    if (ph.evolve.range.active() && ph.evolve.any()) {
+      format=35;
+      if (ph.evolve.range.transient) {
+        transient=true;
+        for (int i=0;i<ph.steps();++i) if (ph.evolve.selected(i)) {
+          const auto id=ph.rows[i].instrument;
+          if (id<PROJECT_MAX_INSTRUMENTS && project->onsets[id].source) saveBank[id]=true;
+        }
+      }
+    }
     for (int i=0;i<ph.steps();++i)
       cutCount+=savedCut(ph,i,false).valid()+savedCut(ph,i,true).valid();
   }
   if (cutCount) format=35;
+  if (transient) format=36;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2795,6 +2850,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
         fprintf(file," %u %u %u %u %u %u %u %u",unsigned(s.scope),unsigned(s.motion),
                 unsigned(s.amount),unsigned(s.unit),unsigned(s.eachHit),unsigned(s.low),
                 unsigned(s.high),unsigned(s.length));
+        if (format>=36) fprintf(file," %u %u",unsigned(s.transient),unsigned(s.natural));
       }
       if (format>=30) {
         fprintf(file," %u %u",unsigned(e.memory),e.memory ? unsigned(e.healing):0u);
@@ -2820,6 +2876,17 @@ static int projectSaveInternal(FILE* file, Project* project) {
         if (cut.valid()) fprintf(file,"## AMBR cut %d %d %d %u %u %u\n",
             id,i,held,unsigned(cut.first),unsigned(cut.last),unsigned(cut.source));
       }
+    }
+  }
+  if (format>=36) {
+    unsigned n=0;
+    for (bool used:saveBank) n+=used;
+    fprintf(file,"## AMBR banks %u\n",n);
+    for (unsigned i=0;i<PROJECT_MAX_INSTRUMENTS;++i) if (saveBank[i]) {
+      const auto& bank=project->onsets[i];
+      fprintf(file,"## AMBR peaks %u %u %u",i,bank.source,unsigned(bank.count));
+      for (unsigned j=0;j<bank.count;++j) fprintf(file," %u %u",bank.frame[j],unsigned(bank.strength[j]));
+      fputc('\n',file);
     }
   }
   if (format>=28) for (int i=0;i<PROJECT_MAX_TRACKS;++i) {

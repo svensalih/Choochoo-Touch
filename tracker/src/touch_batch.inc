@@ -227,6 +227,7 @@ struct RhythmControl {
     if (driftMenu) batch.driftBypass=false;
     if (evolveMenu) {
       batch.evolveBypass=false;
+      if (field==&batch.sensitivity) batch.startPlan.transient=uint8_t(v+1);
       if (finish && field==&batch.evolveStartMs && !v) {
         batch.startPlan={};
         evolvePanel.cutOpen=false;
@@ -261,6 +262,8 @@ static RhythmControl rhythmControl(int r) {
     // Existing settings can temporarily be outside Cycle or incompatible
     // with an edited sample. Keep them editable down to zero on release.
     const bool shown=evolvePanel.rowFor(r)>=0;
+    if (r==EvolvePanel::CutSensitivity && batch.startPlan.transient && !batch.evolveFrozen)
+      return {&batch.sensitivity,0,100};
     if (r==1 && (batch.evolveStarts || batch.evolveStartMs || shown)) {
       return {&batch.evolveStartMs,0,batch.startPlan.scope?100:SampleStart::maxMs};
     }
@@ -495,6 +498,7 @@ static const char* batchText(int r,int c) {
     case 1:
       if (!batch.evolveStarts && !batch.evolveStartMs) return "Sample Start  N/A";
       if (batch.startPlan.scope) return number(evolvePanel.cutOpen ? "Amount  %d %%":
+        batch.startPlan.transient ? "Transient  %d %%":
         batch.startPlan.scope==StartPattern::Whole ? "Free Chop  %d %%":
         batch.startPlan.scope==StartPattern::Chops ? "All Chops  %d %%":"Sample Start  %d %%",batch.evolveStartMs);
       return batch.evolveStartMs ? number("Sample Start  %d ms",batch.evolveStartMs):"Sample Start  Off";
@@ -935,6 +939,10 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (evolveMenu && batch.startPlan.transient && !batch.evolveFrozen && !cutReady()) {
+      screenMessage(MESSAGE_TIME,"Analysing sample");
+      return;
+    }
     if (evolveMenu && batch.evolveOn() && !batch.evolveCount &&
         !batch.hasEvolveTarget() && !originalBatch()) {
       screenMessage(MESSAGE_TIME,"No playable selection"); return;
@@ -1005,6 +1013,10 @@ static void batchTap(int r,int c) {
         const auto& now=status->evolve[batchTrack];
         if (!status->transportPlaying || now.phrasePlusOne!=batchPhrase+1) {
           screenMessage(MESSAGE_TIME,"Play this phrase first");
+          return;
+        }
+        if (batch.startPlan.transient && !cutReady()) {
+          screenMessage(MESSAGE_TIME,"Analysing sample");
           return;
         }
         if (batch.startPlan.scope>=StartPattern::Chops && batch.evolveStartMs) {

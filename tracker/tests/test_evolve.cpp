@@ -4049,3 +4049,205 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve cuts hold both endpoints through live reconf
   voice.render(pcm,26);
   CHECK_FALSE(voice.active());
 }
+
+#include "touch_onsets.h"
+#include <thread>
+
+namespace {
+TEST_CASE("Evolve Transient finds isolated attacks including inverted stereo, silence and block edges") {
+  using namespace touch::onsets;
+  for (uint32_t rate:{8000u,44100u,48000u,96000u,192000u}) {
+    const unsigned edge=std::min(262144u,rate*6);
+    InstrumentSample a{};
+    a.sampleRate=rate;
+    a.channels=2;
+    a.end=255;
+    a.frameCount=edge+rate;
+    std::vector<int16_t> pcm(2*a.frameCount,0);
+    a.data=pcm.data();
+    auto scan=[&] {
+      std::vector<Peak> all;
+      for (uint32_t i=0;i<a.frameCount;) {
+        Chunk block(a,i);
+        auto points=block.scan();
+        all.insert(all.end(),points.begin(),points.end());
+        i=block.end;
+      }
+      return bank(std::move(all),rate,1234);
+    };
+    CHECK(scan().count==0);
+    const uint32_t hits[]={0,rate/2,edge,edge+rate/2};
+    for (int j=0;j<4;++j) {
+      auto frame=hits[j];
+      pcm[2*frame]=j==3 ? 0:24000/(j+1);
+      pcm[2*frame+1]=-24000/(j+1);
+    }
+    const auto b=scan();
+    CAPTURE(rate);
+    REQUIRE(b.count==4);
+    for (int j=0;j<4;++j) CHECK(b.frame[j]==hits[j]);
+    CHECK(b.strength[0]==100);
+    CHECK(b.strength[3]<b.strength[0]);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Transient preserves trim, filters by strength, follows Natural boundaries and avoids repeats") {
+  using namespace sampleMotion;
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  const auto& row=ph.rows[0];
+  auto& a=p.instruments[0].chip.sample;
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.range={100000,900000,10000,StartPattern::Whole,2,100,0,1,101,1};
+  OnsetBank b{onsetSource(a),{16,80,200,288,520,655},{80,100,22,82,65,99},6};
+  auto choose=[&](uint32_t step,uint32_t prev=UINT32_MAX){
+    return resolve(a,row,0,e,1,1,0,96,step,32,nullptr,&b,prev);
+  };
+  auto& cfg=e.range;
+  uint32_t out[128]{};
+  const auto area=search(fromSample(a),cfg);
+  REQUIRE(starts(b,cfg,area,80,out)==4);
+  cfg.transient=1;
+  CHECK(starts(b,cfg,area,80,out)==1);
+  CHECK(choose(0).first==80);
+  CHECK(choose(0).last==648);
+  cfg.transient=66;
+  CHECK(starts(b,cfg,area,80,out)==3);
+  auto last=choose(0);
+  for (uint32_t k=1;k<120;++k) {
+    auto next=choose(k,last.first);
+    CHECK(next.first!=last.first);
+    CHECK(next.last==(next.first==80?288u:next.first==288?520u:648u));
+    last=next;
+  }
+  cfg.eachHit=0;
+  CHECK(choose(1)==choose(2,choose(1).first));
+  for (int mode=1;mode<=5;++mode) {
+    cfg.motion=mode;
+    auto natural=choose(1);
+    CHECK((natural.first==80 || natural.first==288 || natural.first==520));
+    CHECK(natural.last<=648);
+    cfg.natural=0;
+    auto ms=choose(1);
+    CHECK(ms.last-ms.first==80);
+    cfg.natural=1;
+  }
+  cfg.motion=2;
+  cfg.natural=0;
+  b.source++;
+  CHECK(choose(5)==resolve(a,row,0,e,1,1,0,96,5,32));
+  e.bypass=1;
+  CHECK_FALSE(choose(5).valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Transient background analysis ignores changed audio and retains real chop boundaries") {
+  hit(0,0,false);
+  auto& a=p.instruments[0].chip.sample;
+  auto& e=p.phrases[0].evolve;
+  e.select(0,true);
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,66,1};
+  a.slice=sampleEncodeSlice(sliceModeEqual,4);
+  std::fill_n(a.data,a.frameCount,0);
+  a.data[201]=24000;
+  touch::onsets::Scanner scanner;
+  scanner.request(p);
+  CHECK_FALSE(scanner.poll(p));
+  a.data[0]=30000;
+  scanner.request(p);
+  const auto expected=sampleMotion::onsetSource(a);
+  for (int i=0;i<2000 && !scanner.poll(p);++i)
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  REQUIRE(p.onsets[0].source==expected);
+  REQUIRE(p.onsets[0].count==1);
+  CHECK(p.onsets[0].frame[0]==0);
+  CHECK(a.slice==sampleEncodeSlice(sliceModeEqual,4));
+  CHECK(a.data[201]==24000);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Transient plays the heard region, holds the last hit and prints a fixed copy") {
+  hit(0,0,false);
+  auto& e=p.phrases[0].evolve;
+  auto& a=p.instruments[0].chip.sample;
+  p.onsets[0]={sampleMotion::onsetSource(a),{140,370,605},{100,60,90},3};
+  e.select(0,true);
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,66,1};
+  begin();
+  ticks(1);
+  const auto heard=read();
+  REQUIRE(heard.cutRevision>0);
+  CHECK(heard.cuts[0].first==140);
+  CHECK(heard.cuts[0].last==370);
+  // 230 source frames, then 24 de-click frames. The first 250-frame
+  // block still has four tail frames pending, with the read head stopped.
+  CHECK(s->sampleVoices[0][0]->playbackFrame()==370);
+  ticks(1);
+  CHECK_FALSE(s->sampleVoices[0][0]->active());
+  EvolveSettings held=e;
+  held.frozen=1;
+  held.frozenTick=127;
+  Phrase copy{};
+  REQUIRE(renderFrozenPhrase(p,0,held,copy,0,nullptr,0,heard.cuts));
+  CHECK(copy.rows[0].dynamics.cut==heard.cuts[0]);
+  CHECK_FALSE(copy.evolve.enabled());
+  CHECK_FALSE(p.phrases[0].rows[0].dynamics.cut.valid());
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Transient CCT 36 restores ranked peaks and frozen cuts, rejects damaged data and downgrades") {
+  const char* path="build/tests/transient36.cct";
+  EvolveRig other;
+  hit(0,0,false);
+  hit(1,0,false);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.range={0,1000000,480,StartPattern::Whole,2,100,1,1,66,1};
+  p.phrases[1].evolve=e;
+  p.phrases[1].evolve.range.transient=0;
+  p.phrases[1].evolve.range.natural=0;
+  e.frozen=1;
+  const SampleCut fixed{50,510,4000000001u};
+  ph.rows[0].dynamics.held=fixed;
+  p.onsets[0]={4000000001u,{50,510},{100,55},2};
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=save();
+  REQUIRE(text.find("Module 36.0")!=std::string::npos);
+  CHECK(other.p.onsets[0].frame[1]==510);
+  CHECK(other.p.onsets[0].strength[1]==55);
+  CHECK(other.p.phrases[0].evolve.range==e.range);
+  CHECK(other.p.phrases[0].rows[0].dynamics.held==fixed);
+  CHECK(other.p.phrases[1].evolve.range.transient==0);
+  auto reject=[&](const std::string& str,const std::string& bad) {
+    auto broken=text;
+    auto at=broken.find(str);
+    REQUIRE(at!=std::string::npos);
+    broken.replace(at,str.size(),bad);
+    std::ofstream(path,std::ios::binary)<<broken;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(other.p.phrases[0].rows[0].dynamics.held==fixed);
+  };
+  reject("banks 1","banks 0");
+  reject("510 55","50 55");
+  reject("510 55","510 120");
+  reject("480 66 1","480 0 1");
+  reject("480 66 1","480 102 1");
+  p.onsets[0].count=128;
+  for (unsigned i=0;i<128;++i) {
+    p.onsets[0].frame[i]=4000000000u+i;
+    p.onsets[0].strength[i]=100;
+  }
+  save();
+  CHECK(other.p.onsets[0].count==128);
+  CHECK(other.p.onsets[0].frame[127]==4000000127u);
+  e.range.transient=0;
+  e.range.natural=0;
+  CHECK(save().find("Module 35.0")!=std::string::npos);
+  CHECK(other.p.onsets[0].source==0);
+  std::remove(path);
+}
+}

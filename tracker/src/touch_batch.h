@@ -51,6 +51,7 @@ struct Batch {
   // Legacy uses milliseconds. In range mode the surface slider is Amount.
   int evolveStartMs=0,evolveStarts=0;
   StartPattern startPlan{};
+  int sensitivity=65;
   SampleCut heard[PHRASE_STEPS]{};
   void setHeldCuts(Phrase& ph) const {
     for (int i=0;i<ph.steps();++i)
@@ -103,6 +104,7 @@ struct Batch {
     evolvePitches=0;
     evolvePitchRows=0;
     startPlan=e.range;
+    sensitivity=startPlan.transient ? startPlan.transient-1:65;
     evolveStartMs=startPlan.active()?startPlan.amount:e.startMs;
     for (int i=0;i<PHRASE_STEPS;++i) heard[i]=ph.rows[i].dynamics.held;
     evolveStarts=0;

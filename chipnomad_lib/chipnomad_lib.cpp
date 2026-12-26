@@ -210,7 +210,10 @@ class EvolveMemory {
     SampleCut cut;
     int row;
     bool report;
+    int onsetInstrument;
   };
+  struct PreviousOnset { int instrument; uint32_t first; };
+  PreviousOnset lastOnset[PROJECT_MAX_TRACKS]{};
   PendingStart pendingStart[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
   int draftFreeze=-1;
@@ -226,6 +229,7 @@ class EvolveMemory {
     invalidateGroups();
     for (auto& id:pendingMemory) id=0;
     memory.begin();
+    for (auto& last:lastOnset) last={-1,0};
     memset(elapsed,0,sizeof(elapsed));
     memset(active,0,sizeof(active));
   }
@@ -320,6 +324,7 @@ class EvolveMemory {
     const auto frames=voice.noteOn(request.start,request.pitchCents,request.cut);
     if (request.report && active[t].phrasePlusOne==request.phrase+1 && request.cut.valid() &&
         voice.active() && voice.playbackFrame()==request.cut.first) {
+      lastOnset[t]={request.onsetInstrument,request.cut.first};
       active[t].cuts[request.row]=request.cut;
       ++active[t].cutRevision;
     }
@@ -382,7 +387,9 @@ class EvolveMemory {
           if ((moving && e.range.active()) || (fixed && row.dynamics.cut.valid())) {
             cut=sampleMotion::resolve(sample,row,original,e,
                 moving?group.startPosition[track.liveStep]:0,group.startCount,
-                track.liveStep,elapsed[t][id],track.liveGrid,p.tickRate);
+                track.liveStep,elapsed[t][id],track.liveGrid,p.tickRate,nullptr,
+                &p.onsets[row.instrument],
+                lastOnset[t].instrument==row.instrument?lastOnset[t].first:UINT32_MAX);
           }
           if (moving) start=evolveSampleStart(e,group,track.liveStep,elapsed[t][id]);
           if (fixed) start.baseMicros=row.dynamics.startMicros;
@@ -401,8 +408,12 @@ class EvolveMemory {
         const int movement=tune ? evolvePitch(e,group,track.liveStep,elapsed[t][id]):0;
         const int cents=combinedPitch(pitched ? row.dynamics.pitchCents:0,movement);
         if (cut.valid()) start={};
+        // A temporary Free preview while analysis runs must never become
+        // a frozen transient hit when the completed bank arrives.
+        const bool report=moving && e.range.active() &&
+            (!e.range.transient || e.frozen || p.onsets[row.instrument].source==sampleMotion::onsetSource(sample));
         pendingStart[t]={start,cents,sample.sampleRate,id,cut,track.liveStep,
-                         moving && e.range.active()};
+                         report,e.range.transient?int(row.instrument):-1};
       }
     }
     if (!live) return trim;

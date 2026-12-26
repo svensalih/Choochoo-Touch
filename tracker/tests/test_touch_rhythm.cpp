@@ -1707,7 +1707,7 @@ TEST_CASE_FIXTURE(Editor,"Sample Start opens the same draft for Whole Sample, Al
   tap(E::CutKeys1); tap(E::CutKeys2,1); tap(E::CutKeys4,1); tap(E::CutEnter,1);
   CHECK(hear().phrase.evolve.range.length==150000);
   const auto left=waveArea(400).left;
-  CHECK(cutContact(Contact::down,4,left,160,400,800));
+  CHECK(cutContact(Contact::down,4,left,190,400,800));
   CHECK(cutContact(Contact::motion,4,200,160,400,800));
   CHECK(cutContact(Contact::up,4,200,160,400,800));
   CHECK(hear().phrase.evolve.range.low==500000);
@@ -1720,6 +1720,64 @@ TEST_CASE_FIXTURE(Editor,"Sample Start opens the same draft for Whole Sample, Al
   CHECK(hear().phrase.evolve.range.high==400);
   tap(E::CutBack);
   CHECK_FALSE(evolvePanel.cutOpen);
+  tap(E::Transport,2);
+  CHECK_FALSE(ph.evolve.enabled());
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Transient editor filters cached markers while dragging and switches length without mutating chops") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.channels=1; a.sampleRate=8000; a.frameCount=16000;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  a.slice=sampleEncodeSlice(sliceModeEqual,8);
+  auto& ph=p.phrases[0];
+  REQUIRE(writeChop(ph.rows[0],2,0,p.pitchTable.length));
+  batch.mask=1;
+  openBatch(int(BatchOp::evolve));
+  auto tap=[&](int id,int c=0) {
+    int r=evolvePanel.rowFor(id);
+    REQUIRE(r>=0);
+    REQUIRE(c<evolvePanel.columns(r));
+    evolveTap(r,c);
+  };
+  tap(E::Add); tap(E::Pick+E::Start); tap(E::CutScope,2);
+  CHECK(evolvePanel.rowFor(E::CutSensitivity)<0);
+  CHECK_FALSE(cutContact(Contact::down,5,310,140,400,800));
+  tap(E::CutType,1);
+  REQUIRE(evolvePanel.size==15);
+  REQUIRE(evolvePanel.rowFor(E::Transport)==14);
+  CHECK(batch.sensitivity==65);
+  CHECK(batch.startPlan.natural==1);
+  CHECK_FALSE(cutReady());
+  tap(E::Apply);
+  CHECK(commits==0);
+  p.onsets[0]={sampleMotion::onsetSource(a),{80,4000,8000,14000},{100,30,65,20},4};
+  CHECK(cutReady());
+  CHECK(cutGraph().count==2);
+  auto slider=evolvePanel.rowFor(E::CutSensitivity);
+  REQUIRE(slider>0);
+  bool dragging=false;
+  REQUIRE(adjustEvolve(slider,20,390,400,800,false,dragging));
+  CHECK(hear().phrase.evolve.range.transient==101);
+  CHECK(cutGraph().count==4);
+  REQUIRE(adjustEvolve(slider,20,0,400,800,true,dragging));
+  CHECK(hear().phrase.evolve.range.transient==1);
+  CHECK(cutGraph().count==1);
+  tap(E::CutUnit,1);
+  CHECK_FALSE(batch.startPlan.natural);
+  tap(E::CutUnit,3);
+  CHECK(batch.startPlan.natural==1);
+  tap(E::CutType,0);
+  CHECK_FALSE(batch.startPlan.transient);
+  CHECK_FALSE(batch.startPlan.natural);
+  tap(E::CutType,1);
+  CHECK(batch.startPlan.transient==1);
+  CHECK(a.slice==sampleEncodeSlice(sliceModeEqual,8));
   tap(E::Transport,2);
   CHECK_FALSE(ph.evolve.enabled());
 }

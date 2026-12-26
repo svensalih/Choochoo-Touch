@@ -779,6 +779,7 @@ struct Project {
   Phrase phrases[PROJECT_MAX_PHRASES];
   Groove grooves[PROJECT_MAX_GROOVES];
   Instrument instruments[PROJECT_MAX_INSTRUMENTS];
+  OnsetBank onsets[PROJECT_MAX_INSTRUMENTS];
   Table tables[PROJECT_MAX_TABLES];
 
   // ── Simplified-view data ────────────────────────────────────────────────

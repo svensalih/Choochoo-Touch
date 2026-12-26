@@ -41,16 +41,22 @@ static CutSource cutSource(bool next=false,bool sliced=false) {
 static void layoutCut(EvolvePanel& panel) {
   using E=EvolvePanel;
   panel.cutHit=batch.startPlan.motion==2 && batch.startPlan.scope!=StartPattern::Current;
-  panel.cutUnits=batch.startPlan.scope==StartPattern::Whole ? 3:batch.startPlan.scope==StartPattern::Current ? 2:1;
+  const bool whole=batch.startPlan.scope==StartPattern::Whole;
+  panel.cutUnits=whole ? (batch.startPlan.transient?4:3):batch.startPlan.scope==StartPattern::Current ? 2:1;
   panel.append(E::CutBack);
   panel.append(E::CutScope);
-  for (int i=0;i<4;++i) panel.append(E::CutGraph);
+  if (whole) panel.append(E::CutType);
+  while (panel.size<6) panel.append(E::CutGraph);
   if (panel.cutField) {
     for (int i=E::CutValue;i<=E::CutEnter;++i) panel.append(i);
     return;
   }
-  for (int id:{E::CutEdges,E::CutUnit,E::CutMotion,E::CutMotion2,E::Start,E::CutStatus,E::Switches,E::Apply,E::Transport})
-    panel.append(id);
+  panel.append(E::CutEdges);
+  panel.append(E::CutUnit);
+  if (batch.startPlan.transient) panel.append(E::CutSensitivity);
+  for (int id:{E::CutMotion,E::CutMotion2,E::Start}) panel.append(id);
+  if (!batch.startPlan.transient) panel.append(E::CutStatus);
+  for (int id:{E::Switches,E::Apply,E::Transport}) panel.append(id);
 }
 static SampleCut cutHeard(const CutSource& src) {
   if (!src.sample || batch.evolveBypass) return {};
@@ -63,6 +69,29 @@ static SampleCut cutHeard(const CutSource& src) {
   else if (evolveLive(status,batchTrack,batchPhrase) && reading.pattern==batch.evolveValues(true).range)
     result=reading.cuts[cutEditor.row];
   return sampleMotion::matches(*src.sample,row,result) ? result:SampleCut{};
+}
+static bool cutReady() {
+  const auto& p=chipnomadState->project;
+  const auto& ph=p.phrases[batchPhrase];
+  for (int i=0;i<ph.steps();++i) if (batch.evolveStartRows.has(i)) {
+    const auto id=ph.rows[i].instrument;
+    if (id<PROJECT_MAX_INSTRUMENTS && p.instruments[id].type==InstrumentType::Sample &&
+        sampleMotion::fromSample(p.instruments[id].chip.sample).valid() &&
+        p.onsets[id].source!=sampleMotion::onsetSource(p.instruments[id].chip.sample)) return false;
+  }
+  return true;
+}
+static uint32_t cutBPM();
+static int cutOnsets(const CutSource& src,uint32_t* markers) {
+  const auto& p=chipnomadState->project;
+  const auto& cfg=batch.startPlan;
+  const auto& s=*src.sample;
+  const auto id=p.phrases[batchPhrase].rows[cutEditor.row].instrument;
+  const auto& bank=p.onsets[id];
+  if (bank.source!=sampleMotion::onsetSource(s)) return -1;
+  const auto area=sampleMotion::search(src.whole,cfg);
+  const auto length=sampleMotion::duration(cfg.length,cfg.unit,cutBPM(),s.sampleRate,area.length());
+  return int(sampleMotion::starts(bank,cfg,area,length,markers));
 }
 CutGraphData cutGraph() {
   const auto src=cutSource();
@@ -87,6 +116,7 @@ CutGraphData cutGraph() {
   if (cfg.scope==StartPattern::Chops)
     for (uint32_t i=1;i<src.count && i<128;++i)
       graph.boundaries[graph.count++]=sampleMotion::fromSample(s,src.count,i).first;
+  if (cfg.transient) graph.count=std::max(0,cutOnsets(src,graph.boundaries));
   return graph;
 }
 static const char* cutFreezeLabel() {
@@ -124,6 +154,7 @@ static const char* cutText(int id,int c) {
   static char buf[64];
   const auto& cfg=batch.startPlan;
   switch (id) {
+    case E::CutType: return c?"Transient":"Free";
     case E::CutScope: return c==0?"Current":c==1?"All Chops":"Whole Sample";
     case E::CutMotion: return c==0?"Rotate":c==1?"Random":"Wander";
     case E::CutMotion2: return c==0?"Wave":c==1?"Together":cfg.eachHit?"Each hit":"Each cycle";
@@ -143,13 +174,21 @@ static const char* cutText(int id,int c) {
   if (id==E::CutBack) {
     if (src.count) snprintf(buf,sizeof(buf),"Row %02d  Ch %u >",cutEditor.row+1,src.index+1);
     else snprintf(buf,sizeof(buf),"Row %02d >",cutEditor.row+1);
+  } else if (id==E::CutSensitivity) {
+    uint32_t markers[OnsetBank::capacity];
+    const int n=cutOnsets(src,markers);
+    if (n<0) return "Analysing sample...";
+    if (!n) return number("Sensitivity %d%%  0 hits - Free",batch.sensitivity);
+    snprintf(buf,sizeof(buf),"Sensitivity %d%%  %d hit%s",batch.sensitivity,n,n==1?"":"s");
   } else if (id==E::CutEdges) {
     const char* unit=chops?"":cfg.scope==P::Current && cfg.unit?"%":"ms";
     snprintf(buf,sizeof(buf),"%s %.*f%s",c?"To":"From",chops?0:2,(c?cfg.high:cfg.low)/cutFactor(src,c+1),unit);
   } else if (id==E::CutUnit) {
     if (chops) return number("Chops available  %d",src.count);
     if (cfg.scope==P::Current) return c?"% of chop":"ms";
+    if (c==3) return "Natural";
     if (c) return c==1?"Beats":"ms";
+    if (cfg.natural) return "Length";
     snprintf(buf,sizeof(buf),"Length %.3g",cfg.length/cutFactor(src,3));
   } else if (id==E::CutStatus) {
     if (batch.evolveBypass) return "Start bypassed";
@@ -159,7 +198,7 @@ static const char* cutText(int id,int c) {
     if (cfg.scope==P::Whole) {
       const auto a=sampleMotion::search(src.whole,cfg);
       if (!a.valid()) return "Widen range";
-      if (sampleMotion::duration(cfg.length,cfg.unit,cutBPM(),s.sampleRate,a.length())>=a.length())
+      if (!cfg.natural && sampleMotion::duration(cfg.length,cfg.unit,cutBPM(),s.sampleRate,a.length())>=a.length())
         return "One position - shorten";
     }
     if (!heard.valid()) return batch.evolveFrozen ? "No hit - original":"Play to hear this row";
@@ -172,9 +211,10 @@ static const char* cutText(int id,int c) {
 static bool cutFocus(int id,int c) {
   using E=EvolvePanel;
   const auto& cfg=batch.startPlan;
-  return (id==E::CutScope && int(cfg.scope?cfg.scope:1)==c+1) ||
+  return (id==E::CutType && c==int(cfg.transient!=0)) ||
+    (id==E::CutScope && int(cfg.scope?cfg.scope:1)==c+1) ||
     (id==E::CutMotion && cfg.motion==c+1) || (id==E::CutMotion2 && c<2 && cfg.motion==c+4) ||
-    (id==E::CutUnit && (cfg.scope==StartPattern::Whole ? c==(cfg.unit?1:2):
+    (id==E::CutUnit && (cfg.scope==StartPattern::Whole ? c==(cfg.natural?3:cfg.unit?1:2):
       cfg.scope==StartPattern::Current && c==cfg.unit));
 }
 static void cutChanged() {
@@ -220,6 +260,11 @@ static void cutTap(int id,int c) {
     if (c==1) cfg={1,src.count,0,P::Chops,2,100,0,1};
     if (c==2) cfg={0,1000000,480,P::Whole,2,100,1,1};
     batch.evolveStartMs=100;
+  } else if (id==E::CutType) {
+    field=0;
+    if (c==int(cfg.transient!=0)) return;
+    cfg.transient=c ? uint8_t(batch.sensitivity+1):0;
+    cfg.natural=c;
   } else if (id==E::CutEdges || (id==E::CutUnit && !c && cfg.scope==P::Whole)) {
     field=id==E::CutEdges ? 1+c:3;
     cutEditor.input[0]=0;
@@ -238,7 +283,10 @@ static void cutTap(int id,int c) {
   } else if (id==E::CutEnter && field) {
     if (!c || !*cutEditor.input) { field=0; return; }
     const auto v=uint32_t(std::clamp(std::round(std::atof(cutEditor.input)*cutFactor(src,field)),0.,double(UINT32_MAX)));
-    if (field==3) cfg.length=std::clamp(v,1u,cfg.unit?15360u:UINT32_MAX);
+    if (field==3) {
+      cfg.natural=0;
+      cfg.length=std::clamp(v,1u,cfg.unit?15360u:UINT32_MAX);
+    }
     else {
       auto max=cfg.scope==P::Chops ? src.count:cfg.scope==P::Whole ? 1000000u:cfg.unit ? 10000u:UINT32_MAX;
       cutEdge(field,std::min(v,max));
@@ -246,8 +294,13 @@ static void cutTap(int id,int c) {
     field=0;
   } else if (id==E::CutUnit) {
     if (cfg.scope==P::Chops) return;
+    if (c==3 && cfg.transient) { cfg.natural=1; cutChanged(); return; }
     const bool unit=c==1;
-    if (unit==cfg.unit) return;
+    if (unit==cfg.unit && !cfg.natural) return;
+    if (cfg.natural) {
+      cfg.natural=0;
+      if (unit==cfg.unit) { cutChanged(); return; }
+    }
     if (cfg.scope==P::Whole) {
       const double scale=double(cutBPM())/625000.;
       cfg.length=uint32_t(std::clamp(std::round(unit ? cfg.length*scale:cfg.length/scale),1.,unit?15360.:double(UINT32_MAX)));
@@ -275,7 +328,8 @@ static bool cutContact(Contact event,int64_t finger,int x,int y,int w,int h) {
   auto& g=cutEditor;
   const Surface view{w,h,Page::batch,Dock::closed};
   const auto rail=waveArea(w);
-  if (event==Contact::down && !g.fingers && (y<view.y(2) || y>=view.y(6))) return false;
+  const int top=view.y(evolvePanel.rowFor(EvolvePanel::CutGraph));
+  if (event==Contact::down && !g.fingers && (y<top || y>=view.y(6))) return false;
   auto fraction=[&](int pixel){return std::clamp(double(pixel-rail.left)/rail.width,0.,1.);};
   if (event==Contact::down) {
     if (!g.fingers) {
@@ -283,7 +337,7 @@ static bool cutContact(Contact event,int64_t finger,int x,int y,int w,int h) {
       if (!a.pcm || a.first>=a.last) return true;
       auto dist=[&](uint32_t frame){return std::abs(x-rail.left-rail.width*(double(frame)-a.first)/(a.last-a.first));};
       const double l=dist(a.left),r=dist(a.right);
-      g.handle=std::min(l,r)>rail.grip?0:std::abs(l-r)<rail.grip/2 ? (y<view.y(4)?1:2):l<r?1:2;
+      g.handle=std::min(l,r)>rail.grip?0:std::abs(l-r)<rail.grip/2 ? (y<(top+view.y(6))/2?1:2):l<r?1:2;
       g.origin=g.handle==1?a.left:a.right;
       g.x=x;
       g.first=finger;

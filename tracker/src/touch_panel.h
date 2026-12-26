@@ -163,7 +163,7 @@ struct EvolvePanel {
     Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
     ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, KeyHint,
-    CutBack, CutScope, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
+    CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
     CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
@@ -185,7 +185,7 @@ struct EvolvePanel {
     case -1: return 0;
     case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;
     case CutMotion2: return cutHit?3:2;
-    case CutBack: case CutEdges: case CutEnter: return 2;
+    case CutBack: case CutType: case CutEdges: case CutEnter: return 2;
     case CutUnit: return cutUnits;
     case Motion: return classic ? 4:3;
     case RootA: case RootB: case CustomA: case CustomB: return 6;

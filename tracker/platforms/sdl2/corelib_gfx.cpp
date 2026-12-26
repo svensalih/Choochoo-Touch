@@ -1990,7 +1990,7 @@ static void drawTouchCut(const touch::Surface& panel) {
   const auto a=touch::cutGraph();
   if (!a.pcm || a.first>=a.last) return;
   const auto rail=touch::waveArea(physicalW);
-  const int y=panel.y(2),h=panel.y(6)-y;
+  const int y=panel.y(touch::evolvePanel.rowFor(touch::EvolvePanel::CutGraph)),h=panel.y(6)-y;
   const int grip=std::max(4,rail.grip/5);
   auto paint=[&](int x,int top,int width,int height,int color) {
     SDL_Rect rect{x,top,width,height};
