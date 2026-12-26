@@ -4,7 +4,7 @@
 - Om två anslag på samma spår ska starta inom ett tick får det ordinarie anslaget företräde. Nästa anslag väntar tills ett tick är ledigt. Ett tick är cirka 31 ms vid 80 BPM. Använd olika spår för samtidiga ljud.
 - En ton kan tidigast spelas vid start. Ingen förinspelad upptakt finns. En sen ton som skulle starta efter Stop eller utanför en avslutad export kan utebli. Redan reserverade sena slag kan höras efter en ändring. Upprepade förskjutningar i fraskopior begränsas vid uppspelning till det större av ett beat och 250 ms, högst 50 tick.
 - Använd vanliga engångsljud eller chops med egna instrumentnummer och angiven volym. Normal spårhastighet och sex tick per steg krävs. En ensam Slice-effekt stöds i de nya lägena. Undvik aktiva Tables, modulation, stretch, loopade instrument och hoppkommandon. Classic har kvar den äldre gränsen inom ett tick.
-- Telefonens ljudutgång, gestmarginaler och stabilitet under långvarig uppspelning behöver fysisk verifiering.
+- Enstaka ljudblock överskred sin tidsbudget i det tyngsta åttaspårsprovet på delad Linuxvärd. Kontrollera särskilt ljudglapp med maximal Timing och Drift Link. Telefonens ljudutgång, gestmarginaler och stabilitet under långvarig uppspelning behöver fysisk verifiering.
 
 # AMBR 0.3.0 Preview 27
 

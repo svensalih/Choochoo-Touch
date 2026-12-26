@@ -17,6 +17,10 @@ static void forecastTiming(ChipNomadState* engine,int index,const DriftInput& in
   const int horizon=std::min(50,std::max(24,int(std::ceil(p->tickRate*.25))))+7;
   const int distance=6-int(t.speedPhase);
   const int maxRows=d.wide ? 24:10;
+  // Forecast from the same clock for the whole window. Candidate source
+  // ticks increase monotonically, even across a loop or a Cycle boundary.
+  auto future=d;
+  int projected=1;
   int owners[24];
   int owner=playbackResolvePhraseAt(p,song,index,chain);
   for (int n=1;n<=maxRows;++n) {
@@ -36,11 +40,15 @@ static void forecastTiming(ChipNomadState* engine,int index,const DriftInput& in
         !driftHit(p,t,row) || !evolveVelocityEligible(*p,row)) continue;
     int active=0;
     for (int k=0;k<n;++k) if (owners[k]==id) active+=k ? 6:distance;
+    const int offset=grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+n);
+    const double shift=timingTicks(engine,index,id,source,active);
     double when=ticks;
     if (d.wide && !d.blocked) {
       // d now describes the next source tick, relative to the next callback.
-      auto future=d;
-      for (int k=1;k<ticks;++k) {
+      // Even a follower catching up needs at least 0.4 tick per step
+      // of its clock. Skip projections that cannot enter this interval.
+      if (d.due()+(ticks-1)*.4+offset+shift>=0.) continue;
+      for (;projected<ticks;++projected) {
         if (input.leader==index) future.advance(input.settings,p->tickRate,input.span);
         else future.stepTo(state.driftTimeline[input.leader].at(input.source,future.lead+2,
                 input.settings,p->tickRate,input.span)*input.percent/100.,.6);
@@ -49,8 +57,7 @@ static void forecastTiming(ChipNomadState* engine,int index,const DriftInput& in
     } else if (d.random && !d.wide) {
       when+=double(d.nextShift)*p->tickRate/engine->sampleRate;
     }
-    const int offset=grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+n);
-    const double due=when+offset+timingTicks(engine,index,id,source,active);
+    const double due=when+offset+shift;
     if (due>=1.-1.e-7) continue;
     reserveTiming(q,grid,song,chain,step,id,source,phase,due);
   }
