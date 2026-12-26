@@ -1,0 +1,38 @@
+AMBR Preview 31 / Chop Selection and Free Chop study
+Reference app 180b104a08d2ebe041e27284d599896330e15798 with first study 9c3bee34
+Linux, selected doctest cases followed by RNS subset
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:    236 |    236 passed | 0 failed | 0 skipped
+[doctest] assertions: 566234 | 566234 passed | 0 failed |
+[doctest] Status: SUCCESS!
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:   10 |   10 passed | 0 failed | 226 skipped
+[doctest] assertions: 1910 | 1910 passed | 0 failed |
+[doctest] Status: SUCCESS!
+
+Study harness linked to original host voice, C++ vs JS
+Length in beats: 288 cases; 80 BPM, 1/2 beat = 18000 frames at 48 kHz
+Window bounds: 68040 cases, 6 sample rates, lengths 1..UINT32_MAX
+Chop choice: 245520 checks, legacy even and irregular stored windows, counts 1..128
+Random per hit: 65536 draws, 128/128 bins, min=464, max=573, consecutive repeats=497
+Four chops, same keys: round=11072/21842/21744/10878 vs equal bins=16627/16287/16287/16335
+Each cycle: stable across 1000 nominal trigger positions at fixed progress
+Fixture snapshots: 1536 row round trips, 97 cancellations, 200 rests, stale revision, bad index and truncation rejected
+Voice: 90 renders with neighbour exclusion, impulse position and identical replay
+Tick refresh: unpinned control leaked next pulse; pinned source stayed silent
+Browser comparison vectors: 15360
+JS vs C++: 15360 plans, 0 chop mismatches, 15358 exact frames, max difference 1
+
+Offline Chromium, memory-loaded HTML, silent PCM, muted output
+390 px: offline layout, 128, motion, touch, freeze, tempo, WAV scheduling, stop and bad file OK
+320 px: offline layout, 128, motion, touch, freeze, tempo, WAV scheduling, stop and bad file OK
+450 px: offline layout, 128, motion, touch, freeze, tempo, WAV scheduling, stop and bad file OK
+591 px: offline layout, 128, motion, touch, freeze, tempo, WAV scheduling, stop and bad file OK
+
+Clang sizing (byte counts, not device measurements), field order in layout.cpp
+clang++
+@ambr_chop_layout = dso_local constant [8 x i32] [i32 16, i32 20, i32 16, i32 2097152, i32 16384, i32 524288, i32 2560, i32 16384], align 16
+aarch64-linux-android26-clang++
+@ambr_chop_layout = dso_local constant [8 x i32] [i32 16, i32 20, i32 16, i32 2097152, i32 16384, i32 524288, i32 2560, i32 16384], align 4

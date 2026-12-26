@@ -1,3 +1,50 @@
+<a id="preview-31-chop"></a>
+
+# Preview 31 · Kompletterande förstudie av Chop Selection och Free Chop
+
+[Studie](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) · [Mätvärden](tools/ambr_chop_study/results.txt) · [Fristående modell](tools/ambr_chop_study/model.html). Appen är kvar på 30b. Provkod i tools ingår inte i Android-bygget.
+
+## Reproducera
+
+Linux med C++17, GNU make, Python 3, Node och för webbprovet Playwright med lokal Chromium. Sätt CHROMIUM om sökvägen avviker från /usr/bin/chromium. NDK behövs bara för storleksprovet.
+
+```sh
+bash tools/ambr_chop_study/run.sh
+python3 tools/ambr_chop_study/check_web.py
+
+# NDK 27.2.12479018
+clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+for cxx in "$clang/clang++" "$clang/aarch64-linux-android26-clang++"
+do
+  "$cxx" -std=c++17 -Ichipnomad_lib -S -emit-llvm -o - tools/ambr_chop_study/layout.cpp | grep ambr_chop_layout
+done
+
+(
+  cd tracker
+  out=$(mktemp -d)
+  files="tests/test_main.cpp tests/test_evolve.cpp tests/test_touch_rhythm.cpp tests/test_edit_history.cpp"
+  files="$files tests/test_random_fx.cpp tests/test_sample_age.cpp tests/test_slice_sentinel.cpp tests/test_sample_fx.cpp"
+  make -f Makefile.test -j3 BUILD_DIR="$out" TEST_SOURCES="$files" \
+    CFLAGS="-std=c++17 -O1 -g0 -DTEST -DTEST_PORTMASTER_INPUT" "$out/run_tests" &&
+  ulimit -s 65536 && "$out/run_tests" && "$out/run_tests" '--test-case=*RNS*'
+)
+```
+
+- **Referensprov i 30b** · 236 av 236 godkända, 566 234 kontroller. Tio fall med RNS i namnet ingår i dessa. Det är ett riktat urval.
+- **Isolerat värdprov** · Provberäkningen använder riktiga fönstergränser och oförändrad samplerröst. Kontrollerar fullständig uteslutning av impulser utanför regionen, placering av en impuls inuti, identisk omspelning vid samma tonhöjd efter återläsning, och risken för förlorad slutgräns vid omkonfigurering. 44,1, 48 och 96 kHz, en eller två kanaler och −12, 0 och +12 halvtoner. En separat 16-bytepost används för frysprovet. Ingen CCT skrivs eller läses av provformatet.
+- **Webbprov** · Chromium i 320, 390, 450 och 591 CSS-pixlar. HTML i minnet med avstängd nätverksåtkomst, syntetiska pekgester och tysta testfiler. Val av källa, båda lägena för Random, nummer 128, alla fem rörelser, byte av tidsenhet, gränsdragning, frysning av fyra värden, WAV-buffertar för ett och fyra anslag, stopp och felaktig fil. Ingen lyssningsbedömning.
+- **ARM64** · Korskompilerade storlekskonstanter för API 26. Ingen Android-körning.
+
+## Acceptansprov i kommande integrerad version
+
+- [ ] **Grundläge.** Öppna en kopia av ett äldre projekt. Kontrollera oförändrat ljud med Classic, RNS, SLI 0 och 128. Markera bara tre av fyra slag. Första slaget ska förbli orört. Kontrollera Bypass, Amount 0, Cancel och Undo/Redo.
+- [ ] **Chop Selection.** Prova Equal, Threshold, Lazy och Manual med ojämna bitar. Välj 3–6. Jämför visat och hört nummer, prova första och sista, ett enda nummer och höga nummer över 108. Kontrollera att andra instrument, FX och ursprungsgränser finns kvar.
+- [ ] **Free Chop.** Börja med odelat ljud. Vid 80 BPM ska 0,5 slag motsvara 375 ms av originalet. Prova ms, 86,4 BPM, kort trim, ett tyst slut och två täta anslag. Ingen läsning utanför området efter omkonfigurering. Ändra tempo och tonhöjd under spelning. Kontrollera att det nya tempot gäller först vid nästa anslag.
+- [ ] **Rörelser.** Prova alla fem med samma källrad flera gånger via Cycle, två spår, olika fraslängder och en transponerad Chain. Jämför Each hit och Each cycle vid samma fas. Slumpen ska kunna upprepa ett värde. Kontrollera Recovery Off och återgången till ankaret.
+- [ ] **Minnet.** Testa en fördröjd och en avbruten not med Drift, vila med Activity, Age på rätt region, samt Memory och Interaction. Kontrollera att bara spelade anslag ändrar visningen. Tryck Freeze före första slaget och mitt i en Cycle. Kontrollera vilka rader som verkligen hörts.
+- [ ] **Sparande.** Jämför Freeze → Apply med Save as Phrase. Prova delad fras på två spår. Kontrollera båda gränserna efter Save As, omstart, ny BPM och flyttad förekomst. Prova Reset start, ändrade chopgränser, filbyte, trasiga poster, slut på lediga fraser och Undo. Källfrasen ska vara oskadad efter sparad separat kopia.
+- [ ] **På telefon.** Lyssna på 8 spår under redigering. Dra gränser nära skärmkanterna, zooma och mät CPU, minne och tappade ljudbuffertar. Kontrollera att markören och faktiskt ljud sammanfaller. Bedöm klick, arbetsflöde och hur enkelt det är att höra önskad variation.
+
 <a id="preview-31"></a>
 # Förstudie av Preview 31 · Evolve Sample Start
 

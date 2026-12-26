@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>AMBR · Chop Selection och Free Chop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15110b;color:#ffe4b9;font:16px/1.4 system-ui,sans-serif}
+main{width:min(100%,580px);margin:auto;padding:16px 16px 42px}
+h1,header,.line,.group,.val,input,button,.file{font-family:ui-monospace,monospace}
+header,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{color:#d8b27f;font-size:13px;border-bottom:1px solid #91632d;padding-bottom:9px}
+header b{font-size:20px;letter-spacing:3px;color:#ffb54d}
+h1{font-size:clamp(21px,6.6vw,29px);margin:14px 0 3px;color:#ffd28b}
+p{margin:6px 0 12px}.muted,.caption,small{font-size:14px;color:#dfc09b}
+button,input,.file{border:0;border-radius:0;font:inherit;color:#ffd28b;background:#30251a;min-height:48px;min-width:0;padding:7px;cursor:pointer;text-align:center;touch-action:manipulation}
+button,.file{font:600 16px ui-monospace,monospace}
+button[aria-pressed=true],.file{color:#15110b;background:#ffd28b;text-decoration:underline;text-underline-offset:4px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:1px}
+.group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:9px 0}
+#hits button{font-size:14px;font-weight:500;line-height:1.55;padding:6px 0}#hits b{display:block;font-weight:700;font-size:16px}
+#motion{grid-template-columns:repeat(6,1fr);margin:10px 0 0}
+#motion button{grid-column:span 2}#motion button:nth-child(n+4){grid-column:span 3}
+.line{font-size:14px;margin:12px 0 6px;color:#ffca76}
+canvas{display:block;width:100%;height:152px;touch-action:none;background:#261d14}
+#start{font-size:19px;color:#ffd28b}
+#hint{min-height:2.9em;margin:8px 0 6px}
+#source{overflow-wrap:anywhere}
+.row>*{flex:1}
+input[type=number]{background:transparent;border-bottom:1px solid #91632d;width:100%;font-size:18px}
+input[type=range]{accent-color:#ffb54d;padding:0;width:100%;margin:0}
+.units{flex:1.35;display:grid;grid-template-columns:1fr 1fr;gap:2px;align-self:end}
+#units{margin:8px 0}
+.file{display:block;position:relative;margin:10px 0;padding-top:13px}
+.file input{position:absolute;inset:0;width:100%;opacity:0}
+section{margin-top:16px;border-top:1px solid #91632d;padding-top:14px}
+#notice{color:#ffcf80;font-size:15px}#notice:empty{display:none}
+#nav{margin:3px 0 10px}#nav button{background:transparent;color:#ffc16a}
+#listen{margin-top:12px}
+a{color:#ffd28b}
+@media(max-width:360px){main{padding:10px 10px 36px}button{font-size:14px}#hits button{font-size:13px}.line{font-size:13px}#start{font-size:17px}}
+
+[hidden]{display:none!important}
+select{background:#30251a;color:#ffd28b;min-height:48px;width:100%;font-size:17px;border:none;text-align:center;border-radius:0}
+#bounds{margin:8px 0}#dur{align-items:flex-end;margin-bottom:10px}
+#actual{color:#ffd28b}
+#info{margin:10px 0 0}
+#cadence{margin:10px 0}
+.tempo{display:flex;align-items:center;gap:8px;max-width:145px}#bpm{max-width:95px}
+#hits button{font-size:13px;font-weight:600;overflow-wrap:anywhere}#hits b{font-size:15px}
+#hits .playing{outline:2px solid #fff;outline-offset:-3px}
+#hits .playing b:before{content:'▶ '}
+#notice{font-size:14px}
+.file{max-height:52px}
+#held{font-weight:bold}
+h1{font-size:clamp(18px,5.6vw,27px)}
+#stop{flex:.65}
+button,input,select{font-family:ui-monospace,monospace}
+input:disabled,select:disabled{opacity:.7}
+#amount,#progress{width:calc(100% - 24px);margin:0 12px}
+@media(max-width:360px){#hits button{font-size:12px}#hits b{font-size:14px}#actual{font-size:13px}#bounds small{font-size:13px}}
+</style>
+<main>
+<header><b>AMBR</b>FÖRSTUDIE · PREVIEW 31</header>
+<h1>Chop Selection / Free Chop</h1>
+<p class="muted">Välj ett område. Prova nästa takt och frys fyra lägen du vill behålla.</p>
+<div class="row"><button id="slices" aria-pressed="true">All Chops</button><button id="free" aria-pressed="false">Whole Sample</button></div>
+<p id="info" class="caption"></p>
+<div class="line"><span id="area"></span><strong id="actual"></strong></div>
+<canvas id="wave" role="img" aria-label="Vågform med två gränser och valt utsnitt"></canvas>
+<div class="row" id="bounds">
+<label id="lowLabel"><small id="loTitle"></small><input type="number" id="lo" inputmode="decimal" step="any"></label>
+<label><small id="hiTitle"></small><input type="number" id="hi" inputmode="decimal" step="any"></label>
+<label id="nLabel"><small>Chops</small><select id="count" aria-label="Antal chops"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option><option>128</option></select></label>
+</div>
+<div class="row" id="dur">
+<label><small>Längd</small><input type="number" step="any" id="length" inputmode="decimal" min="0"></label>
+<button id="beats" aria-pressed="true">Beats</button><button id="ms" aria-pressed="false">ms</button>
+</div>
+<p id="notice"></p>
+<div id="hits" role="group" aria-label="Val av rad" class="group"></div>
+<div class="row"><button id="next">Nästa takt</button><button id="freeze" aria-pressed="false">Freeze</button></div>
+<div class="line"><span id="bar"></span><span id="held" role="status"></span></div>
+<label class="file">Välj egen WAV<input type="file" id="file" accept=".wav,audio/wav"></label>
+<p class="muted" id="source"></p>
+<div class="row"><button id="one" disabled>Spela rad</button><button id="four" disabled>Spela takt</button><button id="stop" disabled>Stopp</button></div>
+<p class="caption" id="msg" role="status"></p>
+<section><div class="row"><strong>Rörelse</strong><label class="tempo">BPM<input id="bpm" min="30" max="300" step="0.1" type="number" inputmode="decimal" value="80"></label></div>
+<div id="motion" class="group" role="group" aria-label="Rörelse"></div>
+<p id="hint" class="caption"></p>
+<div id="cadence" class="row"><button id="hit">Each hit</button><button id="cycle">Each cycle</button></div>
+<div class="line"><label for="amount">Amount</label><b id="percent"></b></div>
+<input type="range" min="0" max="100" step="1" value="100" id="amount">
+<div class="line"><label for="progress">Evolve</label><b id="phase"></b></div>
+<input type="range" min="0" max="768" step="1" value="384" id="progress">
+<div class="row"><button id="turn">Nästa varv</button><button id="reset">Återställ</button></div></section>
+<section>
+<b>Så fungerar provet</b>
+<p>Raderna 01, 05, 09 och 13 har varsitt anslag. Ett tryck väljer raden och visar dess utsnitt. Den ljusa linjen visar start och det gula området visar längden. Dra i det övre och nedre handtaget eller skriv gränserna.</p>
+<p>All Chops delar ditt ljud i lika stora delar för provet. Whole Sample fungerar direkt, utan indelning. Där kan du t.ex. skriva 0,5 Beats för ett halvt slag. Längden begränsas till området.</p>
+<p>Här står Evolve stilla på den plats du väljer i förloppet. Dra själv genom fyra takter ut och fyra tillbaka. Nästa takt byter vilka anslag du tittar på. Nästa varv byter Evolve-varv. Freeze håller de fyra visade utsnitten tills du släpper dem.</p>
+<p>Sänk volymen först. Spela rad spelar ett utsnitt. Spela takt ger fyra anslag med valt tempo, där nästa anslag avbryter det föregående. Vänta tills takten är klar om du vill frysa alla fyra lägen du har hört.</p>
+<p class="muted">Fristående modell. Din fil stannar här. De första 30 sekunderna används, PCM-WAV 16 eller 24 bitar, mono eller stereo. Inga projekt eller ändringar sparas. Byte av fil släpper Freeze.</p>
+</section></main>
+<script id="math">
+'use strict';
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+function hash(x){
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return (x^(x>>>16))>>>0;
+}
+function wander(key,time){
+  const k=hash(key),pos=time*(1.5+(k&65535)*1.75/65535)+(k>>>16)/65536;
+  const i=Math.floor(pos),f=pos-i;
+  function level(j){
+    const t=(hash(key+0xa511e9b3+Math.imul(j,0x9e3779b9))&65535)/65535;
+    return t*t*(3-2*t);
+  }
+  return level(i)+(level(i+1)-level(i))*f*f*(3-2*f);
+}
+function motionKey(m){
+  let x=Math.imul(m.row+1,0xb5297a4d)+m.seed+Math.imul(m.cycle,0x85ebca6b);
+  if(m.hit)x+=Math.imul(m.grid,0x9e3779b9)+Math.imul(Math.floor(m.grid/4294967296),0x6a09e667);
+  return hash(x);
+}
+function pick(lo,hi,anchor,m){
+  anchor=clamp(anchor,lo,hi);
+  const radius=Math.round((hi-lo)*m.amount*m.p/100);
+  const a=Math.max(lo,anchor-radius),b=Math.min(hi,anchor+radius);
+  if(a===b)return a;
+  const t=m.back?2-m.p:m.p;
+  let q=0;
+  switch(m.mode){
+    case 1:{
+      const n=m.count>1?m.count:4;
+      q=((m.slot+m.cycle%n)%n)/(n-1);break;
+    }
+    case 2:return a+Math.floor(motionKey(m)*(b-a+1)/4294967296);
+    case 3:q=wander(motionKey({...m,hit:false}),t);break;
+    case 4:q=.5-.5*Math.cos(2*Math.PI*(t*.5-m.slot/m.count));break;
+    case 5:return b;
+  }
+  return a+Math.round((b-a)*clamp(q,0,1));
+}
+function span(rate,bpm10,len,beats,n){
+  const frames=beats?Math.round(rate*len*5/(8*bpm10)):Math.round(rate*len/1000000);
+  return Math.min(n,Math.max(Math.ceil(rate/200),frames));
+}
+</script>
+<script>
+// PCM reader from the Preview 30a study.
+const rateMin=8000,rateMax=192000;
+async function wav(file) {
+  async function bytes(pos,len) {
+    if(pos<0 || len<0 || pos+len>file.size) throw Error('Ofullständig WAV-fil.');
+    const data=await file.slice(pos,pos+len).arrayBuffer();
+    if(data.byteLength!==len) throw Error('Filen kunde inte läsas.');
+    return new DataView(data);
+  }
+  const tag=(v,k)=>String.fromCharCode(...new Uint8Array(v.buffer,k,4));
+  const head=await bytes(0,12);
+  if(tag(head,0)!=='RIFF'||tag(head,8)!=='WAVE') throw Error('Välj en okomprimerad PCM-WAV.');
+  let pcm,fmt;
+  const end=Math.min(file.size,head.getUint32(4,true)+8);
+  for(let i=0,pos=12;i<128 && pos+8<=end;++i) {
+    const h=await bytes(pos,8), type=tag(h,0), size=h.getUint32(4,true);
+    pos+=8;
+    if(pos+size>end) throw Error('Skadad WAV-fil.');
+    if(type==='fmt '&&size>=16) fmt=await bytes(pos,16);
+    if(type==='data') pcm={pos,size};
+    if(fmt&&pcm) break;
+    pos+=size+size%2;
+  }
+  if(!pcm||!fmt) throw Error('WAV-filen saknar format eller ljuddata.');
+  const codec=fmt.getUint16(0,true), channels=fmt.getUint16(2,true);
+  const rate=fmt.getUint32(4,true), stride=fmt.getUint16(12,true), bits=fmt.getUint16(14,true);
+  if(codec!==1 || ![16,24].includes(bits) || ![1,2].includes(channels) ||
+     rate<rateMin || rate>rateMax || stride!==channels*bits/8 || pcm.size%stride || !pcm.size)
+    throw Error('Använd PCM-WAV, 16 eller 24 bitar, mono eller stereo, 8–192 kHz.');
+  const length=pcm.size/stride;
+  async function read(start,n) {
+    if(start<0 || start+n>length) throw Error('Utsnittet ligger utanför ljudet.');
+    const view=await bytes(pcm.pos+stride*start,n*stride);
+    return Array.from({length:channels},(_,ch)=>{
+      const x=new Float32Array(n);
+      for(let i=0,p=ch*bits/8;i<n;i++,p+=stride)
+        x[i]=bits===16?view.getInt16(p,true)/32768:
+          (view.getInt8(p+2)*65536+view.getUint16(p,true))/8388608;
+      return x;
+    });
+  }
+  return {length,rate,read};
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const wave=$('wave'),ctx=wave.getContext('2d');
+const modeNames=['Rotate','Random','Wander','Wave','Together'];
+const hints=['Fördelningen går vidare en plats för varje helt varv.',
+  'Each hit väljer på nytt vid varje anslag. Each cycle behåller samma slumpmål för raden under ett varv.',
+  'Varje rad vandrar mjukt. Dra i Evolve för att se rörelsen.',
+  'En våg går genom raderna. Dra i Evolve för att se rörelsen.',
+  'Alla rör sig samtidigt mot den sista tillåtna starten.'];
+let rate=48000,total=384000,pcm=null,chopped=true,n=8,focusRow=0;
+let from=0,to=n,mode=2,hit=true,bar=0,cycle=0,frozen=null;
+let bpm=800,beats=true,len=480,loadId=0;
+const fmt=(x,k=2)=>Number(x.toFixed(k)).toLocaleString('sv-SE',{maximumFractionDigits:k,useGrouping:false});
+const pressed=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
+const edge=i=>Math.floor(i*total/n);
+const frames=()=>chopped?[edge(from),edge(to)]:[from,to];
+function group(id,names,cb){
+  return names.map((name,i)=>{
+    const b=document.createElement('button');b.textContent=name;
+    b.onclick=()=>cb(i); $(id).append(b);return b;
+  });
+}
+const rows=group('hits',['01','05','09','13'],i=>{focusRow=i;draw()});
+const modes=group('motion',modeNames,i=>{mode=i+1;draw()});
+function plan(i){
+  if(frozen)return frozen[i];
+  const phase=Number($('progress').value)/384;
+  const m={mode,row:i*4,slot:i,count:4,seed:31,cycle,grid:bar*16+4*i,hit,
+    amount:Number($('amount').value),p:phase>1?2-phase:phase,back:phase>1};
+  const base=chopped?Math.floor(n*i/4):0;
+  if(!m.amount)return chopped?{a:edge(base),b:edge(base+1),idx:base}:{a:0,b:total};
+  if(chopped){
+    const idx=pick(from,to-1,base,m);
+    return {a:edge(idx),b:edge(idx+1),idx};
+  }
+  const length=span(rate,bpm,len,beats,to-from);
+  const a=pick(from,to-length,base,m);
+  return {a,b:a+length};
+}
+function sync(){
+  const limit=chopped?n:total/rate;
+  for(const [id,value] of [['lo',chopped?from+1:from/rate],['hi',chopped?to:to/rate]]){
+    const box=$(id);box.min=chopped?1:0;box.max=limit;
+    box.value=chopped?value:Number(value.toFixed(5));
+  }
+  $('loTitle').textContent=chopped?'Första':'Från (s)';
+  $('hiTitle').textContent=chopped?'Sista':'Till (s)';
+  $('count').value=n;
+  $('bpm').value=bpm/10;
+  $('length').value=Number((len/(beats?960:1000)).toFixed(4));
+  $('length').max=beats?16:30000;
+  $('nLabel').hidden=!chopped;
+  $('dur').hidden=chopped;
+}
+function resetRange(){from=0;to=chopped?n:total;sync();draw()}
+function setBound(id,value){
+  if(frozen)return;
+  const end=chopped?n:total;
+  if(id==='lo')from=clamp(value,0,to-1);
+  else to=clamp(value,from+1,end);
+  sync();draw();
+}
+for(const id of ['lo','hi'])$(id).onchange=()=>{
+  const v=Number($(id).value);
+  setBound(id,chopped?Math.round(v)-(id==='lo'?1:0):Math.round(v*rate));
+};
+$('count').onchange=()=>{n=Number($('count').value);resetRange()};
+$('length').onchange=()=>{
+  len=clamp(Math.round(Number($('length').value)*(beats?960:1000)),beats?1:5000,beats?15360:30000000);
+  sync();draw();
+};
+$('bpm').onchange=()=>{bpm=clamp(Math.round(Number($('bpm').value)*10),300,3000);sync();draw()};
+function unit(next){
+  if(beats===next)return;
+  len=next?clamp(Math.round(len*8*bpm/5e6),1,15360):clamp(Math.round(len*5e6/(8*bpm)),5000,30000000);
+  beats=next;sync();draw();
+}
+$('ms').onclick=()=>unit(false);$('beats').onclick=()=>unit(true);
+$('slices').onclick=()=>{if(!chopped){chopped=true;resetRange()}};
+$('free').onclick=()=>{if(chopped){chopped=false;resetRange()}};
+$('amount').oninput=$('progress').oninput=draw;
+$('hit').onclick=()=>{hit=true;draw()};$('cycle').onclick=()=>{hit=false;draw()};
+$('next').onclick=()=>{++bar;draw()};$('turn').onclick=()=>{++cycle;draw()};
+$('freeze').onclick=()=>{frozen=frozen?null:rows.map((_,i)=>plan(i));draw()};
+$('reset').onclick=()=>{
+  mode=2;hit=true;frozen=null;bar=cycle=focusRow=0;n=8;beats=true;bpm=800;len=480;
+  $('progress').value=384;$('amount').value=100;resetRange();
+};
+let peaks=[],peakWidth=0;
+const margin=24;
+function paint(r) {
+  const w=wave.clientWidth,h=wave.clientHeight,dpr=devicePixelRatio||1;
+  wave.width=w*dpr;wave.height=h*dpr;ctx.scale(dpr,dpr);
+  const px=w-2*margin;
+  const x=f=>margin+f*px/total;
+  const [a,b]=frames();
+  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+  rect(x(a),0,x(b)-x(a),h,'#44311b');
+  rect(x(r.a),0,Math.max(1,x(r.b)-x(r.a)),h,'#81511e');
+  if(peakWidth!==px){
+    peaks=[];peakWidth=px;
+    for(let i=0;i<px;++i){
+      let amp=0;
+      if(pcm){
+        const first=Math.floor(i*total/px),last=Math.max(first+1,Math.floor((i+1)*total/px));
+        for(const channel of pcm)for(let k=first;k<last;++k)amp=Math.max(amp,Math.abs(channel[k]));
+      } else {
+        const t=i/px;
+        amp=(.07+.88*Math.exp(-(t*8%1)*5))*(.46+.5*Math.abs(Math.sin(t*443)*Math.cos(t*537)));
+      }
+      peaks.push(amp);
+    }
+  }
+  for(let i=0;i<px;++i){
+    const amp=Math.max(1,peaks[i]*h*.44);
+    const f=i*total/px;
+    rect(i+margin,h/2-amp,1,amp*2,f>=r.a&&f<r.b?'#fff5df':f>=a&&f<b?'#f4af53':'#896b46');
+  }
+  if(chopped)for(let i=1;i<n;++i)rect(x(edge(i)),20,1,h-40,'#91632d');
+  for(const [v,y,label] of [[x(a),0,'MIN'],[x(b),h-24,'MAX']]){
+    rect(v-1,0,2,h,'#ffb54d');rect(v-21,y,42,24,'#ffb54d');
+    ctx.fillStyle='#15110b';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText(label,v,y+17);
+  }
+  rect(x(r.a)-1,25,3,h-50,'#fff5df');
+  ctx.fillStyle='#fff5df';ctx.beginPath();
+  ctx.moveTo(x(r.a)-6,25);ctx.lineTo(x(r.a)+7,25);ctx.lineTo(x(r.a),34);ctx.fill();
+}
+let drag=null;
+wave.onpointerdown=e=>{
+  if(frozen || drag)return;
+  const box=wave.getBoundingClientRect();
+  const upper=e.clientY-box.top<box.height/2;
+  const dist=Math.abs(e.clientX-box.left-margin-frames()[upper?0:1]*(box.width-2*margin)/total);
+  if(dist>26)return;
+  drag={id:e.pointerId,x:e.clientX,upper,value:upper?from:to};wave.setPointerCapture(e.pointerId);
+};
+wave.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const d=(e.clientX-drag.x)/(wave.clientWidth-2*margin);
+  setBound(drag.upper?'lo':'hi',drag.value+Math.round(d*(chopped?n:total)));
+};
+wave.onpointerup=wave.onpointercancel=wave.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+function draw(){
+  const r=plan(focusRow);
+  for(const [id,on] of [['slices',chopped],['free',!chopped],['beats',beats],['ms',!beats],
+                        ['hit',hit],['cycle',!hit],['freeze',!!frozen]])pressed(id,on);
+  const off=$('amount').value==='0';
+  $('info').textContent=chopped?'Chop Selection · Välj bland lika stora chops.':'Free Chop · Valfria utsnitt ur hela ljudet.';
+  $('area').textContent=chopped?'Chop '+(r.idx+1)+' av '+n:'Start '+fmt(r.a/rate,3)+' s';
+  $('actual').textContent=fmt((r.b-r.a)*1000/rate,1)+' ms';
+  $('notice').textContent=off?'Amount 0. Ursprungligt ljud.':
+    !chopped&&span(rate,bpm,len,beats,total+1)>to-from?'Längden begränsas till området.':
+    (chopped&&to-from===1)||(!chopped&&r.b-r.a===to-from)?'Bara ett läge ryms i området.':'';
+  rows.forEach((b,i)=>{
+    const a=plan(i);
+    b.innerHTML='<b>'+String(1+4*i).padStart(2,'0')+'</b>'+(chopped?'Chop '+(a.idx+1):fmt(a.a/rate,3)+' s');
+    b.setAttribute('aria-pressed',String(i===focusRow));
+  });
+  modes.forEach((b,i)=>{b.setAttribute('aria-pressed',String(mode===i+1));b.disabled=!!frozen});
+  for(const id of ['lo','hi','nLabel','count','length','bpm','amount','progress','cycle','hit','slices','free','beats','ms']){
+    $(id).disabled=!!frozen;
+  }
+  $('freeze').textContent=frozen?'Släpp':'Freeze';
+  $('bar').textContent='Takt '+(bar+1)+' · Varv '+(cycle+1);
+  $('held').textContent=frozen?'Fryst':'Fyra lägen';
+  $('cadence').hidden=mode!==2;
+  $('hint').textContent=hints[mode-1];
+  $('percent').textContent=off?'Off':$('amount').value+' %';
+  $('phase').textContent=fmt(Number($('progress').value)/96)+' / 8 takter';
+  $('one').disabled=$('four').disabled=!pcm;
+  $('source').textContent=filename;
+  paint(r);
+}
+let audioCtx=null,playing=[],timers=[],listenId=0;
+let filename='Tyst skiss · 8 s. Välj en WAV för ljud.';
+function halt(){
+  ++listenId;
+  for(const t of timers)clearTimeout(t);
+  timers=[];
+  for(const node of playing){node.onended=null;node.stop();node.disconnect()}
+  playing=[];rows.forEach(b=>b.classList.remove('playing'));$('stop').disabled=true;
+}
+async function play(all){
+  halt();if(!pcm)return;
+  const token=listenId;
+  const notes=all?[0,1,2,3]:[focusRow],part=notes.map(i=>plan(i));
+  try{
+    if(!audioCtx)audioCtx=new AudioContext();
+    await audioCtx.resume();
+    if(token!==listenId)return;
+    $('msg').textContent='';
+    const beat=600/bpm;
+    const buffers=part.map(r=>{
+      const size=Math.min(r.b-r.a,all?Math.round(rate*beat):total);
+      const data=audioCtx.createBuffer(pcm.length,size,rate);
+      pcm.forEach((channel,i)=>{
+        const output=data.getChannelData(i),fade=Math.max(1,Math.min(size/3,.003*rate));
+        for(let k=0;k<size;++k)output[k]=.42*channel[r.a+k]*Math.min(1,k/fade,(size-1-k)/fade);
+      });
+      return data;
+    });
+    const base=audioCtx.currentTime+.025;
+    buffers.forEach((data,i)=>{
+      const s=audioCtx.createBufferSource();
+      s.buffer=data;s.connect(audioCtx.destination);playing.push(s);
+      s.onended=()=>{
+        s.disconnect();
+        if(i===notes.length-1 && token===listenId){playing=[];rows.forEach(b=>b.classList.remove('playing'));$('stop').disabled=true}
+      };
+      timers.push(setTimeout(()=>rows.forEach((b,j)=>b.classList.toggle('playing',j===notes[i])),25+1000*beat*i));
+      s.start(base+beat*i);
+    });
+    $('stop').disabled=false;
+  }catch(e){halt();$('msg').textContent='Webbläsaren kan inte spela upp ljud med den här samplingsfrekvensen.'}
+}
+$('one').onclick=()=>play(false);$('four').onclick=()=>play(true);$('stop').onclick=halt;
+// Do not let the marked row or the displayed schedule silently change during a preview.
+document.addEventListener('click',e=>{
+  if(e.target.closest('button')&&e.target.id!=='freeze')halt();
+},true);
+document.addEventListener('input',halt,true);
+wave.addEventListener('pointerdown',halt,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  halt();const token=++loadId;$('msg').textContent='';$('file').value='';
+  try{
+    const w=await wav(file);const size=Math.min(w.length,w.rate*30);
+    if(size<128)throw Error('Ljudet är för kort för modellen.');
+    const data=await w.read(0,size);
+    if(token!==loadId)return;
+    halt();pcm=data;total=size;rate=w.rate;peakWidth=0;frozen=null;
+    filename=file.name+' · '+fmt(size/rate,3)+' s'+(w.length>size?' · utdrag':'');
+    $('reset').click();
+  }catch(e){if(token===loadId)$('msg').textContent=e.message}
+};
+sync();draw();
+</script></html>

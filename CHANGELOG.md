@@ -1,3 +1,9 @@
+## Kompletterande förstudie inför Preview 31 · Chop Selection och Free Chop
+
+- [Beslutsunderlag och provmodell](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) för slumpval ur befintliga chops och fria utsnitt inom trim, med styrning per anslag eller Evolve-varv.
+- [Isolerade prov](TESTING.md#preview-31-chop) av sannolikhetsfördelning, båda ljudgränserna, sparade utsnitt, rörelser och webbgränssnitt. Dokumenterad risk när samplerrösten konfigureras om under en ton.
+- App och projektformat är oförändrade. Ingen ny APK.
+
 ## Förstudie inför Preview 31 · Evolve Sample Start
 
 - [Teknisk analys](docs/AMBR_EVOLVE_SAMPLE_START_31.md) av fem rörelser, lokal start inom varje chop, markör, begränsningar och kompakt lagring av längre förflyttningar.

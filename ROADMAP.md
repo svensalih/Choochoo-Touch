@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 30b · Separat testgren
 
+## Preview 31 • Kompletterande förstudie av Chop Selection och Free Chop
+
+**Beslutsunderlag klart.** [Teknisk rapport](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) · [Fristående modell](tools/ambr_chop_study/model.html) · [Protokoll](TESTING.md#preview-31-chop). Appen är kvar på 30b.
+
+Börja efter godkännande med att binda ett enda val av start och slut till varje anslag. Prioritera Free Chop för odelade inspelningar. Anslut sedan Chop Selection med riktiga gränser och båda lägena för Random. Säkerställ Freeze, kopiering, historik och äldre projekt innan testversion byggs. Rekommenderad nivå är Extra High eftersom en klingande röst, nästa fördröjda träff och sparade val måste hållas isär. Telefonprov kvarstår. Invänta separat klartecken.
+
 ## Preview 31 • Förstudie av Evolve Sample Start
 
 **Förstudie klar. Ingen ändring av appen.** [Teknisk rapport](docs/AMBR_EVOLVE_SAMPLE_START_31.md) · [Fristående modell](tools/ambr_start_study/model.html) · [Provresultat och kvarstående prov](TESTING.md#preview-31).
@@ -63,7 +69,9 @@ Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both.
 
 **Kvar att utvärdera på telefon.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
 
-### Evolve → Sample Start • förstudie klar, implementation planerad
+### Evolve → Sample Start • två förstudier klara, implementation planerad
+
+**Tre områden i samma vy.** Nedan beskrivs Current Chop. [Tillägget](docs/AMBR_CHOP_SELECTION_FREE_CHOP.md) omfattar All Chops för befintliga chops och Whole Sample för tillfälliga utsnitt inom trim. Välj ett område per inställning. Återanvänd de fem rörelserna. Visa Length i ms eller Beats för Whole Sample. Visa Each hit och Each cycle för Random i de två nya lägena. Föreslagen Freeze bevarar senaste spelade region per källrad i dessa lägen. Originalinstrumentets choplista lämnas orörd.
 
 Låt varje markerad not börja på en föränderlig position i sitt ljud. Behåll notens tid i Phrase, originalfilen, trimningen och alla chopgränser. En ändring hörs vid nästa anslag.
 
