@@ -320,9 +320,16 @@ int main() {
     touch::Surface mainSample{l.width,l.height,Page::sampler};
     assert(mainSample.columnsAt(14)==3);
     assert(mainSample.hit(l.width/2,mainSample.y(14))==213);
-    touch::chopHome=touch::chopOpen=true;
-    assert(touch::waveBottom()==11);
-    touch::chopHome=false;
+    touch::chopOpen=true;
+    assert(touch::waveBottom()==10);
+    assert(mainSample.hit(0,mainSample.y(10))==180);
+    assert(mainSample.hit(l.width-1,mainSample.y(10))==181);
+    touch::beatChopOpen=true;
+    for (int r=10;r<=14;++r) {
+      assert(mainSample.columnsAt(r)==2);
+      assert(mainSample.hit(l.width-1,mainSample.y(r))==101+8*r);
+    }
+    touch::beatChopOpen=false;
     touch::manualOpen=true;
     assert(touch::waveBottom()==13 && mainSample.columnsAt(13)==3);
     touch::manualOpen=false;

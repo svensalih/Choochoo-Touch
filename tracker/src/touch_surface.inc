@@ -10,6 +10,7 @@
 #include <climits>
 #include "touch_stems.h"
 #include "touch_wave_edit.h"
+#include "touch_beat_chop.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
 #include "touch_evolve_view.h"
@@ -256,6 +257,7 @@ static void hearFX(int phrase,int row,uint8_t instrument,FXCell value,bool start
 }
 #include "touch_fx.inc"
 #include "touch_stems.inc"
+static void openSampleMusic(int beatMode=-1);
 #include "touch_chop.inc"
 static void showSavedPhrase(int source) {
   const int row=touchPhraseRow();
@@ -301,7 +303,6 @@ Page page() {
     else if (!batch.single) return Page::batch;
   }
   if (currentScreen!=&screenSampleSettings || !chop.active()) chop.mode=ChopEditor::closed;
-  chopHome=chop.mode==ChopEditor::home;
   processOpen=chop.mode==ChopEditor::process;
   sampleActions=false;
   if (currentScreen!=&screenSampleSettings || recording()) chop.data=nullptr;
@@ -312,6 +313,7 @@ Page page() {
       sampleActions=chop.history.limit || sampleTrimmed(sample);
     } else chop.data=nullptr;
   }
+  beatChopOpen=chop.mode==ChopEditor::beatChop;
   thresholdOpen=chop.mode==ChopEditor::threshold;
   chopOpen=chop.mode!=ChopEditor::closed;
   trimOpen=chop.mode==ChopEditor::trim;
@@ -582,6 +584,7 @@ const char* cell(int r,int c) {
     if (const char* status=captureStatus()) return status;
     if (const char* status=gestureReadout()) return status;
     auto& inst=p.instruments[cInstrument];
+    if (beatChopOpen) return chop.beatText(r,c);
     if (thresholdOpen) return "Threshold Chop";
     if (v==Page::sampler && chop.active() && inst.chip.sample.slice) {
       static char info[40];
@@ -619,6 +622,7 @@ const char* cell(int r,int c) {
 bool focus(int r,int c) {
   auto v=page();
   if (v==Page::sampleInfo) return sampleMusicFocus(r,c);
+  if (v==Page::sampler && beatChopOpen && r>=10 && !tempoPad(v,r)) return chop.beatFocus(r,c);
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
@@ -965,7 +969,7 @@ void activate(int r,int c) {
     auto& inst=p.instruments[cInstrument];
     auto& sample=inst.chip.sample;
     if (r==2 && c && musicRow) { openSampleMusic(); return; }
-    if (thresholdOpen && r==2) return;
+    if ((thresholdOpen || beatChopOpen) && r==2) return;
     if (r==2 && sample.data && !trimOpen) {
       silence();
       if (processOpen) chop.mode=ChopEditor::closed;

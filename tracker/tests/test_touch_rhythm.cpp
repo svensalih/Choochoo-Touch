@@ -2016,7 +2016,14 @@ TEST_CASE_FIXTURE(Editor,"Evolve Beat retry distinguishes an estimate, absent pu
 #include "key_fixture.h"
 namespace touch::rhythm_test {
 static int screenSampleSettings,screenInstrument,musicSlot=-1;
-static struct { bool active() const { return false; } } chop;
+static struct {
+  bool home=false;
+  int started=-1;
+  bool active() const { return home; }
+  bool choosingTool() const { return home; }
+  void startBeat(const InstrumentSample&,const source::Result&,bool smart) { started=smart; }
+} chop;
+static void openSampleMusic(int beatMode=-1);
 static bool projectModified;
 static void silence() {}
 static bool appHasProject() { return true; }
@@ -2063,6 +2070,21 @@ struct MusicEditor: Editor {
     evolveTap(row,c);
   }
 };
+
+TEST_CASE_FIXTURE(MusicEditor,"Beat Chop returns from setting tempo to the requested tool only on Apply") {
+  chop.home=true;
+  chop.started=-1;
+  openSampleMusic(1);
+  finishScan();
+  sampleMusicTap(14,0);
+  CHECK(chop.started==-1);
+  openSampleMusic(1);
+  sampleMusicTap(14,1);
+  CHECK(chop.started==1);
+  CHECK(sample.music.milliBpm>0);
+  CHECK(musicSlot==-1);
+  chop.home=false;
+}
 
 TEST_CASE_FIXTURE(MusicEditor,"Sample music two entry points, decimal values, Cancel and exact loop") {
   const float clock=project.tickRate;

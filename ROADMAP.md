@@ -1,12 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 31d · Separat testgren
+Android · 0.3.0 Preview 31e · Separat testgren
+
+## Preview 31e · Beat Chop och Smart Beat
+
+I Sample → Chop går det att dela det trimmade ljudet efter källans tempo och första slag. Beat håller jämna avstånd. Smart Beat söker lokala anslag kring samma punkter. Båda använder de vanliga snitten i Phrase. [Guide](docs/AMBR_EVOLVE.md#beat-chop)
+
+Nästa avstämning gäller lyssningsprov med egna raka och löst spelade loopar, upptakt, zoom, Apply och återöppning på Android. Harmonisk chopping behöver fortfarande en separat förstudie. Activity och tidigare lyssningsprov står kvar.
 
 ## Preview 31d · Gemensam information om samplingen
 
 Sample och Instr delar källtempo, första slag och tonart. Evolve använder dem som utgångspunkt och behåller frasens lokala val. [Guide](docs/AMBR_EVOLVE.md#sample-info) · [Telefonprov](TESTING.md#preview-31d).
 
-Utvärdera träffytor, analys av egna ljud och återöppning innan nästa uppdatering. Nästa föreslagna del är Beat Chop och Smart Beat. Harmonisk chopping behöver en separat förstudie. Activity och de tidigare lyssningsproven står kvar.
+Följ upp träffytor, analys av egna ljud och återöppning tillsammans med 31e.
 
 ## Preview 31c · Stabilisering och BPM
 

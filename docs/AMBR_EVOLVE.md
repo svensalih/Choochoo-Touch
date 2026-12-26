@@ -1,6 +1,30 @@
-# Evolve i AMBR 0.3.0 Preview 31d
+# Evolve i AMBR 0.3.0 Preview 31e
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="beat-chop"></a>
+
+## Från en loop till spelbara delar
+
+1. Öppna **Sample** och välj ett ljud. Tryck på BPM och tonart bredvid namnet om du vill kontrollera tempot och lyssna på första slaget. Rätta vid behov och välj **Apply** i Sample info. Projektets tempo påverkas inte.
+2. Välj **Chop → Beat** för en jämnt spelad loop eller **Smart Beat** för en inspelning där anslagen ligger lite före eller efter. Om källtempo saknas öppnas Sample info här. Ange BPM och välj Apply för att återgå direkt till det valda verktyget.
+3. Prova **1 Bar**. En takt motsvarar fyra slag. Förslaget väljer den indelning som ger närmast åtta delar efter eventuell upptakt. För åtta hela takter utan upptakt blir det följande.
+
+| Indelning | Antal delar |
+| --- | ---: |
+| 2 Bars | 4 |
+| 1 Bar | 8 |
+| 2 Beats | 16 |
+| 1 Beat | 32 |
+| 1/2 Beat | 64 |
+| 1/4 Beat | 128 |
+
+4. Tryck i en del av vågformen för att höra den. Aktivera **Loop** för att höra samma del flera gånger. **Play** spelar hela det trimmade området. Växla mellan Beat och Smart Beat för att jämföra. Nyp för att zooma och dra en inre linje för att finjustera. Byte av indelning eller läge räknar om förslaget och ersätter manuella justeringar i förslaget.
+5. **Cancel** behåller de tidigare snitten. **Apply** gör delarna spelbara via instrumentets vanliga chopnummer i Phrase. Det ersätter befintliga snitt på samma instrument och stänger av Stretch precis som Equal. Befintliga noter kan därför spela andra delar. **Undo** återställer tidigare snitt och Stretch i samma redigeringssession. Spara gärna en projektkopia före provet.
+
+En upptakt före det valda första slaget blir **Chop 1**. Sista delen kan bli kortare än en hel takt. Rester på högst 5 ms går in i närmaste del. Hela det trimmade området finns kvar. Vid fler än 128 delar väljer du längre intervall eller trimmar ett kortare område. Vid färre än två delar väljer du kortare intervall.
+
+Smart Beat söker åt båda håll inom högst 40 ms eller en femtedel av närmaste intervall. Den behåller rutnätet vid svaga eller uteblivna anslag. Ett tydligt ljud i närheten kan tillhöra ett annat instrument. Lyssna på resultatet. Stora tempoväxlingar kan kräva manuell justering. När snitten har sparats är de fasta även om du senare ändrar BPM. Evolve Beat har kvar sin egen rytmiska indelning.
 
 ## Kom igång
 

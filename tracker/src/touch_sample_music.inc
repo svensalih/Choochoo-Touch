@@ -18,12 +18,14 @@ static void closeSampleMusic() {
   musicPad=musicDetect=false;
   touchInvalidate();
 }
-static void openSampleMusic() {
+static int musicBeatMode=-1;
+static void openSampleMusic(int beatMode) {
   const auto& s=chipnomadState->project.instruments[cInstrument].chip.sample;
   musicDraft=source::library.get(cInstrument,s);
   if (!musicDraft.data.source) { screenMessage(MESSAGE_TIME,"Check sample trim"); return; }
   silence();
   musicSlot=cInstrument;
+  musicBeatMode=beatMode;
   musicFromSample=currentScreen==&screenSampleSettings;
   musicRevision=editHistoryRevision();
   musicPad=false;
@@ -60,7 +62,7 @@ static void pollSampleMusic() {
     }
     return;
   }
-  if (recording() || (currentScreen==&screenSampleSettings && chop.active())) return;
+  if (recording() || (currentScreen==&screenSampleSettings && chop.active() && !chop.choosingTool())) return;
   const bool pitch=batchOpen && evolveMenu && evolvePanel.keyOpen && validBatch();
   if (!pitch && (batchOpen || (currentScreen!=&screenInstrument &&
       currentScreen!=&screenPhrase && currentScreen!=&screenSampleSettings))) return;
@@ -193,6 +195,10 @@ static void sampleMusicTap(int r,int c) {
   }
   if (musicDetect) return;
   if (r==14) {
+    if (musicBeatMode>=0 && !m.milliBpm) {
+      screenMessage(MESSAGE_TIME,"Tap BPM to set tempo");
+      return;
+    }
     const SampleMusic next=m.valid() ? m:SampleMusic{};
     if (s.music.source!=next.source || s.music.first!=next.first ||
         s.music.milliBpm!=next.milliBpm || s.music.key!=next.key) {
@@ -200,6 +206,8 @@ static void sampleMusicTap(int r,int c) {
       projectModified=1;
     }
     closeSampleMusic();
+    if (musicBeatMode>=0 && chop.choosingTool())
+      chop.startBeat(s,source::library.get(cInstrument,s),musicBeatMode);
     return;
   }
   if (r==2 || r==4) {

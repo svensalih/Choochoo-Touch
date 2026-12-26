@@ -2,6 +2,7 @@
 #include "touch_panel.h"
 #include "touch_tempo.h"
 #include "touch_wave_edit.h"
+#include "touch_beat_chop.h"
 #include "screen_project.h"
 #include <vector>
 
@@ -61,6 +62,8 @@ static bool touchProcessWave(int op,InstrumentSample& previous) {
 }
 static void touchChopRedraw(int) {}
 static void touchDraftMarkers(const InstrumentSample&,int) {}
+static int requestedBeat=-1;
+static void openSampleMusic(int mode) { requestedBeat=mode; }
 #include "touch_chop.inc"
 #include "touch_direct.inc"
 
@@ -511,6 +514,161 @@ TEST_CASE_FIXTURE(Fixture,"Lazy inserts a cut at the playing cursor without inte
 }
 
 namespace touch::testSurface {
+TEST_CASE_FIXTURE(Fixture,"Beat Chop suggests a bar for eight bars and reaches the last of 128 slices") {
+  s.sampleRate=44100;
+  s.frameCount=std::lround(44100.*32*60/85);
+  pcm.resize(s.frameCount);
+  s.data=pcm.data();
+  chop.open(s);
+  s.music={source::identity(s),0,85000,9};
+  chop.tap(s,10,0);
+  REQUIRE(chop.mode==ChopEditor::beatChop);
+  CHECK(chop.beats.suggestion==1);
+  CHECK(chop.beatFocus(10,1));
+  CHECK(chop.beatFocus(13,0));
+  for (int i=0;i<6;++i) {
+    chop.tap(s,10+i/2,i%2);
+    int parts=4<<i;
+    REQUIRE(sampleSliceBoundCount(&chop.pending)==parts);
+    for (int j=0;j<parts;++j) {
+      auto expected=std::lround(j*44100.*60/85*(8./(1<<i)));
+      CHECK(chop.pending.sliceBounds[j]==expected);
+    }
+  }
+  chop.tap(s,14,0);
+  REQUIRE(sampleSliceBoundCount(&s)==128);
+  CHECK(sampleSliceStartFrame(&s,127,s.start,s.end)==std::lround(127*44100.*15/85));
+  CHECK(s.music.key==9);
+  chop.tap(s,13,0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  chop.tap(s,13,1);
+  CHECK(sampleSliceBoundCount(&s)==128);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Beat Chop guards missing BPM, an overfull grid and a changed source") {
+  source::library.reset();
+  s.music={source::identity(s),0,0,9};
+  requestedBeat=-1;
+  chop.tap(s,10,1);
+  CHECK(requestedBeat==1);
+  CHECK(chop.mode==ChopEditor::home);
+  s.music.milliBpm=120000;
+  chop.tap(s,10,0);
+  chop.tap(s,10,1);
+  CHECK_FALSE(chop.beats.valid());
+  CHECK(chop.pending.slice==0);
+  chop.tap(s,14,0);
+  CHECK(chop.mode==ChopEditor::beatChop);
+  chop.tap(s,14,1);
+  s.sampleRate=8000;
+  s.music={source::identity(s),0,500000,0};
+  chop.tap(s,10,1);
+  chop.tap(s,12,1);
+  CHECK(chop.beats.count>128);
+  CHECK(chop.pending.slice==0);
+  chop.tap(s,14,0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  chop.tap(s,11,1);
+  CHECK(chop.beats.valid());
+  s.trimFirst=200; s.trimLast=s.frameCount;
+  REQUIRE(sampleFirst(s)==200);
+  chop.tap(s,14,0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK(chop.history.depth==0);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Beat Chop audition, drag, loop and Cancel are independent of saved cuts") {
+  s.music={source::identity(s),0,120000,0};
+  s.stretchMode=1;
+  projectModified=0;
+  chop.tap(s,10,0);
+  REQUIRE(chop.beats.count==8);
+  chop.toggleLoop(s);
+  tap(75,100);
+  CHECK(firstFrame==6000);
+  CHECK(lastFrame==12000);
+  CHECK(repeating);
+  send(Contact::down,100,200);
+  send(Contact::motion,120,240);
+  send(Contact::up,120,260);
+  CHECK(chop.pending.sliceBounds[2]==14400);
+  CHECK(lastFrame==14400);
+  CHECK(chop.beats.edited);
+  CHECK(s.sliceBounds[2]==24000);
+  CHECK_FALSE(projectModified);
+  chop.tap(s,14,1);
+  CHECK(chop.mode==ChopEditor::home);
+  CHECK_FALSE(audition);
+  CHECK(chop.history.depth==0);
+  CHECK(sampleSliceBoundCount(&s)==4);
+  CHECK(s.stretchMode==1);
+  chop.tap(s,10,0);
+  send(Contact::down,100,400);
+  send(Contact::up,120,450);
+  chop.tap(s,14,0);
+  REQUIRE(s.sliceBounds[2]==14400);
+  CHECK(s.stretchMode==0);
+  CHECK(chop.history.depth==1);
+  CHECK(projectModified);
+  chop.tap(s,13,0);
+  CHECK(s.stretchMode==1);
+  CHECK(s.sliceBounds[2]==24000);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Smart Beat keeps trim and pickup, chooses nearby stereo attacks and ignores distant ones") {
+  s.channels=2;
+  s.trimFirst=1000;
+  s.trimLast=47000;
+  pcm.resize(2*s.frameCount);
+  s.data=pcm.data();
+  for (int f:{4900,10800,11400,17200,25800,35100}) {
+    pcm[f*2]=30000;
+    pcm[f*2+1]=-30000;
+  }
+  s.music={source::identity(s),5000,120000,2};
+  chop.open(s);
+  chop.tap(s,10,1);
+  chop.tap(s,12,1);
+  REQUIRE(chop.beats.pickup);
+  REQUIRE(chop.beats.count==8);
+  auto points=chop.pending.sliceBounds;
+  CHECK(points[0]==1000);
+  CHECK(points[1]==5000);
+  CHECK(points[2]==10800);
+  CHECK(points[3]==17200);
+  CHECK(points[4]==23000);
+  CHECK(points[5]==29000);
+  CHECK(points[6]==35100);
+  CHECK(points[7]==41000);
+  CHECK(chop.beats.aligned==3);
+  chop.tap(s,13,0);
+  CHECK(points[2]==11000);
+  chop.tap(s,13,1);
+  CHECK(points[2]==10800);
+  chop.tap(s,14,0);
+  CHECK(s.sliceBounds[2]==10800);
+  CHECK(s.trimFirst==1000);
+  CHECK(s.trimLast==47000);
+  CHECK(s.music.first==5000);
+  CHECK(s.data==pcm.data());
+  CHECK(pcm[21600]==30000);
+}
+
+TEST_CASE_FIXTURE(Fixture,"Smart Beat keeps steady material and absorbs sub-5ms tails") {
+  for (auto& v:pcm) v=3200;
+  s.music={source::identity(s),0,120100,0};
+  chop.tap(s,10,1);
+  REQUIRE(chop.beats.count==8);
+  CHECK(chop.beats.aligned==0);
+  CHECK(chop.pending.sliceBounds[7]==41965);
+  chop.tap(s,14,1);
+  s.music.milliBpm=122000;
+  chop.tap(s,10,1);
+  chop.tap(s,12,1);
+  CHECK(chop.beats.count==9);
+  CHECK(chop.pending.sliceBounds[8]==47213);
+}
+
 TEST_CASE_FIXTURE(Fixture,"Threshold adjusts draft points without changing the saved cuts") {
   for (int i=0;i<4;i++) pcm[6000+i*10000]=int16_t(30000/(i+1));
   chop.tap(s,11,1);

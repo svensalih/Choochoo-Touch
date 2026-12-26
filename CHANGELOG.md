@@ -1,3 +1,9 @@
+## AMBR 0.3.0 Preview 31e · Beat Chop och Smart Beat
+
+- **Sample → Chop** erbjuder sex indelningar från 2 Bars till 1/4 Beat. Förslaget siktar på åtta delar efter en eventuell upptakt. Saknas tempo öppnas Sample info.
+- **Smart Beat** flyttar inre snitt till tydliga anslag i närheten. Första slaget och trimgränserna ligger fast vid den automatiska beräkningen. Tryck för att lyssna och dra en linje för att finjustera.
+- **Apply** sparar alla snitt som en ångringsbar ändring. Cancel kastar förslaget. Samma PCM, projektformat, källtempo och låttempo. Ett sparat snitt kan användas direkt i Phrase. Separat Android-testpaket med versionskod 112. [Guide](docs/AMBR_EVOLVE.md#beat-chop).
+
 ## AMBR 0.3.0 Preview 31d · Gemensamt källtempo och tonart
 
 - Sample och Instr visar samma BPM och tonart. Tryck på värdena för att rätta förslaget, höra första slaget eller välja dur och moll. Apply sparar i instrumentet. Originalljud, Root Note, projektets tempo och tonart ligger kvar.

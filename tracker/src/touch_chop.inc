@@ -1,12 +1,59 @@
 // Alternate controls under the existing waveform. Never modify the source PCM.
 struct ChopEditor {
-  enum Mode { closed, home, trim, equal, threshold, lazy, manual, process } mode=closed;
+  enum Mode { closed, home, trim, equal, threshold, lazy, manual, process, beatChop } mode=closed;
   int owner=-1,selected=0,level=50;
   const int16_t* data=nullptr;
   MarkHistory history;
   InstrumentSample pending{};
   bool repeat=false, singleChop=false;
   OnsetList onsets;
+  BeatChop beats;
+  bool choosingTool() const { return mode==home && active(); }
+  bool staged() const { return mode==trim || mode==threshold || mode==beatChop; }
+  void setBeat(const InstrumentSample& s,int choice,bool smart) {
+    silence();
+    selected=0;
+    singleChop=false;
+    mode=beatChop;
+    beats.build(s,pending,choice,smart);
+    touchDraftMarkers(pending,0);
+    touchInvalidate();
+  }
+  void startBeat(const InstrumentSample& s,const source::Result& info,bool smart) {
+    beats.init(s,info);
+    touchSetWindow(regionOf(s));
+    setBeat(s,beats.suggestion,smart);
+  }
+  bool beatFocus(int r,int c) const {
+    if (r==13) return c==int(beats.smart);
+    return r>=10 && r<=12 && (r-10)*2+c==beats.division;
+  }
+  const char* beatText(int r,int c) const {
+    static char line[52];
+    if (r==2) {
+      char bpm[24];
+      snprintf(bpm,sizeof(bpm),"%s%.*f BPM",beats.estimate ? "~":"",
+               beats.music.milliBpm%1000 ? 2:0,beats.music.milliBpm/1000.);
+      if (!beats.valid()) snprintf(line,sizeof(line),"%s",bpm);
+      else snprintf(line,sizeof(line),"%s  Chop %d/%d",bpm,selected+1,beats.count);
+      return line;
+    }
+    if (r==3) {
+      if (beats.count>BeatChop::limit) return "Over 128 - longer or trim";
+      if (!beats.valid()) return "Too short - use smaller";
+      if (beats.edited) return "Cuts adjusted";
+      if (beats.smart) snprintf(line,sizeof(line),"%d cuts moved%s",beats.aligned,beats.pickup ? " + pickup":"");
+      else if (beats.pickup) return "Chop 1 is the pickup";
+      else if (beats.division==beats.suggestion)
+        snprintf(line,sizeof(line),"Suggested  %s",BeatChop::labels[beats.suggestion]);
+      else return "Tap to hear / Drag cuts";
+      return line;
+    }
+    if (r>=10 && r<=12) return BeatChop::labels[(r-10)*2+c];
+    if (r==13) return c ? "Smart Beat":"Beat";
+    if (r==14) return c ? "Cancel":beats.valid() ? "Apply":"";
+    return "";
+  }
   void detect(const InstrumentSample& s,int value) {
     level=std::clamp(value,0,100);
     pending=s;
@@ -25,7 +72,7 @@ struct ChopEditor {
     return cut;
   }
   const InstrumentSample& region(const InstrumentSample& s) const {
-    return mode==trim && pending.data==s.data ? pending:s;
+    return staged() && pending.data==s.data ? pending:s;
   }
   void follow(const InstrumentSample& s) const {
     if (audition) {
@@ -48,7 +95,7 @@ struct ChopEditor {
   }
   void toggleLoop(const InstrumentSample& s) {
     repeat=!repeat;
-    const auto& value=mode==threshold ? pending:region(s);
+    const auto& value=region(s);
     if (singleChop && repeat && audition && editorPreviewFrame(s.data)>=0) {
       auto cut=part(value);
       silence();
@@ -111,6 +158,7 @@ struct ChopEditor {
     touchInvalidate();
   }
   const char* text(const InstrumentSample& s,int r,int c) const {
+    if (mode==beatChop) return beatText(r,c);
     if (mode==threshold) {
       if (r==3) return number("Chops   %d",sampleSliceBoundCount(&pending));
       if (r==10) return number("Threshold    %d%%",level);
@@ -155,7 +203,7 @@ struct ChopEditor {
     if (r<10 || r>12) return "";
     int i=(r-10)*2+c;
     static const char* labels[][6]={
-      {},{"","","Equal","Threshold","Lazy","Manual"},
+      {},{"Beat","Smart Beat","Equal","Threshold","Lazy","Manual"},
       {},
       {"4","8","16","32","64","128"},
       {},
@@ -169,7 +217,7 @@ struct ChopEditor {
     if (full || mode==trim) { play(s); return; }
     silence();
     singleChop=s.slice!=0;
-    if (singleChop && (repeat || mode==threshold)) {
+    if (singleChop && (repeat || mode==threshold || mode==beatChop)) {
       auto cut=part(s);
       audition=playEditorRegion(&cut,repeat);
       touchInvalidate();
@@ -204,11 +252,35 @@ struct ChopEditor {
     selected=0;
     for (int i=1;i<sampleDecodeSliceCount(s.slice);++i)
       if (boundary(s,i)<=frame) selected=i;
-    if (mode==threshold) touchDraftMarkers(s,selected);
+    if (mode==threshold || mode==beatChop) touchDraftMarkers(s,selected);
     else touchChopRedraw(selected);
     preview(s);
   }
   void tap(InstrumentSample& s,int r,int c) {
+    if (mode==beatChop) {
+      if (r>=10 && r<=12) {
+        int i=(r-10)*2+c;
+        if (i!=beats.division) setBeat(s,i,beats.smart);
+      } else if (r==13 && bool(c)!=beats.smart) setBeat(s,beats.division,c);
+      else if (r==14 && (c || beats.valid())) {
+        silence();
+        singleChop=false;
+        selected=0;
+        if (c || pending.data!=s.data || source::identity(s)!=beats.music.source) {
+          mode=home;
+          touchChopRedraw(0);
+          if (!c) screenMessage(MESSAGE_TIME,"Sample changed");
+        } else {
+          remember(s);
+          s.slice=pending.slice;
+          s.stretchMode=0;
+          std::memcpy(s.sliceBounds,pending.sliceBounds,sizeof(s.sliceBounds));
+          mode=closed;
+          changed(s);
+        }
+      }
+      return;
+    }
     if (mode==threshold) {
       if (r!=12) return;
       if (!c && sampleSliceBoundCount(&pending)<2) {
@@ -279,7 +351,12 @@ struct ChopEditor {
     if (r<10 || r>12) return;
     int i=(r-10)*2+c;
     if (mode==home) {
-      if (i<2) return;
+      if (i<2) {
+        auto info=source::library.get(cInstrument,s);
+        if (info.data.milliBpm) startBeat(s,info,i);
+        else openSampleMusic(i);
+        return;
+      }
       silence();
       mode=Mode(i+1);
       if (mode==threshold) {
