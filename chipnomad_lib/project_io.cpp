@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 33.0") == 0) {
+    if (strcmp(version, " 34.0") == 0) {
+      projectFileVersion = 34;
+    } else if (strcmp(version, " 33.0") == 0) {
       projectFileVersion = 33;
     } else if (strcmp(version, " 32.0") == 0) {
       projectFileVersion = 32;
@@ -1676,9 +1678,41 @@ static int projectLoadInternal(FILE* file, Project* project) {
   }
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
-    bool hasVelocityMode=false;
+    bool hasVelocityMode=false,hasPitchMode=false;
+    auto readField=[](const char*& text,unsigned limit,uint8_t& value) {
+      if (*text!=' ' || text[1]<'0' || text[1]>'9' || unsigned(text[1]-'0')>limit) return false;
+      value=uint8_t(text[1]-'0');
+      text+=2;
+      return true;
+    };
+    auto readKey=[](const char*& text,EvolveKey& key) {
+      unsigned values[3]{};
+      for (auto& field:values) {
+        if (*text!=' ') return false;
+        ++text;
+        const size_t digits=strspn(text,"0123456789");
+        if (!digits || digits>4) return false;
+        field=unsigned(strtoul(text,nullptr,10));
+        text+=digits;
+      }
+      if (values[0]>=12 || values[1]>EvolveKey::Custom) return false;
+      key={uint8_t(values[0]),uint8_t(values[1]),uint16_t(values[2])};
+      return key.valid();
+    };
+    if (projectFileVersion>=34) {
+      line=peekLine(file);
+      const char* data=line && !strncmp(line,"## AMBR key ",12) ? line+11:nullptr;
+      if (!data || !readKey(data,p.grooveSettings.pitchKey) || *data) {
+        snprintf(projectFileError,40,"Invalid Evolve project key");
+        projectFree(&p);
+        return 1;
+      }
+      consumeLine(file);
+    }
     while ((line=peekLine(file)) && !strncmp(line,"## AMBR evolve ",15)) {
       uint8_t velocityMode=EvolveSettings::Classic,mode=0,side=0,beats=0;
+      uint8_t pitchMode=0,ownKey=0;
+      EvolveKey pitchKey{};
       unsigned index,v,d,r,seed,words[4],timing=0,activity=0,follow=0,start=0;
       unsigned pitch=0,direction=0,semitones=0;
       unsigned memory=0,healing=0;
@@ -1743,6 +1777,12 @@ static int projectLoadInternal(FILE* file, Project* project) {
             hasWideTiming|=mode!=0;
             tail+=6;
           }
+          if (projectFileVersion>=34) {
+            if (!readField(tail,EvolveSettings::Together,pitchMode) || !readField(tail,1,ownKey) ||
+                !readKey(tail,pitchKey) || (!pitch && pitchMode) || (!pitchMode && ownKey) ||
+                (!ownKey && pitchKey!=EvolveKey{})) break;
+            hasPitchMode|=pitchMode!=0;
+          }
           if (projectFileVersion>=30) {
             // Memory and Healing are present on every v30 Evolve line.
             // Only a frozen Memory has a packed byte for every source row.
@@ -1796,7 +1836,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               uint8_t(v),uint8_t(d),uint8_t(r),0,uint8_t(timing),uint8_t(activity),uint8_t(follow),
                               uint8_t(frozen),uint8_t(start),frozenTick,
                               uint16_t(pitch),uint8_t(direction),uint8_t(semitones),
-                              uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats};
+                              uint8_t(memory),uint8_t(healing),{},velocityMode,mode,side,beats,pitchMode,ownKey,pitchKey};
       bool valid=settings.any();
       for (int i=0;i<PHRASE_STEPS;++i) {
         if (held[i]>240 || (held[i] && !settings.selected(i))) valid=false;
@@ -1813,6 +1853,8 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==26 && !hasStart) || (projectFileVersion==27 && !hasPitch) ||
         (projectFileVersion==30 && !hasMemory) || (projectFileVersion==32 && !hasVelocityMode) ||
         (projectFileVersion==33 && !hasWideTiming) ||
+        (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
+        (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
       snprintf(projectFileError,40,"Invalid Evolve settings");
       projectFree(&p);
@@ -2507,6 +2549,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
   for (const auto& ph:project->phrases) {
     if (format<32 && ph.evolve.velocity && ph.evolve.velocityMode && ph.evolve.any()) { format=32; break; }
   }
+  if (project->grooveSettings.pitchKey!=EvolveKey{}) format=34;
+  for (const auto& ph:project->phrases)
+    if (ph.evolve.pitchCents && ph.evolve.pitchMode && ph.evolve.any()) { format=34; break; }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2642,6 +2687,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
     const auto& link=gs.links[i];
     if (link.source) fprintf(file,"## AMBR follow %d %d %d\n",i,link.source,link.percent);
   }
+  if (format>=34) {
+    const auto key=gs.pitchKey;
+    fprintf(file,"## AMBR key %u %u %u\n",unsigned(key.root),unsigned(key.scale),unsigned(key.mask));
+  }
   if (format>=20) for (int i=0;i<PROJECT_MAX_PHRASES;++i) {
     const auto& e=project->phrases[i].evolve;
     if (e.enabled() && e.any()) {
@@ -2657,6 +2706,13 @@ static int projectSaveInternal(FILE* file, Project* project) {
       if (format>=32) fprintf(file," %u",e.velocity ? unsigned(e.velocityMode):0u);
       if (format>=33) fprintf(file," %u %u %u",e.timing ? unsigned(e.timingMode):0u,
         e.timing ? unsigned(e.timingDirection):0u,e.timing ? unsigned(e.timingBeats):0u);
+      if (format>=34) {
+        const unsigned mode=e.pitchCents ? e.pitchMode:0;
+        const bool local=mode && e.ownKey;
+        const auto key=local ? e.pitchKey:EvolveKey{};
+        fprintf(file," %u %u %u %u %u",mode,unsigned(local),unsigned(key.root),
+                unsigned(key.scale),unsigned(key.mask));
+      }
       if (format>=30) {
         fprintf(file," %u %u",unsigned(e.memory),e.memory ? unsigned(e.healing):0u);
         if (e.memory && e.frozen) {

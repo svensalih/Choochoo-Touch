@@ -583,6 +583,7 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);
+    if (id>=EvolvePanel::PitchPattern && id<=EvolvePanel::KeyHint) return pitchKeyFocus(id,c);
     return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
       (id==EvolvePanel::Motion && batch.evolveMode==(c+1)%4) ||
       (id==EvolvePanel::TimePattern && batch.timingMode==c+1) ||

@@ -152,11 +152,13 @@ struct EvolvePanel {
   enum Action {
     Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
-    Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division, Pick // Pick + parameter ID
+    Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
+    PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
+    ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, KeyHint, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
-  bool picking=false,classic=false;
+  bool picking=false,classic=false,keyOpen=false;
   void append(int action) {
     if (size<capacity) actions[size++]=action;
   }
@@ -170,6 +172,9 @@ struct EvolvePanel {
     switch (action(row)) {
     case -1: return 0;
     case Motion: return classic ? 4:3;
+    case RootA: case RootB: case CustomA: case CustomB: return 6;
+    case KeyScope: case ScalesC: return 2;
+    case ScalesA: case ScalesB: case PitchPattern: case PitchPattern2:
     case TimePattern: case TimeSide: return 3;
     case TimePattern2: return classic ? 3:2;
     case TimeUnit: return 2;

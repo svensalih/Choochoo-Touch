@@ -1,6 +1,10 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 29 · Separat testgren
+Android · 0.3.0 Preview 30 · Separat testgren
+
+## Preview 30 • Evolve Pitch
+
+Fem rörelser, skala från Project Key eller ett lokalt val för frasen. Custom redigeras direkt på tonnamnen. [Användarguiden](docs/AMBR_EVOLVE.md#pitch) visar hur du når en bestämd ton från en inspelad grundton. [Telefonprov](TESTING.md) för spelkänsla, tonart, chops och äldre projekt återstår. Nästa planerade område är Sample Start.
 
 ## Preview 29 • Root Note
 
@@ -18,11 +22,11 @@ I [Evolve](docs/AMBR_EVOLVE.md) finns nu Rotate, Wander och Random. Classic beh�
 
 Ny fras börjar neutralt. Androids gestmarginal används för reglagen. Valda anslag räknas vid öppning och partiella urval märks i listan och vid värdet. Prova främst ändlägen och en sparad fras från 25a.
 
-## Evolve • efter Preview 29
+## Evolve • efter Preview 30
 
 Invänta nytt klartecken och rekommendera nivå före nästa uppdatering. Utvärdera särskilt Timing på telefon, tillsammans med Velocity, snabba loopar, Drive, Swing och Drift. Kontrollera hur reglagen upplevs, om anslag som byter ordning hörs tydligt och hur kollisioner låter. Granska övriga horisontella reglage separat.
 
-### Evolve → Pitch • planerat för Preview 30
+### Evolve → Pitch • infört i Preview 30
 
 Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both. Visa skala och rörelsemönster när användaren trycker på Pitch. Ändringar ska höras från nästa berörda anslag.
 
@@ -39,7 +43,7 @@ Behåll dagens tonhöjdsområde, Cents, Semi och riktningarna Up, Down och Both.
 | Wave | Låt en stigande och fallande rörelse passera genom noterna i frasordning. |
 | Together | Transponera alla lika mycket. Välj ett gemensamt intervall som fungerar för alla toner eller visa att ett sådant saknas. |
 
-**Verifiera före integration.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
+**Kvar att utvärdera på telefon.** Prova Auto Detect med kända bas- och pianotoner, ostämda ljud, tystnad och ackord. Kontrollera oktavfel, manuella rättelser och avbruten analys vid samplebyte. Testa alla fem mönster med Custom och transponering i Chain. Byt projekttonart med två ärvande fraser och ett lokalt undantag. Kontrollera att chopnumret bevaras, att Freeze och Save as Phrase återger valda toner samt att projekt och instrument kan sparas och öppnas med rätt inställningar.
 
 ### Evolve → Sample Start • planerat
 

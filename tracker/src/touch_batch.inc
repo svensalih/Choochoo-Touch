@@ -57,6 +57,8 @@ static bool originalBatch() {
       e.memory==next.memory && e.healing==next.healing &&
       !memcmp(e.heldLoad,next.heldLoad,sizeof(e.heldLoad)) &&
       e.pitchDirection==next.pitchDirection && e.semitones==next.semitones &&
+      e.pitchMode==next.pitchMode && e.ownKey==next.ownKey && e.pitchKey==next.pitchKey &&
+      (!batch.updateKey() || chipnomadState->project.grooveSettings.pitchKey==batch.projectKey) &&
       e.startMs==next.startMs && e.velocity==next.velocity && e.velocityMode==next.velocityMode && e.timing==next.timing &&
       e.timingMode==next.timingMode && e.timingDirection==next.timingDirection && e.timingBeats==next.timingBeats &&
       e.frozen==next.frozen && e.frozenTick==next.frozenTick &&
@@ -224,6 +226,12 @@ struct RhythmControl {
     if (evolveMenu) {
       batch.evolveBypass=false;
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
+      if (finish && field==&batch.evolvePitch && !v) {
+        batch.pitchMode=EvolveSettings::Turn;
+        batch.localKey=false;
+        batch.projectKey=chipnomadState->project.grooveSettings.pitchKey;
+        evolvePanel.keyOpen=false;
+      }
       if (finish && field==&batch.evolveTiming && !v) {
         batch.timingMode=EvolveSettings::Turn;
         batch.timingSide=batch.timingBeats=0;
@@ -308,7 +316,7 @@ struct EvolveParameter {
 };
 static constexpr EvolveParameter evolveParameters[]={
   {EvolvePanel::Velocity,"+ Velocity",Batch::defaultVelocity}, {EvolvePanel::Timing,"+ Timing",10},
-  {EvolvePanel::Pitch,"+ Pitch",100}, {EvolvePanel::Start,"+ Sample Start",10},
+  {EvolvePanel::Pitch,"+ Pitch",500}, {EvolvePanel::Start,"+ Sample Start",10},
   {EvolvePanel::Activity,"+ Activity",50}, {EvolvePanel::Memory,"+ Memory",60}
 };
 static bool canAddEvolve(int id) {
@@ -322,12 +330,16 @@ static bool canAddEvolve(int id) {
   if (id==EvolvePanel::Pitch) return batch.evolvePitches>0;
   return batch.evolveReachable>0;
 }
+#include "touch_pitch_key.inc"
 static void layoutEvolve() {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
   panel.size=0;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
   const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
+  const bool showPitch=panel.detail==E::Pitch && batch.evolvePitch;
+  if (!showPitch) panel.keyOpen=false;
+  if (panel.keyOpen) { layoutPitchKey(panel); return; }
   panel.append(E::Title);
   // Follow is always available on Activity. Keep its shortcut on Velocity
   // whenever the extra row fits above the transport.
@@ -346,7 +358,12 @@ static void layoutEvolve() {
       panel.append(E::TimeUnit);
       if (batch.timingBeats) panel.append(E::Division);
     }
-    if (id==E::Pitch) panel.append(E::Direction);
+    if (id==E::Pitch) {
+      panel.append(E::PitchPattern);
+      panel.append(E::PitchPattern2);
+      panel.append(E::Direction);
+      panel.append(E::PitchKey);
+    }
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
     if ((id==E::Activity || (id==E::Velocity && shortcut)) && batch.canFollowVelocity()) panel.append(E::Order);
   };
@@ -356,7 +373,8 @@ static void layoutEvolve() {
     if (control.field && control.value()) {
       // Expanded Timing borrows the other parameter rows. Tap the name
       // again to restore the complete list without closing the editor.
-      if (!showTiming || param.id==E::Timing) appendControl(param.id);
+      if ((!showTiming || param.id==E::Timing) && (!showPitch || param.id==E::Pitch))
+        appendControl(param.id);
     }
     else if (canAddEvolve(param.id)) add=true;
   }
@@ -392,7 +410,7 @@ static void layoutEvolve() {
 static const char* evolveHint(int row) {
   switch (row) {
   case 1: return batch.evolveStarts ? "Skip attack":"Use Speed 100%";
-  case 2: return batch.evolvePitches ? "Tune each hit":"Use Speed 100%";
+  case 2: return pitchHint();
   case 3:
     switch (batch.evolveMode) {
     case EvolveSettings::Rotate: return "Shift accents";
@@ -525,10 +543,12 @@ static const char* batchText(int r,int c) {
       const auto& now=status.evolve[batchTrack];
       return number(now.returning ? "Returning  %d %%":"Progress  %d %%",now.percent);
     }
+    case EvolvePanel::PitchPattern:
     case EvolvePanel::TimePattern: {
       constexpr const char* modes[]={"Rotate","Random","Wander"};
       return modes[c];
     }
+    case EvolvePanel::PitchPattern2:
     case EvolvePanel::TimePattern2: {
       constexpr const char* modes[]={"Wave","Together","Classic"};
       return modes[c];
@@ -599,6 +619,8 @@ static const char* batchText(int r,int c) {
       return batch.evolveBypass ? "Bypassed":"Bypass";
     case 13:
       if (!batch.evolveOn()) return "Apply off";
+      if (batch.updateKey() && batch.projectKey!=chipnomadState->project.grooveSettings.pitchKey)
+        return "Apply project key + phrase";
       if (batch.evolveReplacing) return "Apply new selection";
       if (batch.evolveShared) return "Apply to shared phrase";
       return number("Apply to Phrase %d",batchPhrase);
@@ -816,6 +838,7 @@ static const char* batchText(int r,int c) {
 static const char* evolveCell(int physical,int c) {
   using E=EvolvePanel;
   const int id=evolvePanel.action(physical);
+  if (id>=E::PitchKey && id<=E::KeyHint) return pitchKeyText(id,c);
   if (id==E::Add) return evolvePanel.picking ? "Close list":"+ Parameter";
   if (id==E::Help) return c ? "Remove":evolveHint(evolvePanel.detail);
   const int paramId=id>=E::Pick ? id-E::Pick:id;
@@ -933,7 +956,7 @@ static void batchTap(int r,int c) {
       touchInvalidate();
     } else if (r==11 && canSaveEvolvedPhrase()) {
       if (batchSong!=*pSongRow || batchBar!=*pChainRow) { cancelBatch(); return; }
-      const auto result=saveEvolvedPhrase(p,batchSong,batchTrack,batchBar,batchPhrase,batch.evolveValues(false));
+      const auto result=saveEvolvedPhrase(p,batchSong,batchTrack,batchBar,batchPhrase,batch.evolveValues(false),&batch.projectKey);
       if (result!=UniqueResult::changed) {
         screenMessage(MESSAGE_TIME,result==UniqueResult::noChain ? "No free chain":
           result==UniqueResult::noPhrase ? "No free phrase":
@@ -1088,6 +1111,8 @@ static void evolveTap(int physical,int c) {
   if (id==E::Add) {
     evolvePanel.detail=0;
     evolvePanel.picking=!evolvePanel.picking;
+  } else if (id>=E::PitchPattern && id<=E::KeyHint) {
+    pitchKeyTap(id,c);
   } else if (id>=E::TimePattern && id<=E::Division) {
     if (id==E::TimePattern || id==E::TimePattern2) {
       const int mode=id==E::TimePattern ? c+1:(c+4)%6;
@@ -1113,6 +1138,7 @@ static void evolveTap(int physical,int c) {
     for (auto param:evolveParameters) if (id==E::Pick+param.id && canAddEvolve(param.id)) {
       evolvePanel.picking=false;
       evolvePanel.detail=param.id;
+      if (param.id==E::Pitch) batch.evolveSemitones=true;
       rhythmControl(param.id).set(param.initial);
       return;
     }

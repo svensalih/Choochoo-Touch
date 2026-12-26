@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 30
+
+## Evolve Pitch
+
+**Tonart.** EvolveKey har en grundton från C till B, ett skalval och tolv intervallbitar i Custom. Bit n anger n halvtoner från grundtonen. Project Key ligger i GrooveSettings så ljudtråden får en sammanhängande ögonblicksbild av tonart och fras via RhythmPreview. Värdet styr enbart de nya Pitch-rörelserna. Ursprungsprojektets spelkvantisering och Note Lock behåller sina inställningar.
+
+**Redigering.** touch_pitch_key.inc använder samma rader för text, träffytor och markeringar. This Phrase börjar med en kopia av projekttonarten. Inherit släpper undantaget. Bypass använder sparad projekttonart vid jämförelse. Cancel återpublicerar projektet. Apply fångar både fras och ändrad GrooveSettings i samma historiksteg. Save as Phrase räknar från utkastet men lämnar projekttonarten och källfrasen orörda.
+
+**Ljud.** phrase_pitch.h förbereder tillåtna intervall för de valda, nåbara anslagen. För ett känt Root Note utgår beräkningen från grundton, samplets stämning, radens fasta Pitch och den vanliga notens höjd efter transponering och eventuell spelkvantisering. SPT ersätter instrumentets och notens stämning. Chopnumret bidrar aldrig till tonhöjden. Utan Root Note avser skalans intervall den aktuella tonen. Den fasta masken med 25 kandidater täcker en oktav åt varje håll med en gemensam finjustering per rad. Together använder snittet av mängderna. Saknas en giltig förflyttning behålls befintlig ton. Gränserna gäller även efter en sparad förskjutning.
+
+**Tid.** EvolveGroup gör om tonvalet vid nytt utkast, frasbyte, ändrad transponering eller ändrad spelkvantisering. Varje anslag använder den aktuella förflyttningen. Beräkningen använder fasta arrayer, frasens seed, rad och cykel. Wander i en skala rekonstruerar högst tolv steg mellan närliggande kandidater. Freeze sparar tidpunkten. renderFrozenPhrase använder samma funktion för att skriva fasta centvärden efter val av slice i kopian.
+
+**Filformat.** CCT 34 lägger en obligatorisk rad `## AMBR key root scale mask` efter spårkopplingarna och fem fält före Memory på varje Evolve-rad. Fälten anger rörelse 0–5, lokal tonart 0–1, grundton 0–11, skala 0–7 och mask 0–4095. Endast Custom har en mask skild från noll. Ärvande rader har nollor i de tre sista fälten. Läsaren validerar intervall och kombinationer innan projektet ersätts. Rörelse 0 är Classic. Äldre format används när inga nya rörelser eller ändrade projekttonarter behöver sparas. CNI är oförändrat.
+
 # AMBR 0.3.0 Preview 29
 
 ## Root Note

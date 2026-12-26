@@ -1,0 +1,113 @@
+// Inside Evolve. A project change travels with the rhythm preview and
+// shares one Apply/Cancel operation with the phrase.
+static const char* pitchNote(int index) {
+  static constexpr const char* names[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+  return names[index%12];
+}
+static const char* pitchScale(int index) {
+  static constexpr const char* names[]={"Free","Chromatic","Major","Minor","Major Pent","Minor Pent","Blues","Custom"};
+  return names[index];
+}
+static void layoutPitchKey(EvolvePanel& panel) {
+  using E=EvolvePanel;
+  panel.append(E::KeyBack);
+  panel.append(E::KeyScope);
+  panel.append(E::Inherit);
+  panel.append(E::RootA);
+  panel.append(E::RootB);
+  panel.append(E::ScalesA);
+  panel.append(E::ScalesB);
+  panel.append(E::ScalesC);
+  if (batch.selectedKey().scale==EvolveKey::Custom) {
+    panel.append(E::CustomLabel);
+    panel.append(E::CustomA);
+    panel.append(E::CustomB);
+  }
+  panel.append(E::KeyHint);
+  panel.append(E::Switches);
+  panel.append(E::Apply);
+  panel.append(E::Transport);
+}
+static const char* pitchHint() {
+  if (!batch.evolvePitches) return "Use Speed 100%";
+  if (!batch.pitchMode) return "Classic tuning";
+  if (!batch.selectedKey().scale) return "Free pitch";
+  auto& p=chipnomadState->project;
+  const auto draft=batch.evolveValues(false);
+  const int transpose=barValue(p,p.song[batchSong][batchTrack],batchBar,true);
+  EvolveGroup hits;
+  hits.prepare(p,batchPhrase,draft,transpose,&batch.projectKey,batchTrack);
+  const auto& plan=hits.pitch;
+  if (plan.blocked && plan.together) return "No common shift";
+  if (plan.blocked==hits.pitchCount) return "No target in range";
+  if (plan.blocked) return number("%d out of range",plan.blocked);
+  if (plan.relative==hits.pitchCount) return "Relative (no root)";
+  if (plan.relative) return number("%d without root",plan.relative);
+  return "In scale";
+}
+static unsigned pitchBit(const EvolveKey& key,int note) {
+  return 1u<<((note+12-key.root)%12);
+}
+static const char* pitchKeyText(int id,int c) {
+  using E=EvolvePanel;
+  static char buf[64];
+  const auto key=batch.selectedKey();
+  if (id==E::PitchKey || id==E::KeyBack) {
+    if (id==E::PitchKey && !batch.pitchMode) return "Classic   Free  >";
+    const char* label=id==E::KeyBack ? "< Pitch   Root":batch.localKey ? "Phrase":"Project Key";
+    if (id==E::PitchKey && !key.scale) return batch.localKey ? "Phrase   Free  >":"Project Key   Free  >";
+    snprintf(buf,sizeof(buf),"%s  %s %s%s",label,pitchNote(key.root),pitchScale(key.scale),
+             id==E::PitchKey ? "  >":"");
+    return buf;
+  }
+  if (id==E::KeyScope) return c ? "This Phrase":"Project Key";
+  if (id==E::Inherit) {
+    if (!batch.localKey) return "Shared by linked phrases";
+    const auto global=batch.projectKey;
+    snprintf(buf,sizeof(buf),"Inherit   %s %s",global.scale ? pitchNote(global.root):"",pitchScale(global.scale));
+    return buf;
+  }
+  if (id==E::KeyHint) return pitchHint();
+  if (id==E::CustomLabel) return "Allowed notes";
+  if (id>=E::ScalesA && id<=E::ScalesC) return pitchScale(3*(id-E::ScalesA)+c);
+  return pitchNote(c+6*(id==E::RootB || id==E::CustomB));
+}
+static bool pitchKeyFocus(int id,int c) {
+  using E=EvolvePanel;
+  const auto key=batch.selectedKey();
+  if (id==E::PitchPattern) return batch.pitchMode==c+1;
+  if (id==E::PitchPattern2) return batch.pitchMode==(c+4)%6;
+  if (id==E::KeyScope) return c==int(batch.localKey);
+  if (id==E::RootA || id==E::RootB) return key.root==6*(id-E::RootA)+c;
+  if (id==E::CustomA || id==E::CustomB) return key.mask&pitchBit(key,6*(id-E::CustomA)+c);
+  return id>=E::ScalesA && id<=E::ScalesC && key.scale==3*(id-E::ScalesA)+c;
+}
+static void pitchKeyTap(int id,int c) {
+  using E=EvolvePanel;
+  if (id==E::PitchKey || id==E::KeyBack) { evolvePanel.keyOpen=id==E::PitchKey; return; }
+  if (id==E::PitchPattern || id==E::PitchPattern2) {
+    batch.pitchMode=id==E::PitchPattern ? c+1:(c+4)%6;
+    if (!batch.pitchMode) {
+      batch.localKey=false;
+      batch.projectKey=chipnomadState->project.grooveSettings.pitchKey;
+    }
+  } else if (id==E::KeyScope || (id==E::Inherit && batch.localKey)) {
+    batch.setScope(id==E::KeyScope && c);
+  } else {
+    auto& key=batch.selectedKey();
+    if (id==E::RootA || id==E::RootB) key.root=6*(id-E::RootA)+c;
+    else if (id>=E::ScalesA && id<=E::ScalesC) {
+      const auto next=3*(id-E::ScalesA)+c;
+      if (next==EvolveKey::Custom && key.scale!=EvolveKey::Custom) key.mask=key.scale ? key.degrees():1;
+      if (next!=EvolveKey::Custom) key.mask=0;
+      key.scale=uint8_t(next);
+    } else if (id==E::CustomA || id==E::CustomB) {
+      const auto toggled=key.mask^pitchBit(key,6*(id-E::CustomA)+c);
+      if (!toggled) { screenMessage(MESSAGE_TIME,"Keep at least one note"); return; }
+      key.mask=uint16_t(toggled);
+    } else return;
+    if (!batch.pitchMode) batch.pitchMode=EvolveSettings::Turn;
+  }
+  batch.evolveBypass=false;
+  rhythmDirty=true;
+}

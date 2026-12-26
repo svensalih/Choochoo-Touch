@@ -41,7 +41,11 @@ static const char* number(const char* fmt,int n) {
 static bool writeBatch(Batch& b,int) {
   ++commits;
   auto& p=chipnomadState->project;
-  if (b.op==BatchOp::evolve) { p.phrases[0].evolve=b.evolveValues(false); return true; }
+  if (b.op==BatchOp::evolve) {
+    if (b.updateKey()) p.grooveSettings.pitchKey=b.projectKey;
+    p.phrases[0].evolve=b.evolveValues(false);
+    return true;
+  }
   if (b.editsGroove()) b.setGroove(p.grooveSettings,track);
   else b.apply(p.phrases[0].rows,p.pitchTable.length);
   return true;
@@ -1513,5 +1517,93 @@ TEST_CASE_FIXTURE(EvolveEditor,"Evolve Timing mode, direction, unit and presets 
   tap(E::Transport,2);
   CHECK(ph.evolve.timingMode==EvolveSettings::Together);
   CHECK(ph.evolve.timing==5);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Evolve Pitch key editor previews, inherits, cancels and applies both scopes once") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& a=inst.chip.sample;
+  a.sampleRate=48000;
+  a.frameCount=8192;
+  a.data=static_cast<int16_t*>(calloc(a.frameCount,sizeof(int16_t)));
+  auto& ph=p.phrases[0];
+  ph.rows[0].instrument=0;
+  batch.mask=1;
+  auto tap=[](int id,int c=0) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    REQUIRE(c<evolvePanel.columns(row));
+    evolveTap(row,c);
+  };
+  auto start=[&] {
+    openBatch(int(BatchOp::evolve));
+    tap(E::Add); tap(E::Pick+E::Pitch);
+    REQUIRE(batch.evolvePitch==500);
+    REQUIRE(batch.evolveSemitones);
+    for (int mode=1;mode<=5;++mode) {
+      tap(mode<=3 ? E::PitchPattern:E::PitchPattern2,(mode-1)%3);
+      CHECK(hear().phrase.evolve.pitchMode==mode);
+    }
+    tap(E::PitchKey);
+    tap(E::RootA,2);
+    tap(E::ScalesB,0);
+    const auto draft=hear();
+    CHECK(draft.groove.pitchKey.root==2);
+    CHECK(draft.groove.pitchKey.scale==EvolveKey::Minor);
+    CHECK_FALSE(draft.phrase.evolve.ownKey);
+    CHECK(std::string(pitchHint())=="Relative (no root)");
+    tap(E::KeyScope,1);
+    CHECK(batch.selectedKey()==draft.groove.pitchKey);
+    tap(E::ScalesA,0);
+    tap(E::RootB,1);
+    tap(E::ScalesC,1);
+    tap(E::CustomB,1); // Cannot remove the last allowed tone.
+    CHECK(batch.selectedKey().mask==1);
+    tap(E::CustomA,2);
+    CHECK(batch.selectedKey().mask==129);
+    CHECK(pitchKeyFocus(E::CustomA,2));
+    CHECK(pitchKeyFocus(E::CustomB,1));
+    CHECK(evolvePanel.size==15);
+    for (int w:{320,412,591,1080}) {
+      Surface grid{w,w*19/10,Page::batch};
+      for (int r=0;r<evolvePanel.size;++r) for (int c=0;c<grid.columnsAt(r);++c) {
+        const auto box=grid.bounds(r,c);
+        CHECK(*evolveCell(r,c)!='\0');
+        CHECK(grid.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+      }
+    }
+    tap(E::Switches);
+    CHECK(hear().groove.pitchKey==EvolveKey{});
+    tap(E::Switches);
+    CHECK(hear().phrase.evolve.ownKey==1);
+    CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+  };
+  start();
+  tap(E::Transport,2);
+  CHECK(commits==0);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+  start();
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  CHECK(ph.evolve.pitchKey.mask==129);
+  CHECK(ph.evolve.ownKey==1);
+  CHECK(p.grooveSettings.pitchKey.root==2);
+  openBatch(int(BatchOp::evolve));
+  CHECK(originalBatch());
+  REQUIRE(evolveNameGesture(E::Pitch,145,145,360,800,true,false));
+  tap(E::PitchKey);
+  tap(E::Inherit);
+  const auto linked=hear();
+  CHECK_FALSE(linked.phrase.evolve.ownKey);
+  CHECK(linked.phrase.evolve.key(linked.groove.pitchKey)==p.grooveSettings.pitchKey);
+  tap(E::KeyBack);
+  tap(E::Apply);
+  CHECK(commits==2);
+  CHECK_FALSE(ph.evolve.ownKey);
 }
 }

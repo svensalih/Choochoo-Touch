@@ -1,5 +1,6 @@
 #pragma once
 #include "project.h"
+#include "phrase_pitch.h"
 #include "synth/sample_voice.h"
 #include <algorithm>
 #include <cmath>
@@ -183,6 +184,7 @@ inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
   int phrase=-1;
+  PitchPlan pitch;
   int count=0,startCount=0,pitchCount=0,memoryCount=0;
   // Separate ordinals keep SLI from shifting Timing and Activity.
   int velocityCount=0,timingCount=0;
@@ -197,7 +199,8 @@ struct EvolveGroup {
   unsigned rankedCycle=~0u;
   uint16_t rankedSeed=0;
   uint8_t rankedVelocity=0,rankedMode=0;
-  void prepare(Project& project,int id,const EvolveSettings& settings) {
+  void prepare(Project& project,int id,const EvolveSettings& settings,int transpose=0,
+               const EvolveKey* projectKey=nullptr,int track=-1) {
     const auto& ph=project.phrases[id];
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
@@ -217,6 +220,13 @@ struct EvolveGroup {
       startPosition[i]=settings.startMs && sample ? ++startCount:0;
       memoryPosition[i]=settings.memory && sample ? ++memoryCount:0;
       if (position[i]) volume[i]=uint8_t(ph.rows[i].volume);
+    }
+    if (pitchCount && settings.pitchMode) {
+      const bool quantize=track>=0 && track<PROJECT_MAX_TRACKS && project.scaleApply &&
+        !project.scaleMode && (project.scaleTracksMask&(1u<<track)) && project.pitchTable.octaveSize==12;
+      pitch.build(project,id,settings,pitchPosition,transpose,projectKey ? *projectKey:project.grooveSettings.pitchKey,
+          quantize ? project.scaleRoot:0,quantize ? (project.scalePreset==scaleCustom ?
+          project.scaleCustomMask:scalePresetMask(project.scalePreset)):0);
     }
   }
   void prepare(Project& project,int id) { prepare(project,id,project.phrases[id].evolve); }
@@ -301,6 +311,67 @@ inline float evolveTimingMs(const EvolveSettings& e,const EvolveGroup& group,int
   return (early ? -size:size)*e.timing*(p+rate*p*(1.f-p));
 }
 
+// Walk through adjacent allowed destinations. Reconstruct at most twelve
+// moves from the seed so seeking, freezing and exporting agree exactly.
+inline int pitchWalk(const PitchTargets& t,uint32_t seed,float progress) {
+  int choices[25],n=0,at=0;
+  for (int i=0;i<25;++i) if (t.bits&(1u<<i)) {
+    choices[n]=t.interval(i);
+    if (std::abs(choices[n])<std::abs(choices[at])) at=n;
+    ++n;
+  }
+  if (n<2) return n ? choices[0]:0;
+  const int steps=int(progress*(6+(seed%7))+.5f);
+  for (int k=0;k<steps;++k) {
+    const int move=evolveHash(seed+0x9e3779b9u*unsigned(k))&1 ? 1:-1;
+    at+=at==0 ? 1:at==n-1 ? -1:move;
+  }
+  return choices[at];
+}
+
+inline int pitchMotion(const EvolveSettings& e,const EvolveGroup& group,int row,
+                       float progress,bool returning,unsigned cycle) {
+  using E=EvolveSettings;
+  const auto& targets=group.pitch.targets(row);
+  if (!targets.moves()) return 0;
+  const unsigned n=group.pitchCount,slot=group.pitchPosition[row]-1u;
+  const auto seed=evolveHash((uint32_t(row)+1)*0xb5297a4du+e.seed+cycle*0x85ebca6bu);
+  const bool both=e.pitchDirection==E::Both;
+  float shape=1.f;
+  switch (e.pitchMode) {
+    case E::Turn: {
+      unsigned place=(slot+n-cycle%n)%n;
+      shape=n==1 ? (both && (cycle&1) ? -1.f:1.f):
+        both ? 1.f-2.f*place/(n-1.f):1.f-float(place)/n;
+      break;
+    }
+    case E::Scatter: {
+      const float depth=(seed&65535u)/65535.f;
+      shape=both ? 2*depth-1.f:depth;
+      break;
+    }
+    case E::Roam:
+      if (targets.scaled) return pitchWalk(targets,seed,progress);
+      shape=wanderDepth(seed,returning ? 2.f-progress:progress);
+      if (both) shape=2*shape-1;
+      break;
+    case E::Wave:
+      shape=std::cos(6.28318530718f*((returning ? 2.f-progress:progress)-float(slot)/n));
+      if (!both) shape=(1.f+shape)*.5f;
+      break;
+    case E::Together: shape=both && (cycle&1) ? -1.f:1.f; break;
+  }
+  if (e.pitchDirection==E::Down) shape=-shape;
+  int goal=targets.nearest(int(std::lround(e.pitchCents*shape)));
+  // A sparse scale can have destinations on only one side of zero.
+  if (!goal && (e.pitchMode==E::Together || e.pitchMode==E::Scatter || n==1) && shape) {
+    goal=targets.nearest(shape<0 ? targets.low:targets.high);
+    if (!goal && both) goal=targets.nearest(shape<0 ? targets.high:targets.low);
+  }
+  const int unit=e.semitones && !targets.scaled ? 100:1;
+  return targets.nearest(unit*int(std::lround(goal*progress/unit)));
+}
+
 // Stable per source row, including Cycle repeats. No sequencer RNG draw or
 // rotation on recovery. Give the first two hits distinct, predictable depths.
 inline SampleStart evolveSampleStart(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
@@ -320,6 +391,7 @@ inline int evolvePitch(const EvolveSettings& e,const EvolveGroup& group,int row,
   bool returning;
   const float p=evolveProgress(e,ticks,returning);
   const auto cycle=evolveCycle(e,ticks);
+  if (e.pitchMode) return pitchMotion(e,group,row,p,returning,cycle);
   const auto key=evolveHash((uint32_t(row)+1u)*0xb5297a4du+e.seed+cycle*0x85ebca6bu);
   const bool down=e.pitchDirection==EvolveSettings::Down ||
     (e.pitchDirection==EvolveSettings::Both && (position<=2 ? (position-1+cycle)%2 : key&1u));
@@ -364,10 +436,11 @@ inline uint32_t evolveStartFrames(const Project& p,const PhraseRow& row,int tran
 
 // Evaluate the editor draft, which may have a different selection and settings
 // from the committed phrase. Only the reachable source rows are materialized.
-inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result,int transpose=0) {
+inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result,int transpose=0,
+                               const EvolveKey* key=nullptr,int track=-1) {
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
-  group.prepare(p,id,e);
+  group.prepare(p,id,e,transpose,key,track);
   if (!group.memoryCount && !group.pitchCount && !group.startCount &&
       !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity)) return false;
   result=p.phrases[id];

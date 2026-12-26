@@ -3643,3 +3643,257 @@ TEST_CASE("Evolve extended Timing high chops retain a half beat after Freeze, pr
   }
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch scale targets and frozen copies agree in every movement") {
+  using E=EvolveSettings;
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  for (int i:{0,2,4,6}) { hit(0,i,false); e.select(i,true); }
+  p.instruments[0].chip.sample.rootMidi=65;
+  p.instruments[0].transposeEnabled=1;
+  e.seed=23; e.pitchCents=1200; e.recovery=1;
+  for (int mode=1;mode<=5;++mode) for (int direction=0;direction<3;++direction)
+    for (int scale=0;scale<=7;++scale) for (int transpose:{-3,1}) {
+      CAPTURE(mode); CAPTURE(scale); CAPTURE(direction); CAPTURE(transpose);
+      auto& key=p.grooveSettings.pitchKey;
+      key={2,uint8_t(scale),uint16_t(scale==EvolveKey::Custom ? 129:0)};
+      e.pitchMode=mode; e.pitchDirection=direction;
+      EvolveGroup g;
+      g.prepare(p,0,e,transpose);
+      REQUIRE(g.pitchCount==4);
+      bool moved=false;
+      for (unsigned tick:{0u,37u,80u,96u,121u,202u,288u}) {
+        EvolveSettings frozen=e;
+        frozen.frozen=1; frozen.frozenTick=tick;
+        Phrase printed;
+        REQUIRE(renderFrozenPhrase(p,0,frozen,printed,transpose));
+        for (int i:{0,2,4,6}) {
+          const int cents=evolvePitch(e,g,i,tick);
+          moved|=cents!=0;
+          CHECK(printed.rows[i].dynamics.pitchCents==cents);
+          CHECK(printed.rows[i].note==48);
+          CHECK(ph.rows[i].dynamics.pitchCents==0);
+          CHECK(std::abs(cents)<=1200);
+          if (direction==E::Up) CHECK(cents>=0);
+          if (direction==E::Down) CHECK(cents<=0);
+          if (mode==E::Together) CHECK(cents==evolvePitch(e,g,0,tick));
+          if (scale) {
+            CHECK(cents%100==0);
+            CHECK((key.degrees()&(1u<<((65+transpose-key.root+cents/100)%12)))!=0);
+          }
+        }
+      }
+      CHECK(moved);
+    }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch honors the actual sample, local override, sparse keys and shared interval") {
+  using E=EvolveSettings;
+  hit(0,0,false); hit(0,1,false);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.pitchCents=700; e.pitchMode=E::Together;
+  e.select(0,true); e.select(1,true);
+  ph.rows[1].note=50;
+  auto& a=p.instruments[0].chip.sample;
+  a.rootMidi=60;
+  p.grooveSettings.pitchKey={0,EvolveKey::Custom,1};
+  EvolveGroup g;
+  g.prepare(p,0);
+  CHECK(g.pitch.blocked==2);
+  CHECK(evolvePitch(e,g,0,96)==0);
+  CHECK(evolvePitch(e,g,1,96)==0);
+  e.ownKey=1; e.pitchKey={0,EvolveKey::Major,0};
+  g.prepare(p,0);
+  CHECK(evolvePitch(e,g,0,96)==700);
+  CHECK(evolvePitch(e,g,1,96)==700);
+  e.pitchKey={};
+  g.prepare(p,0);
+  CHECK(evolvePitch(e,g,0,48)==350);
+  e.ownKey=0; e.pitchMode=E::Turn;
+  a.fineTune=25;
+  ph.rows[0].dynamics.pitchCents=20;
+  ph.rows[1].fx[0]={fxSPT,uint8_t(-3)};
+  g.prepare(p,0);
+  CHECK(evolvePitch(e,g,0,96)==-45);
+  CHECK(evolvePitch(e,g,1,96)==300);
+  a.rootMidi=0;
+  p.grooveSettings.pitchKey={5,EvolveKey::Custom,1<<4};
+  g.prepare(p,0);
+  CHECK(g.pitch.relative==2);
+  CHECK(evolvePitch(e,g,0,96)==400);
+  CHECK(evolvePitch(e,g,1,96)==400);
+  ph.rows[0].dynamics.pitchCents=1000;
+  g.prepare(p,0);
+  CHECK(evolvePitch(e,g,0,96)==0);
+  CHECK(g.pitch.blocked==1);
+  e.pitchMode=E::Legacy;
+  g.prepare(p,0);
+  CHECK(evolvePitch(e,g,0,96)==700);
+}
+
+TEST_CASE("Evolve Pitch live and printed audio reaches G from F with Chain transpose or chop 128") {
+  for (bool copy:{false,true}) for (bool chop:{false,true}) {
+    CAPTURE(copy); CAPTURE(chop);
+    EvolveRig x;
+    x.hit(0,0,false);
+    auto& p=x.p;
+    auto& inst=p.instruments[0];
+    auto& a=inst.chip.sample;
+    auto& row=p.phrases[0].rows[0];
+    auto& e=p.phrases[0].evolve;
+    inst.transposeEnabled=1;
+    p.chains[0].rows[0].transpose=1;
+    a.rootMidi=65;
+    e.pitchMode=EvolveSettings::Together; e.pitchDirection=EvolveSettings::Up;
+    e.pitchCents=700; e.frozen=1; e.frozenTick=96; e.select(0,true);
+    int first=0;
+    if (chop) {
+      a.slice=sampleEncodeSlice(sliceModeLazy,128);
+      for (int i=0;i<128;++i) a.sliceBounds[i]=i*3;
+      REQUIRE(touch::writeChop(row,127,0,p.pitchTable.length));
+      first=381;
+    }
+    const EvolveKey key{0,EvolveKey::Custom,1<<7};
+    if (copy) {
+      REQUIRE(touch::saveEvolvedPhrase(p,0,0,0,0,e,&key)==touch::UniqueResult::changed);
+      const auto& d=p.phrases[p.chains[0].rows[0].phrase].rows[0];
+      CHECK(d.dynamics.pitchCents==(chop ? 200:100));
+      CHECK(d.note==row.note);
+      CHECK(d.fx[0].value==row.fx[0].value);
+      CHECK(p.grooveSettings.pitchKey.scale==0);
+    } else p.grooveSettings.pitchKey=key;
+    x.begin();
+    float stereo[128]{};
+    REQUIRE(chipnomadRender(x.s.get(),stereo,64)==64);
+    CHECK(x.s->sampleVoices[0][0]->playbackFrame()==doctest::Approx(first+64*std::exp2(2./12.)));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch project preview retunes linked hits on the next attack and leaves local keys alone") {
+  for (int id:{0,1}) {
+    auto& e=p.phrases[id].evolve;
+    for (int i:{0,1,2}) { hit(id,i,false); e.select(i,true); }
+    e.pitchMode=EvolveSettings::Together; e.pitchDirection=EvolveSettings::Up;
+    e.pitchCents=700; e.frozen=1; e.frozenTick=96;
+    if (id) { e.ownKey=1; e.pitchKey={5,EvolveKey::Custom,1}; }
+  }
+  p.instruments[0].chip.sample.rootMidi=60;
+  p.grooveSettings.pitchKey={2,EvolveKey::Custom,1};
+  begin();
+  float audio[128]{};
+  REQUIRE(chipnomadRender(s.get(),audio,64)==64);
+  auto check=[&](int global) {
+    CHECK(s->sampleVoices[0][0]->playbackFrame()==doctest::Approx(64*std::exp2(global/12.)));
+    CHECK(s->sampleVoices[1][0]->playbackFrame()==doctest::Approx(64*std::exp2(5./12.)));
+  };
+  check(2);
+  auto preview=p.grooveSettings;
+  preview.pitchKey.root=7;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),1,p.phrases[1],preview));
+  ticks(6); check(7);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),1,p.phrases[1],p.grooveSettings));
+  ticks(6); check(2);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch CCT 34 validates both keys, custom masks and legacy downgrade") {
+  const char* path="build/tests/pitch34.cct";
+  EvolveRig other;
+  hit(0,0,false); hit(1,0);
+  auto& e=p.phrases[0].evolve;
+  e.select(0,true); e.pitchCents=700;
+  e.ownKey=1; e.pitchKey={5,EvolveKey::Custom,129};
+  p.grooveSettings.pitchKey={2,EvolveKey::Minor,0};
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  for (int mode=1;mode<=5;++mode) {
+    e.pitchMode=mode;
+    auto text=save();
+    CHECK(text.find("Module 34.0")!=std::string::npos);
+    CHECK(other.p.grooveSettings.pitchKey==p.grooveSettings.pitchKey);
+    auto& loaded=other.p.phrases[0].evolve;
+    CHECK(loaded.pitchMode==mode);
+    CHECK(loaded.ownKey==1);
+    CHECK(loaded.pitchKey==e.pitchKey);
+    CHECK(other.p.phrases[1].evolve.pitchMode==0);
+    auto reject=[&](std::string from,std::string bad) {
+      const auto at=text.find(from);
+      REQUIRE(at!=std::string::npos);
+      auto broken=text;
+      broken.replace(at,from.size(),bad);
+      std::ofstream(path,std::ios::binary)<<broken;
+      CHECK(projectLoad(&other.p,path)!=0);
+      CHECK(loaded.pitchMode==mode);
+      CHECK(loaded.pitchKey==e.pitchKey);
+    };
+    for (const char* bad:{"12 3 0","2 7 0","0 8 0","2 3 1","2 3 -1","2 3 0 1"})
+      reject("## AMBR key 2 3 0",std::string("## AMBR key ")+bad);
+    for (const char* bad:{"6 1 5 7 129","1 0 5 7 129","0 1 5 7 129","1 1 5 7 0","1 1 5 7 4096"})
+      reject(" "+std::to_string(mode)+" 1 5 7 129 ",std::string(" ")+bad+" ");
+  }
+  e.pitchMode=0; e.ownKey=0; e.pitchKey={};
+  CHECK(save().find("Module 34.0")!=std::string::npos);
+  p.grooveSettings.pitchKey={};
+  CHECK(save().find("Module 34.0")==std::string::npos);
+  CHECK(other.p.phrases[0].evolve.pitchMode==0);
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch follows each Chain occurrence of the same phrase in the audio engine") {
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  ph.length=4;
+  auto& e=ph.evolve;
+  e.select(0,true);
+  e.pitchMode=EvolveSettings::Together; e.pitchDirection=EvolveSettings::Up;
+  e.pitchCents=700; e.frozen=1; e.frozenTick=96;
+  p.instruments[0].chip.sample.rootMidi=60;
+  p.instruments[0].transposeEnabled=1;
+  p.grooveSettings.pitchKey={7,EvolveKey::Custom,1};
+  for (int i=0;i<3;++i) {
+    p.chains[0].rows[i].phrase=0;
+    p.chains[0].rows[i].transpose=i*2;
+  }
+  begin();
+  float audio[128]{};
+  REQUIRE(chipnomadRender(s.get(),audio,64)==64);
+  for (int i=0;i<3;++i) {
+    if (i) ticks(24);
+    CHECK(s->sampleVoices[0][0]->playbackFrame()==doctest::Approx(64*std::exp2(7./12.)));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch keeps all 128 hits, respects Cycle and restores project-only keys") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  auto& e=ph.evolve;
+  e.pitchMode=EvolveSettings::Turn; e.pitchCents=1200;
+  p.instruments[0].chip.sample.rootMidi=60;
+  p.grooveSettings.pitchKey={0,EvolveKey::MinorPent,0};
+  for (int i=0;i<128;i++) { hit(0,i,false); e.select(i,true); }
+  EvolveGroup group;
+  group.prepare(p,0);
+  CHECK(group.pitchCount==128);
+  CHECK(evolvePitch(e,group,0,96)==1200);
+  CHECK(evolvePitch(e,group,127,96)==-1200);
+  ph.cycle=12;
+  group.prepare(p,0);
+  CHECK(group.pitchCount==12);
+  CHECK(evolvePitch(e,group,127,96)==0);
+  e={};
+  auto path="build/tests/key34.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  CHECK(other.p.grooveSettings.pitchKey==p.grooveSettings.pitchKey);
+  CHECK_FALSE(other.p.phrases[0].evolve.enabled());
+  std::remove(path);
+}
+}

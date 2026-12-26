@@ -1,3 +1,24 @@
+# AMBR 0.3.0 Preview 30
+
+## Automatiska prov
+
+- 15 testfall för Evolve Pitch med 54 722 godkända kontroller i Linuxbygget. De nya proven täcker fem rörelser, tre riktningar, åtta skalval, två transponeringar och frysta kopior. Jämförelse av faktisk uppspelningsposition från F till G med vanlig not och chop 128. Prov av samma fras på tre Chain-rader, upp till 128 steg, Cycle och ändrad projekttonart mitt i uppspelning.
+- CCT 34 med ärvande fras, undantag, enbart projekttonart, Custom, felaktiga fält och återgång till äldre format. Simulerad redigering med Apply, Cancel, Bypass, Inherit och sista tillåtna ton. Träffytor vid 320, 412, 591 och 1080 pixlars bredd. scripts/test-touch-input.sh gick igenom.
+- Krysslistans tio rutor, räknare, anteckningar, omladdning och nollställning provades i Node med simulerad lagring och utan lagring. Ingen emulator eller fysisk telefon har använts.
+
+## Telefonprov
+
+- [ ] **01 · Förbered en kopia** Packa upp ZIP-filen och installera APK:n på en ARM64-telefon med Android 8 eller senare. Låt Preview 29 ligga kvar. Välj din samplingsmapp. Öppna ett projekt, välj Save As och ge kopian ett nytt namn.
+- [ ] **02 · Grundton och startläge** Välj en sampling med en tydlig ton, gärna F4. Kontrollera Instr → Root Note med Preview och ange rätt ton manuellt eller via Auto Detect → Apply. Använd Speed 100 %, Pitch 0, Fine Tune 0, Loop av och Transp +0 i Chain. Sätt fyra C-4 med samma instrument och Volume 100 på rad 1, 5, 9 och 13 i en ny fras. Spela och lyssna på utgångsläget.
+- [ ] **03 · Hör en tydlig höjning** Öppna Phrase → Menu → Evolve → + Parameter → Pitch. Välj Together, Up, 7 st, Duration 1 Bar och Recovery Off. Tryck på Project Key, välj D och Minor Pent. Tryck på < Pitch. Lyssna minst två varv. Med ett F4-sample ska anslagen gå via skaltoner till C5. Växla Bypass för att höra F4 igen. Apply sparar inställningarna.
+- [ ] **04 · Rörelser och riktning** Öppna Evolve igen, tryck på namnet Pitch och sätt Recovery till 1 Bar. Lyssna flera varv per val. Rotate växlar vilka anslag som ändras mest. Random ger egna mål per cykel. Wander tar närliggande toner. Wave går som en våg genom raden av anslag. Together ger samma intervall. Jämför Up, Down och Both.
+- [ ] **05 · Projektet och en egen fras** Aktivera Pitch i tre olika fraser. Låt två följa Project Key. I den tredje väljer du This Phrase och en egen skala, sedan Apply. Byt Project Key från en av de två första. Båda ska följa ändringen. Den tredje behåller sitt val. Öppna dess tonart och tryck Inherit. Nu ska den följa projektet igen.
+- [ ] **06 · Custom och gränser** Välj This Phrase → Free, grundton F och sedan Custom. F är vald. Prova att ta bort F. Den sista tonen ska finnas kvar. Lägg till G och välj Up. Med F4 som start och 1 st som gräns ska AMBR visa att det saknas ett mål. Öka till 2 st. G ska nu gå att nå. Med två olika toner och Together kan No common shift visas. Då står båda still.
+- [ ] **07 · Chops och okänd grundton** Använd en choppad sampling och välj två tydligt olika chops, gärna även chop 128. Aktivera Pitch med Up och 7 st. Varje anslag ska behålla sitt ljud och chopnummer. Välj ett instrument med Root Note Unset och en skala med flera möjliga mål. Relative (no root) innebär att rörelsen använder skalans intervall.
+- [ ] **08 · Samma fras i Chain** Lägg samma fras på två rader i Chain med Transp +0 och +2. Använd ett vanligt samplat instrument med transponering på. Välj Together, Up, 7 st och Custom med bara G. Med ett C4-sample och C-4 som not ska båda förekomsterna nå G efter Duration med Recovery Off.
+- [ ] **09 · Cancel, Freeze och kopia** Ändra tonart under uppspelning. Lyssna från nästa anslag och tryck Cancel. Kontrollera att tidigare tonart och frasinställningar är tillbaka. Välj Freeze → Apply på en rörelse. Öppna igen och välj Save as Phrase (copy). Kontrollera att kopian behåller de frysta förskjutningarna och att originalet finns kvar.
+- [ ] **10 · Spara och öppna igen** Spara projektkopian via Song → Save, stäng och öppna på nytt. Kontrollera Project Key, Custom, egna undantag, Freeze och kopian. Prova även ett äldre projekt med Pitch. Det ska öppnas med Classic och låta som tidigare. Anteckna om du hör klick eller felaktiga toner.
+
 # AMBR 0.3.0 Preview 29
 
 ## Automatiska prov

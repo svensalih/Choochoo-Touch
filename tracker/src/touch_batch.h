@@ -50,6 +50,16 @@ struct Batch {
   int evolveStartMs=0,evolveStarts=0;
   int evolvePitch=0,evolvePitches=0,evolveDirection=0;
   bool evolveSemitones=false;
+  uint8_t pitchMode=EvolveSettings::Turn;
+  bool localKey=false;
+  EvolveKey projectKey{},phraseKey{};
+  EvolveKey& selectedKey() { return localKey ? phraseKey:projectKey; }
+  bool updateKey() const { return evolvePitch && pitchMode; }
+  void setScope(bool local) {
+    if (local && !localKey) phraseKey=projectKey;
+    localKey=local;
+    if (!pitchMode) pitchMode=EvolveSettings::Turn;
+  }
   StepMask evolveRows,evolveStartRows,evolvePitchRows;
   void prepareEvolve(Project& p,int id,bool selection) {
     const auto& ph=p.phrases[id];
@@ -75,6 +85,10 @@ struct Batch {
     evolveDuration=e.enabled() ? e.duration:defaultDuration;
     evolveRecovery=e.enabled() ? e.recovery:defaultRecovery;
     evolvePitch=e.pitchCents;
+    pitchMode=e.pitchCents ? e.pitchMode:uint8_t(EvolveSettings::Turn);
+    projectKey=p.grooveSettings.pitchKey;
+    phraseKey=e.pitchKey;
+    localKey=e.ownKey;
     evolveDirection=e.pitchDirection;
     evolveSemitones=e.semitones;
     evolvePitches=0;
@@ -144,6 +158,11 @@ struct Batch {
       e.pitchCents=uint16_t(evolvePitch);
       e.pitchDirection=uint8_t(evolveDirection);
       e.semitones=evolveSemitones;
+      e.pitchMode=pitchMode;
+      if (pitchMode && localKey) {
+        e.ownKey=1;
+        e.pitchKey=phraseKey;
+      }
     }
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
@@ -347,7 +366,10 @@ struct RhythmPreview {
   RhythmPreview(const Project& p,int index,int track,const Batch& b,bool original=false)
     : phrase(p.phrases[index]),groove(p.grooveSettings) {
     if (original || !b.rhythm()) return;
-    if (b.op==BatchOp::evolve) phrase.evolve=b.evolveValues(true);
+    if (b.op==BatchOp::evolve) {
+      phrase.evolve=b.evolveValues(true);
+      if (b.updateKey() && !b.evolveBypass) groove.pitchKey=b.projectKey;
+    }
     else if (b.editsGroove()) b.setGroove(groove,track);
     else b.apply(phrase.rows,p.pitchTable.length,phrase.steps());
   }

@@ -319,7 +319,7 @@ class EvolveMemory {
     return trim*evolveMultiplier(e,group,row,atAttack(t,id,0));
   }
   struct AttackGain { float voice=1.f, source=1.f; };
-  AttackGain attack(Project& p,int t,const PlaybackTrackState& track) {
+  AttackGain attack(Project& p,int t,const PlaybackTrackState& track,const PlaybackState& playback) {
     const int id=soundingPhrase(p,track,t);
     if (id<0) return {};
     const auto& ph=p.phrases[id];
@@ -360,6 +360,17 @@ class EvolveMemory {
         if (!track.note.fx[fxSPT].isOn) {
           if (moving) start=evolveSampleStart(e,group,track.liveStep,elapsed[t][id]);
           if (fixed) start.baseMicros=row.dynamics.startMicros;
+        }
+        if (tune && e.pitchMode) {
+          const int transpose=int8_t(playbackResolveTransposeAt(&p,track.liveSong,t,track.liveChain));
+          const bool quantize=p.scaleApply && !p.scaleMode && (p.scaleTracksMask&(1u<<t)) &&
+                              p.pitchTable.octaveSize==12;
+          const int root=quantize ? playback.scaleRoot:0;
+          const uint16_t mask=quantize ? (playback.scalePreset==scaleCustom ?
+            p.scaleCustomMask:scalePresetMask(playback.scalePreset)):0;
+          auto& plan=group.pitch;
+          if (plan.transpose!=transpose || plan.quantRoot!=root || plan.quantMask!=mask)
+            plan.build(p,id,e,group.pitchPosition,transpose,p.grooveSettings.pitchKey,root,mask);
         }
         const int movement=tune ? evolvePitch(e,group,track.liveStep,elapsed[t][id]):0;
         const int cents=combinedPitch(pitched ? row.dynamics.pitchCents:0,movement);
@@ -4412,7 +4423,7 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         !track->note.noteKilled && !track->midiHeld && !track->sliceBypass &&
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
       const auto multiplier=sequenced ?
-        state->audioCommands->evolve.attack(*project,trackIdx,*track):EvolveMemory::AttackGain{};
+        state->audioCommands->evolve.attack(*project,trackIdx,*track,*playback):EvolveMemory::AttackGain{};
       if (sequenced && interaction.listens(trackIdx) && sequencedInteractionHit(state,trackIdx))
         interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier.voice,multiplier.source);
       for (int slot=0;slot<track->chordVoiceCount;++slot) {

@@ -1,3 +1,10 @@
+## AMBR 0.3.0 Preview 30
+
+- Evolve → Pitch har fått Rotate, Random, Wander, Wave och Together. Ny Pitch börjar med Rotate och ±5 halvtoner. Tidigare fraser öppnas med Classic.
+- Välj Project Key, This Phrase eller Inherit. Sju fasta lägen inklusive Free och Chromatic samt Custom med direktval av toner. Tonart och fras kan provlyssnas, bekräftas eller ångras tillsammans.
+- Tonvalet tar hänsyn till Root Note, instrumentets stämning, Pitch FX och transponeringen i Chain. Chops behåller sitt nummer. Utan angiven grundton används relativa intervall.
+- Nya rörelser och projekttonart lagras i CCT 34. Separat Androidpaket och [telefonprov](TESTING.md).
+
 ## AMBR 0.3.0 Preview 29
 
 - Instr visar Root Note för samplingar. Ange grundton och oktav direkt eller välj Auto Detect. Förslag, avvikelse i cent och indikation på osäkerhet visas i samma vy.

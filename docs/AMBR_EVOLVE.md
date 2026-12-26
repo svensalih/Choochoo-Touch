@@ -1,4 +1,4 @@
-# Evolve i AMBR 0.3.0 Preview 28
+# Evolve i AMBR 0.3.0 Preview 30
 
 **Activity** låter vissa anslag vila. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | Velocity | 50 % | Rotate, Wander, Random eller Classic |
 | Timing | Rotate ±10 ms | Riktning, rörelse, ms eller Beats |
-| Pitch | 100 ct, motsvarande 1 st | Both, Up, Down och Cents eller Semi |
+| Pitch | Rotate ±5 st | Riktning, rörelse, tonart och Cents eller Semi |
 | Sample Start | 10 ms | Börjar längre in i ljudet |
 | Activity | 50 % | Original eller Follow Velocity när Velocity är aktiv |
 | Memory | 60 % | Healing 4 turns. Styrkan återkommer efter vila. |
@@ -52,15 +52,32 @@ Vill du ha en accent när ett ljud kommer tillbaka efter en paus? Lägg samma lj
 
 ## Pitch
 
-1. Använd två anslag med samma engångsljud. Välj Speed 100 %, eget instrument och volym på båda. Stäng av Velocity, Timing, Activity, Sample Start och Recovery. Välj Duration 1 Bar.
-2. Välj **+ Parameter → Pitch** eller tryck på namnet **Pitch** om det redan är aktivt. **Both**, **Up**, **Down** och **Cents** visas. Tryck på Cents för att växla till **Semi**. Dra Pitch till 12 st. Ett halvtonssteg motsvarar 100 cent.
-3. Tryck Stop, sedan Play. Efter en takt med Both ligger det första valda anslaget en oktav högre och det andra en oktav lägre. Första anslaget spelas dubbelt så snabbt, det andra med halva hastigheten. Båda använder fortfarande samma ljud eller valda chop.
-4. Välj **Up** eller **Down** för att låta anslagen gå åt samma håll. Första anslaget når hela värdet och det andra ungefär hälften. Övriga får egna mål. Välj Cents och prova 15–35 ct för en finare variation. I Semi avrundas stegen till närmaste halvton och ett aktivt reglage har minst en halvton som mål.
-5. Med **Recovery** på återgår tonhöjden och ett nytt förlopp börjar. I Both växlar de första anslagen då riktning. Recovery Off håller målet. Ändringar av Pitch under uppspelning gäller från nästa anslag.
+Låt anslagen i en fras byta ton medan loopen går. Varje anslag får sin ton när det startar. Tonen på en redan klingande sampling ligger kvar. Radens sparade not och chopnummer är oförändrade.
 
-**Apply** behåller rörelsen i alla förekomster av frasen. **Freeze → Apply** sparar ett läge. **Freeze → Save as Phrase (copy)** skapar en fras med fasta förskjutningar. Tryck på ett radnummer i kopian och välj **Reset pitch** för att ta bort en enskild förskjutning. Reset start är oberoende. Den sammanlagda förskjutningen från en kopia och en ny rörelse begränsas till en oktav åt varje håll. Bypass jämför med kopians befintliga tonhöjd.
+1. Välj ett samplat instrument med Speed 100 % och en tydlig ton. Ange dess verkliga grundton vid originalhastighet under **Instr → Root Note**, manuellt eller via **Auto Detect → Apply**. Om du hör F4 när du trycker C-4 ska Root Note vara F4.
+2. Välj rader i Phrase eller öppna **Phrase → Menu → Evolve**. Tryck **+ Parameter → Pitch**. Ett nytt val börjar med **Rotate**, **Both** och **5 st**. Tryck på parameterns namn för att visa eller dölja detaljerna.
+3. Dra värdet för att ställa in största tillåtna förändring. 1 st är en halvton, 100 ct. Växla **Semi** och **Cents** genom att trycka på enheten. Välj **Up**, **Down** eller **Both**. Gränsen är 12 st i vardera riktningen, inklusive eventuella tidigare sparade förskjutningar.
+4. Tryck på raden med **Project Key**. Välj en ton och skala. **This Phrase** kopierar den gemensamma inställningen till ett lokalt undantag. Det gäller alla förekomster med samma frasnummer. **Inherit** tar bort undantaget och följer projektet igen. Tryck **< Pitch** för att gå tillbaka.
+5. Prova **Together**, **Up**, **7 st**, **D Minor Pent**, **Duration 1 Bar** och **Recovery Off**. Spela flera C-4 med ovanstående F4, utan pitchjustering eller transponering. Du kan höra F, G, A och C beroende på när anslagen ligger. Efter en takt är målet C5. Jämför med **Bypass**. Med Recovery på får rörelsen en väg tillbaka och en ny cykel.
 
-**Använd Save As** för att behålla det äldre projektet. Spara sedan via Song → Save. Pitch i fras eller kopia kräver Preview 21 eller senare. För Slice och Pitch FX gäller begränsningarna i [kända problem](../KNOWN_ISSUES.md). Med loop eller stretch kan Pitch saknas i listan.
+### Hur väljs tonerna?
+
+| Val | Vad du hör |
+|---|---|
+| Rotate | Det starkaste utslaget flyttar vidare genom de valda anslagen vid nästa cykel. |
+| Random | Varje rad får ett eget slumpat mål per cykel. Samma inställningar och uppspelning ger samma följd. Flera rader kan råka välja samma ton. |
+| Wander | Varje rad rör sig mellan angränsande tillåtna toner. I Free varierar rörelsen mjukt. |
+| Wave | En våg rör sig genom anslagen i radordning. |
+| Together | Alla rader använder samma intervall vid samma tidpunkt. Det måste fungera för alla valda, nåbara toner. |
+| Classic | Äldre fraser använder sin tidigare rörelse. Vid Both går de två första anslagen åt varsitt håll. Byt rörelse eller välj skala för att koppla in det nya tonartsvalet. |
+
+**Free** ger fri rörelse i cent eller halvtoner. **Chromatic** tillåter alla tolv tonerna. **Major**, **Minor**, **Major Pent**, **Minor Pent** och **Blues** begränsar valen. **Custom** börjar med den valda skalans toner eller bara grundtonen från Free. Tryck direkt på tonnamnen. Minst en ton ska vara vald. Om du ändrar grundton följer tonerna med. Skalan kan flytta en ton som ligger utanför den redan vid första anslaget.
+
+**Relative (no root)** innebär att AMBR utgår från skalans intervall räknat från det befintliga ljudet. Ange Root Note för att styra mot bestämda toner. Alla chops delar instrumentets grundton. **No target in range** betyder att ingen annan ton kan nås. Öka Pitch, ändra riktning eller välj en annan skala. Vid **No common shift** kan du också byta från Together till ett läge med individuell rörelse. När giltigt mål saknas behålls befintlig tonhöjd.
+
+**Apply** bekräftar frasen och eventuella ändringar av projekttonarten. De senare påverkar alla fraser som följer den. **Cancel** tar tillbaka båda. **Freeze → Apply** sparar en tidpunkt i rörelsen. Om du senare byter tonart kan den tidpunkten ge andra toner. **Freeze → Save as Phrase (copy)** skapar en fras med fasta förskjutningar utifrån denna förekomst. Den skriver inte om projektets tonart. Tryck på ett radnummer i kopian och välj **Reset pitch** för att ta bort en enskild förskjutning. Reset start är oberoende.
+
+Välj **Save As** för att behålla det äldre projektet och spara sedan via Song → Save. De nya rörelserna och projekttonarten kräver Preview 30. Classic och fasta Pitch-värden kräver minst Preview 21. Läs [begränsningarna](../KNOWN_ISSUES.md) om du använder Loop, Stretch, Tables eller FX.
 
 ## Spara Sample Start
 

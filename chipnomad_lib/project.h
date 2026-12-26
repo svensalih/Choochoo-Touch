@@ -420,6 +420,27 @@ struct InteractionLink {
   }
 };
 
+// Independent of the original tracker quantizer. Zero means free pitch.
+// Custom bits are intervals from root, not absolute pitch classes.
+struct EvolveKey {
+  enum Scale : uint8_t { Free, Chromatic, Major, Minor, MajorPent, MinorPent, Blues, Custom };
+  uint8_t root, scale;
+  uint16_t mask;
+  bool operator==(const EvolveKey& b) const {
+    return root==b.root && scale==b.scale && mask==b.mask;
+  }
+  bool operator!=(const EvolveKey& b) const { return !(*this==b); }
+  bool valid() const {
+    return root<12 && scale<=Custom && (scale==Custom ? mask && mask<=4095:mask==0);
+  }
+  ScalePreset preset() const {
+    static constexpr ScalePreset choices[]={scaleChromatic,scaleChromatic,scaleMajor,scaleMinor,
+      scaleMajorPentatonic,scaleMinorPentatonic,scaleBlues,scaleCustom};
+    return choices[scale<=Custom ? scale:0];
+  }
+  uint16_t degrees() const { return scale==Custom ? mask:scalePresetMask(preset()); }
+};
+
 struct GrooveSettings {
   // 0 inherits. 50..75 are sixteenths, 150..175 are eighths.
   uint8_t global, track[PROJECT_MAX_TRACKS];
@@ -427,6 +448,7 @@ struct GrooveSettings {
   DriftSettings drift[PROJECT_MAX_TRACKS];
   DriftLink links[PROJECT_MAX_TRACKS];
   InteractionLink interaction[PROJECT_MAX_TRACKS];
+  EvolveKey pitchKey; // shared project key, included in preview and undo
   // Independent of Drift. A source may drive several targets but cannot
   // itself be a target. This also excludes self-links and all cycles.
   bool canInteract(int target,int source,int count) const {
@@ -529,6 +551,12 @@ struct EvolveSettings {
   enum TimingMode : uint8_t { Legacy, Turn, Scatter, Roam, Wave, Together };
   enum TimingDirection : uint8_t { Either, Ahead, Behind };
   uint8_t timingMode, timingDirection, timingBeats;
+  // Same five motion IDs as Timing. Legacy (0) ignores project keys.
+  uint8_t pitchMode, ownKey;
+  EvolveKey pitchKey;
+  EvolveKey key(EvolveKey global) const {
+    return !pitchMode ? EvolveKey{}:ownKey ? pitchKey:global;
+  }
   static constexpr int legacyTimingMs=30;
   static constexpr int maxBeatIndex=6;
   float timingLimitMs(float rate) const {

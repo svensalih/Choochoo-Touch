@@ -2234,6 +2234,10 @@ bool writeBatch(touch::Batch& b,int instrument) {
   if (b.op==touch::BatchOp::evolve) {
     // All references use the same settings, even in the canonical bar editor.
     if (!editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
+    if (b.updateKey() && p.grooveSettings.pitchKey!=b.projectKey) {
+      if (!editHistoryCapture(EditObject::groove)) return false;
+      p.grooveSettings.pitchKey=b.projectKey;
+    }
     p.phrases[phraseIdx].evolve=b.evolveValues(false);
   } else if (b.editsGroove()) {
     if (!editHistoryCapture(EditObject::groove)) return false;

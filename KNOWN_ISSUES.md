@@ -1,8 +1,17 @@
+# AMBR 0.3.0 Preview 30
+
+- Använd Save As på äldre filer. Nya rörelser och en ändrad Project Key kräver CCT 34. Även en vald grundton tillsammans med Free kan sparas i det formatet. Classic behåller tidigare rörelse tills en ny väljs.
+- Utan Root Note används relativa intervall. En grundton gäller hela instrumentet. Chops från olika ackord eller toner kan därför klinga utanför skalan. Ange en grundton per instrument där absolut tonhöjd är viktig. En felstämd inspelning kan behöva stämmas för hand.
+- Pitch avser samplade engångsljud och chops vid Speed 100 % med eget instrument och positiv Volume. En Slice och en Pitch FX per rad tillåts. Andra radkommandon, aktiva Tables, modulation, Loop och Stretch kan göra att Pitch saknas. Prova först utan dessa.
+- Together kräver en gemensam förflyttning för de valda tonerna. Olika finstämningar, smalt intervall eller få valda toner kan ge No common shift. Tonhöjden ligger då kvar. Med aktiv skala kan även den första tonen flyttas om den ligger utanför skalan.
+- Freeze sparar förloppets tid. Sparade fraskopior behåller fasta centvärden beräknade för vald förekomst. Senare transponering, annan stämning eller ändrad ljudkälla kan ändra den klingande tonen. En tillfällig spelkvantisering från ett annat spårs FX kan skilja sig från projektets värde vid kopiering.
+- Fysisk installation, hur tydligt de fem rörelserna hörs i en mix och pekytorna på olika telefoner återstår att kontrollera.
+
 # AMBR 0.3.0 Preview 29
 
 - Auto Detect är avsett för en tydlig ton. Kraftiga övertoner, ackord, brus, glidande tonhöjd och trummor kan ge fel oktav, en delton eller inget säkert svar. Kontrollera med Preview och justera manuellt.
 - Automatisk uppskattning kräver minst 40 ms, tillräckligt många perioder och 8–192 kHz mono eller stereo. Analysområdet är ungefär 26–4000 Hz beroende på ljudets längd och samplingsfrekvens. Långa ljud analyseras i upp till fem utsnitt. Trimma till en uthållen ton om den hamnar mellan utsnitten.
-- Grundtonen gäller hela instrumentet. Den är gemensam för alla chops. Kontrollera grundtonen igen om trimningen byter ton. Projekttonart, skalor och kopplingen till Evolve Pitch återstår.
+- Grundtonen gäller hela instrumentet. Den är gemensam för alla chops. Kontrollera grundtonen igen om trimningen byter ton. Projekttonart och skalor tillkom i Preview 30.
 - En äldre version kan tappa grundtonen när projektet sparas om. Använd Save As. Installation, fysisk provlyssning och påverkan på telefonens prestanda är ännu inte verifierade.
 
 # AMBR 0.3.0 Preview 28

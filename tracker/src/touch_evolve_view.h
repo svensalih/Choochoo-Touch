@@ -24,8 +24,9 @@ struct EvolveMarks {
       const auto& ph=p.phrases[id];
       const auto& e=ph.evolve;
       if (e.enabled() && !e.bypass && (e.frozen || evolveLive(status,track,id))) {
-        if (group.phrase!=id || revision!=edit) {
-          group.prepare(p,id);
+        if (group.phrase!=id || revision!=edit ||
+            (e.pitchCents && e.pitchMode && group.pitch.transpose!=transpose)) {
+          group.prepare(p,id,e,transpose,nullptr,track);
           revision=edit;
         }
         const unsigned ticks=e.frozen ? e.frozenTick:status.evolve[track].ticks;
