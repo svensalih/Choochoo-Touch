@@ -1,3 +1,9 @@
+## Förstudie inför Preview 35 · Mutation
+
+- [Teknisk analys](docs/AMBR_EVOLVE_MUTATION.md) och [resultat](TESTING.md#preview-35-study) för gradvisa ljudbyten i Fill. Jämförde nytt frö, oberoende val och cirkulära byten.
+- Verifierade frasens klocka över en omstart av Chain. Granskade ärvda inställningar, Memory och skillnaden mellan en fryst modell och en kopia med dagens Existing.
+- [Fristående jämförelse för mobilen](tools/ambr_mutation_study/model.html) kan användas tyst eller med egna WAV-filer. Ingen ändring av Androidappen, ljudmotorn eller projektformatet.
+
 ## 0.3.0 Preview 34 · Existing
 
 - I **Evolve → Activity → Fill** väljer du Repeat eller Existing på samma rad. Existing lånar andra ljud ur markeringen och behåller valen vid upprepning. Med enbart ett möjligt ljud visas Repeat only.

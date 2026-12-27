@@ -1,3 +1,40 @@
+<a id="preview-35-study"></a>
+
+# Förstudie inför Preview 35 · Mutation
+
+[Beslut och avgränsningar](docs/AMBR_EVOLVE_MUTATION.md) · [Råresultat](tools/ambr_mutation_study/results.txt) · [PDF och mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview35-study-zip/AMBR-Preview-35-Forstudie.zip)
+
+**Automatiserat på Linux med Preview 34 som grund**
+
+- Referenskontroll med Existing gav samma ljudval i 78 016 konfigurationer. För Mutation testades 128 frön, 5 Return-värden och 64 bytestillfällen med 2, 3 och 4 olika ljud. Se råresultaten för avvikelser mellan metoderna och jämförelsen med nya frön.
+- Den befintliga spelaren körde två spår över två varv med åtta fraser i Chain. Vid ingången till takt 9 hade samma fras 768 respektive 384 aktiva tick, vid takt 17 dubbelt så många. Stop och Play började på noll. Separat Memory-prov gav 0,55 efter vila mot 0,40 vid fortsatt spel.
+- Den fristående algoritmen klarade 8 384 kombinationer av längd och Cycle med 1 175 910 uppslag inklusive sista möjliga 32-bitars tick. Kontrollerna täckte gränser, mask, källans giltighet, ärvt instrument, volym och Slice. Källrad 128 nåddes.
+- 32 frysta tidpunkter jämfördes. Preview 34 skriver som väntat sina vanliga Existing-val. Efter byte till provets källor i statiska kopior gick ton och förstärkning att spara och läsa tillbaka. Testet avser kopior, inte en ny projekttyp.
+- Enbart chop 128 innehöll en testsignal i ljudprovet. Den statiska kopian gick från tyst till hörbar på det utvalda steget. Identiska ljuddata med 64, 117, 250 och 512 bildrutor per ljudblock. Maximal avvikelse mot manuell Volume 25 var 0,00153 % av toppnivån, i linje med avrundningen av 25 % till 16 bitar i Ghost Notes.
+- En omkörning med AddressSanitizer och UndefinedBehaviorSanitizer på provkoden gav samma mätvärden. Värdobjekten var vanliga testobjekt. Läckkontroll ingick inte.
+- Chromium utan nätverk vid 320, 360, 390 och 591 pixlars bredd. 12 800 jämförelser med C++ för provets tre reglage och en till fyra ljud gav samma val. Tryckytor, stegvis jämförelse, visuell uppspelning, val av WAV, avvisning av ogiltiga och för stora filer, schemalagda källor och Freeze godkända. Webbläsaren var ljudlös. Ingen musikalisk lyssningsbedömning.
+- Den publicerade ZIP-filen hämtades och båda filerna jämfördes byte för byte. SHA-256 för ZIP är `bcbb8b292ab66459fc6636b966e4d4be70939828ed068938a386a1bd9fa7253e`.
+
+**Kör om från roten med Linux, Makefile.test:s beroenden, Python, Playwright och Chromium**
+
+```bash
+work=$(mktemp -d)
+make -s -C tracker -f Makefile.test -f ../tools/ambr_mutation_study/study.mk -j3 \
+  BUILD_DIR="$work" CFLAGS="-std=c++17 -O0 -g0 -DTEST -DTEST_PORTMASTER_INPUT" mutation
+(cd "$work" && ulimit -s 65536 && ./mutation-study > results.txt && ./mutation-study --catalog > catalog.txt)
+diff -u tools/ambr_mutation_study/results.txt "$work/results.txt"
+python3 tools/ambr_mutation_study/check_web.py "$work/catalog.txt"
+```
+
+**Att bedöma med egna ljud**
+
+- [ ] Jämför Existing med Mutation på takt 7 och 9. Hörs bytet och ligger egna slag kvar?
+- [ ] Jämför två och tre ljud. Blir turordningen för förutsägbar?
+- [ ] Jämför Return 0, 50 och 100 %. Förklarar texten när just det slaget går tillbaka?
+- [ ] Jämför med Ghost Notes och längre ljud. Upplevs någon accent som för vanlig?
+
+Androidintegration, sparad Mutation, realtidsbyten i appen, export, APK, emulator och fysisk telefon ingår inte i förstudien.
+
 <a id="preview-34"></a>
 
 # Preview 34 · Existing

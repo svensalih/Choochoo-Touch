@@ -1,0 +1,40 @@
+Sounds 1 Return   0 |   0 changes, 160 unchanged windows, 640/640 slots at origin
+Sounds 2 Return   0 | 160 changes,   0 unchanged windows, 320/640 slots at origin
+Sounds 3 Return   0 | 160 changes,   0 unchanged windows,   6/640 slots at origin
+Sounds 3 Return  25 | 160 changes,   0 unchanged windows, 134/640 slots at origin
+Bar  7 | 03/07/11/15 = CCAB | changed 1
+Bar  9 | 03/07/11/15 = CAAB | changed 1
+Bar 11 | 03/07/11/15 = CABB | changed 1
+Bar 13 | 03/07/11/15 = CABC | changed 1
+Bar 15 | 03/07/11/15 = BABC | changed 1
+Bar 17 | 03/07/11/15 = BCBC | changed 1
+Bar 19 | 03/07/11/15 = BCAC | changed 1
+Bar 21 | 03/07/11/15 = BCAB | changed 1
+Sounds 3 Return  50 | 160 changes,   0 unchanged windows, 214/640 slots at origin
+Sounds 3 Return  75 | 160 changes,   0 unchanged windows, 278/640 slots at origin
+Sounds 3 Return 100 | 160 changes,   0 unchanged windows, 320/640 slots at origin
+Sounds 4 Return   0 | 160 changes,   0 unchanged windows,   6/640 slots at origin
+New Existing seed each time (4096) | mean 2.028 changed, unchanged 724, all four 505
+2 sounds | independent | unchanged 15996/40960, four identical 1386/40960
+2 sounds | circular | unchanged 0/40960, four identical 0/40960
+3 sounds | independent | unchanged 0/40960, four identical 798/40960
+3 sounds | circular | unchanged 0/40960, four identical 0/40960
+4 sounds | independent | unchanged 0/40960, four identical 412/40960
+4 sounds | circular | unchanged 0/40960, four identical 0/40960
+4 bars up + 4 recovery | Every 1 bars | 16/32 changes hidden at the boundary
+4 bars up + 4 recovery | Every 2 bars | 8/32 changes hidden at the boundary
+4 bars up + 4 recovery | Every 4 bars | 16/32 changes hidden at the boundary
+4 bars up + 4 recovery | Every 8 bars | 0/32 changes hidden at the boundary
+Activity 50% at peak | Fill suppresses Thin: 0 resting written hits vs 2 without Fill
+Real transport bar  1 | T1 phrase 0 tick 0 | T2 phrase 0 tick 0
+Real transport bar  5 | T1 phrase 0 tick 384 | T2 phrase 0 tick 192
+Real transport bar  9 | T1 phrase 0 tick 768 | T2 phrase 0 tick 384
+Real transport bar 13 | T1 phrase 0 tick 1152 | T2 phrase 0 tick 576
+Real transport bar 17 | T1 phrase 0 tick 1536 | T2 phrase 0 tick 768
+Stop/Play restarts at tick 0.
+Length/Cycle 1..128 | 8384 configurations, 1175910 guarded lookups, max donor list in test 119 bytes
+Dense 128-step phrase | metadata 544 B, donors 3969 B, row 128 reachable.
+Memory on source rows only | healed 0.55 vs steady 0.40
+32 frozen instants | stock print disagrees on 80/128 donors, offline substituted static copies round-trip OK.
+Max relative delta vs volume 25: 0.00001528, expected Q16 factor 1.00001526
+Static chop 128 at 25% | identical host PCM at blocks 64/117/250/512.

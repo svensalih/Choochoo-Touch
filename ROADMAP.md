@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 34 · Separat testgren
 
+## Inför Preview 35 · Mutation
+
+**Förstudie klar på High.** [Analys](docs/AMBR_EVOLVE_MUTATION.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview35-study-zip/AMBR-Preview-35-Forstudie.zip) · [Prov](TESTING.md#preview-35-study)
+
+Första förslaget gäller Fill med Existing. Låt ett extraslag i taget byta ljud. Behåll de skrivna slagen och tidigare byten. Prova **Amount 1 av 4**, **Every 2 Bars** och **Return 50 %**. Visa hur ofta en återgång kan ske. Två möjliga ljud turas om. Med ett enda ljud fortsätter Existing som vanligt.
+
+Nästa beslut gäller om ljudbytena ska integreras i appen. Extra High rekommenderas för tidiga anslag, liveändringar, Freeze, Save as Phrase, export och projektkompatibilitet. Kräver nytt klartecken. Behåll ursprungsidén med samtidiga vilor och nya slag som en separat senare utvärdering. Scale och skydd av enskilda luckor ligger också kvar. Androidversionen är fortsatt Preview 34.
+
 ## Preview 34 · Existing
 
 [Androidbygge och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#existing-34) · [Förstudie](docs/AMBR_EVOLVE_EXISTING.md) · [Prov](TESTING.md#preview-34)
