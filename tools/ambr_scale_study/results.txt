@@ -1,0 +1,16 @@
+Guards OK | independent key, Free, Custom, unknown root, SLI 4..128, 128 steps, Cycle, selection, partial row, FX, bypass, Ghost 25%, Recovery, frozen time, Mutation
+Near bar  5, cents 03/07/11/15 200 -200 200 -200
+Near bar  7, cents 03/07/11/15 -200 -200 200 -200
+Near bar  9, cents 03/07/11/15 -200 200 200 -200
+Near bar 11, cents 03/07/11/15 -200 200 -200 -200
+Near bar 13, cents 03/07/11/15 -200 200 -200 200
+Wide bar  5, cents 03/07/11/15 500 -500 500 -500
+Wide bar  7, cents 03/07/11/15 -500 -500 500 -500
+Wide bar  9, cents 03/07/11/15 -500 500 500 -500
+Wide bar 11, cents 03/07/11/15 -500 500 -500 -500
+Wide bar 13, cents 03/07/11/15 -500 500 -500 500
+Grid 24192 contexts | 23496 active | 696 without a new note | 630912 valid offsets
+First choice, mean absolute cents | Near 164.18 | Wide 565.92
+Naive next grid cell out of key 1392/3984 (active, unquantized, no fine tuning)
+Printed row, one-shot | +200 cents differs from 0, identical blocks 117/512
+Printed row, chop 128 | +200 cents differs from 0, identical blocks 117/512

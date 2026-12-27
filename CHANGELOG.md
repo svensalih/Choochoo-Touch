@@ -1,3 +1,8 @@
+## Förstudie inför Preview 36 · Scale
+
+- [Teknisk förstudie](docs/AMBR_EVOLVE_SCALE.md) om melodiska extraslag, gemensam tonart, grundtoner, chops och Mutation. Val av tonart utan aktiv Pitch och tonhöjd på extraslag i realtid behöver särskild hantering.
+- [Jämförelsemodell](tools/ambr_scale_study/model.html) med valfri egen WAV-fil samt [mätningar](TESTING.md#preview-36-study). Androidappen, versionsnumret och CCT 41 är oförändrade.
+
 ## 0.3.0 Preview 35 · Mutation
 
 - **Evolve → Activity → Fill → Existing → Mutation** byter ljud på extraslag i turordning. Inget byte är aktivt från start. Amount, Every och Return nås direkt i detaljvyn.

@@ -1,3 +1,37 @@
+<a id="preview-36-study"></a>
+
+# Förstudie inför Preview 36 · Scale
+
+[Förslag och analys](docs/AMBR_EVOLVE_SCALE.md) · [Mätvärden](tools/ambr_scale_study/results.txt) · [PDF och mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36-study-zip/AMBR-Preview-36-Forstudie.zip)
+
+**Underlag.** Linux, C++17, -O0, -g0, TEST och TEST_PORTMASTER_INPUT med värdobjekt från Preview 35, a63884bd. Inga ändringar i produktionskod. Som referens matchade Preview 35 och Mutation-studien fortfarande varandra i 18 624 konfigurationer och 2 869 785 kontroller av luckor. Ingen ny fullständig körning av appens testsvit.
+
+| Prov | Resultat i det fristående försöket |
+|---|---|
+| Tonart | 12 grundtoner × 7 skalor inklusive en Custom × 4 instrumenttoner × 3 transponeringar × 3 finstämningar × 4 omfång × 2 kvantiseringslägen gav 24 192 fall. En separat sökning genom tonerna bekräftade 23 496 med minst en ny ton och 696 utan. Inget av 630 912 kontrollerade intervall låg utanför skalan eller omfånget. Flera fall delar samma intervall. |
+| Jämförelse | Att välja nästa tillåtna not enbart efter trackerns notnamn gav fel tonklass i 1 392 av 3 984 aktiva fall utan finstämning eller kvantisering. Samma inställning av grundton prövas vid flera omfång. Avser dessa valda fall, ingen uppskattning av andelen i riktiga låtar. |
+| Near och Wide | Förstavalets medelavstånd från källan blev 164,18 respektive 565,92 cent i fallen med alternativ. Wide var aldrig närmare på samma sida i motsvarande prov. |
+| Urval | Kontroller av frasens undantag med avstängd Pitch, Free, Custom, okänd Root Note, ogiltig transponering, ärvda värden, FX, Cycle, luckor, 128 steg och enskild markering. Relativt läge behöll SLI och not med 4, 8, 16, 32, 64 och 128 chops. |
+| Tid och styrka | Den befintliga klockan för Mutation provades med 1–4 byten, tillhörande intervall 1/2/4/8 takter och fem Return-värden. Exakt begärt antal byten vid gränserna i provfrasen. Fryst tid gav samma ton efter tidshopp. Bypass, Recovery, Ghost Notes 25 % och tomma originalceller kontrollerades. |
+| Separat ljudprov | Ett beslut skrevs som en testcell med +200 cent och renderades i den befintliga värdmotorn vid 8 kHz, både för en vanlig sampling och för chop 128. Ljudet skilde sig från 0 cent och blev identiskt vid blockstorlek 117 och 512. Testet avser en redan utskriven rad och ett syntetiskt testvärde. Det kontrollerar varken den nya livevägen eller uppmätt frekvens på en telefon. |
+| Mobilmodell | 6 240 takter med fyra tonbeslut jämfördes i båda modellerna. 24 960 överensstämmande värden inklusive tomma utfall. Chromium offline, simulerad pekskärm vid 320, 360, 390 och 591 pixlar, rutnät, byte av takt, bredd, elementhöjd, giltig och felaktig WAV, stopp och schemalagda uppspelningshastigheter godkända. Inget lyssningsomdöme. |
+
+**Upprepa provet från projektroten** med samma källversion, Make, C++17, Python med Playwright och Chromium. Använd en ren byggkatalog vid byte av kompilatorflaggor. Katalogfilen för jämförelsen ska bara innehålla programmets utskrift.
+
+```sh
+make -C tracker -f Makefile.test -f ../tools/ambr_scale_study/study.mk -j2 scale-study
+tracker/build/tests/scale-study --catalog > tracker/build/tests/scale-catalog.txt
+python3 tools/ambr_scale_study/check_web.py tracker/build/tests/scale-catalog.txt
+```
+
+**Före en Androidversion**
+
+- [ ] Jämför samma ton i liveuppspelning, efter Freeze, Save as Phrase, Undo/Redo, sparning, återöppning, WAV och separata spår. Kontrollera tonhöjd med känd testton.
+- [ ] Prova två spår och olika Chain-transponeringar av samma fras, tidiga anslag, aktiv kvantisering, Pitch, Timing, Drift, Memory, Interaction, Cycle och ärvda effekter.
+- [ ] Kontrollera att Root Note och tonartsinformation hålls isär. Prova felaktig eller saknad grundton, tonartsbyte med och utan undantag, Cancel, Project Free, snäv Custom och blandat urval.
+- [ ] Kontrollera att önskad region inklusive SLI 128 behålls i Relative och att tonhöjd flyttas en gång. Prova Equal, Threshold, Lazy och Manual.
+- [ ] Validera gammalt och nytt projektformat, befintliga Repeat, Existing, Mutation, långa samplingar, CPU, minne och ändringar under uppspelning. Utvärdera på telefon före nästa större steg.
+
 <a id="preview-35"></a>
 
 # Preview 35 · Mutation

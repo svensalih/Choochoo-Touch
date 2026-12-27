@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 35 · Separat testgren
 
+## Förstudie inför Preview 36 · Scale
+
+[Förstudie på High](docs/AMBR_EVOLVE_SCALE.md) · [Fristående jämförelse](tools/ambr_scale_study/model.html) · [Prov](TESTING.md#preview-36-study)
+
+**Rekommendation.** Erbjud Scale bredvid Repeat och Existing i Fill. En enda användbar baston ska räcka för Scale. Börja med ärvd tonart, undantag i Phrase, omfång ±5 halvtoner och Near. Prova Wide, Ghost Notes och valbar Mutation. Föreslå Relative för chops och okända ljud. Låt rena toner följa Root Note även med avstängd Evolve Pitch.
+
+**Nästa beslut.** Extra High för implementation efter nytt klartecken. Verifiera först samstämmighet mellan live, fryst kopia och export med olika transponeringar. Därefter Mutation och Relative, följt av samlad stabilisering av Evolve. Den körbara appen är fortfarande Preview 35.
+
 ## Preview 35 · Mutation
 
 [Androidbygge och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#mutation-35) · [Förstudie](docs/AMBR_EVOLVE_MUTATION.md) · [Verifiering](TESTING.md#preview-35)
