@@ -1,4 +1,4 @@
-// Preview 38. Replays production step and pointer handlers with a simulated
+// Preview 38a. Replays production step and pointer handlers with a simulated
 // screen, then measures real audio and project I/O. Run only via run.sh in
 // its temporary directory. Numeric impulses, no user files or audio device.
 #include "touch_panel.h"
@@ -84,6 +84,8 @@ static void printRange() {
     const bool accepted=ed.accept(x.p);
     std::printf("print row=119 beat_index=%d stored_us=%d swipe_us=%d back_us=%d reenter_ok=%d\n",
       beat,before,after,back,int(accepted));
+    require(back==before && accepted && !ed.changed(x.p),"exact return and re-entry");
+    require(after==sign*std::min(750000,std::abs(before)+25000),"print range");
     ed.close();
     require(before==S::offset(saved.rows[row],x.p.tickRate),"cancel changed source");
     require(projectSave(&x.p,"review38.cct")==0,"save");
@@ -105,9 +107,16 @@ static void groove() {
       x.p.grooves[0].speed[1]=EMPTY_VALUE_8;
       S ed;
       ed.begin(x.p,0,0,0,StepMask::single(6),0,false);
-      require(ed.fine,"offered ms");
-      ed.ticks=kind==2;
-      ed.set(x.p,S::Timing,kind==2 ? 2:kind*62500);
+      require(ed.fine==(speed==6) && ed.ticks==(speed!=6),"groove editor capability");
+      if (kind==2) {
+        ed.ticks=true;
+        ed.set(x.p,S::Timing,2);
+      } else if (ed.fine) ed.set(x.p,S::Timing,kind*62500);
+      else {
+        // Simulate an existing project saved before the groove changed.
+        ed.draft.rows[6].dynamics.micros=kind*62500;
+        ed.draft.rows[6].dynamics.wideTiming=kind!=0;
+      }
       x.ph=ed.draft;
       x.start();
       auto a=x.play(16*speed*250,block);
@@ -117,8 +126,33 @@ static void groove() {
     int dry=attack(0),early=attack(-1),late=attack(1),ticks=attack(2);
     std::printf("groove ticks=%d block=%d base_frame=%d minus62.5ms=%d plus62.5ms=%d plus2ticks=%d\n",
       speed,block,dry,early-dry,late-dry,ticks-dry);
+    if (speed!=6) require(early==dry && late==dry && ticks-dry==500,"ticks only");
     if (speed==6) require(early-dry==-500 && late-dry==500 && ticks-dry==500,"normal groove");
   }
+}
+
+static void sharedClock() {
+  // Independent speed commands before entering a shared phrase.
+  Signal x;
+  x.p.song[0][1]=1;
+  chainClear(&x.p.chains[1]);
+  for (int i=0;i<2;++i) {
+    auto& chain=x.p.chains[i];
+    chain.rows[0].phrase=1+i;
+    chain.rows[1].phrase=0;
+    phraseClear(&x.p.phrases[1+i]);
+    x.p.phrases[1+i].length=1;
+  }
+  x.p.phrases[2].rows[0].fx[0]={fxSPD,uint8_t(x.p.signedTrackSpeed ? 1:10)};
+  x.start();
+  x.play(4000,117);
+  const auto* status=chipnomadGetPlaybackStatus(x.s.get());
+  const auto& a=status->tracks[0];
+  const auto& b=status->tracks[1];
+  std::printf("shared phrase tracks: chain rows=%d,%d speed=%d,%d fine=%d,%d\n",
+    a.chainRow,b.chainRow,a.speedRatio,b.speedRatio,S::fineClock(x.p,&a),S::fineClock(x.p,&b));
+  require(a.chainRow==1 && b.chainRow==1 && S::fineClock(x.p,&a) &&
+          S::differentSpeed(x.p,&b) && !S::fineClock(x.p,&b),"shared track timing");
 }
 
 // Only the window, transport UI and the write boundary are simulated.
@@ -187,6 +221,7 @@ static void dragStudy() {
       const int delta=S::offset(r,x.p.tickRate);
       if (scenario<2) { require(changes==count && stepTop>3,"vertical"); ++vertical; }
       if (scenario==2) require(!steps.active() && changes==count,"cancel swipe");
+      if (scenario==3) require(changes==count && stepTop>3 && delta==0,"curved scroll");
       if (scenario==3) std::printf("bend width=%d first_dx=%d final_dy=%d scroll=%d writes=%d offset_us=%d\n",
         w,w/30,-h/3,stepTop-3,changes-count,delta);
       if (scenario==4) require(changes==count+1 && std::abs(delta-50000)<=100,"deliberate swipe");
@@ -199,6 +234,7 @@ static void dragStudy() {
   std::printf("units original=%s ",stepCell(9,2));
   Surface layout{360,800,page(),tools};
   for (auto event:{Contact::down,Contact::up}) stepContact(event,1,16,layout.y(9)+2,360,800,550);
+  require(std::strcmp(stepCell(9,2),"+4 ticks")==0 && !steps.changed(x.p),"tick total");
   std::printf("ticks=%s actual_us=%d ",stepCell(9,2),noteShift(index));
   stepTap(13,0);
   std::printf("cancel_us=%d\n",noteShift(index));
@@ -209,6 +245,7 @@ static void dragStudy() {
   require(beginSteps(pair,true),"mixed");
   std::printf("mixed before=%s ",stepCell(9,2));
   for (auto event:{Contact::down,Contact::up}) stepContact(event,1,16,layout.y(9)+2,360,800,1200);
+  require(std::strcmp(stepCell(9,2),"Mixed ticks")==0 && !steps.changed(x.p),"mixed ticks");
   std::printf("ticks=%s ",stepCell(9,2));
   stepTap(9,2);
   stepTap(12,1);
@@ -222,6 +259,7 @@ static void dragStudy() {
     require(beginSteps(StepMask::single(index),false),"panel");
     stepTap(13,1);
   }
+  require(refresh==old,"no project update on read-only exit");
   std::printf("tools_no_edits=10 refresh_requests=%d\n",refresh-old);
   chipnomadState=nullptr;
   activeSteps=16;
@@ -244,7 +282,7 @@ static void closeHits() {
     for (auto v:at) std::printf(" %d",v);
     std::puts("");
   }
-  for (int time:{8000,9500}) {
+  for (bool done:{false,true}) for (int time:{8000,9500}) {
     Signal x;
     x.start();
     x.play(1000,117);
@@ -254,13 +292,17 @@ static void closeHits() {
     require(chipnomadQueueRhythmPreview(x.s.get(),0,ed.draft,x.p.grooveSettings),"late");
     auto at=x.play(time-1000,117);
     require(at.empty(),"early sound");
+    ed.published(x.p);
+    require(ed.previewSent,"accepted draft");
+    if (done) x.ph=ed.draft;
     ed.close();
-    require(chipnomadQueueProjectRefresh(x.s.get()),"cancel");
+    require(chipnomadQueueProjectRefresh(x.s.get()),"committed state");
     at=x.play(36000-time,117);
-    std::printf("cancel_frame=%d original=9000,33000 heard=",time);
+    std::printf("%s_frame=%d original=9000,33000 heard=",done ? "done":"cancel",time);
     for (auto v:at) std::printf(" %d",v+time);
     std::puts("");
-    require(!at.empty() && at.back()+time==33000,"cancel next loop");
+    require(at.size()==2 && at.front()+time==(done || time>9000 ? 10000:9000) &&
+            at.back()+time==(done ? 34000:33000),"first hit and next loop");
   }
 }
 
@@ -294,7 +336,8 @@ static void untouched() {
     }
   }
   require(stats.ages==255 && stats.evolves==255,"tracks exercised");
-  std::printf("no-op refreshes=%d changed_pcm=%d/%d max_delta=%g status_differences=%d\n",
+  require(!unequal && !status,"no-op refresh control");
+  std::printf("control forced refreshes=%d changed_pcm=%d/%d max_delta=%g status_differences=%d\n",
     refreshes,unequal,blocks*512,delta,status);
 }
 
@@ -383,12 +426,14 @@ static void cost(int block,int seconds,bool dense) {
     start,peak,rssKiB(),allocations,frees,stats.peak,stats.ages,stats.evolves,stats.remembered);
   mix[0].report("cpu_other"); mix[1].report("cpu_phrase"); mix[2].report("cpu_project");
   ui[1].report("producer_phrase"); ui[2].report("producer_project"); wall.report("elapsed_all");
+  require(!blocked && !allocations && !frees,"queue or audio allocation");
   require(!ph.rows[0].dynamics.micros && !ph.rows[127].dynamics.micros,"editor draft leak");
 }
 static void run() {
   std::printf("sizes phrase=%zu row=%zu StepEditor=%zu\n",sizeof(Phrase),sizeof(PhraseRow),sizeof(S));
   printRange();
   groove();
+  sharedClock();
   screen::dragStudy();
   closeHits();
   untouched();

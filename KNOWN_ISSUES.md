@@ -1,9 +1,16 @@
+## Preview 38a · Kvar att bedöma
+
+- Två anslag på samma spår inom samma tick kan hamna tätare än motorn klarar exakt. Vid 80 BPM och 12,5 ms mellan två testimpulser kom den andra 10 ms sent. Båda hördes. Vid 27,5 ms i jämförelseprovet låg båda rätt.
+- Cancel efter ett slags ursprungliga tidpunkt kan låta ett redan köat sent slag höras en gång. Nästa varv återgår till sparad timing. Schemaläggningen är oförändrad i 38a.
+- Vid stopp kan editorn inte förutse framtida hastighets- eller groove-kommandon. Under uppspelning avser indikeringen valt spår. En annan förekomst av samma fras kan ha andra villkor. Sparade långa tider kan begränsas av tempot vid uppspelning.
+- Androidinstallation, gester, batteri, faktisk latens och längre lyssning på telefon återstår. Enstaka ljudblock tog längre tid än sin tidsbudget på testdatorn. [Mätvärden](tools/ambr_stability/preview38a.txt)
+
 ## Preview 38 · Reproducerade i stabiliseringsanalysen
 
 - Vid 80 BPM kan en liten sidodragning i en utskriven not på ±375 eller ±750 ms tvinga värdet till ±250 ms. Undvik att dra dessa noter före rättning. Använd Menu → Undo vid oavsiktlig ändring.
 - En kort inledande sidoförflyttning kan låsa en scrollgest på noten till timingredigering. Scrolla gärna i Instr eller Volume.
 - Noll ticks kan dölja förskjutningar i ms även vid flerval. Enbart visningsbyte bevarar värdet. I ett groove med fem eller sju ticks per steg gav en ändring i ms ingen hörbar förskjutning i provet. Hela ticks fungerade.
-- [Resultat, avgränsningar och råd](docs/AMBR_STABILITY_PREVIEW38.md). Rättningarna är ännu inte genomförda.
+- [Resultat, avgränsningar och råd](docs/AMBR_STABILITY_PREVIEW38.md). De fyra editorproblemen ovan gäller Preview 38 och har rättats i 38a.
 
 ## Preview 38 · Step Editor
 

@@ -127,6 +127,35 @@ TEST_CASE_FIXTURE(TouchPhraseFixture,"Print to Phrase changes one shared path wi
 }
 
 #include "touch_step_editor.h"
+TEST_CASE_FIXTURE(TouchPhraseFixture,"Step Editor undoes and redoes wide changes on step 128") {
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  p.tickRate=32;
+  ph.length=128;
+  setup(-2);
+  touchSelectStep(127,0);
+  touchEditStep(9,127);
+  auto& sample=p.instruments[cInstrument].chip.sample;
+  sample.frameCount=720; sample.channels=1; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(720,sizeof(int16_t)));
+  auto& row=ph.rows[127];
+  row.dynamics.micros=-750000;
+  row.dynamics.wideTiming=1;
+  editHistoryClear();
+  touch::StepEditor ed;
+  ed.begin(p,0,0,0,StepMask::single(127),0,false);
+  REQUIRE(ed.fine);
+  ed.set(p,touch::StepEditor::Timing,375000);
+  REQUIRE(touchCommitSteps(0,ed.draft));
+  CHECK(row.dynamics.micros==375000);
+  REQUIRE(editHistoryUndo());
+  CHECK(row.dynamics.micros==-750000);
+  CHECK(row.dynamics.wideTiming==1);
+  REQUIRE(editHistoryRedo());
+  CHECK(row.dynamics.micros==375000);
+  CHECK(touch::chosenChop(row,128)==127);
+}
+
 TEST_CASE_FIXTURE(TouchPhraseFixture,"Step Editor commits multiple rows with single Undo, keeps print metadata") {
   auto& p=chipnomadState->project;
   auto& ph=p.phrases[0];

@@ -1508,7 +1508,7 @@ static void publishPlaybackSnapshot() {
     const int accepted=audioProjectDirty ?
       chipnomadAuditionPhrase(chipnomadState,steps.phrase,steps.draft,&groove) :
       chipnomadQueueRhythmPreview(chipnomadState,steps.phrase,steps.draft,groove);
-    if (accepted) { steps.pending=false; audioProjectDirty=0; }
+    if (accepted) { steps.published(chipnomadState->project); audioProjectDirty=0; }
     return;
   }
   if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {

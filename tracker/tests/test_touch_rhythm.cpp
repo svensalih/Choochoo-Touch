@@ -3113,6 +3113,79 @@ static bool touchCommitSteps(int id,const Phrase& preview) {
 }
 #include "touch_step_editor.inc"
 
+TEST_CASE_FIXTURE(Editor,"Step Editor keeps exact sub-tick offsets and changes speed without reinterpreting input") {
+  auto& p=chipnomadState->project;
+  p.tickRate=32;
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  auto& sample=inst.chip.sample;
+  sample.frameCount=720; sample.channels=1; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(720,sizeof(int16_t)));
+  auto& row=p.phrases[0].rows[2];
+  row.instrument=0;
+  row.dynamics.micros=-12500;
+  row.dynamics.wideTiming=1;
+  REQUIRE(beginSteps(StepMask::single(2),false));
+  REQUIRE(steps.fine);
+  steps.ticks=true;
+  CHECK(std::string(stepCell(9,2))=="~-0.40 t");
+  steps.ticks=false;
+  stepTap(9,2);
+  stepTap(9,0);
+  REQUIRE(tools==Dock::stepPad);
+  PlaybackTrackState slow{};
+  slow.mode=PlaybackMode::song;
+  slow.speedRatio=p.signedTrackSpeed ? 1:10;
+  refreshStepClock(&slow);
+  CHECK(tools==Dock::stepEdit);
+  CHECK(steps.ticks);
+  CHECK(std::string(stepCell(1,0)).find("timing inactive")!=std::string::npos);
+  CHECK(std::string(stepCell(9,2)).find("stored")!=std::string::npos);
+  CHECK_FALSE(steps.changed(p));
+  stepTap(10,2);
+  stepTap(9,1);
+  refreshStepClock(nullptr);
+  REQUIRE(steps.fine);
+  REQUIRE(tools==Dock::stepPad);
+  stepTap(13,1);
+  CHECK(visibleStep(2).volume==2);
+  CHECK(noteShift(2)==-12500);
+  closeSteps(false);
+  CHECK(row.volume==80);
+  CHECK(row.dynamics.micros==-12500);
+}
+
+TEST_CASE_FIXTURE(Editor,"Step Editor restores only committed or previously heard edits") {
+  auto& p=chipnomadState->project;
+  for (int i=0;i<10;++i) {
+    REQUIRE(beginSteps(StepMask::single(8),false));
+    stepTap(13,1);
+  }
+  CHECK(refreshes==0);
+  REQUIRE(beginSteps(StepMask::single(8),false));
+  steps.published(p); // Play or an unrelated project update, draft is identical
+  steps.set(p,StepEditor::Velocity,49);
+  closeSteps(false); // preview not accepted
+  CHECK(refreshes==0);
+  REQUIRE(beginSteps(StepMask::single(8),false));
+  steps.set(p,StepEditor::Velocity,49);
+  steps.published(p);
+  steps.set(p,StepEditor::Velocity,80);
+  REQUIRE_FALSE(steps.changed(p));
+  closeSteps(false);
+  CHECK(refreshes==1);
+  CHECK(commits==0);
+  REQUIRE(beginSteps(StepMask::single(8),false));
+  steps.set(p,StepEditor::Velocity,54);
+  closeSteps(true);
+  CHECK(refreshes==2);
+  CHECK(commits==1);
+  CHECK(p.phrases[0].rows[8].volume==54);
+  REQUIRE(beginSteps(StepMask::single(8),false));
+  closeSteps(true);
+  CHECK(refreshes==2);
+}
+
 TEST_CASE_FIXTURE(Editor,"Step Editor keypad, labels, switch row, Cancel, Done and contextual tools") {
   auto& p=chipnomadState->project;
   p.tickRate=32;

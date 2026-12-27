@@ -1,3 +1,11 @@
+## Preview 38a · Step Editor och projektuppdateringar
+
+- `StepEditor::limitUs` följer `timingTicks` i phrase_timing.inc. Horisonten är ett beat eller 250 ms beroende på vilket som är längst, högst 50 ticks och 20 sekunder. Den relativa gesten utgår från originalet. Det absoluta reglagets mittdel ägnas åt ±100 ms. Värde och reglage använder motsvarande omvända beräkningar.
+- Den sammanlagda tiden beräknas i mikrosekunder före avrundning i ticksvyn. Ursprungliga tickfält och wideTiming bevaras vid återgång till start. Nya hela tickvärden utanför ±5 lagras med befintliga wideTiming i absolut tid. Enhetsbyte i sig skriver inget.
+- Inmatningen använder senast publicerade PlaybackStatus för valt spår. Vid stopp används projektets groove 0. Ett växlande groove med andra hastigheter än sex ticks per steg behandlas försiktigt över hela mönstret. I öppen panel omprövas förutsättningarna på gränssnittstråden. En pågående ms-inmatning avbryts om enheten blir otillgänglig. Övriga fält och utkast ligger kvar.
+- `GridContact` skiljer tröskeln som avbryter ett tryck från tröskeln för en avsiktlig sidoförflyttning. Det krävs minst 1/18 av bredden, minst 12 bildpunkter, och mer än dubbelt så stor rörelse i sidled. När scrollning har valts kan rörelsen inte övergå i en ändring.
+- `pending` avser ett oskickat utkast. `previewSent` blir sann när ljudkön har accepterat en ändrad fras. Flaggan ligger kvar fram till stängning även om senaste utkastet återgått till originalet. `closeSteps` begär uppdatering vid bekräftad ändring eller tidigare skickat utkast. Övriga uppdateringar påverkas inte.
+
 ## Preview 38 · Step Editor
 
 [StepEditor](tracker/src/touch_step_editor.h) behåller ett enda frasutkast på gränssnittstråden. En StepMask per parameter innehåller de valda, spelbara rader som ljudmotorn stöder. Redigeringen använder befintliga PhraseRow och StepDynamics. Oförändrade parametrar behåller bland annat Print-kopians gain, sourceGain, start, pitch och låsta ljudområde. En ny absolut tid i ms sparas i mikrosekunder via befintlig wideTiming. Heltalsticks följer den befintliga musikaliska klockan. Inget nytt projektformat och ingen ändring av DSP.

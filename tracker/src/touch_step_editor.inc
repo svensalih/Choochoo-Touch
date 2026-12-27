@@ -10,14 +10,20 @@ static bool validSteps() {
 static void closeSteps(bool apply) {
   if (!steps.active()) return;
   const bool changed=steps.changed(chipnomadState->project);
-  if (apply && changed && (!validSteps() || !touchCommitSteps(steps.phrase,steps.draft)))
-    screenMessage(MESSAGE_TIME_ERROR,"Step edit cancelled");
+  const bool committed=apply && changed && validSteps() && touchCommitSteps(steps.phrase,steps.draft);
+  if (apply && changed && !committed) screenMessage(MESSAGE_TIME_ERROR,"Step edit cancelled");
+  const bool refresh=committed || steps.previewSent;
   steps.close();
   if (editingSteps(tools)) tools=Dock::closed;
-  // A draft may have returned to neutral while the mixer still holds the
-  // previous value. Always restore the committed snapshot on exit.
-  appPublishProjectEdit();
+  // A preview can still be queued after the finger returns to neutral.
+  // Never clear an unrelated project refresh on a read-only exit.
+  if (refresh) appPublishProjectEdit();
   touchInvalidate();
+}
+
+static const PlaybackTrackState* stepClock() {
+  const auto* playing=chipnomadGetPlaybackStatus(chipnomadState);
+  return playing->transportPlaying ? &playing->tracks[*pSongTrack]:nullptr;
 }
 
 static int stepTranspose(Project& p) {
@@ -27,7 +33,7 @@ static bool beginSteps(StepMask mask,bool multi,bool swipe=false) {
   const int id=touchPhraseIndex();
   if (steps.active() || batchOpen || id<0 || id>=PROJECT_MAX_PHRASES) return false;
   auto& p=chipnomadState->project;
-  steps.begin(p,id,*pSongTrack,editHistoryRevision(),mask,stepTranspose(p),multi);
+  steps.begin(p,id,*pSongTrack,editHistoryRevision(),mask,stepTranspose(p),multi,stepClock());
   if (steps.focus<0) { steps.close(); return false; }
   steps.direct=swipe;
   steps.origin=steps.value(StepEditor::Timing,p.tickRate);
@@ -46,7 +52,13 @@ static bool swipeStep(int row,int dx,int width,bool release) {
   if (!steps.direct || !validSteps() || steps.focus!=row) return false;
   steps.swipe(chipnomadState->project,dx,width);
   touchInvalidate();
-  if (release) closeSteps(true);
+  if (release) {
+    // A speed command may have arrived after the gesture started. Never
+    // reinterpret a millisecond swipe as a whole-tick edit on release.
+    const bool compatible=!steps.fine || StepEditor::fineClock(chipnomadState->project,stepClock());
+    if (!compatible) screenMessage(MESSAGE_TIME,"Timing changed: try again");
+    closeSteps(compatible);
+  }
   return true;
 }
 static void cancelSwipe() { if (steps.direct) closeSteps(false); }
@@ -90,7 +102,11 @@ static const char* stepCell(int r,int c) {
     if (steps.direct) {
       snprintf(text,sizeof(text),"Step %02d   %+.3f ms",steps.focus+1,noteShift(steps.focus)*.001);
     } else {
-      const char* hint=steps.multiple ? "Sets matching notes":steps.fine ? "Tap Timing for ms / ticks":"Double tap label to reset";
+      const char* hint=steps.speedLimited ? "Speed: timing inactive":
+        !steps.clockOK ? "Track timing: ticks only":
+        steps.multiple ? "Sets matching notes":steps.fine ? "Tap Timing for ms / ticks":"Double tap label to reset";
+      if (steps.fine && std::abs(noteShift(steps.focus))>StepEditor::limitUs(p.tickRate))
+        hint="Beyond playback limit";
       snprintf(text,sizeof(text),steps.multiple ? "Edit %d notes%s\n%s":"Step %02d%s\n%s",
                steps.multiple ? steps.count[0]:steps.focus+1,steps.changed(p) ? " *":"",hint);
     }
@@ -115,6 +131,17 @@ static const char* stepCell(int r,int c) {
   if (steps.ms(f)) {
     const int places=value%10 ? 3:value%100 ? 2:value%1000 ? 1:0;
     snprintf(text,sizeof(text),f==StepEditor::Timing && value ? "%+.*f ms":"%.*f ms",places,value/1000.);
+  }
+  else if (f==StepEditor::Timing) {
+    const auto& row=steps.draft.rows[steps.focus];
+    const int us=StepEditor::offset(row,p.tickRate);
+    if (!steps.fine && row.dynamics.micros)
+      snprintf(text,sizeof(text),"%+.3f ms\nstored",us/1000.);
+    else if (us==StepEditor::tickUs(p.tickRate,value))
+      snprintf(text,sizeof(text),"%+d ticks",value);
+    else if (std::abs(us*double(p.tickRate))<10000)
+      snprintf(text,sizeof(text),"%s<0.01 t",us<0 ? "-":"+");
+    else snprintf(text,sizeof(text),"~%+.2f t",us*p.tickRate/1e6);
   }
   else if (f==StepEditor::Velocity) {
     if (steps.draft.rows[steps.first[f]].volume==EMPTY_VALUE_16) return "Inherit";
@@ -148,7 +175,7 @@ static bool stepTap(int r,int c) {
   } else if (gridRow(Page::phrase,tools,r) && !steps.multiple) {
     const int row=phraseStep(stepTop,r,tools);
     if (row<steps.draft.steps() && StepEditor::playable(p,steps.draft.rows[row])) {
-      steps.select(p,StepMask::single(row),stepTranspose(p));
+      steps.select(p,StepMask::single(row),stepTranspose(p),stepClock());
       touchSelectStep(row,0);
     }
   } else if (r>=9 && r<=12 && steps.count[r-9] && c==2) {
@@ -163,6 +190,28 @@ static bool stepTap(int r,int c) {
 // The parameter label owns double taps, the middle rail owns horizontal
 // changes, and the number opens precision input. None overlaps row scrolling.
 static int stepPointer=-1;
+
+// Re-evaluate the selected track on Play, Stop and groove changes. Other
+// fields and their pending number entry must survive a timing mode change.
+static void refreshStepClock(const PlaybackTrackState* live) {
+  if (!steps.active() || steps.direct || !validSteps()) return;
+  auto& p=chipnomadState->project;
+  if (steps.clockOK==StepEditor::fineClock(p,live) &&
+      steps.speedLimited==StepEditor::differentSpeed(p,live)) return;
+  const int field=steps.key;
+  const bool wasMs=!steps.ticks;
+  const bool onRail=stepPointer==100+8*9+1;
+  steps.select(p,steps.targets[StepEditor::Timing],stepTranspose(p),live);
+  steps.key=field;
+  if (!wasMs && (field==StepEditor::Timing || onRail)) steps.ticks=true;
+  if (wasMs && steps.ticks && field==StepEditor::Timing) {
+    steps.key=-1;
+    tools=Dock::stepEdit;
+    screenMessage(MESSAGE_TIME,"Timing changed: try again");
+  }
+  if (onRail && wasMs && steps.ticks) stepPointer=-1;
+  touchInvalidate();
+}
 static bool stepContact(Contact event,int64_t finger,int x,int y,int w,int h,unsigned now) {
   static int64_t owner;
   int& id=stepPointer;

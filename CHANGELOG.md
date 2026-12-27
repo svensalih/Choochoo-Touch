@@ -1,3 +1,11 @@
+## 0.3.0 Preview 38a · Säkrare timing i Phrase
+
+- Långa tider efter Print kan redigeras upp till ljudmotorns gräns. Vid 80 BPM är det ±750 ms. Små rörelser tillbaka från ett äldre värde utanför gränsen behåller sin storlek.
+- En kort sidoförflyttning i början av en scroll räcker inte längre för att ändra en not. Radmarkering och etablerade sidodrag behåller sina funktioner.
+- Timing visar hela förskjutningen i ms och ticks. Mixed jämför exakta tider. Step Editor anpassar inmatningen efter spårets groove och visar om spårhastigheten hindrar timing.
+- Oförändrad stängning utan skickat utkast begär ingen full projektuppdatering. Cancel återställer även efter ett utkast som dragits tillbaka. Oförändrat projektformat och oförändrad ljudmotor.
+- [Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Testlista](docs/AMBR-Preview-38a-Testlista.html) · [Kontroller](TESTING.md#step-38a)
+
 ## Analys inför 0.3.0 Preview 38a
 
 - Separat [stabiliseringsanalys](docs/AMBR_STABILITY_PREVIEW38.md) av Preview 38 och nya Linuxprov för Print, timing, gester, täta anslag, Cancel och ljudbelastning med åtta spår.

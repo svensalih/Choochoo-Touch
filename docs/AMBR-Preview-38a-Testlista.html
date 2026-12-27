@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 38a · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 38a</span></header>
+<h1>Timing i Phrase</h1>
+<p>Prova först <strong>01–04</strong>. De täcker scrollning, sidodrag och tidshopp. Fortsätt med egna ljud när du har tid.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna <strong>AMBR-0.3.0-Preview-38a.apk</strong>. Tillåt vid behov installation från filhanteraren. Starta <strong>AMBR 0.3.0-preview38a</strong>. Preview 38 kan ligga kvar. Välj din arbetsmapp. Använd ett nytt projekt eller gör en kopia med Save As.</p>
+<p>Ställ in <strong>80 BPM</strong>. Öppna en fras på 16 steg. Lägg ett kort ljud, till exempel en hihat, på 03 och 11. Använd en vanlig sampling utan loop, stretch, rad-FX eller Tables. Ge varje not ett instrumentnummer och Volume 100. Stäng av Swing, Drift och Evolve under de första proven.</p>
+<p>Tryck på <strong>radnumret</strong> för att öppna Step Editor. Tryck på värdet till höger om Timing för sifferinmatning. Skriv decimaltal med punkt. Använd +/- för minus. Set för in siffran i utkastet. Done sparar hela ändringen.</p></details>
+<h2>Gester och gränser</h2>
+<label><input type="checkbox"><span><b>01 · Scrolla från noten</b>Börja på noten på rad 03. För fingret en liten bit åt sidan och fortsätt sedan tydligt uppåt. Scrolla tillbaka. Upprepa åt andra hållet och från en tom cell.<span>Raderna flyttar sig. Ingen tidsförskjutning tillkommer och tomma celler förblir tomma.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Dra avsiktligt</b>Dra noten på 03 åt höger ungefär en femtedel av skärmens bredd. Fortsätt lite nedåt utan att släppa. Släpp och välj Menu → Undo.<span>Slaget hamnar ungefär 50 ms senare. Ett Undo återställer tiden. Den lilla rörelsen nedåt byter inte till scrollning.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Prova 375 ms</b>Tryck på radnumret 03 och ange 375 ms. Välj Set och Done. Dra noten en tiondel av skärmen åt höger. Läs rubriken och dra tillbaka innan du släpper.<span>Värdet ökar till cirka 400 ms och går tillbaka mot 375 ms. Det ska aldrig hoppa till 250 ms.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Vid ett helt beat</b>Ändra 03 till +750 ms. Dra noten åt höger. Gör sedan samma sak på 11 med −750 ms åt vänster. Byt till 160 BPM och öppna radnumret 03. Välj Cancel och återgå till 80 BPM.<span>Vid 80 BPM stannar tiderna på ±750 ms. Vid 160 BPM visas en varning om spelgränsen. Det sparade värdet finns kvar.</span></span></label>
+<h2>Se och höra rätt tid</h2>
+<label><input type="checkbox"><span><b>05 · Växla enhet</b>Ange 125 ms på rad 03. Tryck en gång på ordet Timing. Vänta en sekund och tryck igen. Ange sedan 12.5 ms och växla en gång till. Avsluta med Cancel.<span>125 ms visas som +4 ticks vid 80 BPM. 12,5 ms visas som ungefär +0,40 tick. Ett byte av enhet avrundar aldrig den sparade tiden.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Två olika tider</b>Spara +125 ms på 03 och −62.5 ms på 11. Dra över radnumren 03 till 11, håll nära nederkanten för att scrolla och välj Edit. Tryck på Timing. Skriv 0, välj Set och sedan Cancel.<span>Båda enheterna visar Mixed före inmatning. Efter Cancel har varje slag sin tidigare tid och pauserna är tomma.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Lyssna på nästa varv</b>Starta Play. Öppna 03, sänk Velocity till 25 och lyssna ett varv. Tryck Cancel och vänta ett varv till. Upprepa med Done. Välj sedan Menu → Undo. Prova att öppna radnumret och välja Tools några gånger utan att redigera.<span>Cancel återställer styrkan. Done behåller ändringen tills du ångrar den. Lyssna efter avbrott när du öppnar och lämnar panelen.</span></span></label>
+<h2>Efter Print to Phrase</h2>
+<label><input type="checkbox"><span><b>08 · Skriv ut åtta takter</b>Använd en ren fras med ett kort ljud på 07. Stoppa. Öppna Phrase → Menu → Evolve → + Parameter → Timing. Välj Together, Behind och ett halvt beat. Välj Print to Phrase → 8 Bars och sedan Use new Phrase. Scrolla till steg 119 och dra lite åt höger.<span>Kopian har 128 steg. Steg 119 motsvarar 07 i sista takten. Tiden ökar från sitt eget utgångsvärde, upp till gränsen. Originalet ligger kvar.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Spara och öppna</b>På 119 i kopian, skriv −375 ms. Välj Set och Done. Kontrollera Menu → Undo och Redo. Välj Save As med ett nytt namn. Öppna kopian igen.<span>Steg 119 har −375 ms. Kontrollera att 07 och 23 behåller sina tidigare tider. Övriga parametrar och frasens längd är kvar.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Punkten visar notens timing före Swing och Drift. En stjärna vid radnumret visar extra sparade värden för styrka, tonhöjd eller ljudområde. n/a betyder att ljudmotorn saknar stöd för den justeringen på det valda slaget.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview38a.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

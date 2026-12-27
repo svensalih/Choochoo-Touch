@@ -740,6 +740,7 @@ void pollImport() {
   chop.pollHarmony();
   if (interactionOpen && chipnomadState && trackFX.interaction.poll()) touchInvalidate();
   pollPrint();
+  if (steps.active() && !steps.direct && chipnomadState && validSteps()) refreshStepClock(stepClock());
   if (soundSlot>=0 && soundGroup==SoundGroup::age && chipnomadState) {
     static AgeTarget previous[2];
     static int playing=-1;

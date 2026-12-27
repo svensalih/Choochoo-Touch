@@ -1,5 +1,7 @@
 # AMBR · Stabiliseringsanalys inför Preview 38a
 
+**Uppföljning.** Rättningarna i Preview 38a och de nya mätningarna finns i [testprotokollet](../TESTING.md#step-38a). Nedan följer den ursprungliga analysen av Preview 38.
+
 **Rekommendation på High.** Rätta de stora tidshoppen efter Print och skydda scrollningen först. Se sedan till att siffrorna i Step Editor beskriver det du faktiskt kan höra. Vänta med nya Evolve-funktioner tills dessa ändringar är provade på telefon.
 
 Analysen gäller **Preview 38**, källkod `972750b2`. Den publicerade APK-filen, projekten och ljudmotorn är oförändrade. Det här är underlag för nästa uppdatering.

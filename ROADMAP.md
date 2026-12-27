@@ -1,14 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 38 · Separat testgren
+Android · 0.3.0 Preview 38a · Separat testbygge
 
-## Inför 38a · Analys klar, rättningar föreslagna
+## Preview 38a · Stabilisering av Step Editor
 
-[Stabiliseringsanalys](docs/AMBR_STABILITY_PREVIEW38.md) · [Mätvärden](tools/ambr_stability/preview38_analysis.txt) · [Prov](TESTING.md#study38)
+[Analys av Preview 38](docs/AMBR_STABILITY_PREVIEW38.md) · [Testlista på telefon](docs/AMBR-Preview-38a-Testlista.html) · [Tekniska prov](TESTING.md#step-38a)
 
-- Prioritera stora tidshopp vid redigering efter Print och oavsiktliga ändringar vid scrollning. Stäm av millisekunder, ticks och Mixed mot uppspelningen.
-- Undvik full projektuppdatering när inga värden ändrats och ingen förhandslyssning väntar. Mät igen med åtta spår. Avvakta med ändringar i motorns hantering av täta slag.
-- Nästa föreslagna arbete är en separat rättningsomgång på Extra High efter godkännande. Telefonprov kvarstår. Ingen ny appversion är släppt.
+- Genomfört. Större tidsintervall efter Print, säkrare scrollning, total tid i båda enheterna, Mixed och stöd anpassat efter valt spår. Att bara öppna Tools ska inte längre skicka om hela projektet.
+- Nästa kontroll är att spela och redigera en egen låt på telefon. Börja med prov 01–04. Lyssna därefter på Cancel, Done och övergången till nästa varv.
+- Behåll nuvarande schemaläggning tills täta slag och redan köade anslag har jämförts separat. Invänta utvärdering och nytt klartecken före nästa uppdatering.
 
 ## Preview 38 · Step Editor
 

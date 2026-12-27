@@ -6143,6 +6143,108 @@ TEST_CASE("Step Editor handles fine timing and a printed hit without accumulatin
   CHECK(p.phrases[0].rows[6].dynamics.pitchCents==0);
 }
 
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor preserves long printed offsets at the limit and after tempo changes") {
+  using S=touch::StepEditor;
+  p.phrases[0].length=128;
+  hit(0,127,false);
+  auto& row=p.phrases[0].rows[127];
+  for (int sign:{-1,1}) for (int us:{187500,375000,750000}) {
+    p.tickRate=32;
+    row.timing=sign;
+    row.dynamics.micros=sign*(us-31250);
+    row.dynamics.wideTiming=1;
+    S ed;
+    ed.begin(p,0,0,1,StepMask::single(127),0,false);
+    REQUIRE(ed.fine);
+    ed.origin=ed.value(S::Timing,p.tickRate);
+    CHECK(ed.origin==sign*us);
+    ed.swipe(p,sign*36,360);
+    CHECK(ed.value(S::Timing,p.tickRate)==sign*std::min(us+25000,750000));
+    ed.swipe(p,0,360);
+    CHECK_FALSE(ed.changed(p));
+    ed.key=S::Timing;
+    snprintf(ed.input,sizeof ed.input,"%.3f",sign*us*.001);
+    CHECK(ed.accept(p));
+    CHECK_FALSE(ed.changed(p));
+    ed.ticks=true;
+    CHECK(ed.value(S::Timing,p.tickRate)==sign*us/31250);
+    ed.set(p,S::Timing,sign*us/31250);
+    CHECK_FALSE(ed.changed(p));
+    ed.set(p,S::Timing,-sign*12);
+    CHECK(ed.draft.rows[127].dynamics.micros==-sign*375000);
+    CHECK(ed.draft.rows[127].timing==0);
+    CHECK(ed.draft.rows[127].dynamics.wideTiming==1);
+    p.tickRate=96;
+    ed.begin(p,0,0,2,StepMask::single(127),0,false);
+    ed.origin=ed.value(S::Timing,p.tickRate);
+    ed.swipe(p,-sign*36,360);
+    CHECK(ed.value(S::Timing,p.tickRate)==ed.origin-sign*25000);
+    ed.swipe(p,sign*36,360);
+    if (us>250000) CHECK_FALSE(ed.changed(p));
+    ed.swipe(p,0,360);
+    CHECK_FALSE(ed.changed(p));
+  }
+  S ed;
+  for (float rate:{1.2f,32.f,53.2f,96.f,128.f,200.f}) {
+    p.tickRate=rate;
+    ed.begin(p,0,0,1,StepMask::single(127),0,false);
+    for (int x:{0,51,85,110,127,128,160,170,212,255}) {
+      ed.slide(p,S::Timing,x,256);
+      CHECK(std::abs(ed.thumb(S::Timing,rate)-x)<=1);
+      if (x==0 || x==255) CHECK(std::abs(ed.value(S::Timing,rate))==S::limitUs(rate));
+      if (x==127 || x==128) CHECK(ed.value(S::Timing,rate)==0);
+    }
+    ed.ticks=true;
+    CHECK(S::tickUs(rate,ed.upper(S::Timing,rate))<=S::limitUs(rate));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor checks the selected track clock and compares exact total offsets") {
+  using S=touch::StepEditor;
+  hit(0,2,false); hit(0,3,false);
+  auto& rows=p.phrases[0].rows;
+  rows[2].dynamics.micros=125000;
+  rows[3].dynamics.micros=93750;
+  rows[3].timing=1;
+  StepMask pair=StepMask::single(2);
+  pair|=StepMask::single(3);
+  PlaybackTrackState normal{};
+  normal.mode=PlaybackMode::song;
+  normal.speedRatio=p.signedTrackSpeed ? 0:9;
+  normal.note.instrumentTable.tableIdx=normal.note.auxTable.tableIdx=EMPTY_VALUE_8;
+  auto other=normal;
+  other.speedRatio++;
+  S ed;
+  ed.begin(p,0,0,1,pair,0,true,&normal);
+  REQUIRE(ed.fine);
+  ed.ticks=true;
+  CHECK(ed.value(S::Timing,p.tickRate)==4);
+  CHECK_FALSE(ed.mixed(S::Timing,p.tickRate));
+  ed.draft.rows[3].dynamics.micros++;
+  CHECK(ed.mixed(S::Timing,p.tickRate));
+  ed.begin(p,0,1,1,pair,0,true,&other);
+  CHECK_FALSE(ed.fine);
+  CHECK(ed.ticks);
+  CHECK_FALSE(ed.changed(p));
+  CHECK(ed.upper(S::Timing,p.tickRate)==5);
+  other=normal;
+  other.pendingGrooveIdx=1;
+  CHECK_FALSE(S::fineClock(p,&other));
+  other.grooveIdx=1;
+  p.grooves[1].speed[0]=6;
+  p.grooves[1].speed[1]=7;
+  CHECK_FALSE(S::fineClock(p,&other));
+  CHECK(S::fineClock(p,&normal));
+  p.grooves[0].speed[1]=5;
+  CHECK_FALSE(S::fineClock(p,nullptr));
+  ed.begin(p,0,0,1,StepMask::single(2),0,false);
+  ed.origin=ed.value(S::Timing,p.tickRate);
+  ed.swipe(p,72,360);
+  CHECK(ed.draft.rows[2].timing==5);
+  ed.swipe(p,0,360);
+  CHECK_FALSE(ed.changed(p));
+}
+
 TEST_CASE_FIXTURE(EvolveRig,"Step Editor moves audio in both directions live and Cancel restores the phrase") {
   p.instruments[0].chip.sample.frameCount=32;
   for (int i:{2,6,10,14}) hit(0,i,false);

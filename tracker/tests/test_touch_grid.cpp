@@ -268,6 +268,29 @@ TEST_CASE_FIXTURE(GridFixture,"Phrase length extends an edge selection through s
 }
 
 namespace touch {
+TEST_CASE_FIXTURE(GridFixture,"Step Editor protects curved scrolls and short sideways slips") {
+  timingRow=-1;
+  committed=false;
+  for (int width:{320,360,720,1080}) for (int sign:{-1,1}) {
+    w=width; h=w*2;
+    stepTop=0;
+    int y=start(6,1);
+    CHECK(move(y,5,false,sign*w/30));
+    CHECK(timingRow==-1);
+    CHECK(move(y-h/3,10,true,sign*w/12));
+    CHECK(stepTop>0);
+    CHECK(timingRow==-1);
+    y=start(5,1);
+    CHECK(move(y,20,true,sign*w/30));
+    CHECK_FALSE(committed);
+    y=start(5,1);
+    CHECK(move(y,30,false,sign*w/30));
+    CHECK(move(y,40,false,sign*w/6));
+    CHECK(timingRow>=0);
+    cancelGrid();
+  }
+}
+
 TEST_CASE_FIXTURE(GridFixture,"Step Editor locks horizontal note swipes and cancels interrupted gestures") {
   activeSteps=128;
   stepTop=119;

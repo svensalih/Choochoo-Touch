@@ -1,0 +1,183 @@
+AMBR 0.3.0 Preview 38a / Linux / review38
+Run 1
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-400000 back_us=-375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-750000 back_us=-750000 reenter_ok=1
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=400000 back_us=375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=750000 swipe_us=750000 back_us=750000 reenter_ok=1
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+shared phrase tracks: chain rows=1,1 speed=0,1 fine=1,0
+bend width=320 first_dx=10 final_dy=-213 scroll=6 writes=0 offset_us=0
+bend width=360 first_dx=12 final_dy=-240 scroll=6 writes=0 offset_us=0
+bend width=720 first_dx=24 final_dy=-480 scroll=6 writes=0 offset_us=0
+bend width=1080 first_dx=36 final_dy=-720 scroll=6 writes=0 offset_us=0
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+4 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=Mixed ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=0
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+done_frame=8000 original=9000,33000 heard= 10000 34000
+done_frame=9500 original=9000,33000 heard= 10000 34000
+control forced refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=5.035 queue_rejected=0
+ rss_KiB_start/peak/end=194588/194600/194600 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=234.0 p95=318.8 p99=543.8 max=30214.8 over=7
+ cpu_phrase n=2940 us p50=268.4 p95=358.3 p99=493.9 max=7639.5 over=2
+ cpu_project n=60 us p50=1035.8 p95=2257.6 p99=6669.2 max=6877.4 over=3
+ producer_phrase n=3600 us p50=1.2 p95=2.4 p99=6.3 max=415.8 over=0
+ producer_project n=60 us p50=1158.3 p95=4436.0 p99=40563.7 max=41364.9 over=3
+ elapsed_all n=22500 us p50=239.3 p95=328.5 p99=655.8 max=33770.1 over=12
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.792 queue_rejected=0
+ rss_KiB_start/peak/end=194600/194600/194600 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=119.4 p95=229.7 p99=393.1 max=26908.5 over=18
+ cpu_phrase n=1476 us p50=192.3 p95=332.5 p99=490.9 max=2310.5 over=0
+ cpu_project n=30 us p50=1307.7 p95=3725.2 p99=9714.1 max=23020.8 over=4
+ producer_phrase n=1800 us p50=1.5 p95=3.0 p99=6.3 max=278.8 over=0
+ producer_project n=30 us p50=1356.5 p95=17238.3 p99=43060.6 max=189385.1 over=3
+ elapsed_all n=22500 us p50=119.8 p95=242.5 p99=428.4 max=26807.9 over=22
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.475 queue_rejected=0
+ rss_KiB_start/peak/end=194600/194600/194600 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=494.8 p95=719.1 p99=2360.3 max=39761.4 over=2
+ cpu_phrase n=1443 us p50=543.9 p95=753.6 p99=2577.3 max=20688.8 over=1
+ cpu_project n=30 us p50=1519.3 p95=2519.7 p99=8299.4 max=9503.1 over=0
+ producer_phrase n=1800 us p50=1.4 p95=3.3 p99=9.8 max=801.3 over=0
+ producer_project n=30 us p50=1328.9 p95=3765.8 p99=41156.3 max=44500.8 over=2
+ elapsed_all n=5625 us p50=513.6 p95=752.4 p99=2515.8 max=42547.4 over=3
+Run 2
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-400000 back_us=-375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-750000 back_us=-750000 reenter_ok=1
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=400000 back_us=375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=750000 swipe_us=750000 back_us=750000 reenter_ok=1
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+shared phrase tracks: chain rows=1,1 speed=0,1 fine=1,0
+bend width=320 first_dx=10 final_dy=-213 scroll=6 writes=0 offset_us=0
+bend width=360 first_dx=12 final_dy=-240 scroll=6 writes=0 offset_us=0
+bend width=720 first_dx=24 final_dy=-480 scroll=6 writes=0 offset_us=0
+bend width=1080 first_dx=36 final_dy=-720 scroll=6 writes=0 offset_us=0
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+4 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=Mixed ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=0
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+done_frame=8000 original=9000,33000 heard= 10000 34000
+done_frame=9500 original=9000,33000 heard= 10000 34000
+control forced refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=5.280 queue_rejected=0
+ rss_KiB_start/peak/end=194560/194572/194572 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=238.4 p95=357.0 p99=615.6 max=24673.4 over=1
+ cpu_phrase n=2940 us p50=278.6 p95=444.0 p99=1657.0 max=59722.9 over=2
+ cpu_project n=60 us p50=1161.7 p95=3275.5 p99=7491.1 max=8573.4 over=2
+ producer_phrase n=3600 us p50=1.3 p95=3.1 p99=9.0 max=2264.8 over=0
+ producer_project n=60 us p50=1284.8 p95=5177.3 p99=30229.1 max=31552.2 over=2
+ elapsed_all n=22500 us p50=245.2 p95=372.8 p99=938.5 max=59634.7 over=5
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.451 queue_rejected=0
+ rss_KiB_start/peak/end=194572/194572/194572 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=118.1 p95=206.6 p99=389.9 max=3326.0 over=8
+ cpu_phrase n=1476 us p50=187.2 p95=298.8 p99=614.7 max=3651.9 over=1
+ cpu_project n=30 us p50=1126.6 p95=3395.3 p99=4151.0 max=9861.6 over=3
+ producer_phrase n=1800 us p50=1.4 p95=3.2 p99=7.1 max=412.3 over=0
+ producer_project n=30 us p50=1231.3 p95=6080.2 p99=17735.4 max=36839.7 over=2
+ elapsed_all n=22500 us p50=118.3 p95=222.0 p99=436.6 max=9858.0 over=13
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.182 queue_rejected=0
+ rss_KiB_start/peak/end=194572/194572/194572 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=483.7 p95=649.1 p99=1492.9 max=11444.0 over=1
+ cpu_phrase n=1443 us p50=535.6 p95=756.8 p99=2230.3 max=7663.9 over=0
+ cpu_project n=30 us p50=1437.6 p95=1975.6 p99=5151.5 max=5891.5 over=0
+ producer_phrase n=1800 us p50=1.3 p95=2.9 p99=6.8 max=169.6 over=0
+ producer_project n=30 us p50=1215.3 p95=4747.3 p99=10495.9 max=23487.9 over=1
+ elapsed_all n=5625 us p50=500.3 p95=694.6 p99=1892.1 max=12179.3 over=2
+Run 3
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-400000 back_us=-375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-750000 back_us=-750000 reenter_ok=1
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=400000 back_us=375000 reenter_ok=1
+print row=119 beat_index=6 stored_us=750000 swipe_us=750000 back_us=750000 reenter_ok=1
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+shared phrase tracks: chain rows=1,1 speed=0,1 fine=1,0
+bend width=320 first_dx=10 final_dy=-213 scroll=6 writes=0 offset_us=0
+bend width=360 first_dx=12 final_dy=-240 scroll=6 writes=0 offset_us=0
+bend width=720 first_dx=24 final_dy=-480 scroll=6 writes=0 offset_us=0
+bend width=1080 first_dx=36 final_dy=-720 scroll=6 writes=0 offset_us=0
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+4 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=Mixed ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=0
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+done_frame=8000 original=9000,33000 heard= 10000 34000
+done_frame=9500 original=9000,33000 heard= 10000 34000
+control forced refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=5.142 queue_rejected=0
+ rss_KiB_start/peak/end=194564/194576/194576 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=235.7 p95=327.8 p99=580.5 max=10530.6 over=4
+ cpu_phrase n=2940 us p50=273.3 p95=377.5 p99=1536.4 max=21407.7 over=4
+ cpu_project n=60 us p50=1069.4 p95=2273.8 p99=2978.2 max=3942.7 over=0
+ producer_phrase n=3600 us p50=1.2 p95=2.6 p99=5.7 max=2068.4 over=0
+ producer_project n=60 us p50=1155.8 p95=4659.8 p99=12856.5 max=14854.6 over=0
+ elapsed_all n=22500 us p50=242.0 p95=339.7 p99=1012.6 max=21404.8 over=8
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.613 queue_rejected=0
+ rss_KiB_start/peak/end=194576/194576/194576 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=118.1 p95=199.4 p99=366.5 max=39769.9 over=11
+ cpu_phrase n=1476 us p50=189.7 p95=348.0 p99=2349.1 max=6995.9 over=10
+ cpu_project n=30 us p50=1059.6 p95=1508.4 p99=1539.3 max=2729.9 over=1
+ producer_phrase n=1800 us p50=1.4 p95=3.5 p99=9.7 max=181.4 over=0
+ producer_project n=30 us p50=1135.5 p95=3117.3 p99=4173.0 max=23239.0 over=1
+ elapsed_all n=22500 us p50=118.3 p95=219.1 p99=440.3 max=39768.6 over=24
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.103 queue_rejected=0
+ rss_KiB_start/peak/end=194576/194576/194576 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=484.8 p95=663.8 p99=1048.3 max=3459.0 over=0
+ cpu_phrase n=1443 us p50=534.1 p95=748.0 p99=2217.4 max=3485.9 over=0
+ cpu_project n=30 us p50=1494.8 p95=2059.3 p99=3433.3 max=3987.4 over=0
+ producer_phrase n=1800 us p50=1.3 p95=2.6 p99=6.0 max=65.7 over=0
+ producer_project n=30 us p50=1206.3 p95=2917.3 p99=3750.7 max=31881.8 over=1
+ elapsed_all n=5625 us p50=503.2 p95=704.6 p99=1709.2 max=3982.1 over=0
+Memory control / 38a editor with Preview 38 setup (omit sharedClock and Done before cost)
+sizes phrase=11024 row=72 StepEditor=11184
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=5.014 queue_rejected=0
+ rss_KiB_start/peak/end=151660/151672/151672 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.311 queue_rejected=0
+ rss_KiB_start/peak/end=152912/152912/152912 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.300 queue_rejected=0
+ rss_KiB_start/peak/end=152920/152920/152920 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff

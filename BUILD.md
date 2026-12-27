@@ -1,3 +1,15 @@
+# AMBR 0.3.0 Preview 38a · Step Editor
+
+Packa upp **AMBR-0.3.0-Preview-38a.zip** och öppna **AMBR-0.3.0-Preview-38a.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview38a och ange arbetsmappen. Använd Save As på ett befintligt projekt innan du provar. Preview 38 kan ligga kvar.
+
+Det lokala testpaketet `se.svensalih.choochootouch.touch030p38a` har versionskod 123 och tillfällig testsignatur. Det är en separat installation. Spara alltid projekt utanför appen före en avinstallation. Bygginstruktionerna för 38 nedan gäller även här med det nya suffixet. Android-flödet använder artefaktnamnet AMBR-0.3.0-preview38a-arm64. Det verifierade bygget kördes lokalt med separata NDK-objekt i arbetsminnet och en tillfällig sökväg för byggresultatet i touch-apk.sh. SDK 36, Build Tools 35.0.0, NDK 27.2.12479018 och JDK 17 användes.
+
+APK SHA-256 `e4481cd618631c09f5a691d5fba3224ef2a615b195793853dc281cd8677944fe`
+
+ZIP SHA-256 `2b9454971d32ce661c13d4f1cd2be073bf682603a0b52d77b7b7070dd95f5021`
+
+[Checklista för telefon](docs/AMBR-Preview-38a-Testlista.html) · [Verifiering](TESTING.md#step-38a) · [Begränsningar](KNOWN_ISSUES.md)
+
 # AMBR 0.3.0 Preview 38 · Step Editor
 
 **Lokalt testbygge.** Öppna AMBR-0.3.0-Preview-38.zip, packa upp den och installera AMBR-0.3.0-Preview-38.apk på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview38. Preview 37 kan ligga kvar. Välj din samplingsmapp och spara under ett nytt namn innan du provar på ett befintligt projekt.

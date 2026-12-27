@@ -11,7 +11,7 @@ struct GridContact {
   StepMask prior;
   bool marking=false,moved=false;
   int note=-1;
-  bool shifting=false;
+  bool shifting=false,scrolling=false;
 
   bool valid() const {
     return view!=Page::detail && page()==view &&
@@ -67,7 +67,13 @@ struct GridContact {
     const int slop=std::max(6,width/50);
     if (!moved && (std::abs(dx)>slop || std::abs(dy)>slop)) {
       moved=true;
-      shifting=note>=0 && std::abs(dx)>2*std::abs(dy);
+    }
+    if (moved && note>=0 && !shifting && !scrolling) {
+      // Consume small sideways motion without committing to an axis. A
+      // curved scroll often begins with a short horizontal movement.
+      if (std::abs(dx)<=2*std::abs(dy)) scrolling=true;
+      else if (std::abs(dx)>=std::max(12,width/18)) shifting=true;
+      else return true;
     }
     if (shifting) {
       swipeStep(note,dx,width,release);
