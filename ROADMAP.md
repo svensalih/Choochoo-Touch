@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 38a · Separat testbygge
+Android · 0.3.0 Preview 39 · Separat testbygge
+
+## Preview 39 · Steps i Fill
+
+[Guide](docs/AMBR_EVOLVE.md#fill-steps-39) · [Testlista på telefon](docs/AMBR-Preview-39-Testlista.html) · [Kontroller](TESTING.md#fill-steps-39)
+
+- Implementerat. Target och Frozen visas via förloppsraden i Fill. Listan visar valda givare, prioritet, tonintervall, nivå och förklaringar till pauser. Play och Stop finns kvar. Inga ändringar av ljudmotorn eller projektformatet.
+- Nästa utvärdering är att jämföra Repeat och Existing på egna chops, prova Freeze och rulla i en lång fras. Prova även redigering och täta anslag enligt 38a.
+- Plan now, nya rytmval och nya minnesfunktioner är separata möjliga uppdrag. Invänta utvärdering och nytt klartecken.
 
 ## Evolve · Gemensam design och arkitektur efter 38a
 

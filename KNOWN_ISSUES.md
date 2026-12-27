@@ -1,3 +1,9 @@
+## Preview 39 · Steps i Fill
+
+- Target avser första fulla läget. Frozen följer sparad tid. Listan varken loggar redan hörda anslag eller följer efterföljande Mutation-varv i realtid. Cycle visar källraderna. Gå tillbaka till Fill och öppna Steps på nytt efter en inställningsändring.
+- Vid Scale avser en visad ton beräkningen för valt instrument och vald Chain-position. Relative anger ett intervall. En senare ändring av tonart, instrument eller transponering kan påverka resultatet.
+- Telefonkontroll av den nya vyn och utvärderingen av täta anslag från 38a återstår. Det lokala testpaketet har en tillfällig signatur och kan installeras parallellt med 38a.
+
 ## Preview 38a · Kvar att bedöma
 
 - Två anslag på samma spår inom samma tick kan hamna tätare än motorn klarar exakt. Vid 80 BPM och 12,5 ms mellan två testimpulser kom den andra 10 ms sent. Båda hördes. Vid 27,5 ms i jämförelseprovet låg båda rätt.

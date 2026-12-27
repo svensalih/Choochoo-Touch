@@ -1,3 +1,15 @@
+<a id="fill-steps-39"></a>
+
+# Preview 39 · Steps i Fill
+
+[Checklista på telefon](docs/AMBR-Preview-39-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#fill-steps-39) · [Bygge](BUILD.md#fill-steps-39)
+
+- Fyra nya testfall i `tracker/tests/test_touch_rhythm.cpp` körs med filtret `--test-case='Fill Steps*'`. Alla 642 kontroller godkända. De provar utkast, orörda frasdata och räknare för publicering och historik, Repeat, Existing, Mutation, fryst kopia, nivå, Scale med och utan grundton, Relative, transponering, Bypass, Cycle, timing, markering, chop 128 och rullning till rad 128 vid fyra skärmhöjder.
+- Linux med Makefile.test, C++17, O1 och 64 MiB stack. Hela sviten godkänd med 1 833 testfall och 144 023 958 kontroller. Stretch och Beads klarade separata livslängdsprov. En första isolerad körning saknade testfilen i tools/chip_banks och fick två DX7-fel. När projektets befintliga testdata lagts i rätt relativ sökväg klarade alla 13 DX7-prov och hela omkörningen testerna.
+- Alla åtta program i scripts/test-touch-input.sh samt fyra Java-kontroller för projektbyte, WAV-val, ljudimport och WAV-huvud godkända lokalt. Testerna använder bland annat simulerade enheter och filhantering.
+- Lokal ARM64-APK, version 0.3.0-preview39, kod 124, minsta API 26 och mål 36. Biblioteket i APK jämfördes byte för byte med NDK-resultatet. apksigner verifierade v2/v3 och zipalign godkände 16 KiB. ZIP testades, packades upp och kontrollerades på nytt inklusive SHA-256 för APK och HTML. Testlistan kördes i Chromium med 320, 390, 591 och 1 024 bildpunkters bredd, nio kryssrutor och anteckning i simulerad lokal lagring.
+- Ingen telefon eller emulator har använts. Faktisk installation, läsbarhet, rullning med fingret och ostörd uppspelning under längre tid på Android återstår. Bygget i ZIP är lokalt.
+
 <a id="evolve-design"></a>
 
 # Förstudie efter 38a · Design och arkitektur för Evolve

@@ -1,4 +1,19 @@
-# Evolve i AMBR 0.3.0 Preview 38a
+# Evolve i AMBR 0.3.0 Preview 39
+
+<a id="fill-steps-39"></a>
+
+## Steps · förstå ett extraslag i Fill
+
+1. Utgå från en fras med egna samplingar och några tomma steg. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Om ett enda slag kan användas kan Fill öppnas direkt. Om Fill redan är aktivt, tryck på namnet **Fill** för att visa detaljerna.
+2. Tryck på **Steps >** vid förloppsraden. Du kan även öppna listan från Scale och Mutation i Fill. Ett plus vid radnumret visar ett extraslag. **Own** är din egen rad. **From** anger vilken skriven rad som ger extraslaget dess ljud.
+3. Tryck på raden för att se förklaringen under listan. **Gap 1/4** betyder första platsen som fylls när fyra extraslag byggs upp. **Ghost 40%** betyder 40 procent av källans inmatade nivå. Vid Scale visas intervall i cent och, när det går att avgöra, tonnamn. Relative visar en förflyttning i förhållande till ljudet.
+4. Dra upp och ned för att läsa längre fraser. Du kan använda **Play** och **Stop** utan att lämna listan. **< Fill** tar dig tillbaka till samma detalj och lämnar utkastet orört. Använd Apply eller Cancel som vanligt när du är färdig i Evolve.
+
+**Target** visar beräkningen vid första fulla läget. Exempelvis betyder +3/4 att tre av fyra begärda extraslag är möjliga. Den förhandsvisade placeringen följer hela tiden samma mål, även om Mutation sedan byter ljud. För att se ett läge du vill behålla, gå tillbaka och tryck **Freeze** under spelning. Öppna Steps igen. **Frozen** använder fryst tid. **Waiting** betyder att ett möjligt extraslag ännu inte är aktivt vid den tidpunkten.
+
+**Ett praktiskt exempel.** Skriv fyra olika chops på 01, 05, 09 och 13. Välj +4 hits och Repeat. Rad 03 får ljudet från 01. Välj Existing så kan 03 i stället låna från till exempel 05. Den valda källan visas även när den ligger senare i frasen. Vid Cycle visas källraderna. Gå till en paus med egen timing för att se varför Fill låter den vara.
+
+[Testlista för telefon](AMBR-Preview-39-Testlista.html)
 
 <a id="step-38"></a>
 

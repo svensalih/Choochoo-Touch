@@ -642,6 +642,8 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);
+    if (evolvePanel.listedStep(r)>=0) return evolvePanel.listedStep(r)==evolvePanel.stepsSelected;
+    if (id==EvolvePanel::StepsPlay) return !c && selected(30);
     if (id>=EvolvePanel::ActivityDirection && id<=EvolvePanel::ProtectLast) return activityFocus(id,c);
     if (id>=EvolvePanel::CutBack && id<=EvolvePanel::CutEnter) return cutFocus(id,c);
     if (id>=EvolvePanel::PitchPattern && id<=EvolvePanel::KeyHint) return pitchKeyFocus(id,c);

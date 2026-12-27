@@ -1,3 +1,10 @@
+## Preview 39 · Läsning av Fill i Evolve
+
+- `EvolvePanel` delar Progress-raden i detaljläget för Fill. Steps lånar panelen utan fler permanenta rader. Listan och Protect delar kontaktlogik. En rörelse som passerat tröskeln kan inte välja ett steg när fingret lyfts. `listedStep` ger SDL rätt fyrgrupp efter rullning. Timingindikatorn är fortfarande specifik för Phrase.
+- `touch_fill_steps.inc` beräknar ett ögonblick vid öppning på gränssnittstråden. `Batch::evolveValues(true)` och `Plan::prepareFor` begränsar Mutation till rätt antal extraslag. `ScalePlan` tar hänsyn till projekttonart, lokal tonart, spår och transponering i vald Chain-position. `resolve` avgör om ett extra är aktivt. `sourceAt` ger den valda källraden.
+- Target använder `evolveRise`. Frozen använder `frozenTick`. Bypass avstår från extraslag. Den färdiga listan lagrar bara presentationstext och markeringar för högst 128 steg. Den behåller inga ljudpekare. Återöppning bygger om underlaget. Val och rulläge tillhör den öppna redigeringen.
+- Öppning, markering, rullning och återgång sätter inte `rhythmDirty`, anropar inte projektets skrivväg och ändrar inga inställningar i frasen. Framtida stöd för rapportering av verkliga anslag kräver separat tids- och versionskoppling.
+
 <a id="evolve-design"></a>
 
 ## Evolve · Förslag till läsvy för Fill

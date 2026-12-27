@@ -2207,6 +2207,11 @@ static void drawTouchPanel() {
       bool stripe=expanded && r>=3 && r<=10 && (r%2==0);
       int step=grid && full.mode==touch::Page::phrase ? touch::phraseStep(touch::phraseTop(),r,full.tools):-1;
       if (step>=touch::activeSteps) step=-1;
+      if (expanded && full.mode==touch::Page::batch && touch::evolveMenu) {
+        step=touch::evolvePanel.listedStep(r);
+        grid=step>=0;
+        header=touch::evolvePanel.action(r)==touch::EvolvePanel::StepsHead;
+      }
       setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-first)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
       bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
@@ -2239,7 +2244,7 @@ static void drawTouchPanel() {
       }
       // A timing mark replaces the selection underline, leaving room for
       // chop numbers. Compress large offsets, keep the first few ms visible.
-      const int shift=step>=0 && c==1 ? touch::noteShift(step):0;
+      const int shift=full.mode==touch::Page::phrase && step>=0 && c==1 ? touch::noteShift(step):0;
       if (shift) {
         const int mid=box.x+box.w/2;
         const int y=box.y+box.h-6*gap;

@@ -176,7 +176,9 @@ struct EvolvePanel {
     ActivityDirection, FillSource, ScaleBack, ScaleRange, ScaleMotion, ActivityModes, Ghost, GhostLow, GhostHigh,
     Mutation, MutationBack, MutationAmount, MutationEvery, MutationReturn, MutationHint, Protect, ProtectBack, ProtectHint, ProtectRange, ProtectDone,
     ProtectGrid, ProtectLast=ProtectGrid+7,
-    Print, PrintBack, PrintHeader, PrintBars, PrintStatus, PrintSource, PrintLength, PrintUse, PrintStop, Pick // Pick + parameter ID
+    Print, PrintBack, PrintHeader, PrintBars, PrintStatus, PrintSource, PrintLength, PrintUse, PrintStop,
+    StepsBack, StepsHead, StepsFirst, StepsLast=StepsFirst+8, StepsRange, StepsWhy, StepsLevel, StepsPlay,
+    Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
@@ -186,6 +188,14 @@ struct EvolvePanel {
   bool printArmed=false,printStarted=false;
   bool cutOpen=false,cutHit=false;
   bool protectOpen=false,mutationOpen=false,scaleOpen=false;
+  bool stepsLink=false,stepsOpen=false;
+  int stepsTop=0,stepsSelected=-1,stepsCount=0,stepsVisible=0;
+  int stepsLimit() const { return std::max(0,stepsCount-stepsVisible); }
+  int stepsRow(int id) const { return stepsTop+id-StepsFirst; }
+  int listedStep(int r) const {
+    const int id=action(r);
+    return stepsOpen && id>=StepsFirst && id<=StepsLast ? stepsRow(id):-1;
+  }
   int protectTop=0,protectSteps=0;
   int protectLimit() const { return std::max(0,(protectSteps+3)/4-8); }
   int protectRow(int id,int c) const { return 4*(protectTop+id-ProtectGrid)+c; }
@@ -201,7 +211,10 @@ struct EvolvePanel {
   bool removable() const { return (detail>=Start && detail<=Activity) || detail==Memory; }
   int columns(int row) const {
     if (action(row)>=ProtectGrid && action(row)<=ProtectLast) return 4;
+    if (action(row)>=StepsHead && action(row)<=StepsLast) return 3;
     switch (action(row)) {
+    case Progress: return stepsLink ? 2:1;
+    case StepsPlay: return 2;
     case ProtectRange: return 3;
     case ActivityDirection: case ScaleMotion: return 3;
     case PrintBars: case FillSource: case ScaleRange: return 4;
@@ -236,14 +249,32 @@ inline bool eqMenu=false;
 // SDL-thread snapshot. The low half of Android's metrics is 48 dp in pixels.
 // Allow half a dp of rounding so 800 dp keeps the familiar nine Phrase steps.
 inline int foldedRows=0;
+inline int fillListRows=8;
+inline void layoutFillList(EvolvePanel& v) {
+  v.size=0;
+  v.stepsVisible=std::min(v.stepsCount,fillListRows);
+  v.stepsTop=std::clamp(v.stepsTop,0,v.stepsLimit());
+  v.append(EvolvePanel::StepsBack);
+  v.append(EvolvePanel::StepsHead);
+  for (int i=0;i<v.stepsVisible;++i) v.append(EvolvePanel::StepsFirst+i);
+  v.append(EvolvePanel::StepsRange);
+  v.append(EvolvePanel::StepsWhy);
+  v.append(EvolvePanel::StepsLevel);
+  v.append(EvolvePanel::StepsPlay);
+}
 inline int rowsToFold(int height,int target) {
   if (target<=0 || height<=0) return 0;
   const int fit=(height-height/20)*96/(target*95);
   return std::clamp(16-fit,0,3);
 }
 inline bool updateGridSize(int height) {
-  const int next=rowsToFold(height,int(waveMetrics.load()&65535));
-  if (next==foldedRows) return false;
+  const int target=int(waveMetrics.load()&65535);
+  const int next=rowsToFold(height,target);
+  const int rows=target>0 ? std::clamp((height-height/20)/target-6,3,9):8;
+  const bool resize=fillListRows!=rows && evolveMenu && evolvePanel.stepsOpen;
+  fillListRows=rows;
+  if (resize) layoutFillList(evolvePanel);
+  if (next==foldedRows && !resize) return false;
   foldedRows=next;
   return true;
 }
@@ -433,6 +464,10 @@ struct Surface {
   }
   int x(int r,int c) const {
     if (mode==Page::batch && evolveMenu) {
+      const int id=evolvePanel.action(r);
+      if (id==EvolvePanel::Progress && evolvePanel.stepsLink && c==1) return width*7/10;
+      if (id>=EvolvePanel::StepsHead && id<=EvolvePanel::StepsLast)
+        return c==1 ? width/4:c==2 ? width*3/4:c ? width:0;
       if (evolvePanel.action(r)==EvolvePanel::Help && evolvePanel.removable() && c==1) return width*7/10;
       return width*c/std::max(1,evolvePanel.columns(r));
     }

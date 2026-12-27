@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 39 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 39</span></header>
+<h1>Steps i Evolve</h1>
+<p>Börja med <strong>01–04</strong>. Resten kan du ta senare. Använd dina egna samplingar.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Installera <strong>AMBR-0.3.0-Preview-39.apk</strong>. Tillåt vid behov installation från filhanteraren. Öppna <strong>AMBR 0.3.0-preview39</strong> och välj din arbetsmapp. Preview 38a kan ligga kvar. Gör en kopia med Save As innan du testar ett gammalt projekt.</p>
+<p>Välj ett nytt projekt med 80 BPM. Börja i en fras på 16 steg utan Cycle. Skriv fyra olika chops från samma instrument på <strong>01, 05, 09 och 13</strong>. Använd Volume 100 på alla fyra. Speed 100 %, ingen loop, stretch, Table eller rad-FX. Vanliga korta ljud går också bra för det första provet.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta Steps</b>Öppna Phrase → Menu → Evolve → + Parameter → + Activity. Välj Fill. Välj Repeat. Ställ in +4 hits genom att dra värdet om det behövs. Tryck på Steps &gt; vid förloppsraden.<span>Du ser Target, +4/4 och kolumnerna Step, Sound och From. Knappen ligger i den öppna Fill-detaljen.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Kontrollera rad 03</b>Tryck på rad 03. Prova därefter 01 och 02. Gå tillbaka till 03.<span>03 har ett plus och hämtar sitt ljud från 01. Gap 1/4 beskriver i vilken ordning Fill lägger till slag. 01 är Own. 02 visar en paus. Att läsa en rad skriver ingen not.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Byt ljud med Existing</b>Tryck på &lt; Fill, välj Existing och öppna Steps igen. Jämför From på 03, 07, 11 och 15. Du behöver flera olika skrivna ljud.<span>Minst något extraslag bör låna ett annat ljud om du använder fyra olika chops med samma instrument, nivå och utan andra kommandon. Kontrollera att From pekar på rätt skriven rad. Exakt val beror på frasen.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Spela, rulla och gå tillbaka</b>Tryck Play i Steps. Dra upp och ned i listan. Släpp över en annan rad. Tryck sedan på en rad. Välj &lt; Fill och öppna Steps en gång till.<span>Ett svep flyttar listan utan att ändra valt steg. Ett tryck väljer rad. Fyrgrupper följer stegen. Uppspelningen ska fortsätta utan avbrott. Valet finns kvar inom samma utkast.</span></span></label>
+<h2>När du har mer tid</h2>
+<label><input type="checkbox"><span><b>05 · Jämför Target och Frozen</b>Gå tillbaka med &lt; Fill. Ställ in Duration 4 Bars och Recovery 4 Bars. Under spelning trycker du på Freeze innan fullt läge. Öppna Steps. Stoppa och starta utan att lämna Steps.<span>Frozen visar hur många extraslag som var aktiva vid frysningen. Vid +2/4 ska två extraslag ha plus. De andra två visar Waiting när du trycker på dem. De frysta värdena ska stå kvar.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Avbryt utan att spara</b>Tryck &lt; Fill och sedan Cancel i Evolve. Titta i Phrase. Öppna Evolve igen.<span>Bara dina ursprungliga noter är skrivna. Den avbrutna ändringen är borta. Slå gärna på Fill igen, välj Apply och spara projektet under ett nytt namn. Öppna kopian och kontrollera att inställningen finns kvar.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Kontrollera Scale</b>I en annan fras använder du en stämd sampling med känd Root Note. Lägg C4 på 01, 05, 09 och 13. Välj Fill → Scale. Ställ in tonart, Near och ±5. Öppna Steps. Prova även Relative med ett chop.<span>Du ser den beräknade tonen och avstånd i cent vid absolut Scale. I Relative visas ett intervall. Saknas en grundton för en vanlig sampling ska en berörd lucka förklara vad som saknas.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Prova en lång fras</b>Välj en fras på 64 eller 128 steg med en skriven not tidigt i frasen. Aktivera Fill. Öppna Steps, rulla till sista raden och välj den. Tryck på &lt; Fill.<span>Sista stegnumret syns helt. Inget råkar ändras under rullningen. Play, Stop och vägen tillbaka är tillgängliga även längst ned.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Kontrollera tidigare redigering</b>I vanliga Phrase väljer du en not, rullar och öppnar Step Editor via radnumret. Ändra Timing och avbryt. Öppna sedan en tidigare sparad projektkopia.<span>Notinmatning, gester, timing och tidigare projekt ska fungera som i Preview 38a. Beskriv eventuella ljudavbrott i anteckningarna.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Alla exemplen använder dina egna ljud. Target visar första fulla läget. Frozen visar den frysta tidpunkten. Ingen av dem är en logg över vad som nyss hördes.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview39.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

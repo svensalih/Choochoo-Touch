@@ -282,19 +282,23 @@ static void activityTap(int id,int c) {
   rhythmDirty=true;
 }
 
+#include "touch_fill_steps.inc"
+
 // Own a grid contact through release. A scroll can never toggle a lock,
 // including when the finger returns to the original cell or hits the edge.
 static bool protectContact(Contact event,int64_t finger,int x,int y,int w,int h) {
   using E=EvolvePanel;
   auto& g=protectGesture;
   auto& panel=evolvePanel;
+  const bool steps=panel.stepsOpen;
+  int& current=steps ? panel.stepsTop:panel.protectTop;
   Surface surface{w,h,Page::batch};
   if (event==Contact::down) {
     if (g.active) { g.moved=true; return true; }
     const int hit=surface.hit(x,y);
     const int id=panel.action((hit-100)/8);
-    if (id<E::ProtectGrid || id>E::ProtectLast) return false;
-    g={true,false,finger,x,y,panel.protectTop,hit,w,h};
+    if (steps ? (id<E::StepsFirst || id>E::StepsLast):(id<E::ProtectGrid || id>E::ProtectLast)) return false;
+    g={true,false,finger,x,y,current,hit,w,h};
     return true;
   }
   if (!g.active) return false;
@@ -304,14 +308,19 @@ static bool protectContact(Contact event,int64_t finger,int x,int y,int w,int h)
   if (std::abs(y-g.y)>slop || std::abs(x-g.x)>slop) g.moved=true;
   if (g.moved) {
     const int height=std::max(1,surface.y(2)-surface.y(1));
-    const int top=std::clamp(g.top+int(std::lround((g.y-y)/double(height))),0,panel.protectLimit());
-    if (panel.protectTop!=top) { panel.protectTop=top; touchInvalidate(); }
+    const int limit=steps ? panel.stepsLimit():panel.protectLimit();
+    const int top=std::clamp(g.top+int(std::lround((g.y-y)/double(height))),0,limit);
+    if (current!=top) { current=top; touchInvalidate(); }
   }
   if (event==Contact::up) {
     if (!g.moved && g.hit==surface.hit(x,y)) {
-      activityTap(panel.action((g.hit-100)/8),(g.hit-100)%8);
-      layoutEvolve();
-      touchInvalidate();
+      const int id=panel.action((g.hit-100)/8), c=(g.hit-100)%8;
+      if (steps) fillStepsTap(id,c);
+      else {
+        activityTap(id,c);
+        layoutEvolve();
+        touchInvalidate();
+      }
     }
     g={};
   }

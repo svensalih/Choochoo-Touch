@@ -3245,3 +3245,183 @@ TEST_CASE_FIXTURE(Editor,"Step Editor keypad, labels, switch row, Cancel, Done a
   CHECK(commits==2);
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Fill Steps keeps the draft intact and shows Target, Existing and Frozen donors") {
+  for (int i=0;i<16;i+=4) ph.rows[i].note=48+i/4;
+  auto& s=p.instruments[0].chip.sample;
+  sampleSliceInitEven(&s,sliceModeEqual,4);
+  const Phrase original=ph;
+  open(); fill();
+  batch.ghostLow=batch.ghostHigh=40;
+  batch.evolveDuration=batch.evolveRecovery=0;
+  REQUIRE(evolvePanel.stepsLink);
+  REQUIRE(std::string(evolveCell(evolvePanel.rowFor(E::Progress),1))=="Steps >");
+  const auto before=hear().phrase.evolve;
+  tap(E::Progress,1);
+  REQUIRE(evolvePanel.stepsOpen);
+  CHECK(evolvePanel.stepsSelected==2);
+  CHECK(std::string(fillHeading)=="< Fill  Target  +4/4");
+  CHECK(std::string(fillSteps[2].from)=="01");
+  CHECK(std::string(fillSteps[2].sound)=="Chop 1");
+  CHECK(std::string(fillSteps[2].detail)=="Gap 1/4  Ghost 40%");
+  CHECK(std::string(fillSteps[0].from)=="Own");
+  CHECK_FALSE(fillSteps[0].extra);
+  tap(E::StepsFirst+1,2);
+  CHECK(evolvePanel.stepsSelected==1);
+  tap(E::StepsBack);
+  CHECK_FALSE(evolvePanel.stepsOpen);
+  CHECK(batch.evolveValues(true).fill==before.fill);
+  CHECK_FALSE(rhythmDirty);
+  CHECK(refreshes==0);
+  CHECK(commits==0);
+  tap(E::FillSource,1);
+  tap(E::Mutation);
+  batch.mutationSpeed=0;
+  (void)hear();
+  tap(E::Progress,1);
+  CHECK(evolvePanel.stepsSelected==1);
+  CHECK(std::string(fillSteps[2].from)=="05");
+  CHECK(std::string(fillSteps[2].sound)=="Chop 2");
+  tap(E::StepsBack);
+  REQUIRE(evolvePanel.mutationOpen);
+  batch.evolveFrozen=true;
+  batch.evolveFrozenTick=192;
+  layoutEvolve();
+  tap(E::Progress,1);
+  CHECK(std::string(fillHeading)=="< Fill  Frozen  +4/4");
+  CHECK(std::string(fillSteps[2].from)=="13");
+  CHECK(std::string(fillSteps[2].sound)=="Chop 4");
+  CHECK(std::string(fillSteps[2].why).find("Mutation")!=std::string::npos);
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,batch.evolveValues(true),copy));
+  for (int i=0;i<16;++i) {
+    if (i%4==0) continue;
+    CHECK(fillSteps[i].extra==(copy.rows[i].note!=EMPTY_VALUE_8));
+    if (fillSteps[i].extra) CHECK(std::string(fillSteps[i].sound)=="Chop "+std::to_string(1+chosenChop(copy.rows[i],4)));
+  }
+  tap(E::StepsBack);
+  CHECK(!rhythmDirty);
+  CHECK(std::memcmp(&ph,&original,sizeof(Phrase))==0);
+  CHECK(refreshes==0);
+  CHECK(commits==0);
+  tap(E::Transport,2);
+  CHECK(commits==0);
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Fill Steps reflects scale context, blocked places and inactive steps") {
+  for (int i=0;i<16;i+=4) ph.rows[i].note=48;
+  auto& s=p.instruments[0].chip.sample;
+  s.rootMidi=45;
+  p.grooveSettings.pitchKey={9,EvolveKey::Minor,0};
+  open();fill();tap(E::FillSource,2);
+  tap(E::Progress,1);
+  CHECK(std::string(fillSteps[0].sound)=="A2");
+  CHECK(std::string(fillSteps[2].sound)=="G2");
+  CHECK(std::string(fillSteps[2].why).find("-200 ct")!=std::string::npos);
+  tap(E::StepsBack);
+  CHECK(evolvePanel.scaleOpen);
+  batch.evolveFrozen=true;
+  batch.evolveDuration=0;
+  batch.evolveFrozenTick=48;
+  layoutEvolve();
+  tap(E::Progress,1);
+  CHECK(std::string(fillHeading)=="< Fill  Frozen  +2/4");
+  CHECK(std::string(fillSteps[6].why)=="07  Waiting");
+  tap(E::StepsBack);
+  batch.evolveBypass=true;
+  tap(E::Progress,1);
+  CHECK(std::string(fillSteps[2].why)=="03  Fill bypassed");
+  tap(E::StepsBack); tap(E::Transport,2);
+  s.rootMidi=0;
+  open();fill();tap(E::FillSource,2);tap(E::Progress,1);
+  CHECK(std::string(fillSteps[2].why)=="03  Needs Root Note");
+  tap(E::StepsBack);
+  tap(E::ScaleMotion,2);
+  tap(E::Progress,1);
+  CHECK(std::string(fillSteps[2].why).find("Relative")!=std::string::npos);
+  tap(E::StepsBack); tap(E::Transport,2);
+  ph.rows[2].timing=1;
+  ph.cycle=7;
+  batch.mask=0xfffe;
+  open(true);fill();tap(E::Progress,1);
+  CHECK(std::string(fillSteps[0].why)=="01  Outside selection");
+  CHECK(std::string(fillSteps[2].why)=="03  Row has timing");
+  CHECK(std::string(fillSteps[3].why)=="04  No earlier source");
+  CHECK(std::string(fillSteps[8].why)=="09  Outside Cycle");
+  tap(E::StepsBack); tap(E::Apply);
+  CHECK(commits==1);
+  CHECK(ph.rows[2].timing==1);
+  CHECK(ph.evolve.filling());
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Fill Steps follows transposition, keeps the ordinary Activity panel and returns from Scale") {
+  for (int i=0;i<16;i+=4) ph.rows[i].note=48;
+  auto& inst=p.instruments[0];
+  inst.transposeEnabled=1;
+  inst.chip.sample.rootMidi=45;
+  p.grooveSettings.pitchKey={9,EvolveKey::Minor,0};
+  p.song[0][0]=0;
+  p.chains[0].rows[0].transpose=12;
+  p.patterns[0].bars[0].transpose=12;
+  open();tap(E::Add);tap(E::Pick+E::Activity);
+  CHECK_FALSE(evolvePanel.stepsLink);
+  CHECK(evolvePanel.columns(evolvePanel.rowFor(E::Progress))==1);
+  tap(E::ActivityDirection,2);
+  tap(E::FillSource,2);
+  tap(E::Progress,1);
+  CHECK(std::string(fillSteps[0].sound)=="A3");
+  CHECK(std::string(fillSteps[2].sound)=="G3");
+  tap(E::StepsBack);tap(E::ScaleBack);tap(E::ActivityDirection,0);
+  CHECK_FALSE(evolvePanel.stepsLink);
+  CHECK_FALSE(evolvePanel.stepsOpen);
+  CHECK(evolvePanel.rowFor(E::Protect)>=0);
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Fill Steps scrolls 128 steps without changing notes, handles high chops and resizes") {
+  ph.length=128;
+  auto& s=p.instruments[0].chip.sample;
+  sampleSliceInitEven(&s,sliceModeEqual,128);
+  ph.rows[0].fx[1]={fxSLI,128};
+  open();fill();(void)hear();
+  waveMetrics.store((40u<<16)|48);
+  for (const int height:{568,640,720,800}) {
+    updateGridSize(height);
+    Surface grid{320,height,Page::batch};
+    int pos=evolvePanel.rowFor(E::Progress);
+    CHECK(grid.hit(310,grid.y(pos)+2)==100+8*pos+1);
+    tap(E::Progress,1);
+    CHECK(std::string(fillSteps[0].sound)=="Chop 128");
+    REQUIRE(evolvePanel.stepsCount==128);
+    REQUIRE(evolvePanel.size<=E::capacity);
+    CHECK(evolvePanel.action(evolvePanel.size-1)==E::StepsPlay);
+    for (int r=0;r<evolvePanel.size;++r) {
+      CHECK(grid.y(r+1)-grid.y(r)>=48);
+      for (int c=0;c<evolvePanel.columns(r);++c) {
+        const auto bounds=grid.bounds(r,c);
+        CHECK(bounds.right-bounds.left>=48);
+        CHECK(grid.hit(bounds.left+1,bounds.top+1)==100+r*8+c);
+        REQUIRE(evolveCell(r,c)!=nullptr);
+      }
+    }
+    const int selected=evolvePanel.stepsSelected;
+    const int bottom=grid.y(evolvePanel.rowFor(E::StepsRange))-5;
+    for (int j=0;j<40 && evolvePanel.stepsTop<evolvePanel.stepsLimit();++j) {
+      REQUIRE(protectContact(Contact::down,2,128,bottom,320,height));
+      REQUIRE(protectContact(Contact::motion,2,128,0,320,height));
+      REQUIRE(protectContact(Contact::up,2,128,0,320,height));
+      CHECK(evolvePanel.stepsSelected==selected);
+    }
+    REQUIRE(evolvePanel.stepsTop==evolvePanel.stepsLimit());
+    CHECK(evolvePanel.listedStep(evolvePanel.rowFor(E::StepsRange)-1)==127);
+    CHECK(evolvePanel.listedStep(evolvePanel.rowFor(E::StepsRange))==-1);
+    for (auto event:{Contact::down,Contact::up}) REQUIRE(protectContact(event,3,200,bottom,320,height));
+    CHECK(evolvePanel.stepsSelected==127);
+    tap(E::StepsBack);
+    CHECK_FALSE(rhythmDirty);
+    CHECK_FALSE(commits);
+    CHECK_FALSE(refreshes);
+  }
+  waveMetrics.store(0);
+  updateGridSize(800);
+}
+}
+}

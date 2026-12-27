@@ -1,3 +1,9 @@
+## 0.3.0 Preview 39 · Steps i Evolve
+
+- Tryck på **Steps >** i Fill för att se egna steg, tillagda slag och vilken rad som levererar ljudet vid Target eller Frozen. Tryck på en rad för att läsa om källa, turordning och nivå. Scale visar ton eller relativt intervall.
+- En rullbar lista upp till 128 steg följer fyrgrupperna i Phrase. Tillbaka återgår till samma Fill-detalj. Skrivna steg, ljudbehandling, Undo och projektformat är oförändrade.
+- [Testlista för telefon](docs/AMBR-Preview-39-Testlista.html) och [bygginstruktion](BUILD.md#fill-steps-39).
+
 ## Förstudie efter 38a · Gemensam design och arkitektur för Evolve
 
 - [Förslag för Steps i Fill](docs/AMBR_EVOLVE_DESIGN.md) med interaktiv lässkiss, jämförelse av fyra gränssnitt och stegvis teknisk plan. Fristående tester av rang, ljudkälla, intervall och fryst tid mot redigerarens och motorns kod.

@@ -1,3 +1,19 @@
+<a id="fill-steps-39"></a>
+
+# AMBR 0.3.0 Preview 39 · Steps i Evolve
+
+Packa upp **AMBR-0.3.0-Preview-39.zip**. Öppna **AMBR-0.3.0-Preview-39.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt vid behov installation från filhanteraren. Öppna AMBR 0.3.0-preview39 och välj din arbetsmapp. Preview 38a kan ligga kvar. Gör en kopia med Save As innan du ändrar ett äldre projekt.
+
+Testpaketet `se.svensalih.choochootouch.touch030p39` har versionskod 124 och tillfällig testsignatur. Byggen från olika körningar kan ha olika certifikat. Säkerhetskopiera projekt och ljud utanför appen innan du avinstallerar ett testbygge.
+
+Standardkommandona under Preview 38 nedan gäller. Det lokala bygget använde JDK 17, SDK 36, Build Tools 35.0.0, NDK 27.2.12479018 och SDL 2.32.10. NDK kompilerade objekten separat med Makefile.android-flaggorna och utan felsökningsdata i en tillfällig katalog i arbetsminnet. En lokal kopia av scripts/touch-apk.sh läste biblioteket därifrån. GitHub Actions har artefaktnamnet AMBR-0.3.0-preview39-arm64.
+
+APK SHA-256 `582a0a4853397862af20370faa1554dc83ed89bf03597c71dd9d949c58b45b29`
+
+ZIP SHA-256 `19ab0002f6b73aa7a62621ba3473c4f8bc7a4764b7b27bed3ef03d8278f1cd3e`
+
+[Guide](docs/AMBR_EVOLVE.md#fill-steps-39) · [Testlista](docs/AMBR-Preview-39-Testlista.html) · [Verifiering](TESTING.md#fill-steps-39)
+
 # AMBR 0.3.0 Preview 38a · Step Editor
 
 Packa upp **AMBR-0.3.0-Preview-38a.zip** och öppna **AMBR-0.3.0-Preview-38a.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview38a och ange arbetsmappen. Använd Save As på ett befintligt projekt innan du provar. Preview 38 kan ligga kvar.

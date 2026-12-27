@@ -385,6 +385,8 @@ static bool canAddEvolve(int id) {
 static void layoutEvolve() {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
+  if (panel.stepsOpen) { layoutFillList(panel); return; }
+  panel.stepsLink=false;
   panel.size=0;
   if (panel.printing) {
     panel.append(E::PrintBack);
@@ -405,9 +407,7 @@ static void layoutEvolve() {
   panel.protectOpen=false;
   if (batch.scaling()) {
     auto& p=chipnomadState->project;
-    const int shift=barValue(p,p.song[batchSong][batchTrack],batchBar,true);
-    // Standalone phrase editing has no chain transpose.
-    batch.refreshScale(p,batchPhrase,batchTrack,shift==EMPTY_VALUE_16 ? 0:shift);
+    batch.refreshScale(p,batchPhrase,batchTrack,fillTranspose(p));
   }
   if (!showActivity || !batch.scaling()) panel.scaleOpen=false;
   if (!showActivity || !batch.filling() || !batch.canMutate() || !batch.mutationHits)
@@ -511,6 +511,7 @@ static void layoutEvolve() {
     appendControl(E::Duration);
     appendControl(E::Recovery);
   }
+  panel.stepsLink=showActivity && batch.filling();
   panel.append(E::Progress);
   // The picker and help never coexist. Reserve room for Save and the footer
   // even with all six controls plus both lines of Pitch options.
@@ -987,6 +988,8 @@ static const char* batchText(int r,int c) {
 static const char* evolveCell(int physical,int c) {
   using E=EvolvePanel;
   const int id=evolvePanel.action(physical);
+  if (id>=E::StepsBack && id<=E::StepsPlay) return fillStepsText(id,c);
+  if (id==E::Progress && evolvePanel.stepsLink && c) return "Steps >";
   if (id>=E::Print && id<=E::PrintStop) return printLabel(id,c);
   if (id>=E::ActivityDirection && id<=E::ProtectLast) return activityText(id,c);
   if (id>=E::CutBack && id<=E::CutEnter) return cutText(id,c);
@@ -1286,6 +1289,12 @@ static void evolveTap(int physical,int c) {
   const int id=evolvePanel.action(physical);
   if (id<0 || c<0 || c>=evolvePanel.columns(physical)) return;
   if (!validBatch()) { cancelBatch(); return; }
+  if (evolvePanel.stepsOpen) { fillStepsTap(id,c); return; }
+  if (id==E::Progress && evolvePanel.stepsLink) {
+    openFillSteps();
+    touchInvalidate();
+    return;
+  }
   if (id>=E::Print && id<=E::PrintStop) {
     printTap(id,c);
     if (!evolveMenu) return;
