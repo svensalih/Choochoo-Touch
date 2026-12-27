@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 37 · Separat testgren
+Android · 0.3.0 Preview 38 · Separat testgren
+
+## Preview 38 · Step Editor
+
+[Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Bygge](BUILD.md) · [Testlista](docs/AMBR-Preview-38-Testlista.html)
+
+- Genomfört. Timing syns och kan ändras direkt i en notcell. Radnumret öppnar en redigerare för Timing, Velocity, Pitch och Start. Flera markerade noter kan få samma värde.
+- Prova med egen musik på telefon, gärna en fyrataktersfras från Print. Kontrollera särskilt om enhandsscrollning fungerar utan timingändringar, om punkten syns tillräckligt tydligt och om förhandslyssningen håller under uppspelning.
+- Utvärdera resultatet före nästa uppdatering. De tidigare telefonproven ligger kvar.
 
 ## Preview 37 · Print to Phrase
 

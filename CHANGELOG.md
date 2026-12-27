@@ -1,3 +1,9 @@
+## 0.3.0 Preview 38 · Step Editor
+
+- Phrase visar riktning och storlek på notförskjutningar med en punkt under noten. Dra i sidled för att ändra timing. Ett lodrätt drag behåller scrollningen.
+- Tryck på ett radnummer eller markera flera steg och välj Edit. Ändra timing, anslagsstyrka, tonhöjd och startpunkt. Provlyssna medan uppspelningen går, välj Done för en gemensam Undo eller Cancel för att återställa.
+- Tools ger åtkomst till tidigare radverktyg. Print och manuella ändringar använder befintligt filformat. [Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Begränsningar](KNOWN_ISSUES.md) · [Testprotokoll](TESTING.md#step-38)
+
 ## 0.3.0 Preview 37 · Print to Phrase
 
 - Evolve kan fånga 1, 2, 4 eller 8 takters förändringar i en ny fras på 16–128 steg. Välj längd direkt, följ räknaren och bekräfta med Use new Phrase.

@@ -25,6 +25,12 @@ void scroll(int delta) {
   if (view==Page::chain) chainTop=std::clamp(chainTop+delta,0,16-closedRows(view));
   if (view==Page::song) songTop=std::clamp(songTop+delta,0,PROJECT_MAX_LENGTH-closedRows(view));
 }
+static int timingRow=-1,timingDelta=0;
+static bool committed=false;
+static bool swipeStep(int row,int dx,int,bool release) {
+  timingRow=row; timingDelta=dx; committed=release; return true;
+}
+static void cancelSwipe() { timingRow=-1; committed=false; }
 #include "touch_grid.inc"
 
 struct GridFixture {
@@ -257,6 +263,35 @@ TEST_CASE_FIXTURE(GridFixture,"Phrase length extends an edge selection through s
   CHECK(phraseOffset(127,tools)+visibleRows(Page::phrase,tools)==128);
   activeSteps=1;
   CHECK(phraseOffset(5,tools)==0);
+  activeSteps=16;
+}
+}
+
+namespace touch {
+TEST_CASE_FIXTURE(GridFixture,"Step Editor locks horizontal note swipes and cancels interrupted gestures") {
+  activeSteps=128;
+  stepTop=119;
+  int y=start(11,1);
+  CHECK_FALSE(move(y+1,4,false,2));
+  CHECK(move(y+2,12,false,-60));
+  CHECK(timingRow==127);
+  CHECK_FALSE(committed);
+  CHECK(move(y+70,20,true,-82));
+  CHECK(timingDelta==-82);
+  CHECK(committed);
+  y=start(6,1);
+  CHECK(move(y,22,false,35));
+  cancelGrid();
+  CHECK(timingRow==-1);
+  CHECK_FALSE(committed);
+  y=start(6,1);
+  CHECK(move(y+30,30,false,18));
+  CHECK(move(y+50,40,true,140));
+  CHECK(timingRow==-1);
+  CHECK(stepTop<119);
+  y=start(5,2);
+  CHECK(move(y,60,true,100));
+  CHECK(timingRow==-1);
   activeSteps=16;
 }
 }

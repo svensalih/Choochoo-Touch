@@ -1,3 +1,24 @@
+# AMBR 0.3.0 Preview 38 · Step Editor
+
+**Lokalt testbygge.** Öppna AMBR-0.3.0-Preview-38.zip, packa upp den och installera AMBR-0.3.0-Preview-38.apk på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview38. Preview 37 kan ligga kvar. Välj din samplingsmapp och spara under ett nytt namn innan du provar på ett befintligt projekt.
+
+[Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Testlista](docs/AMBR-Preview-38-Testlista.html) · [Verifiering](TESTING.md#step-38)
+
+Paketet heter `se.svensalih.choochootouch.touch030p38`. Versionskoden är 122. APK-filen har en tillfällig testsignatur. Ett nytt bygge med annan signatur kan inte installeras över samma paket. Säkerhetskopiera projekten utanför appen innan en eventuell avinstallation.
+
+Standardbygge från projektroten med JDK 17, Android SDK 36, Build Tools 35.0.0, NDK 27.2.12479018, CLAP-submodulen och SDL2 enligt [Android-flödet](.github/workflows/android.yml). Sätt ANDROID_HOME till SDK-katalogen.
+
+```bash
+make -C tracker -f Makefile.android android ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+bash scripts/touch-apk.sh
+```
+
+Byggresultatet hamnar normalt i tracker/build. Den lokala verifieringen kompilerade separata objekt med Android-flaggorna i en tillfällig katalog på grund av begränsat diskutrymme. Paketeringen använde samma skript med korrigerad sökväg till biblioteket. apksigner verifierade v2 och v3. zipalign kontrollerade 16 KiB-justeringen. ZIP innehåller även den fristående testlistan och kontrollsummor för APK och HTML.
+
+APK SHA-256 `099f2870fad4857ca17bc1ec1e6f300c39180dcda983c37ff1dd20b9406fcff0`
+
+ZIP SHA-256 `78f4d544d08b1b44aac3eee8d1a2caced17ff98aeec58a6fd086320041fd9190`
+
 # AMBR 0.3.0 Preview 37 · Print to Phrase
 
 **Lokalt testbygge.** Öppna AMBR-0.3.0-Preview-37.zip, packa upp den och installera AMBR-0.3.0-Preview-37.apk på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview37. Preview 36a kan ligga kvar. Välj din samplingsmapp och spara under ett nytt namn innan du provar på ett befintligt projekt.

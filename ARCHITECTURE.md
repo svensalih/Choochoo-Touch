@@ -1,3 +1,11 @@
+## Preview 38 · Step Editor
+
+[StepEditor](tracker/src/touch_step_editor.h) behåller ett enda frasutkast på gränssnittstråden. En StepMask per parameter innehåller de valda, spelbara rader som ljudmotorn stöder. Redigeringen använder befintliga PhraseRow och StepDynamics. Oförändrade parametrar behåller bland annat Print-kopians gain, sourceGain, start, pitch och låsta ljudområde. En ny absolut tid i ms sparas i mikrosekunder via befintlig wideTiming. Heltalsticks följer den befintliga musikaliska klockan. Inget nytt projektformat och ingen ändring av DSP.
+
+GridContact låser riktningen vid första tydliga rörelsen. En avbruten vågrät gest kastar utkastet. Ett släpp bekräftar direkt. Vid redigering i panelen bekräftar Done flera rader tillsammans. touchCommitSteps använder samma kontroll av skrivbarhet, kopiering vid behov och historik som övriga ändringar i Phrase. Skärm, spår, fras och historikrevision kontrolleras före ändring.
+
+Under uppspelning skickar publishPlaybackSnapshot fras och groove via chipnomadQueueRhythmPreview. Om en full uppdatering redan behövs används chipnomadAuditionPhrase. En full kö gör att utkastet skickas på nytt vid nästa uppdatering. Vid avslut publiceras projektets bekräftade värden. EvolveMarks beräknar finförskjutningen med motorns egna funktioner i befintlig genomgång av raderna. Det tillkommer ingen väntan eller grafik på ljudtråden.
+
 ## Preview 37 · Print to Phrase
 
 [PhrasePrint](chipnomad_lib/phrase_print.h) har plats för en tagning på 128 steg och ligger i ljudmotorns kommandokö. Gränssnittet skickar spår, frasnummer, transponering och antal takter. En atomisk flagga med release/acquire överlämnar ägarskapet till ljudtråden och sedan tillbaka. Ljudtråden väntar aldrig på skärmritning. Cancel signalerar avbrott och en ny begäran kan tas emot först när föregående överlämning är klar. Ingen ljudfil, filåtkomst eller ny dynamisk minnesallokering behövs för själva tagningen.

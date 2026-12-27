@@ -69,7 +69,10 @@ inline SoundGroup soundGroup=SoundGroup::basic;
 constexpr int ageTypeAt(int r,int c) {
   return r>=3 && r<=4 && c>=0 && c<2 ? (r-3)*2+c:-1;
 }
-enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length, cycle };
+enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length, cycle, stepEdit, stepPad };
+constexpr bool editingSteps(Dock d) { return d==Dock::stepEdit || d==Dock::stepPad; }
+int noteShift(int row);
+int stepThumb(int field);
 constexpr bool lengthPanel(Dock d) { return d==Dock::length || d==Dock::cycle; }
 constexpr int restChoice(int row,int col) {
   return row>=3 && row<=10 && col>=0 && col<2 ? (row-3)*2+col+1:0;
@@ -248,6 +251,7 @@ constexpr int defaultRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 
 inline int closedRows(Page v) { return defaultRows(v)-foldedRows; }
 // Keep tool and transport IDs stable. Only the last grid rows collapse.
 inline int gridFooter(Page v,Dock d) {
+  if (editingSteps(d)) return 9;
   if (lengthPanel(d)) return 7;
   if (tempoPad(v,11)) return 11;
   if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
@@ -371,6 +375,11 @@ struct Surface {
       if (r<=9) return tools==Dock::length ? 3 : (r==8 ? 1:6);
       return r<=11 ? 5:r==12 ? 2:3;
     }
+    if (mode==Page::phrase && editingSteps(tools) && r>=9 && r<14) {
+      if (tools==Dock::stepPad) return r==13 ? 2:r==12 ? 4:3;
+      return 3;
+    }
+    if (mode==Page::phrase && tools==Dock::selection && r==13) return 4;
     if (mode==Page::phrase && tools==Dock::menu && r>=11 && r<=13) return 5;
     if (tracker(mode)) {
       if (gridRow(mode,tools,r) || r==gridFirst(mode,tools)-1) return mode==Page::song ? 5:mode==Page::chain ? 3:4+effectColumns;
@@ -430,6 +439,8 @@ struct Surface {
     if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
     if (mode==Page::sampler && r==2 && musicRow && c==1) return width*2/5;
     if (mode==Page::chain && tools==Dock::chains && r==13 && c==1) return width*2/3;
+    if (mode==Page::phrase && tools==Dock::stepEdit && r>=9 && r<=12)
+      return width*(c==0 ? 0:c==1 ? 26:c==2 ? 68:100)/100;
     if (mode==Page::phrase && tools==Dock::step && r==13) {
       constexpr int units[]={0,3,10,13,20};
       return width*units[c]/20;
@@ -534,7 +545,7 @@ struct InstrumentHold {
     started=now;
     pending=songNameTarget(page,d,id) ||
       (page==Page::song && d==Dock::closed && id>=100 && (id-100)%8==0 && gridRow(page,d,(id-100)/8)) ||
-      (page==Page::phrase && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2);
+      (page==Page::phrase && !editingSteps(d) && d!=Dock::selection && gridRow(page,d,(id-100)/8) && (id-100)%8==2);
   }
   void motion(int dx,int dy,int width) {
     int radius=std::max(8,width/32);

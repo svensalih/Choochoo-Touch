@@ -1,5 +1,5 @@
 // One owner from finger-down to release. Only Phrase has a multiselect
-// operation. A contact starting on a value always stays a scroll or tap.
+// operation. Lock the initial axis before handing an existing note to Timing.
 struct GridContact {
   Page view=Page::detail;
   Dock initial=Dock::closed;
@@ -10,6 +10,8 @@ struct GridContact {
   float fraction=0;
   StepMask prior;
   bool marking=false,moved=false;
+  int note=-1;
+  bool shifting=false;
 
   bool valid() const {
     return view!=Page::detail && page()==view &&
@@ -63,7 +65,15 @@ struct GridContact {
   bool update(int px,int py,unsigned now,bool release) {
     const int dx=px-x,dy=py-y;
     const int slop=std::max(6,width/50);
-    if (std::abs(dx)>slop || std::abs(dy)>slop) moved=true;
+    if (!moved && (std::abs(dx)>slop || std::abs(dy)>slop)) {
+      moved=true;
+      shifting=note>=0 && std::abs(dx)>2*std::abs(dy);
+    }
+    if (shifting) {
+      swipeStep(note,dx,width,release);
+      if (release) shifting=false;
+      return true;
+    }
     if (!moved) return false;
     if (anchor>=0) {
       if (marking || std::abs(dy)>slop) mark(py,now);
@@ -96,6 +106,7 @@ struct GridContact {
 static GridContact gridContact;
 
 void cancelGrid() {
+  if (gridContact.shifting) cancelSwipe();
   gridContact={};
   if (scrollPixels || songSlide) touchInvalidate();
   scrollPixels=songSlide=0;
@@ -116,7 +127,9 @@ bool beginGrid(int id,int x,int y,int width,int height) {
   g.width=width; g.height=height;
   g.x=x; g.origin=g.y=y;
   if (view==Page::phrase) g.phrase=touchPhraseIndex();
-  if (numbers && phraseStep(stepTop,row,tools)<activeSteps) {
+  if (view==Page::phrase && tools==Dock::closed && (id-100)%8==1 &&
+      phraseStep(stepTop,row,tools)<activeSteps) g.note=phraseStep(stepTop,row,tools);
+  if (numbers && !editingSteps(tools) && phraseStep(stepTop,row,tools)<activeSteps) {
     g.anchor=phraseStep(stepTop,row,tools);
     if (tools==Dock::selection) g.prior=batch.mask;
   }

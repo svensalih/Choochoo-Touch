@@ -125,3 +125,46 @@ TEST_CASE_FIXTURE(TouchPhraseFixture,"Print to Phrase changes one shared path wi
   CHECK(p.phrases[id].rows[127].note==60);
   CHECK_FALSE(p.phrases[id].evolve.enabled());
 }
+
+#include "touch_step_editor.h"
+TEST_CASE_FIXTURE(TouchPhraseFixture,"Step Editor commits multiple rows with single Undo, keeps print metadata") {
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  setup(-2);
+  for (int i:{0,127}) {
+    touchSelectStep(i,0);
+    touchEditStep(9,i);
+  }
+  auto& row=ph.rows[127];
+  row.dynamics.micros=-12345;
+  row.dynamics.wideTiming=1;
+  row.dynamics.pitchCents=71;
+  row.dynamics.startMicros=177;
+  editHistoryClear();
+  using S=touch::StepEditor;
+  S ed;
+  StepMask mask=StepMask::single(0);
+  mask|=StepMask::single(7);
+  mask|=StepMask::single(127);
+  ed.begin(p,0,0,0,mask,0,true);
+  REQUIRE(ed.count[S::Velocity]==2);
+  CHECK(ed.ticks);
+  ed.set(p,S::Velocity,45);
+  CHECK(row.volume==100);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(touchCommitSteps(0,ed.draft));
+  CHECK(ph.rows[0].volume==45);
+  CHECK(ph.rows[7].volume==EMPTY_VALUE_16);
+  CHECK(row.volume==45);
+  CHECK(row.dynamics.micros==-12345);
+  CHECK(row.dynamics.pitchCents==71);
+  CHECK(row.dynamics.startMicros==177);
+  CHECK(touch::chosenChop(row,128)==127);
+  REQUIRE(editHistoryUndo());
+  CHECK(ph.rows[0].volume==100);
+  CHECK(row.volume==100);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  CHECK(row.volume==45);
+}

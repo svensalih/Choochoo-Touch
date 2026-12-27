@@ -1480,6 +1480,7 @@ void androidStorage(int,const char*);
 
 static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
+  if (touch::steps.active() && !touch::validSteps()) touch::closeSteps(false);
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
   touch::beatTick();
   if (!audioProjectDirty && !touch::rhythmDirty) touch::printTick();
@@ -1500,6 +1501,15 @@ static void publishPlaybackSnapshot() {
       touch::spectrumFrame=block;
       touchInvalidate();
     }
+  }
+  auto& steps=touch::steps;
+  if (steps.active() && (audioProjectDirty || steps.pending)) {
+    const auto& groove=chipnomadState->project.grooveSettings;
+    const int accepted=audioProjectDirty ?
+      chipnomadAuditionPhrase(chipnomadState,steps.phrase,steps.draft,&groove) :
+      chipnomadQueueRhythmPreview(chipnomadState,steps.phrase,steps.draft,groove);
+    if (accepted) { steps.pending=false; audioProjectDirty=0; }
+    return;
   }
   if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {
     int index=touch::batchPhrase;

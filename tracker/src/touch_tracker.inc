@@ -181,6 +181,8 @@ static bool trackerFocus(Page v,int r,int c) {
     auto& row=readPhrase(chipnomadState->project,touchPhraseIndex()).rows[touchPhraseRow()];
     return chosenChop(row,phraseChops())==chopKey(r,c);
   }
+  if (v==Page::phrase && editingSteps(tools) && gridRow(v,tools,r))
+    return steps.targets[0].has(phraseStep(stepTop,r,tools)) && (steps.multiple || c==1);
   if (v==Page::phrase && tools==Dock::selection && gridRow(v,tools,r))
     return (batch.mask.has(phraseStep(stepTop,r,tools)))!=0;
   if (v==Page::phrase && r==13 && tools==Dock::step && c<3 && touchPhraseIndex()>=0 &&
@@ -250,6 +252,8 @@ static bool canMakeUnique(const Project& p) {
 #include "touch_length.inc"
 
 static const char* trackerCell(Page v,int r,int c) {
+  if (v==Page::phrase && steps.active() && (r==1 || (editingSteps(tools) && r>=9 && r<14)))
+    return stepCell(r,c);
   if (v==Page::phrase && lengthPanel(tools) && r>=7 && r<14) return lengthLabel(r,c);
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
   if (v==Page::phrase && tools==Dock::menu && r==1) {
@@ -312,7 +316,7 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && tools==Dock::selection) {
     if (r==1) return c==2 ? "Evolve":c ? "All":number("Deselect %d",batch.count());
     if (r==12 || r==13) {
-      static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Cancel"};
+      static const char* items[]={"Timing","Humanize","Swing","Autofill","EQ","Edit","Cancel"};
       if (r==12 && c==1) return number("Humanize %d",batch.count());
       return items[(r-12)*3+c];
     }
@@ -425,11 +429,16 @@ static const char* trackerCell(Page v,int r,int c) {
   if (v==Page::phrase && active)
     active=readPhrase(p,touchPhraseIndex()).sourceStep(play.phraseRow,play.cyclePhase)==row;
   if (!c && v==Page::phrase && touchPhraseIndex()>=0) {
-    auto offset=stepTiming(row);
-    if (!offset && !(batchOpen && batch.single && row==batch.first()))
-      offset=p.phrases[touchPhraseIndex()].rows[row].dynamics.micros;
+    const int offset=noteShift(row);
     if (tools==Dock::closed)
       if (const char* label=evolveMarks.rowLabel(row,active,offset)) return label;
+    const auto& hit=visibleStep(row);
+    const auto& d=hit.dynamics;
+    if (StepEditor::playable(p,hit) && (hit.hasTrim() || d.pitchCents || d.startMicros || d.cut.valid())) {
+      static char mark[16];
+      snprintf(mark,sizeof(mark),"%s%02d%s*",active ? ">":"",row+1,offset<0 ? "-":offset>0 ? "+":"");
+      return mark;
+    }
     if (offset<0) return number(active ? ">%02d-":"%02d-",row+1);
     if (offset>0) return number(active ? ">%02d+":"%02d+",row+1);
   }
@@ -450,7 +459,7 @@ static const char* trackerCell(Page v,int r,int c) {
     if (id==EMPTY_VALUE_16) return "--";
     return number(sharedPhrase(p,ref,id) ? "%02d*":"%02d",id);
   }
-  auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
+  const auto& step=visibleStep(row);
   if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length &&
       !playbackRequiredHits(p,touchPhraseIndex(),track,*pSongRow,*pChainRow,&play).has(row)) return "Rest";
   if (c>=4 && c<7) {
@@ -650,7 +659,10 @@ static void trackerTap(Page v,int r,int c) {
     if (r==1) { if (c) batch.range(0,activeSteps-1); else batch.mask=0; }
     if (r==12 || r==13) {
       int action=(r-12)*3+c;
-      if (action==5) { batch.mask=0; tools=Dock::closed; }
+      if (action==6) { batch.mask=0; tools=Dock::closed; }
+      else if (action==5) {
+        if (!beginSteps(batch.mask,true)) screenMessage(MESSAGE_TIME,"Select notes first");
+      }
       else {
         if (!batch.mask) screenMessage(MESSAGE_TIME,"Select steps first");
         else openBatch(action);
@@ -822,6 +834,7 @@ static void trackerTap(Page v,int r,int c) {
   editTrack=*pSongTrack;
   editRef=chainId();
   editorPage=v;
+  if (!c && v==Page::phrase && beginSteps(StepMask::single(row),false)) return;
   if (c && v==Page::phrase && !stepField) { openNotePicker(); return; }
   tools=!c ? (v==Page::phrase ? Dock::step:Dock::closed):v==Page::phrase && !stepField ? Dock::piano:Dock::numeric;
 }

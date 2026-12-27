@@ -3098,3 +3098,77 @@ TEST_CASE_FIXTURE(Editor,"Print to Phrase captures an uncommitted draft without 
   CHECK((copy.rows[48].hasTrim() || copy.rows[50].hasTrim()));
 }
 }
+
+#include "touch_step_editor.h"
+namespace touch::rhythm_test {
+static StepEditor steps;
+static EvolveMarks evolveMarks;
+static int stepField,stepTop;
+static constexpr int MESSAGE_TIME_ERROR=1;
+static void touchSelectStep(int row,int) { step=row; }
+static bool touchCommitSteps(int id,const Phrase& preview) {
+  ++commits;
+  chipnomadState->project.phrases[id]=preview;
+  return true;
+}
+#include "touch_step_editor.inc"
+
+TEST_CASE_FIXTURE(Editor,"Step Editor keypad, labels, switch row, Cancel, Done and contextual tools") {
+  auto& p=chipnomadState->project;
+  p.tickRate=32;
+  tools=Dock::closed;
+  REQUIRE(beginSteps(StepMask::single(8),false));
+  CHECK(tools==Dock::stepEdit);
+  CHECK(stepTop==3);
+  CHECK(std::string(stepCell(9,2))=="+0 ticks");
+  CHECK(stepTap(9,2));
+  REQUIRE(tools==Dock::stepPad);
+  stepTap(12,0);
+  stepTap(10,2);
+  stepTap(13,1);
+  CHECK(tools==Dock::stepPad);
+  stepTap(12,3);
+  stepTap(9,1);
+  stepTap(13,1);
+  CHECK(tools==Dock::stepEdit);
+  CHECK(noteShift(8)==-62500);
+  CHECK(stepTap(3,0));
+  CHECK(step==3);
+  CHECK(noteShift(8)==-62500);
+  stepTap(10,2);
+  stepTap(10,0);
+  stepTap(9,2);
+  stepTap(13,1);
+  CHECK(visibleStep(3).volume==43);
+  CHECK(p.phrases[0].rows[3].volume==80);
+  CHECK(stepTap(13,0));
+  CHECK(commits==0);
+  CHECK(noteShift(8)==0);
+  tools=Dock::selection;
+  REQUIRE(beginSteps(5,true));
+  Surface layout{360,800,Page::phrase,Dock::stepEdit};
+  auto rail=layout.bounds(10,1);
+  for (auto event:{Contact::down,Contact::up}) REQUIRE(stepContact(event,1,rail.right-1,rail.top+3,360,800,100));
+  CHECK(stepThumb(1)==255);
+  CHECK(visibleStep(0).volume==127);
+  CHECK(visibleStep(1).volume==80);
+  CHECK(visibleStep(2).volume==127);
+  for (unsigned time:{200,290}) for (auto event:{Contact::down,Contact::up})
+    REQUIRE(stepContact(event,1,20,rail.top+3,360,800,time));
+  stepTap(13,2);
+  CHECK(commits==1);
+  CHECK(p.phrases[0].rows[2].volume==100);
+  REQUIRE(beginSteps(StepMask::single(5),false));
+  stepTap(13,1);
+  CHECK(tools==Dock::step);
+  CHECK_FALSE(steps.active());
+  tools=Dock::closed;
+  CHECK(swipeStep(2,75,360,false));
+  CHECK(noteShift(2)==31250);
+  cancelSwipe();
+  CHECK(noteShift(2)==0);
+  CHECK(swipeStep(2,-75,360,true));
+  CHECK(noteShift(2)==-31250);
+  CHECK(commits==2);
+}
+}

@@ -6088,3 +6088,131 @@ TEST_CASE("Print captures real sample regions and Memory, independent of block s
     CHECK(a.rows[i].dynamics.gain==b.rows[i].dynamics.gain);
   }
 }
+
+#include "touch_step_editor.h"
+TEST_CASE("Step Editor handles fine timing and a printed hit without accumulating offsets") {
+  EvolveRig rig;
+  auto& p=rig.p;
+  rig.hit(0,2,false);
+  rig.hit(0,6,false);
+  auto& s=p.instruments[0].chip.sample;
+  s.start=0; s.end=255; s.speedPercent=100;
+  auto& row=p.phrases[0].rows[2];
+  row.timing=-1;
+  row.dynamics.micros=875;
+  row.dynamics.wideTiming=1;
+  row.dynamics.input=100;
+  row.dynamics.gain=32768;
+  row.volume=50;
+  using S=touch::StepEditor;
+  S e;
+  e.begin(p,0,0,1,StepMask::single(2),0,false);
+  REQUIRE(e.fine);
+  REQUIRE(e.count[S::Pitch]==1);
+  REQUIRE(e.startLimit==22500);
+  CHECK_FALSE(e.changed(p));
+  e.origin=e.value(S::Timing,p.tickRate);
+  CHECK(e.origin==-30375);
+  e.swipe(p,72,360);
+  CHECK(e.value(S::Timing,p.tickRate)==19625);
+  e.swipe(p,72,360);
+  CHECK(e.value(S::Timing,p.tickRate)==19625);
+  e.swipe(p,0,360);
+  CHECK_FALSE(e.changed(p));
+  e.key=S::Timing;
+  for (auto c:std::string("-12.3759")) e.digit(c);
+  REQUIRE(e.accept(p));
+  CHECK(e.draft.rows[2].timing==0);
+  CHECK(e.draft.rows[2].dynamics.micros==-12375);
+  CHECK(e.draft.rows[2].dynamics.wideTiming);
+  CHECK(e.draft.rows[2].hasTrim());
+  e.set(p,S::Velocity,89);
+  CHECK_FALSE(e.draft.rows[2].hasTrim());
+  e.set(p,S::Velocity,50);
+  CHECK(e.draft.rows[2].hasTrim());
+  e.select(p,StepMask::single(6),0);
+  e.set(p,S::Pitch,-540);
+  e.slide(p,S::Start,160,150);
+  CHECK(e.draft.rows[6].dynamics.startMicros==22500);
+  CHECK(e.draft.rows[6].dynamics.pitchCents==-540);
+  CHECK(e.draft.rows[2].dynamics.micros==-12375);
+  CHECK(row.timing==-1);
+  CHECK(row.dynamics.micros==875);
+  e.close();
+  CHECK_FALSE(e.active());
+  CHECK(p.phrases[0].rows[6].dynamics.pitchCents==0);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor moves audio in both directions live and Cancel restores the phrase") {
+  p.instruments[0].chip.sample.frameCount=32;
+  for (int i:{2,6,10,14}) hit(0,i,false);
+  begin();
+  const auto dry=evolveOnsets(ticks(96));
+  REQUIRE(dry.size()==4);
+  using S=touch::StepEditor;
+  S edit;
+  edit.begin(p,0,0,0,StepMask::single(2),0,false);
+  REQUIRE(edit.fine);
+  edit.set(p,S::Timing,-45875);
+  edit.select(p,StepMask::single(10),0);
+  edit.set(p,S::Timing,71375);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,edit.draft,p.grooveSettings));
+  const auto moved=evolveOnsets(ticks(96,117));
+  REQUIRE(moved.size()==4);
+  CHECK(moved[0]-dry[0]==-367);
+  CHECK(moved[1]==dry[1]);
+  CHECK(moved[2]-dry[2]==571);
+  CHECK(moved[3]==dry[3]);
+  edit.close();
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96,111))==dry);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor preserves a printed variation across edits, save and reload") {
+  using S=touch::StepEditor;
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& e=ph.evolve;
+  e.timing=48;
+  e.timingMode=EvolveSettings::Turn;
+  e.pitchCents=400;
+  e.startMs=18;
+  begin();
+  auto& print=*chipnomadPhrasePrint(s.get());
+  REQUIRE(print.request(0,0,0,4));
+  ticks(400,216);
+  auto& out=p.phrases[2];
+  REQUIRE(print.read(out));
+  p.chains[0].rows[1].phrase=2;
+  auto before=out;
+  S edit;
+  StepMask targets=StepMask::single(34);
+  targets|=StepMask::single(50);
+  edit.begin(p,2,0,0,targets,0,true);
+  REQUIRE(edit.fine);
+  REQUIRE(edit.count[S::Timing]==2);
+  edit.set(p,S::Timing,-17875);
+  CHECK_FALSE(edit.mixed(S::Timing,p.tickRate));
+  edit.select(p,StepMask::single(50),0);
+  edit.set(p,S::Timing,25125);
+  edit.select(p,targets,0);
+  CHECK(edit.mixed(S::Timing,p.tickRate));
+  out=edit.draft;
+  const char* path="build/tests/steps38.cct";
+  REQUIRE(projectSave(&p,path)==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  const auto& loaded=other.p.phrases[2];
+  REQUIRE(loaded.steps()==64);
+  CHECK_FALSE(loaded.evolve.enabled());
+  for (int i=0;i<64;i+=2) {
+    const auto& a=before.rows[i];
+    const auto& b=loaded.rows[i];
+    CHECK(S::offset(b,p.tickRate)==(i==34 ? -17875:i==50 ? 25125:S::offset(a,p.tickRate)));
+    CHECK(b.dynamics.pitchCents==a.dynamics.pitchCents);
+    CHECK(b.dynamics.startMicros==a.dynamics.startMicros);
+    CHECK(b.dynamics.gain==a.dynamics.gain);
+    CHECK(b.volume==a.volume);
+  }
+  CHECK(ph.evolve.enabled());
+}

@@ -15,6 +15,8 @@
 #include "touch_evolve_save.h"
 #include "phrase_print.h"
 #include "touch_evolve_view.h"
+#include "touch_step_editor.h"
+bool touchCommitSteps(int,const Phrase&);
 #include <cstring>
 #include "touch_eq.h"
 bool writeBatch(touch::Batch&,int);
@@ -101,6 +103,8 @@ static PhraseCopy phraseCopy;
 static const Project* usageOwner;
 static PhraseContext phraseContext;
 static EvolveMarks evolveMarks;
+static StepEditor steps;
+static void closeSteps(bool apply);
 static int actionSong=-1,actionPhrase=-1;
 static void cancelBatch();
 static TrackNameEdit trackNameEdit;
@@ -108,6 +112,7 @@ static uint64_t ageSession=0;
 static root::Editor rootEditor;
 static int musicSlot=-1;
 void resetSounds() {
+  closeSteps(false);
   musicSlot=-1;
   musicPad=musicRow=beatMarkerOpen=false;
   source::library.reset();
@@ -146,6 +151,7 @@ static const char* trackerCell(Page,int,int);
 static bool trackerFocus(Page,int,int);
 static void trackerTap(Page,int,int);
 void resetTracker() {
+  closeSteps(false);
   if (arrangement.active) closeArrangement();
   confirmNew=false; volumePad=Page::detail;
   cancelBatch();
@@ -440,7 +446,7 @@ static void leaveSample() {
 }
 
 void scroll(int delta) {
-  if (tracker(page()) && tools!=Dock::selection) tools=Dock::closed;
+  if (tracker(page()) && tools!=Dock::selection && !editingSteps(tools)) tools=Dock::closed;
   switch (page()) {
     case Page::fxList: case Page::fxPick: if (fxEditor.help) break; fxEditor.top=std::clamp(fxEditor.top+delta,0,std::max(0,fxEditor.count-10)); break;
     case Page::arrange:
@@ -462,6 +468,7 @@ void scroll(int delta) {
   }
 }
 
+#include "touch_step_editor.inc"
 #include "touch_grid.inc"
 
 static const char* inputListRow(int row) {
@@ -947,6 +954,7 @@ void activate(int r,int c) {
   if (v==Page::detail || r<0 || r>=Surface::count || c<0 ||
       c>=Surface{1,1,v,dock()}.columnsAt(r)) return;
   if (v==Page::sampleInfo) { sampleMusicTap(r,c); return; }
+  if (v==Page::phrase && editingSteps(tools) && stepTap(r,c)) return;
   if (confirmNew && !(v==Page::song && r==1 && tools==Dock::closed)) confirmNew=false;
   if (!*cell(r,c)) {
     if (v==Page::fxValue) fxEditor.close();
@@ -1321,7 +1329,7 @@ int gestureTarget(int id) {
     int ref=arrangement.idAt(row);
     return ref<0 ? -1:arrangementBase+ref;
   }
-  if (v==Page::phrase && (tools==Dock::selection || lengthPanel(tools) ||
+  if (v==Page::phrase && (tools==Dock::selection || editingSteps(tools) || lengthPanel(tools) ||
         (gridRow(v,tools,row) && phraseStep(stepTop,row,tools)>=activeSteps))) return -1;
   if (trackRow(v,tools,row) && col<4) {
     int t=trackAt(v,row,col);

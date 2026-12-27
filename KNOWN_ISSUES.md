@@ -1,3 +1,10 @@
+## Preview 38 · Step Editor
+
+- Visningen avser notens egna ticks, finjustering och i normalvyn den beräknade Evolve-rörelsen. Det är ingen mätning av faktisk ljudutgång. Swing, Drift, tillfälliga uppspelningsgränser och kollisioner på ett enstämmigt spår kan påverka vad som hörs. Evolve kan fortsätta modulera grundvärdena under redigering.
+- För exakt timing i ms krävs en kompatibel fristående samplenot eller chop. Övriga noter får heltalsticks. I ett blandat urval används hela ticks för alla. Start och Pitch följer motorns regler för samplens hastighet, loop, effekter och Tables. n/a anger att valet saknar stöd. Ett redan aktivt radkommando kan också begränsa utfallet.
+- Start kan flyttas högst 50 ms och högst en fjärdedel av ljudområdet. Minst 5 ms måste finnas kvar. Vid flera val gäller det kortaste tillåtna intervallet. Tryck på siffran för att se intervallet.
+- Installationen, läsbarheten på telefon, hörbar latens och gester under längre uppspelning återstår att kontrollera. Testpaketet installeras separat från Preview 37.
+
 ## Preview 37 · Print to Phrase
 
 - Första versionen avser ett spår med fristående samplenoter och chops i en vald Chain-rad. Under tagningen krävs samma fras och transponering. Blandade fraser med t.ex. syntar, ärvda fält eller avancerade radkommandon kan nekas. Prova från stopp för att loopa bara den valda frasen.

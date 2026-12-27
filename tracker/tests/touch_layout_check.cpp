@@ -15,7 +15,7 @@ int main() {
     assert(touch::closedRows(Page::phrase)==(height==640 ? 6:height==710 ? 7:height==760 ? 8:9));
     for (auto page:{Page::song,Page::chain,Page::phrase,Page::sampler,Page::slots})
       for (auto dock:{Dock::closed,Dock::selection,Dock::step,Dock::numeric,Dock::piano,
-                      Dock::chops,Dock::chains,Dock::tracks,Dock::songRows,Dock::menu}) {
+                      Dock::chops,Dock::chains,Dock::tracks,Dock::songRows,Dock::menu,Dock::stepEdit,Dock::stepPad}) {
         touch::Surface surface{w,h,page,dock};
         int visible=0;
         for (int r=0;r<surface.count;++r) {
@@ -283,7 +283,17 @@ int main() {
     }
     rows={};
     touch::evolveMenu=false;
-    assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==3);
+    assert(selection.columnsAt(12)==3 && selection.columnsAt(13)==4);
+    assert(selection.hit(l.width*5/8,selection.y(13))==100+13*8+2);
+    assert(selection.hit(l.width-1,selection.y(13))==100+13*8+3);
+    touch::Surface steps{l.width,l.height,Page::phrase,Dock::stepEdit};
+    for (int r=9;r<=12;++r) {
+      auto rail=steps.bounds(r,1);
+      assert(rail.left>0 && rail.right<l.width);
+      assert(steps.hit(rail.left,rail.top)==100+8*r+1);
+      assert(steps.hit(rail.right,rail.top)==100+8*r+2);
+      assert(!touch::scrollGrid(Page::phrase,Dock::stepEdit,100+r*8+1));
+    }
     assert(touch::scrollGrid(Page::chain,touch::Dock::closed,100+11*8+1));
     for (int i=0;i<8;i++) {
       int r=11+i/4,c=i%4;

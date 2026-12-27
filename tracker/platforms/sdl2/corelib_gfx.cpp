@@ -13,6 +13,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include <math.h>
+#include <cmath>
 #include <errno.h>
 
 #ifdef SNDSTATION_BUILD
@@ -2218,6 +2219,44 @@ static void drawTouchPanel() {
         SDL_RenderFillRect(renderer,&rule);
       }
       const int color=active || white ? touch::background : r==0 || header ? touch::bright : touch::amber;
+      if (expanded && full.mode==touch::Page::phrase && full.tools==touch::Dock::stepEdit &&
+          r>=9 && r<=12 && c==1) {
+        const int position=touch::stepThumb(r-9);
+        if (position>=0) {
+          const int y=box.y+box.h/2;
+          setColor(touch::line);
+          SDL_Rect bar{box.x,y-gap,box.w,2*gap};
+          SDL_RenderFillRect(renderer,&bar);
+          if (r==9 || r==11) {
+            SDL_Rect zero{bar.x+bar.w/2-gap,y-4*gap,2*gap,8*gap};
+            SDL_RenderFillRect(renderer,&zero);
+          }
+          setColor(touch::bright);
+          SDL_Rect thumb{bar.x+(bar.w-1)*position/255-3*gap,y-6*gap,6*gap,12*gap};
+          SDL_RenderFillRect(renderer,&thumb);
+        }
+        continue;
+      }
+      // A timing mark replaces the selection underline, leaving room for
+      // chop numbers. Compress large offsets, keep the first few ms visible.
+      const int shift=step>=0 && c==1 ? touch::noteShift(step):0;
+      if (shift) {
+        const int mid=box.x+box.w/2;
+        const int y=box.y+box.h-6*gap;
+        const int span=std::max(4*gap,box.w/2-6*gap);
+        const int distance=std::min(span,4*gap+int(double(span-4*gap)*std::abs(shift)/(std::abs(shift)+40000.)));
+        const int x=mid+(shift<0 ? -distance:distance);
+        setColor(color);
+        SDL_Rect zero{mid-gap,y-3*gap,2*gap,6*gap};
+        SDL_RenderFillRect(renderer,&zero);
+        SDL_Rect link{std::min(mid,x),y,distance,gap};
+        SDL_RenderFillRect(renderer,&link);
+        for (int dy=-3*gap;dy<=3*gap;++dy) {
+          const int radius=int(std::sqrt(9*gap*gap-dy*dy));
+          SDL_RenderDrawLine(renderer,x-radius,y+dy,x+radius,y+dy);
+        }
+        box.h-=10*gap;
+      }
       const int level=expanded ? touch::slider(r,c):-1;
       if (level>=0 && !(full.mode==touch::Page::mixer && r==3)) {
         const bool volume=full.mode==touch::Page::phrase;
@@ -2279,7 +2318,7 @@ static void drawTouchPanel() {
         half.y+=half.h;
         panelText(half,text+4,color);
       } else panelText(box,text,color,list && r>=2 && r<=12);
-      if (active) {
+      if (active && !shift) {
         SDL_Rect underline{box.x+box.w/4,box.y+box.h-4*gap,box.w/2,2*gap};
         setColor(color);
         SDL_RenderFillRect(renderer,&underline);

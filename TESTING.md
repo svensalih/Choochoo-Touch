@@ -1,3 +1,16 @@
+<a id="step-38"></a>
+
+# Preview 38 · Step Editor
+
+[Interaktiv testlista](docs/AMBR-Preview-38-Testlista.html) · [Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Bygge](BUILD.md)
+
+- Linux x86-64 med `ulimit -s 65536` och `make -C tracker -j4 -f Makefile.test`. Den fullständiga körningen godkände 1 820 av 1 820 fall med 144 021 790 kontroller samt separata Stretch- och Beads-prov. Efter justeringar av panelen, Mixed och tre ytterligare testfall kördes alla fyra berörda testfiler på nytt. 249 av 249 godkända med 646 226 kontroller. Den sista binären innehåller 1 823 fall. Ingen andra helkörning.
+- I tracker efter kompilering, kör `build/tests/run_tests '--test-case=Step Editor*'` eller `build/tests/run_tests '--source-file=*test_touch_rhythm.cpp,*test_touch_grid.cpp,*test_touch_phrase_cursor.cpp,*test_evolve.cpp'`. De sex Step Editor-proven innehåller 1 268 kontroller. De omfattar bland annat skilda rörelseriktningar, avbrott, rad 128, värdeinmatning, byte av rad, markering, gemensam Undo och Redo samt Print → ändra två rader → spara → ladda. Övriga steg i de fyra takterna behöll sina värden.
+- Ljudprov på värddatorn med fyra korta testsignaler och 8 000 Hz. Medan transporten gick flyttades två anslag −45,875 ms respektive +71,375 ms (−367 och +571 ljudprover). De andra två behöll sina tider och alla fyra återgick efter att originalet publicerats igen.
+- Det första gränsprovet använde ett antal ramar i ett normaliserat slutfält. Efter rättning av provet fick ett ljud på 90 ms högst 22,5 ms startförskjutning. Layoutkontrollen uppdaterades för Edit och Cancel på samma rad. `bash scripts/test-touch-input.sh` godkänt inklusive träffytor vid flera skärmstorlekar. Java-kontroller av ProjectReplace, WavTap, AudioImport och AudioExtract godkända.
+- Lokalt Androidbygge för ARM64, versionskod 122. Verifierad signatur v2/v3 och 16 KiB-justering. Biblioteket i APK:n är identiskt med det byggda. ZIP och båda filernas SHA-256 verifierade. Testlistan kontrollerad i Chromium vid 320, 390, 591 och 1 024 bildpunkters bredd. GitHub Actions har inte körts för denna version.
+- Återstår på Android. Installera separat, prova de nio punkterna med en egen sampling och kontrollera läsbarhet, vanliga tryck, dubbla tryck, scrollning, timing, fördröjning och ljudavbrott. Ingen körning på fysisk telefon eller Androidemulator.
+
 <a id="print-37"></a>
 
 # Preview 37 · Print to Phrase

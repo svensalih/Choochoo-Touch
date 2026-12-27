@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 38 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 38</span></header>
+<h1>Step Editor</h1>
+<p>Prova först med en vanlig hihat. Använd sedan en egen fras från Print to Phrase. Kryssa i när resultatet stämmer.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna <strong>AMBR-0.3.0-Preview-38.apk</strong>. Godkänn installation från filhanteraren om Android frågar. 37 kan ligga kvar. Starta <strong>AMBR 0.3.0-preview38</strong>, välj din arbetsmapp och spara en kopia med Save As om du använder en befintlig låt.</p>
+<p>Använd ett nytt projekt eller en kopia, en kort sampling utan loop, stretch, rad-FX eller Tables och en tom fras på 16 steg. Ha ett instrumentnummer och ett volymvärde på varje not.</p></details>
+<h2>En not i taget</h2>
+<label><input type="checkbox"><span><b>01 · Sätt en jämn puls</b>Öppna Phrase. Lägg samma korta hihat på steg 01, 03, 05 och 07 med Volume 100. Spela i 80 BPM. Börja med Evolve, Swing och Drift av.<span>Slagen ligger jämnt. Ingen punkt syns under de raka noterna.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Dra noten åt sidan</b>Dra mitt på noten på rad 03 åt vänster ungefär en femtedel av skärmens bredd. Släpp. Gör åt höger på rad 05. Lyssna på nästa varv.<span>03 hörs tidigare och får ett minus och en punkt till vänster. 05 hörs senare med plus och punkt till höger. Notnamnen ligger kvar på samma rader.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Scrolla och ångra</b>Scrolla rakt uppåt från en not. Scrolla tillbaka. Dra i sidled på en tom notcell. Välj Menu → Undo och därefter Menu → Redo.<span>Scrollning behåller båda tiderna och det tomma steget är tomt. Undo tar bara bort ändringen på 05. Redo tar tillbaka den.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Ange millisekunder</b>Tryck på radnumret 03. Tryck på värdet till höger om Timing, ange 12.375 och tryck på +/− och Set. Tryck Done. Öppna rad 03 igen.<span>Det står −12.375 ms. Prova att dubbeltrycka på ordet Timing. Värdet går till noll. Cancel återställer förskjutningen.</span></span></label>
+<h2>Lyssna medan du ändrar</h2>
+<label><input type="checkbox"><span><b>05 · Byt rad i editorn</b>Starta Play. Tryck på 03. Dra mitt på Velocity till cirka 45. Tryck på 07 och dra Pitch till ungefär +700 ct. Prova också Start på ett ljud med tydligt anslag. Tryck Cancel.<span>Du hör resultatet nästa gång respektive slag spelas. Editorn ligger kvar vid radbyte. Cancel tar tillbaka samtliga ändringar.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Redigera flera</b>Dra över radnumren 01 till 07 och välj Edit. Tryck på siffran eller Mixed bredvid Velocity. Skriv 65, välj Set och Done. Välj Menu → Undo.<span>De fyra slagen får Volume 65. Pauser förblir tomma och tiderna ligger kvar. Ett Undo tar tillbaka alla fyra volymer.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Öppna de gamla verktygen</b>Tryck på 03 och sedan Tools innan du ändrar något. Välj Copy. Tryck på den tomma raden 09 och välj Paste.<span>09 har samma not, instrument, styrka och förskjutning. Vanlig notinmatning och val av chops ska fungera när editorn är stängd.</span></span></label>
+<h2>Från Evolve till en sparad fras</h2>
+<label><input type="checkbox"><span><b>08 · Redigera efter Print</b>På en kopia, välj Phrase → Menu → Evolve → + Parameter → Timing. Prova Wave, Both och 45 ms. Bekräfta och lyssna på markeringarna. Stoppa. Gå tillbaka till Evolve → Print to Phrase → 4 Bars. Välj Use new Phrase när räknaren är klar.<span>Du får 64 steg. Punktens läge följer den sparade förskjutningen. Evolve är av i kopian.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Kontrollera efter Save As</b>På rad 35 i kopian, skriv +25.125 ms med siffervyn och välj Set och Done. Använd Save As, stäng och öppna projektet igen. Jämför 03, 19, 35 och 51.<span>35 har +25.125 ms. De andra stegen behåller sina tidigare värden. Lyssna efter avbrott och kontrollera att originalfrasen finns kvar.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Punkten visar notens timing före Swing och Drift. En stjärna vid radnumret visar extra sparade värden för styrka, tonhöjd eller ljudområde. n/a betyder att ljudmotorn saknar stöd för den justeringen på det valda slaget.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview38.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

@@ -13,6 +13,7 @@ inline bool evolveLive(const PlaybackStatus& status,int track,int id) {
 
 struct EvolveMarks {
   StepMask resting,changed;
+  int fineUs[PHRASE_STEPS]{};
   EvolveGroup group;
   uint64_t revision=0;
   int preparedTrack=-1;
@@ -21,6 +22,7 @@ struct EvolveMarks {
   // rows and ticks. Undo, Redo and changes of phrase invalidate the group.
   bool update(Project& p,int id,int track,const PlaybackStatus& status,uint64_t edit,int transpose=0,int song=-1,int bar=-1) {
     StepMask rest,change;
+    bool motion=false;
     if (id>=0 && id<PROJECT_MAX_PHRASES) {
       const auto& ph=p.phrases[id];
       const auto& e=ph.evolve;
@@ -40,9 +42,12 @@ struct EvolveMarks {
         const unsigned ticks=e.frozen ? e.frozenTick:status.evolve[track].ticks;
         for (int i=0;i<ph.steps();++i) {
           const auto& row=ph.rows[i];
+          const int fine=group.timingPosition[i] ? int(std::lround(1000.*
+            combinedTimingMs(row,e,evolveTimingMs(e,group,i,ticks,p.tickRate)))):row.dynamics.micros;
+          if (fine!=fineUs[i]) { fineUs[i]=fine; motion=true; }
           if (group.position[i] && !required.has(i) && group.rests(e,i,ticks)) rest|=StepMask::single(i);
           else if (evolveMultiplier(e,group,i,ticks)<1.f ||
-                   (group.timingPosition[i] && combinedTimingMs(row,e,evolveTimingMs(e,group,i,ticks,p.tickRate))!=noteTimingMs(row,0)))
+                   fine!=row.dynamics.micros)
             change|=StepMask::single(i);
           else if (group.memoryPosition[i] && (e.frozen ? e.heldLoad[i]:status.evolve[track].memoryLoad[i]))
             change|=StepMask::single(i);
@@ -70,7 +75,7 @@ struct EvolveMarks {
         }
       } else group.phrase=-1;
     } else group.phrase=-1;
-    const bool dirty=rest!=resting || change!=changed;
+    const bool dirty=motion || rest!=resting || change!=changed;
     resting=rest;
     changed=change;
     return dirty;

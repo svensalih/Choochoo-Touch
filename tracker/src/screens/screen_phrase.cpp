@@ -2275,6 +2275,19 @@ bool writeBatch(touch::Batch& b,int instrument) {
   return true;
 }
 
+// Keep the same canonical isolation and history boundary as ordinary step edits.
+bool touchCommitSteps(int id,const Phrase& preview) {
+  if (!hasPhrase || !phraseRows || id!=phraseIdx || screen.selectMode ||
+      editorSteps()!=preview.steps()) return false;
+  EditHistoryScope edit("Step Editor");
+  if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
+  std::copy_n(preview.rows,preview.steps(),phraseRows);
+  canonicalFinishEdit();
+  projectModified=1;
+  fullRedraw();
+  return true;
+}
+
 bool touchTapNote(PhraseRow& row,int instrument) {
   return touch::writeTapNote(row,chipnomadState->project,instrument,trackNote[*pSongTrack]);
 }
