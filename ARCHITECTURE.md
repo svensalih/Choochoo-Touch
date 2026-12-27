@@ -1,3 +1,13 @@
+## Preview 35 · Mutation i Fill
+
+[Plan](chipnomad_lib/phrase_fill.inc) bygger vidare på Existing. Vid framtagning av källraden för varje lucka finns redan den närmaste användbara raden för varje ljud i samma område. Mutation sparar alternativa rader i cirkulär ordning från valets efterföljare. Källornas styrka, Slice och gränsskydd följer Existing. Lagringen använder ett byte per alternativ, högst 4 096 källindex för 128 steg, samt en liten post per steg. Vanlig uppspelning utan Mutation behöver inga listor. Editorn förbereder alla rangordnade luckor för att kunna ändra Fill direkt.
+
+**Realtid.** Producenten bygger planen för projekt och förhandslyssning. Vid köbyte växlar [ljudmotorn](chipnomad_lib/chipnomad_lib.cpp) plan med den övertagna platsen. Den gamla lagringen kan återanvändas eller frigöras på producentsidan. Ingen PCM-kopia behövs. Ett uppslag använder frasens aktiva tid per spår inklusive tidiga frågor om anslag. Ingen slumptalsström förbrukas. Freeze låser tiden med timeAt. Live, export och renderFrozenPhrase använder samma resolve.
+
+**Tid och turordning.** Första bytet sker ett helt intervall efter uppbyggnaden. Beräkna antal hela intervall efter evolveRise, multiplicera med antalet valda byten och fördela turerna i stegordning. Använd 64-bitars mellanresultat. Källor som tillfälligt inte hörs vid Recovery behåller turordningen. Med ett enda alternativ växlar källan mellan de två ljuden. Vid flera alternativ fördelas R återgångar på 100 avgångar, med fröbestämd startfas. När kvoten heltalsdividerad med 100 + R växer väljs ursprunget. Övriga turer roterar bland de andra källorna. [Förstudien](docs/AMBR_EVOLVE_MUTATION.md) beskriver jämförelsen.
+
+**CCT 41.** Efter Existing-flaggan på en aktiv Existing-fras följer antalet byten. Vid positivt antal följer även 1, 2, 4 eller 8 takter och 0–100 % i steg om 25. Antalet kan inte överstiga sparat Fill. Projekten kräver minst en aktiv Mutation för version 41. Äldre inställningar läses med noll byten. FillSettings förblir ett värde utan pekare för Undo och kopiering. Ingen separat historik lagras.
+
 ## Preview 34 · Källor till Fill
 
 [Plan::prepareFor](chipnomad_lib/phrase_fill.inc) förbereder Repeat först. Existing behåller samma rangordning och byter endast källindex. Varje sammanhängande område inom urval och Cycle får egna grupper per instrument och not eller effektiv chop. Giltig Slice har företräde. För varje extraslag i aktiveringsordning väljs den minst använda tillåtna gruppen. Vid lika antal prioriteras ett annat ljud än Repeat och därefter ett stabilt val från frö och steg. Närmaste källrad i vald grupp ger styrkan. För samma grupp som Repeat behålls dess källrad. Ghost Notes skalas på målsteget.

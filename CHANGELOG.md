@@ -1,3 +1,10 @@
+## 0.3.0 Preview 35 · Mutation
+
+- **Evolve → Activity → Fill → Existing → Mutation** byter ljud på extraslag i turordning. Inget byte är aktivt från start. Amount, Every och Return nås direkt i detaljvyn.
+- Ljudval beräknas från frasens aktiva tid på spåret, även när Chain börjar om. Uppspelning, Freeze, Save as Phrase och export använder samma val. Skrivna steg och ursprungliga samplingar finns kvar.
+- CCT 41 används för projekt med Mutation. CCT 40 och 39 behålls för vanlig Existing respektive Repeat. Separat Androidpaket touch030p35, versionskod 118.
+- [Spelguide](docs/AMBR_EVOLVE.md#mutation-35) och [prov](TESTING.md#preview-35).
+
 ## Förstudie inför Preview 35 · Mutation
 
 - [Teknisk analys](docs/AMBR_EVOLVE_MUTATION.md) och [resultat](TESTING.md#preview-35-study) för gradvisa ljudbyten i Fill. Jämförde nytt frö, oberoende val och cirkulära byten.

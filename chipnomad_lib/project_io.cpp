@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 40.0") == 0) {
+    if (strcmp(version, " 41.0") == 0) {
+      projectFileVersion = 41;
+    } else if (strcmp(version, " 40.0") == 0) {
       projectFileVersion = 40;
     } else if (strcmp(version, " 39.0") == 0) {
       projectFileVersion = 39;
@@ -1691,7 +1693,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
-    bool hasActivity38=false,hasFill=false,hasExisting=false;
+    bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1791,6 +1793,16 @@ static int projectLoadInternal(FILE* file, Project* project) {
               }
               if (!valid || !fill.range) break;
               if (projectFileVersion>=40 && !readField(tail,1,fill.existing)) break;
+              if (projectFileVersion>=41 && fill.existing) {
+                uint32_t hits=0,sendBack=0;
+                if (!readUnsigned(tail,hits) || hits>count) break;
+                if (hits) {
+                  if (!readField(tail,8,fill.every) || !fill.every || (fill.every&(fill.every-1)) ||
+                      !readUnsigned(tail,sendBack) || sendBack>100 || sendBack%25) break;
+                  fill.mutation=uint8_t(hits);
+                  fill.returnPercent=uint8_t(sendBack);
+                }
+              }
             }
           }
           if (projectFileVersion>=26) {
@@ -1920,6 +1932,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       settings.fill=fill;
       hasFill|=settings.filling();
       hasExisting|=settings.filling() && settings.fill.existing;
+      hasMutation|=settings.filling() && settings.fill.existing && settings.fill.mutation;
       hasActivity38|=settings.needsActivity38();
       bool valid=settings.any();
       for (int i=0;i<PHRASE_STEPS;++i) {
@@ -1939,6 +1952,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==30 && !hasMemory) || (projectFileVersion==32 && !hasVelocityMode) ||
         (projectFileVersion==33 && !hasWideTiming) || (projectFileVersion==38 && !hasActivity38) ||
         (projectFileVersion==39 && !hasFill) || (projectFileVersion==40 && !hasExisting) ||
+        (projectFileVersion==41 && !hasMutation) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -2775,8 +2789,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (ph.evolve.needsActivity38() && ph.evolve.any()) { format=38; break; }
   for (const auto& ph:project->phrases)
     if (ph.evolve.filling() && ph.evolve.any()) {
-      if (ph.evolve.fill.existing) { format=40; break; }
-      format=39;
+      if (ph.evolve.fill.existing && ph.evolve.fill.mutation) { format=41; break; }
+      if (ph.evolve.fill.existing) format=40;
+      else if (format<39) format=39;
     }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
@@ -2940,6 +2955,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
           for (int j=0;j<4;++j)
             fprintf(file," %u",unsigned(uint32_t(f.range.bits[j/2]>>(32*(j%2)))));
           if (format>=40) fprintf(file," %u",unsigned(f.existing));
+          if (format>=41 && f.existing) {
+            fprintf(file," %u",unsigned(f.mutation));
+            if (f.mutation) fprintf(file," %u %u",unsigned(f.every),unsigned(f.returnPercent));
+          }
         }
       }
       if (format>=26) fprintf(file," %u",unsigned(e.startMs));

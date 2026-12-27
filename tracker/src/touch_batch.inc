@@ -238,9 +238,13 @@ struct RhythmControl {
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
       if (field==&batch.ghostLow) batch.ghostHigh=std::max(v,batch.ghostHigh);
       if (field==&batch.ghostHigh) batch.ghostLow=std::min(v,batch.ghostLow);
+      if (finish && field==&batch.fillExtra && batch.fillExisting && batch.mutationCount())
+        batch.mutationHits=std::min(batch.mutationHits,batch.mutationCount());
       if (finish && (field==&batch.evolveActivity || field==&batch.fillExtra) && !v) {
         batch.fillMode=batch.fillExisting=false;
-        batch.fillExtra=batch.evolveActivity=0;
+        batch.fillExtra=batch.evolveActivity=batch.mutationHits=0;
+        batch.mutationSpeed=1;
+        batch.mutationReturn=2;
         batch.activityMode=EvolveSettings::Weakest;
         batch.buildActivity=false;
         batch.protectedRows=0;
@@ -280,6 +284,10 @@ static RhythmControl rhythmControl(int r) {
       return {&batch.evolveStartMs,0,batch.startPlan.scope?100:SampleStart::maxMs};
     }
     if (r==2 && (batch.evolvePitches || batch.evolvePitch || shown)) return {&batch.evolvePitch,0,EvolveSettings::maxPitch};
+    if (r==EvolvePanel::MutationAmount && batch.mutationCount()>1)
+      return {&batch.mutationHits,1,batch.mutationCount()};
+    if (r==EvolvePanel::MutationEvery) return {&batch.mutationSpeed,0,3};
+    if (r==EvolvePanel::MutationReturn) return {&batch.mutationReturn,0,4};
     if (r==EvolvePanel::GhostLow) return {&batch.ghostLow,1,99};
     if (r==EvolvePanel::GhostHigh) return {&batch.ghostHigh,1,99};
     if (r==EvolvePanel::Activity && batch.filling())
@@ -368,6 +376,8 @@ static void layoutEvolve() {
   const bool showActivity=panel.detail==E::Activity && batch.evolveActivity;
   if (showActivity && panel.protectOpen) { layoutProtect(panel); return; }
   panel.protectOpen=false;
+  if (!showActivity || !batch.filling() || !batch.fillExisting || !batch.mutationHits)
+    panel.mutationOpen=false;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
   const bool showStart=panel.detail==E::Start && batch.evolveStartMs;
   const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
@@ -384,7 +394,7 @@ static void layoutEvolve() {
     panel.append(id);
     if (id!=panel.detail) return;
     const bool chooseSource=id==E::Activity && batch.filling() &&
-                            (batch.firstExisting || batch.fillExisting);
+                            (batch.firstExisting || batch.fillExisting || batch.fillPlan.eligible);
     panel.append(chooseSource ? E::FillSource:E::Help);
     if (id==E::Start) panel.append(E::CutScope);
     if (id==E::Velocity) panel.append(E::Motion);
@@ -403,8 +413,20 @@ static void layoutEvolve() {
     }
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
     if (id==E::Activity) {
+      if (panel.mutationOpen) {
+        panel.append(E::MutationBack);
+        if (batch.mutationCount()) {
+          panel.append(E::MutationAmount);
+          panel.append(E::MutationEvery);
+          if (batch.mutationCount(2)) panel.append(E::MutationReturn);
+        }
+        panel.append(E::MutationHint);
+        return;
+      }
       panel.append(E::ActivityDirection);
       if (batch.filling()) {
+        if (batch.fillExisting && (batch.mutationHits || batch.mutationCount()))
+          panel.append(E::Mutation);
         panel.append(E::Ghost);
         if (batch.ghostNotes) {
           panel.append(E::GhostLow);
@@ -589,6 +611,7 @@ static const char* batchText(int r,int c) {
     case 9: {
       if (!batch.evolveOn()) return "Evolve off";
       if (!batch.hasEvolveTarget()) return "No reachable hits";
+      if (evolvePanel.mutationOpen) return mutationProgress();
       if (evolvePanel.detail==EvolvePanel::Timing) {
         if (!batch.timingMode) return "Classic  max 30 ms";
         if (batch.timingBeats) {

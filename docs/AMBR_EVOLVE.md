@@ -1,6 +1,34 @@
-# Evolve i AMBR 0.3.0 Preview 34
+# Evolve i AMBR 0.3.0 Preview 35
 
 **Activity** kan låta egna anslag vila eller fylla luckor med extraslag. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="mutation-35"></a>
+
+## Mutation · låt extraslagen byta ljud
+
+Med **Fill → Existing** kan du låta ett eller flera extraslag i taget hämta ett annat ljud ur frasen. Dina skrivna slag och placeringen av extraslagen ligger kvar. Börja med en stadig kick på ett spår och tre olika korta chops i samma instrument på ett annat spår.
+
+1. Skriv **01 A · 05 B · 09 C · 13 A** i en 16-stegsfras. A, B och C är dina tre chops. Välj Volume 100 på alla fyra och 80 BPM. Stäng av Cycle. Låt samma fras återkomma.
+2. Välj **Phrase → Menu → Evolve → + Parameter → + Activity → Fill → Existing**. Om Fill redan är aktivt, tryck på namnet. Ställ in +4 hits, Ghost Notes Off, Duration 4 Bars och Recovery Off - hold.
+3. Tryck på **Mutation Off**. Det aktiverar rörelsen och visar inställningarna. Börja med **Amount 1 of 4**, **Every 2 Bars**, **Return 50 %**. Du kan ändra under uppspelning och lyssna före Apply.
+4. För att höra hela förloppet från början, tryck Stop och Play. Efter fyra takter, vid 12 sekunder, är alla fyra extraslag med. Takt 5 och 6 har samma ljudval som Existing. Vid 18 sekunder börjar takt 7. Nu byter steg 03 ljud. Vid 24 sekunder börjar takt 9 och 07 byter ljud. Steg 03 har kvar sitt nya ljud även när Chain börjar om.
+5. Tryck på **< Mutation** för att gå tillbaka till Fill. Prova Ghost Notes för svagare extraslag. **Turn off** stänger av Mutation och lämnar Existing kvar. Byter du till Repeat kan du växla tillbaka i samma utkast. Bypass jämför med grundfrasen. Cancel lämnar utkastet. Apply bekräftar inställningarna.
+
+**Amount** visar antalet ljudbyten av antalet möjliga. Varje valbar lucka får sin tur i radordning. **Every** anger antalet takter mellan byten, mätt i aktiv tid för frasen på spåret. Första bytet kommer ett helt intervall efter uppbyggnaden. En annan fras pausar den förstas klocka. Samma fras på två spår kan ha kommit olika långt. Vid ändring av reglagen räknas variationen från den aktiva speltiden.
+
+**Return** anger hur ofta ett ljud som redan har ändrats återgår till det första ljudet från Existing. När det kommit tillbaka ska det byta igen nästa egen tur. Texten under reglaget visar andelen återgångar av alla egna turer.
+
+| Return | Återgångar per extraslag |
+|---|---|
+| 0 % | Fortsätter bland de andra ljuden |
+| 25 % | 1 av 5 turer |
+| 50 % | 1 av 3 turer |
+| 75 % | 3 av 7 turer |
+| 100 % | 1 av 2 turer |
+
+Om två ljud kan väljas växlar de alltid. Return visas bara om minst en lucka har tre eller fler möjliga ljud. Har en lucka ett enda tillåtet ljud ligger det kvar. Om Mutation saknas, prova flera olika korta chops med explicit instrument och volym, markera både ljud och luckor och höj Fill. **Recovery** tar bort och återför extraslag. Ett ljud kan därför bytas medan slaget är tyst.
+
+**Spara.** Freeze håller samma tid för den delade frasen. Save as Phrase skriver en fryst variation i en ny, redigerbar fras på din aktuella plats i Chain. För att spara ett förlopp över flera takter som ljud, använd resampling. Projekt med Mutation använder CCT 41. Behåll originalet med **Save As** för att kunna öppna det i Preview 34.
 
 <a id="existing-34"></a>
 
@@ -41,7 +69,7 @@ Börja med en 16-stegsfras vid 80 BPM. Stäng av Cycle. Skriv en kort hi-hat på
 
 **No gaps?** Kontrollera att en helt tom rad följer direkt efter en laddad samplenot med eget instrument, positiv volym och Speed 100 %. Använd ett engångsljud utan loop, stretch, aktiv Table, modulation eller sparad dynamik. Ett enda giltigt Slice-kommando fungerar, även för chop 128. Andra rad-FX utesluter källan. Ett extra startar om ljudet på samma spår, så en lång ton kan kapas.
 
-**Behålla eller ångra.** Bypass jämför med originalet. Cancel lämnar utkastet. Apply bekräftar inställningarna och de tomma rutorna i grundfrasen förblir tomma. Freeze håller förloppet vid samma tid. Välj Save as Phrase när du vill få egna redigerbara noter i en ny fras på samma plats i Chain. Den ursprungliga frasen finns kvar. Båda använder samma instrument. Använd **Save As** för en separat projektfil. Projekt med enbart Repeat i Fill använder CCT 39. När någon fras använder Existing sparas projektet som CCT 40. Behåll originalet om du vill kunna öppna det i Preview 33.
+**Behålla eller ångra.** Bypass jämför med originalet. Cancel lämnar utkastet. Apply bekräftar inställningarna och de tomma rutorna i grundfrasen förblir tomma. Freeze håller förloppet vid samma tid. Välj Save as Phrase när du vill få egna redigerbara noter i en ny fras på samma plats i Chain. Den ursprungliga frasen finns kvar. Båda använder samma instrument. Använd **Save As** för en separat projektfil. Projekt med enbart Repeat i Fill använder CCT 39. Med Existing utan Mutation sparas projektet som CCT 40. Behåll originalet om du vill kunna öppna det i Preview 33.
 
 <a id="harmony"></a>
 

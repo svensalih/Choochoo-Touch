@@ -1,3 +1,10 @@
+## Preview 35 · Mutation
+
+- Antalet valbara extraslag kan vara mindre än antalet luckor. En lucka vid en ofullständig not eller frasgräns kan sakna ett säkert alternativ. Två olika instrumentnummer eller chops kan ge nästan samma ljud.
+- Ett byte kan infalla när ett steg vilar under Recovery eller mitt i en längre fras. Prova först Recovery Off. När Amount, Every, Duration eller underlaget ändras räknas variationen från den aktiva speltiden. Flera källor kan därför ändras samtidigt vid själva redigeringen.
+- Freeze sparar tid och regler för den delade frasen. En senare ändring av källnoter, samplingar eller chops kan ändra ljudet. Save as Phrase skriver en fristående följd av noter med delade instrument. Använd resampling för att bevara själva ljudet.
+- Äldre versioner kan inte läsa CCT 41. En fryst eller tillfälligt overksam Mutation räknas fortfarande. Använd Save As på en separat kopia. Praktisk utvärdering av pekytor, klick, långa ljud, minne och latens på telefon återstår.
+
 ## Preview 34 · Existing
 
 - Vissa luckor får samma ljud som Repeat. Nästa ofullständiga rad eller fras kan ärva instrument, styrka eller Slice. I dessa fall tillåts endast källor med motsvarande värden. Ljud med samma not och instrument räknas tillsammans även vid olika volym. Två olika instrumentnummer kan låta likadant.

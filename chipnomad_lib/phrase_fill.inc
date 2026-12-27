@@ -26,6 +26,15 @@ struct Plan {
   // 0 is absent. Both maps are one-based so that row 128 fits.
   uint8_t from[PHRASE_STEPS]{},rank[PHRASE_STEPS]{};
   int count=0,sources=0;
+  // Producer-owned storage moves between plan banks. Only active Mutation
+  // phrases (and the current editor) need lists of alternative sources.
+  struct Target {
+    uint16_t first;
+    uint8_t count,order;
+  };
+  std::vector<Target> targets;
+  std::vector<uint8_t> alternatives;
+  unsigned eligible=0;
 
   // Prepare once for each edit, never per sample. Prefer the centre of
   // the largest remaining gap, using distant subdivisions for equal gaps.
@@ -65,7 +74,7 @@ struct Plan {
   // Choose only on the producer side, once after prepare(). Each key
   // represents the written sound, not an occurrence, volume or PCM copy.
   // Return the first rank where Existing and Repeat actually differ.
-  int chooseExisting(Project& p,const Phrase& ph,StepMask range,unsigned seed) {
+  int chooseExisting(Project& p,const Phrase& ph,StepMask range,unsigned seed,int mutationLimit=0) {
     if (sources<2 || !count) return 0;
     const int n=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     struct Source {
@@ -109,6 +118,7 @@ struct Plan {
       if (!blank(ph.rows[i])) nextComplete=rows[i].key>=0;
       rows[i].guarded=!nextComplete;
     }
+    if (mutationLimit>0) targets.resize(n);
     int firstChange=0;
     for (int k=0;k<count;++k) {
       const int i=target[k],anchor=from[i]-1;
@@ -143,14 +153,55 @@ struct Plan {
       }
       if (!firstChange && donor!=anchor) firstChange=k+1;
       from[i]=uint8_t(donor+1);
-      ++sounds[rows[donor].key].uses;
+      const int origin=rows[donor].key;
+      ++sounds[origin].uses;
+      if (k<mutationLimit) {
+        // Start after Existing in written sound order, wrapping once.
+        // nearest already filters the selection, Cycle and inherited state.
+        auto& slot=targets[i];
+        slot.first=uint16_t(alternatives.size());
+        for (int step=1;step<keys;++step) {
+          const int alt=sounds[(origin+step)%keys].nearest;
+          if (alt<0) continue;
+          alternatives.push_back(uint8_t(alt+1));
+          ++slot.count;
+        }
+      }
     }
+    for (auto& slot:targets) if (slot.count) slot.order=uint8_t(eligible++);
     return firstChange;
   }
 
   void prepareFor(Project& p,const Phrase& ph,const EvolveSettings& e) {
     prepare(p,ph,e.fill.range);
-    if (e.fill.existing) chooseExisting(p,ph,e.fill.range,e.seed);
+    if (e.fill.existing) chooseExisting(p,ph,e.fill.range,e.seed,e.fill.mutation ? e.fill.extra:0);
+  }
+
+  // A slot can be queried by lookahead, playback, export and Freeze. Derive
+  // its turn from active phrase time without advancing shared random state.
+  uint8_t sourceAt(const EvolveSettings& e,int i,uint32_t ticks) const {
+    const auto& f=e.fill;
+    if (unsigned(i)>=PHRASE_STEPS) return 0;
+    const auto base=from[i];
+    if (!f.mutation || !f.every || size_t(i)>=targets.size() || !targets[i].count)
+      return base;
+    const unsigned t=e.timeAt(ticks),rise=evolveRise(e);
+    if (t<=rise) return base;
+    const auto& slot=targets[i];
+    const uint64_t windows=(t-rise)/(96u*f.every);
+    const uint64_t turns=windows*std::min<unsigned>(f.mutation,eligible);
+    const uint64_t visits=turns/eligible+(slot.order<turns%eligible);
+    if (!visits) return base;
+    // With only one alternative, alternate even when Return is zero.
+    if (slot.count==1) return visits%2 ? alternatives[slot.first]:base;
+    // Distribute R returns over 100 departures plus R returns. A return
+    // cannot occur twice in succession or on the first visit.
+    const unsigned key=evolveHash(e.seed),r=f.returnPercent;
+    const uint64_t sum=visits*r+key%100;
+    const auto homes=sum/(100+r);
+    if (homes!=(sum-r)/(100+r)) return base;
+    const auto index=((key>>8)+visits-homes-1)%slot.count;
+    return alternatives[slot.first+index];
   }
 
   int active(const EvolveSettings& e,uint32_t ticks) const {
@@ -160,7 +211,7 @@ struct Plan {
   }
   bool resolve(const Phrase& ph,const EvolveSettings& e,int i,uint32_t ticks,PhraseRow& dst) const {
     if (unsigned(i)>=PHRASE_STEPS || !rank[i] || rank[i]>active(e,ticks)) return false;
-    const auto& src=ph.rows[from[i]-1];
+    const auto& src=ph.rows[sourceAt(e,i,ticks)-1];
     if (!blank(ph.rows[i])) return false;
     dst=ph.rows[i];
     dst.note=src.note;

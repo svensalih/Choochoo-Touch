@@ -662,11 +662,13 @@ class AudioCommandQueue {
     if (rhythmPublished_.load(std::memory_order_acquire)<0) return;
     int slot=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (slot<0) return;
-    const auto& edit=rhythmSlots_[slot].value;
+    auto& edit=rhythmSlots_[slot].value;
     evolve.memory.audition(edit.index,audio.phrases[edit.index],edit.phrase,playback);
     evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
-    if (edit.phrase.evolve.filling()) evolve.fills[edit.index]=edit.fill;
+    // Return the previous buffers to a producer slot. No allocation or
+    // destruction of their storage on the audio thread.
+    if (edit.phrase.evolve.filling()) std::swap(evolve.fills[edit.index],edit.fill);
     evolve.invalidateGroups(audio.grooveSettings.pitchKey==edit.groove.pitchKey ? edit.index:-1);
     interaction.invalidate();
     audio.grooveSettings=edit.groove;
@@ -808,7 +810,7 @@ class AudioCommandQueue {
     evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
     publishRows(state->audioProject,snapshot.project);
     for (int id=0;id<PROJECT_MAX_PHRASES;++id)
-      if (snapshot.project.phrases[id].evolve.filling()) evolve.fills[id]=snapshot.fills[id];
+      if (snapshot.project.phrases[id].evolve.filling()) std::swap(evolve.fills[id],snapshot.fills[id]);
     state->playbackState.blends = &snapshot.blends;
     for (auto& handle : snapshot.beads) handle = {};
     for (auto& handle : snapshot.spatial) handle = {};

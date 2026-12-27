@@ -1,5 +1,7 @@
 # Förstudie inför Preview 35 · Mutation
 
+> Den här förstudien gjordes före implementationen. Se [guiden till Preview 35](AMBR_EVOLVE.md#mutation-35) för funktionen i appen.
+
 [PDF och interaktiv modell för mobilen](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview35-study-zip/AMBR-Preview-35-Forstudie.zip) · [Testprotokoll](../TESTING.md#preview-35-study) · [Resultat](../tools/ambr_mutation_study/results.txt)
 
 **Rekommendation på High.** Låt ett extraslag i taget byta ljud medan de andra ligger kvar. Börja med **Fill → Existing**. Behåll de skrivna slagen, placeringen, antalet extraslag vid målet och inställningarna för Ghost Notes. Låt Mutation vara av från början. Detta är ett fristående försök med [Preview 34](https://github.com/svensalih/Choochoo-Touch/tree/2d619f4c43998059b740023f89dab321c2aec34d) som grund. Appen och CCT 40 är oförändrade.

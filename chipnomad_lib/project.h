@@ -550,8 +550,11 @@ struct StepMask {
 struct FillSettings {
   StepMask range;
   uint8_t extra,ghost,low,high,existing; // 0 repeats, 1 borrows a written hit in the selection
+  // Only for Existing. Zero amount preserves CCT 40 and its sound choices.
+  uint8_t mutation,every,returnPercent;
   bool operator==(const FillSettings& b) const {
-    return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high && existing==b.existing;
+    return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high &&
+           existing==b.existing && mutation==b.mutation && every==b.every && returnPercent==b.returnPercent;
   }
 };
 

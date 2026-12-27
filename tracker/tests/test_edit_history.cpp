@@ -1222,7 +1222,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Age Reset undo restores a live capture as froz
 }
 
 #include "touch_evolve_save.h"
-TEST_CASE_FIXTURE(HistoryFixture,"Existing freezes an independent copy in a shared chain and Undo restores the link") {
+TEST_CASE_FIXTURE(HistoryFixture,"Existing or Mutation freezes an independent copy in a shared chain and Undo restores the link") {
   auto& p=project();
   p.viewMode=ViewMode::classic;
   p.song[8][1]=p.song[4][0]=7;
@@ -1242,6 +1242,13 @@ TEST_CASE_FIXTURE(HistoryFixture,"Existing freezes an independent copy in a shar
   }
   e.seed=1; e.frozen=1; e.frozenTick=96; e.activity=50;
   e.fill={StepMask(65535),4,1,25,25,1};
+  int expected=49;
+  SUBCASE("Mutation") {
+    e.duration=2; e.recovery=0; e.frozenTick=576;
+    e.fill.mutation=1; e.fill.every=2; e.fill.returnPercent=50;
+    expected=50;
+  }
+  SUBCASE("Existing") {}
   const auto original=ph;
   REQUIRE(touch::saveEvolvedPhrase(p,8,1,0,42,e)==touch::UniqueResult::changed);
   const int ref=p.song[8][1],id=touch::barValue(p,ref,0);
@@ -1252,7 +1259,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Existing freezes an independent copy in a shar
   CHECK(p.song[4][0]==7);
   auto& copy=p.phrases[id];
   CHECK_FALSE(copy.evolve.enabled());
-  CHECK(copy.rows[2].note==49);
+  CHECK(copy.rows[2].note==expected);
   CHECK(copy.rows[2].volume==25);
   CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
   REQUIRE(editHistoryUndo());
@@ -1262,7 +1269,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Existing freezes an independent copy in a shar
   CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
   REQUIRE(editHistoryRedo());
   CHECK(p.song[8][1]==ref);
-  CHECK(copy.rows[2].note==49);
+  CHECK(copy.rows[2].note==expected);
   CHECK(copy.rows[2].volume==25);
   CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
 }

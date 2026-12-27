@@ -320,10 +320,76 @@ void render() {
   for (int b:{64,117,250,512}) assert(audio(b,false,false)==pcm);
   puts("Static chop 128 at 25% | identical host PCM at blocks 64/117/250/512.");
 }
+// Compare the integrated source lookup, freeze and Ghost Notes with the
+// isolated model. Deliberately use the same nominal tick more than once.
+void integrated(Project& p) {
+  auto& ph=p.phrases[0];
+  unsigned patterns=0,checked=0;
+  auto verify=[&](Controls c) {
+    auto e=ph.evolve;
+    Plan model;
+    model.prepare(p,ph,e);
+    e.fill.mutation=uint8_t(c.hits);
+    e.fill.every=uint8_t(c.bars);
+    e.fill.returnPercent=uint8_t(c.back);
+    evolveFill::Plan app;
+    app.prepareFor(p,ph,e);
+    assert(app.eligible==model.eligible);
+    assert(app.alternatives.size()==model.donors.size());
+    assert(!memcmp(app.from,model.baseline.from,sizeof(app.from)));
+    assert(!memcmp(app.rank,model.baseline.rank,sizeof(app.rank)));
+    const unsigned start=evolveRise(e),dt=96*c.bars;
+    const unsigned times[]={0,start,start+dt-1,start+dt,start+dt*2,
+                            start+dt*16,UINT32_MAX,start+dt*3,start+dt};
+    for (auto t:times) {
+      auto held=e;
+      held.frozen=1;held.frozenTick=t;
+      auto snapshot=model.snapshot(e,t,c);
+      for (int i=0;i<ph.steps();++i) if(app.rank[i]) {
+        assert(app.sourceAt(e,i,t)==snapshot.from[i]);
+        assert(app.sourceAt(held,i,0)==snapshot.from[i]);
+        PhraseRow actual{},expected{};
+        const bool got=app.resolve(ph,e,i,t,actual);
+        const bool want=snapshot.resolve(ph,e,i,t,expected);
+        assert(got==want);
+        if (got) {
+          assert(actual.note==expected.note && actual.instrument==expected.instrument);
+          assert(actual.volume==expected.volume && actual.dynamics.input==expected.dynamics.input);
+          assert(actual.dynamics.gain==expected.dynamics.gain && sliceFX(actual)==sliceFX(expected));
+        }
+        ++checked;
+      }
+    }
+    ++patterns;
+  };
+  for(int types:{1,2,3,4}) for(int seed=1;seed<=32;seed++) {
+    pattern(ph,types,seed);
+    for(unsigned hits:{1u,2u,3u,4u}) for(unsigned every:{1u,2u,4u,8u})
+      for(unsigned back:{0u,25u,50u,75u,100u}) verify({hits,every,back});
+  }
+  for(int n=1;n<=128;++n) {
+    phraseClear(&ph);ph.length=n;
+    auto& e=ph.evolve;e.seed=35;e.activity=50;
+    e.fill={StepMask{},127,1,15,45,1};
+    for(int i=0;i<n;++i) {
+      if(i%43!=19) e.fill.range|=StepMask::single(i);
+      if(i%23==0) {hit(ph,i,0);ph.rows[i].fx[1]={fxSLI,128};}
+      else if(i%13==0) ph.rows[i].volume=43;
+      else if(i%4==0) hit(ph,i,45+i%5,(i/4)%2,70+i%17);
+    }
+    for(int cut=0;cut<=n;++cut) {
+      ph.cycle=cut;
+      e.recovery=cut%5;
+      verify({3,2,50});
+    }
+  }
+  printf("Integrated and study Mutation choices match on %u configurations, %u gap checks.\n",patterns,checked);
+}
 }
 int main(int argc,char** argv) {
   setbuf(stdout,nullptr);
   auto s=fresh();auto& p=s->project;
+  if(argc>1 && !strcmp(argv[1],"--integrated")) {integrated(p);return 0;}
   if(argc>1 && !strcmp(argv[1],"--catalog")) {sequence(p,true);return 0;}
   sequence(p,false);compare(p);clocks();boundaries(p);inheritance();render();
 }

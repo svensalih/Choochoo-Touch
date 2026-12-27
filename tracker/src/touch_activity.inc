@@ -37,10 +37,38 @@ static void layoutProtect(EvolvePanel& panel) {
   protectDraft=batch.evolveValues(true);
 }
 
+// Reuse the progress line, without adding a permanent display to Phrase.
+static const char* mutationProgress() {
+  if (batch.evolveBypass) return "Bypass";
+  if (batch.evolveFrozen) return "Mutation frozen";
+  const auto& status=chipnomadState->uiPlaybackStatus;
+  if (!evolveLive(status,batchTrack,batchPhrase)) return "Waiting for phrase";
+  const unsigned n=batch.mutationCount();
+  if (!n) return "No sound changes";
+  const unsigned tick=status.evolve[batchTrack].ticks;
+  const unsigned up=96u<<batch.evolveDuration,period=96u<<batch.mutationSpeed;
+  const unsigned left=tick<up ? up-tick+period:period-(tick-up)%period;
+  static char buf[64];
+  if (n>1 && batch.mutationHits>1)
+    snprintf(buf,sizeof(buf),"Next in %.1f Bars",left/96.);
+  else {
+    unsigned index=tick<up ? 0:((tick-up)/period)%n;
+    for (size_t i=0;i<batch.fillPlan.targets.size();++i) {
+      if (!batch.fillPlan.targets[i].count || batch.fillPlan.rank[i]>batch.fillExtra) continue;
+      if (!index--) {
+        snprintf(buf,sizeof(buf),"Next %02d in %.1f Bars",int(i+1),left/96.);
+        break;
+      }
+    }
+  }
+  return buf;
+}
+
 static bool activityFocus(int id,int c) {
   using E=EvolvePanel;
   if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
   if (id==E::FillSource) return c==int(batch.fillExisting);
+  if (id==E::Mutation) return batch.mutationHits!=0;
   if (id==E::Ghost) return batch.ghostNotes;
   if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
   if (id<E::ProtectGrid || id>E::ProtectLast) return false;
@@ -52,6 +80,23 @@ static const char* activityText(int id,int c) {
   using E=EvolvePanel;
   static char buf[64];
   if (id==E::FillSource) return c==2 ? "Remove":c ? "Existing":"Repeat";
+  if (id==E::Mutation) return batch.mutationHits ? "Mutation  On  >":"Mutation  Off";
+  if (id==E::MutationBack) return c ? "Turn off":"< Mutation";
+  if (id==E::MutationAmount) {
+    const int count=batch.mutationCount();
+    snprintf(buf,sizeof(buf),"Amount  %d of %d",std::min(batch.mutationHits,count),count);
+    return buf;
+  }
+  if (id==E::MutationEvery) return batch.mutationSpeed ?
+      number("Every  %d Bars",1<<batch.mutationSpeed):"Every  1 Bar";
+  if (id==E::MutationReturn) return number("Return  %d %%",batch.mutationReturn*25);
+  if (id==E::MutationHint) {
+    if (!batch.mutationCount()) return "No alternate sounds";
+    if (!batch.mutationCount(2)) return "Two sounds alternate";
+    constexpr const char* home[]={"Keep other sounds","Back 1 in 5 turns",
+      "Back 1 in 3 turns","Back 3 in 7 turns","Back 1 in 2 turns"};
+    return home[batch.mutationReturn];
+  }
   if (id==E::Ghost) return batch.ghostNotes ? "Ghost Notes  On":"Ghost Notes  Off";
   if (id==E::GhostLow) return number("Low  %d %%",batch.ghostLow);
   if (id==E::GhostHigh) return number("High  %d %%",batch.ghostHigh);
@@ -91,6 +136,24 @@ static const char* activityText(int id,int c) {
 static void activityTap(int id,int c) {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
+  if (id==E::Mutation) {
+    panel.mutationOpen=true;
+    if (batch.mutationHits) return;
+    if (!batch.mutationCount()) { panel.mutationOpen=false; return; }
+    batch.mutationHits=1;
+    batch.evolveBypass=false;
+    rhythmDirty=true;
+    return;
+  }
+  if (id==E::MutationBack) {
+    panel.mutationOpen=false;
+    if (c) {
+      batch.mutationHits=0;
+      batch.evolveBypass=false;
+      rhythmDirty=true;
+    }
+    return;
+  }
   if (id==E::Protect) {
     auto& p=chipnomadState->project;
     const auto& ph=p.phrases[batchPhrase];

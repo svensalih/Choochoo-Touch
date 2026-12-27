@@ -5190,3 +5190,319 @@ TEST_CASE("Existing WAV and stem export borrow the expected chops and match the 
   }
 }
 }
+
+namespace {
+void mutationChops(EvolveRig& x,bool held=false) {
+  existingChops(x,false);
+  auto& ph=x.p.phrases[0];
+  auto& e=ph.evolve;
+  e.duration=2; e.recovery=0;
+  e.frozen=held; e.frozenTick=held ? 576:0;
+  e.fill.mutation=1; e.fill.every=2; e.fill.returnPercent=50;
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Mutation rotates only active extras after the rise, holds previous choices and returns") {
+  mutationChops(*this);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  const auto original=ph;
+  evolveFill::Plan plan;
+  plan.prepareFor(p,ph,e);
+  REQUIRE(plan.eligible==4);
+  auto heard=[&](uint32_t t) {
+    std::string notes;
+    for(int i=0;i<16;++i) {
+      PhraseRow out{};
+      if (i%4!=2) { CHECK_FALSE(plan.resolve(ph,e,i,t,out)); continue; }
+      REQUIRE(plan.resolve(ph,e,i,t,out));
+      CHECK(out.volume==25);
+      CHECK(out.instrument==0);
+      notes+=char('A'+out.note-48);
+    }
+    return notes;
+  };
+  CHECK(heard(384)=="BCAB");
+  CHECK(heard(575)=="BCAB");
+  CHECK(heard(576)=="CCAB");
+  CHECK(heard(768)=="CAAB");
+  CHECK(heard(960)=="CABB");
+  CHECK(heard(1152)=="CABC");
+  CHECK(heard(1920)=="BCAB");
+  CHECK(heard(576)=="CCAB");
+  CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
+  e.frozen=1;e.frozenTick=768;
+  CHECK(heard(0)=="CAAB");
+  CHECK(heard(UINT32_MAX)=="CAAB");
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].note==50);
+  CHECK(copy.rows[6].note==48);
+  CHECK(copy.rows[10].volume==25);
+  CHECK_FALSE(copy.evolve.enabled());
+  e.bypass=1;
+  PhraseRow out{};
+  CHECK_FALSE(plan.resolve(ph,e,2,576,out));
+  CHECK_FALSE(renderFrozenPhrase(p,0,e,copy));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Mutation preserves ranks through Recovery, handles paired sounds, subsets and Cycle") {
+  mutationChops(*this);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  evolveFill::Plan a;
+  e.recovery=3;
+  for (int back:{0,25,50,75,100}) for (int hits:{1,2,3,4}) for (int every:{1,2,4,8}) {
+    e.fill.mutation=hits;e.fill.every=every;e.fill.returnPercent=back;
+    a.prepareFor(p,ph,e);
+    for (unsigned w=1;w<=16;w++) {
+      const auto t=384+96*every*w;
+      int changed=0,active=0;
+      for (int i:{2,6,10,14}) {
+        changed+=a.sourceAt(e,i,t)!=a.sourceAt(e,i,t-1);
+        PhraseRow out{};
+        active+=a.resolve(ph,e,i,t,out);
+        if (back==100 && w%8==0) CHECK(a.sourceAt(e,i,t)==a.from[i]);
+      }
+      CHECK(changed==hits);
+      CHECK(active==a.active(e,t));
+    }
+  }
+  e.fill.range=StepMask(255);
+  // Fill +4 still fills four gaps inside eight selected steps.
+  a.prepareFor(p,ph,e);
+  CHECK(a.eligible==4);
+  e.fill.extra=2;e.fill.mutation=2;
+  e.fill.returnPercent=0; e.fill.every=1;
+  a.prepareFor(p,ph,e);
+  REQUIRE(a.eligible==2);
+  for (int i:{2,6}) {
+    CHECK(a.sourceAt(e,i,480)!=a.from[i]);
+    CHECK(a.sourceAt(e,i,576)==a.from[i]);
+    CHECK(a.sourceAt(e,i,480)<=5);
+  }
+  CHECK(!a.sourceAt(e,10,576));
+  ph.cycle=4;
+  a.prepareFor(p,ph,e);
+  CHECK(a.eligible==0);
+  CHECK(a.sourceAt(e,2,UINT32_MAX)==1);
+  ph.cycle=0;
+  ph.rows[4].volume=40;
+  ph.rows[8].instrument=EMPTY_VALUE_8;
+  a.prepareFor(p,ph,e);
+  CHECK(a.eligible==1);
+  for (int i=5;i<=7;i++) CHECK(a.sourceAt(e,i,480)==5);
+  e.fill.existing=0;
+  a.prepareFor(p,ph,e);
+  CHECK(a.targets.empty());
+  CHECK(a.alternatives.empty());
+  CHECK(a.sourceAt(e,2,480)==1);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Mutation keeps active phrase time over chain wrap and each track starts independently") {
+  mutationChops(*this);
+  for (int i=0;i<8;i++) {
+    p.chains[0].rows[i].phrase=0;
+    p.chains[1].rows[i].phrase=i%2;
+  }
+  auto& ph=p.phrases[0];
+  evolveFill::Plan plan;
+  plan.prepareFor(p,ph,ph.evolve);
+  begin();ticks(1);
+  ticks(96*8,117);
+  CHECK(read().ticks==768);
+  CHECK(read(1).ticks==384);
+  CHECK(ph.rows[plan.sourceAt(ph.evolve,2,read().ticks)-1].note==50);
+  CHECK(ph.rows[plan.sourceAt(ph.evolve,2,read(1).ticks)-1].note==49);
+  chipnomadQueuePlaybackStop(s.get());
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  ticks(1);
+  CHECK(read().ticks==0);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Mutation live edits take effect without restarting, Bypass and Cancel restore the project") {
+  mutationChops(*this,true);
+  auto& ph=p.phrases[0];
+  auto draft=ph;
+  const auto frozen=ph.evolve.frozenTick;
+  begin();
+  auto base=ticks(96);
+  auto peak=fillPeak(base,2);
+  REQUIRE(peak>.0001f);
+  auto preview=[&] {
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    return ticks(96,117);
+  };
+  draft.evolve.fill.every=4;
+  CHECK(fillPeak(preview(),2)/peak==doctest::Approx(.50).epsilon(.001));
+  draft.evolve.fill.every=2;
+  draft.evolve.fill.mutation=2;
+  CHECK(fillPeak(preview(),6)/fillPeak(base,6)==doctest::Approx(.25).epsilon(.001));
+  draft.evolve.bypass=1;
+  CHECK(fillPeak(preview(),2)<.00001f);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(fillPeak(ticks(96),2)==doctest::Approx(peak));
+  CHECK(ph.evolve.frozenTick==frozen);
+  CHECK(ph.evolve.fill.mutation==1);
+}
+
+TEST_CASE("Mutation plays live across bar boundaries and is sample-identical to printed chops") {
+  auto run=[](bool printed,int block) {
+    EvolveRig x;
+    mutationChops(x);
+    auto& p=x.p;auto& ph=p.phrases[0];
+    for(int i=0;i<8;++i) p.chains[0].rows[i].phrase=0;
+    if (printed) {
+      // Print the two steady bars and first change, leaving the rise live.
+      for (int i=4;i<8;i++) {
+        auto held=ph.evolve;
+        held.frozen=1;held.frozenTick=i*96;
+        REQUIRE(renderFrozenPhrase(p,0,held,p.phrases[i]));
+        p.chains[0].rows[i].phrase=i;
+      }
+    }
+    x.begin();
+    return x.ticks(8*96,block);
+  };
+  const auto live=run(false,117);
+  const auto ref=run(true,250);
+  CHECK(fillPeak(live,6*16+2)/fillPeak(live,5*16+2)==doctest::Approx(2.).epsilon(.0001));
+  CHECK(live==ref);
+}
+
+TEST_CASE("Mutation frozen playback matches printed audio with Cycle, Swing, Drift and Interaction") {
+  auto run=[](bool printed,int block,DriftSettings drift) {
+    EvolveRig x;
+    mutationChops(x,true);
+    auto& ph=x.p.phrases[0];
+    ph.cycle=11;ph.continueCycle=1;
+    if (printed) {
+      Phrase copy;
+      REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,copy));
+      ph=copy;
+    }
+    x.p.chains[1].rows[0].phrase=0;
+    auto& g=x.p.grooveSettings;
+    g.global=58;g.drift[0]=drift;g.interaction[1]={1,80,3};
+    x.begin();
+    return x.ticks(384,block);
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold},
+                   DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold}}) {
+    auto pcm=run(false,117,drift), ref=run(true,250,drift);
+    float delta=0.f;
+    for (size_t i=0;i<pcm.size();++i) delta=std::max(delta,std::abs(pcm[i]-ref[i]));
+    CHECK(delta<.00002f);
+  }
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Mutation CCT 41 round-trips mixed sources and rejects invalid settings atomically") {
+  EvolveRig other;
+  mutationChops(*this,true);
+  existingPattern(*this,1);
+  existingPattern(*this,2);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  p.phrases[2].evolve.fill.existing=0;
+  e.fill.mutation=3;e.fill.every=8;e.fill.returnPercent=75;
+  const char* path="build/tests/mutation41.cct";
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=roundTrip();
+  REQUIRE(text.find("Module 41.0")!=std::string::npos);
+  const auto& loaded=other.p.phrases[0].evolve;
+  CHECK(loaded.frozenTick==576);
+  for(int id=0;id<3;id++) CHECK(other.p.phrases[id].evolve.fill==p.phrases[id].evolve.fill);
+  const std::string field=" 4 1 25 25 65535 0 0 0 1 3 8 75 ";
+  const auto pos=text.find(field);
+  REQUIRE(pos!=std::string::npos);
+  for(auto v:{"0","-1 8 75","5 8 75","99999999999 8 75","3 0 75","3 3 75","3 8 10","3 8 101","3 x 75"}) {
+    auto bad=text;
+    bad.replace(pos+field.size()-7,6,v);
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.fill==e.fill);
+  }
+  e.fill.mutation=e.fill.every=e.fill.returnPercent=0;
+  text=roundTrip();
+  REQUIRE(text.find("Module 40.0")!=std::string::npos);
+  CHECK_FALSE(loaded.fill.mutation);
+  e.fill.existing=p.phrases[1].evolve.fill.existing=0;
+  CHECK(roundTrip().find("Module 39.0")!=std::string::npos);
+  CHECK_FALSE(loaded.fill.existing);
+  std::remove(path);
+}
+
+TEST_CASE("Mutation live and printed explicit chop 128 keep the chosen slice and ghost gain") {
+  auto run=[](bool printed,int block) {
+    EvolveRig x;
+    mutationChops(x,true);
+    auto& ph=x.p.phrases[0];
+    auto& sample=x.p.instruments[0].chip.sample;
+    sample.frameCount=8192;
+    sample.slice=sampleEncodeSlice(sliceModeEqual,128);
+    std::free(sample.data);
+    sample.data=static_cast<int16_t*>(calloc(8192,sizeof(int16_t)));
+    REQUIRE(sample.data);
+    std::fill_n(sample.data+127*64,64,4096);
+    ph.rows[8].fx[1]={fxSLI,128};
+    if (printed) {
+      Phrase copy;
+      REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,copy));
+      REQUIRE(copy.rows[2].fx[1].command==fxSLI);
+      CHECK(copy.rows[2].fx[1].value==128);
+      ph=copy;
+    }
+    x.begin();
+    return x.ticks(192,block);
+  };
+  auto pcm=run(false,64),ref=run(true,512);
+  REQUIRE(fillPeak(pcm,8)>.0001f);
+  CHECK(fillPeak(pcm,2)/fillPeak(pcm,8)==doctest::Approx(.25).epsilon(.0001));
+  CHECK(fillPeak(pcm,0)<.00001f);
+  CHECK(pcm==ref);
+}
+
+TEST_CASE("Mutation live WAV and stem export change the right sound at bar seven") {
+  for (bool stems:{false,true}) {
+    EvolveRig x;
+    x.p.tracksCount=1;
+    mutationChops(x);
+    for(int i=0;i<8;i++) x.p.chains[0].rows[i].phrase=0;
+    const char* base=stems ? "build/tests/mutation-stem":"build/tests/mutation.wav";
+    const char* path=stems ? "build/tests/mutation-stem-01.wav":base;
+    ExporterWAV out(base,&x.p,0,48000,16,1.f,stems);
+    int guard=0;
+    while (out.next()!=-1) REQUIRE(++guard<320);
+    REQUIRE(out.finish()==0);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    // Inspect the last four complete bars. The first four build up.
+    std::vector<int> peaks;
+    int last=-48000;
+    for (int i=0;i<int(wav.frameCount);++i) if (pcm.get()[2*i]>40) {
+      if (i-last>4800) peaks.push_back(0);
+      peaks.back()=std::max(peaks.back(),int(pcm.get()[2*i]));
+      last=i;
+    }
+    REQUIRE(peaks.size()>=48);
+    auto full=peaks.end()-32;
+    for(int bar=0;bar<4;bar++) {
+      auto row=full+bar*8;
+      CHECK(std::abs(4*row[1]-row[bar<2 ? 2:4])<=6);
+      CHECK(std::abs(4*row[3]-row[4])<=6);
+      CHECK(std::abs(4*row[5]-row[0])<=6);
+      CHECK(std::abs(4*row[7]-row[2])<=6);
+    }
+    CHECK(full[17]>1.8*full[1]);
+  }
+}
+}

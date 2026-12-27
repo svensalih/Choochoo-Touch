@@ -1,14 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 34 · Separat testgren
+Android · 0.3.0 Preview 35 · Separat testgren
 
-## Inför Preview 35 · Mutation
+## Preview 35 · Mutation
 
-**Förstudie klar på High.** [Analys](docs/AMBR_EVOLVE_MUTATION.md) · [PDF och fristående mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview35-study-zip/AMBR-Preview-35-Forstudie.zip) · [Prov](TESTING.md#preview-35-study)
+[Spelguide](docs/AMBR_EVOLVE.md#mutation-35) · [Förstudie](docs/AMBR_EVOLVE_MUTATION.md) · [Verifiering](TESTING.md#preview-35)
 
-Första förslaget gäller Fill med Existing. Låt ett extraslag i taget byta ljud. Behåll de skrivna slagen och tidigare byten. Prova **Amount 1 av 4**, **Every 2 Bars** och **Return 50 %**. Visa hur ofta en återgång kan ske. Två möjliga ljud turas om. Med ett enda ljud fortsätter Existing som vanligt.
+I Fill med Existing kan ett eller flera extraslag i taget byta ljud. Egna slag ligger kvar. Amount bestämmer antal, Every anger intervallet i takter och Return styr hur ofta ett ljud återgår. Mutation är av från början. Vid två möjliga ljud växlar de automatiskt.
 
-Nästa beslut gäller om ljudbytena ska integreras i appen. Extra High rekommenderas för tidiga anslag, liveändringar, Freeze, Save as Phrase, export och projektkompatibilitet. Kräver nytt klartecken. Behåll ursprungsidén med samtidiga vilor och nya slag som en separat senare utvärdering. Scale och skydd av enskilda luckor ligger också kvar. Androidversionen är fortsatt Preview 34.
+**Nästa utvärdering på telefon.** Prova tre egna chops, en upprepad fras och en fryst kopia. Kontrollera framför allt om turordningen känns musikalisk, om Return är begripligt och om det är lätt att höra förändringarna även med Ghost Notes och Recovery. Lyssna även vid normal användning av flera spår. Tidigare telefonprov för 32–34 återstår. Samtidiga vilor och nya slag, Scale och skydd av enskilda luckor finns kvar för separat bedömning. Nästa uppdatering kräver nytt klartecken.
 
 ## Preview 34 · Existing
 

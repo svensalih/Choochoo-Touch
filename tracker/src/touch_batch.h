@@ -48,10 +48,19 @@ struct Batch {
   bool fillMode=false,ghostNotes=true,fillExisting=false;
   int firstExisting=0; // earliest extra whose written source can safely change
   int fillExtra=0,ghostLow=15,ghostHigh=45;
+  int mutationHits=0,mutationSpeed=1,mutationReturn=2; // log2 bars, 25% steps
   StepMask fillRange,fillSources;
   evolveFill::Plan fillPlan;
   bool filling() const { return evolveActivity && fillMode; }
   int fillGoal() const { return std::min(fillExtra,fillPlan.count); }
+  // The editor prepares all ranks once, including gaps above the current
+  // amount. A two-sound gap alternates and has no adjustable Return.
+  int mutationCount(int minAlternatives=1) const {
+    int available=0;
+    for (size_t i=0;i<fillPlan.targets.size();++i)
+      if (fillPlan.rank[i]<=fillExtra && fillPlan.targets[i].count>=minAlternatives) ++available;
+    return available;
+  }
   void startFill() {
     fillMode=true;
     if (!fillExtra) fillExtra=std::min(fillPlan.sources,fillPlan.count);
@@ -125,6 +134,9 @@ struct Batch {
     fillMode=e.filling();
     fillExisting=fillMode && e.fill.existing;
     fillExtra=e.fill.extra;
+    mutationHits=fillExisting ? e.fill.mutation:0;
+    mutationSpeed=mutationHits ? (e.fill.every==8 ? 3:e.fill.every==4 ? 2:e.fill.every==2 ? 1:0):1;
+    mutationReturn=mutationHits ? e.fill.returnPercent/25:2;
     ghostNotes=!fillMode || e.fill.ghost;
     ghostLow=fillMode ? e.fill.low:15;
     ghostHigh=fillMode ? e.fill.high:45;
@@ -141,7 +153,7 @@ struct Batch {
     fillPlan.prepare(p,ph,fillRange);
     // The UI needs only the available count and the first audible choice.
     // The render queue and printed copies prepare their own selected plan.
-    firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed);
+    firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed,fillPlan.count);
     activityRows=protectedRows=0;
     evolveFrozen=e.frozen;
     evolveFrozenTick=e.frozenTick;
@@ -254,6 +266,11 @@ struct Batch {
     if (filling()) {
       if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh),uint8_t(fillExisting)};
       else e.activity=0;
+      if (fillExtra && fillExisting && mutationHits) {
+        e.fill.mutation=uint8_t(std::min(mutationHits,fillExtra));
+        e.fill.every=uint8_t(1u<<mutationSpeed);
+        e.fill.returnPercent=uint8_t(mutationReturn*25);
+      }
     }
     e.activityMode=e.activity ? activityOrder():uint8_t(EvolveSettings::Weakest);
     e.buildActivity=e.activity && buildActivity;

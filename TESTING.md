@@ -1,3 +1,17 @@
+<a id="preview-35"></a>
+
+# Preview 35 · Mutation
+
+[Spelguide och lyssningsprov](docs/AMBR_EVOLVE.md#mutation-35) · [Förstudie](#preview-35-study)
+
+- Riktad körning på Linux med filtret `Mutation*,Existing*,Fill*,Evolve Activity*`. 47 godkända testfall med 106 189 kontroller. Ett test fick först fel utfall eftersom en åtta stegs markering låg kvar på +4. Testet kontrollerar nu både +4 och +2.
+- Fall för sekvensen i takt 5–9, återgång, Ghost Notes, val av chop 128, mask, Cycle, delade spår, omstart av Chain, liveändringar, Bypass, Cancel, Freeze, fryst kopia, Undo, Redo, Swing, Drift, Interaction, WAV och separata spår. CCT 41 prövades med blandade fraser, felaktiga fält samt återgång till CCT 40 och 39. Pektesterna täcker 320, 390, 591 och 1 080 pixlar.
+- Den integrerade algoritmen matchade förstudien i 18 624 konfigurationer med 2 869 785 kontroller av luckor. Kör från roten med `make -C tracker -f Makefile.test -f ../tools/ambr_mutation_study/study.mk mutation ARGS=--integrated` efter värdbygget.
+- Ett separat tillfälligt Linuxprov använde allokeringsräknarna från beads_lifetime.cpp och förstudiekodens fresh och pattern. Med åtta spår, 128 förhandsuppdateringar och 128 projektuppdateringar registrerades noll C++ new/delete under renderingen. Avser dessa anrop, inte total minnesåtgång eller latens på telefon.
+- Lokalt ARM64-bygge med apksigner, paketinfo, arkivtest och verifiering av att det byggda ljudbiblioteket ingår oförändrat. Pektester med simulerade indata, fyra Java-körningar och fyra lagringstester godkända. Den svenska testlistan provades offline i Chromium vid 320, 390 och 591 pixlars bredd. Kryss, återläsning med simulerad lagring och nollställning med bibehållna anteckningar godkända.
+
+**Telefonprov återstår.** Prova först tre tydligt olika chops och fyra extraslag. Lyssna även med Recovery, två källor, längre ljud och flera spår. Jämför fryst läge, sparad kopia och export. Ingen Androidemulator eller fysisk telefon har använts för dessa resultat.
+
 <a id="preview-35-study"></a>
 
 # Förstudie inför Preview 35 · Mutation

@@ -2773,3 +2773,109 @@ TEST_CASE_FIXTURE(ExistingEditor,"Existing marks only the selected steps and ret
   }
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Mutation editor starts off, uses the Existing detail and applies one draft") {
+  open(); fill();
+  CHECK(evolvePanel.rowFor(E::Mutation)<0);
+  tap(E::FillSource,1);
+  REQUIRE(evolvePanel.rowFor(E::Mutation)>=0);
+  CHECK(!batch.mutationHits);
+  CHECK_FALSE(hear().phrase.evolve.fill.mutation);
+  tap(E::Mutation);
+  REQUIRE(evolvePanel.mutationOpen);
+  const auto initial=hear().phrase.evolve;
+  CHECK(initial.fill.mutation==1);
+  CHECK(initial.fill.every==2);
+  CHECK(initial.fill.returnPercent==50);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(std::string(activityText(E::MutationAmount,0))=="Amount  1 of 4");
+  CHECK(std::string(activityText(E::MutationHint,0))=="Back 1 in 3 turns");
+  CHECK(evolvePanel.rowFor(E::Ghost)<0);
+  for(int id:{E::MutationAmount,E::MutationEvery,E::MutationReturn}) {
+    const int row=evolvePanel.rowFor(id);
+    REQUIRE(row>=0);
+    for(int w:{320,390,591,1080}) {
+      bool dragging=false;
+      const auto rail=waveArea(w);
+      int left=rail.left,right=rail.left+rail.width-1;
+      REQUIRE(adjustEvolve(row,left,left,w,2*w,true,dragging));
+      CHECK(rhythmControl(id).value()==rhythmControl(id).low);
+      REQUIRE(adjustEvolve(row,left,right,w,2*w,true,dragging));
+      CHECK(rhythmControl(id).value()==rhythmControl(id).high);
+    }
+  }
+  auto latest=hear().phrase.evolve;
+  CHECK(latest.fill.mutation==4);
+  CHECK(latest.fill.every==8);
+  CHECK(latest.fill.returnPercent==100);
+  CHECK(!commits);
+  tap(E::MutationBack);
+  CHECK_FALSE(evolvePanel.mutationOpen);
+  REQUIRE(evolvePanel.rowFor(E::Ghost)>=0);
+  tap(E::Ghost);
+  tap(E::FillSource,0);
+  CHECK_FALSE(hear().phrase.evolve.fill.mutation);
+  tap(E::FillSource,1);
+  CHECK(hear().phrase.evolve.fill.mutation==4);
+  tap(E::Apply);
+  REQUIRE(commits==1);
+  CHECK(ph.evolve.fill.mutation==4);
+  CHECK_FALSE(ph.evolve.fill.ghost);
+  open(); details();
+  CHECK(originalBatch());
+  tap(E::Mutation);
+  CHECK(originalBatch());
+  rhythmControl(E::MutationEvery).set(1);
+  CHECK_FALSE(originalBatch());
+  tap(E::Transport,2);
+  CHECK(ph.evolve.fill.every==8);
+  open();details();tap(E::Mutation);tap(E::MutationBack,1);
+  CHECK(!batch.mutationHits);
+  tap(E::Apply);
+  CHECK(ph.evolve.fill.existing);
+  CHECK(!ph.evolve.fill.mutation);
+  CHECK(!ph.evolve.fill.every);
+  CHECK(!ph.evolve.fill.returnPercent);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Mutation shows only useful controls and preserves the footer at capacity") {
+  open();fill();tap(E::FillSource,1);tap(E::Mutation);
+  for(int frozen:{0,1}) for(int ghost:{0,1}) for(int expanded:{0,1}) {
+    batch.evolveFrozen=frozen;
+    batch.evolveFrozenTick=frozen ? 576:0;
+    batch.ghostNotes=ghost;
+    evolvePanel.mutationOpen=expanded;
+    layoutEvolve();
+    CHECK(evolvePanel.size<=Surface::count);
+    CHECK(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    CHECK(evolvePanel.rowFor(E::Apply)>=0);
+    CHECK(evolvePanel.rowFor(E::Switches)>=0);
+    CHECK(evolvePanel.rowFor(E::FillSource)>=0);
+    if(frozen) CHECK(evolvePanel.rowFor(E::Save)>=0);
+  }
+  tap(E::Transport,2);
+  ph.rows[8].note=48;
+  open();fill();tap(E::FillSource,1);tap(E::Mutation);
+  CHECK(evolvePanel.rowFor(E::MutationReturn)<0);
+  CHECK(std::string(activityText(E::MutationHint,0))=="Two sounds alternate");
+  rhythmControl(E::Activity).set(1);
+  CHECK(batch.mutationCount()==1);
+  CHECK(!rhythmControl(E::MutationAmount).field);
+  tap(E::Apply);
+  ph.rows[4].note=48;
+  open();details();
+  REQUIRE(batch.mutationHits==1);
+  CHECK(batch.mutationCount()==0);
+  tap(E::Mutation);
+  CHECK(evolvePanel.rowFor(E::MutationAmount)<0);
+  CHECK(std::string(activityText(E::MutationHint,0))=="No alternate sounds");
+  tap(E::MutationBack,1);
+  CHECK(evolvePanel.rowFor(E::Mutation)<0);
+  CHECK(!hear().phrase.evolve.fill.mutation);
+  tap(E::Transport,2);
+  CHECK(ph.evolve.fill.mutation==1);
+}
+}
+}

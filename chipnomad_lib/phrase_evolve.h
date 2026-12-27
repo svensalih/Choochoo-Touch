@@ -4,6 +4,7 @@
 #include "synth/sample_voice.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 // Match the selection preview to the initial set of playable sample rows.
 // Rows that inherit a volume/instrument, or drive other events, stay untouched.
