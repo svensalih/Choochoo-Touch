@@ -76,7 +76,7 @@ inline int followers(const Project& p) {
   int count=0;
   for (const auto& ph:p.phrases) {
     const auto& e=ph.evolve;
-    if (e.pitchCents && e.pitchMode && !e.ownKey && e.any()) ++count;
+    if (((e.pitchCents && e.pitchMode) || (e.filling() && e.fill.scaleRange)) && !e.ownKey && e.any()) ++count;
   }
   return count;
 }

@@ -5506,3 +5506,239 @@ TEST_CASE("Mutation live WAV and stem export change the right sound at bar seven
   }
 }
 }
+
+namespace {
+void scalePattern(EvolveRig& x,bool held=true) {
+  auto& ph=x.p.phrases[0];
+  for (int i=0;i<16;i+=4) x.hit(0,i);
+  enableFill(ph);
+  auto& s=x.p.instruments[0].chip.sample;
+  s.rootMidi=45;
+  x.p.instruments[0].transposeEnabled=1;
+  for (unsigned j=0;j<s.frameCount;++j) s.data[j]=int16_t((j%64)*150);
+  x.p.grooveSettings.pitchKey={9,EvolveKey::Minor,0};
+  auto& e=ph.evolve;
+  e.seed=2;e.duration=2;e.recovery=0;
+  e.fill.low=e.fill.high=25;
+  e.fill.scaleRange=5;e.fill.mutation=1;e.fill.every=2;e.fill.returnPercent=50;
+  if (held) { e.frozen=1;e.frozenTick=384; }
+}
+TEST_CASE_FIXTURE(EvolveRig,"Scale Fill uses the actual sample root independently of Pitch and protects originals") {
+  scalePattern(*this);
+  auto& ph=p.phrases[0];auto& e=ph.evolve;
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  for (int i=0;i<16;i+=4) {
+    CHECK(copy.rows[i].dynamics.pitchCents==0);
+    CHECK(copy.rows[i+2].dynamics.pitchCents==(i%8 ? -200:200));
+    CHECK(copy.rows[i+2].volume==25);
+    CHECK(copy.rows[i+2].hasTrim());
+    CHECK(evolveFill::blank(ph.rows[i+2]));
+  }
+  e.frozenTick=576;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].dynamics.pitchCents==-200);
+  CHECK(copy.rows[6].dynamics.pitchCents==-200);
+  e.fill.scaleWide=1;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].dynamics.pitchCents==-500);
+  CHECK(copy.rows[10].dynamics.pitchCents==500);
+  e.ownKey=1;e.pitchKey={9,EvolveKey::Custom,1};
+  CHECK_FALSE(renderFrozenPhrase(p,0,e,copy));
+  e.fill.scaleRange=12;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(std::abs(copy.rows[2].dynamics.pitchCents)==1200);
+  e.pitchKey={};
+  CHECK_FALSE(renderFrozenPhrase(p,0,e,copy));
+  e.ownKey=0;
+  auto& a=p.instruments[0].chip.sample;
+  a.rootMidi=0;
+  CHECK_FALSE(renderFrozenPhrase(p,0,e,copy));
+  e.fill.scaleRelative=1;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(std::abs(copy.rows[2].dynamics.pitchCents)==1200);
+  CHECK_FALSE(e.pitchCents);
+}
+TEST_CASE_FIXTURE(EvolveRig,"Scale Fill resolves transposed and quantized destinations and respects all 128 steps") {
+  scalePattern(*this);
+  auto& ph=p.phrases[0];auto& e=ph.evolve;
+  auto& a=p.instruments[0].chip.sample;
+  ph.length=128;ph.rows[126]=ph.rows[0];
+  e.fill.range|=StepMask::single(126);e.fill.range|=StepMask::single(127);
+  e.fill.extra=13;
+  p.scaleApply=1;p.scaleMode=0;p.scaleTracksMask=2;p.scaleRoot=0;p.scalePreset=scaleMajor;
+  for (int shift:{-5,0,1,7}) for(int track:{0,1}) for(int tune:{-23,0,32}) {
+    a.fineTune=tune;
+    Phrase copy;
+    REQUIRE(renderFrozenPhrase(p,0,e,copy,shift,nullptr,track));
+    auto index=track ? scaleQuantizeNote(48+shift,0,scalePresetMask(scaleMajor),p.pitchTable.length):48+shift;
+    for (int i:{2,6,10,14,127}) {
+      auto ct=copy.rows[i].dynamics.pitchCents;
+      CHECK(std::abs(ct)<=500);
+      CHECK(ct!=0);
+      CHECK((ct+tune)%100==0);
+      CHECK((p.grooveSettings.pitchKey.degrees()&(1<<((index+(ct+tune)/100)%12)))!=0);
+    }
+  }
+  ph.cycle=8;
+  ph.rows[0].volume=EMPTY_VALUE_16;
+  ph.rows[6].timing=1;
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(evolveFill::blank(copy.rows[2]));
+  CHECK(copy.rows[5].dynamics.pitchCents!=0);
+  CHECK(copy.rows[6].timing==1);
+  CHECK(evolveFill::blank(copy.rows[7]));
+  CHECK(evolveFill::blank(copy.rows[127]));
+}
+TEST_CASE_FIXTURE(EvolveRig,"Scale Fill live pitch measured at two shared tracks, preview controls and Cancel") {
+  scalePattern(*this);
+  p.chains[1].rows[0].phrase=0;
+  p.chains[1].rows[0].transpose=2;
+  auto draft=p.phrases[0];
+  auto groove=p.grooveSettings;
+  begin();ticks(12);
+  float audio[128]{};
+  REQUIRE(chipnomadRender(s.get(),audio,64)==64);
+  auto check=[&](int t,int semitones) {
+    CHECK(s->sampleVoices[t][0]->playbackFrame()==doctest::Approx(64*std::exp2(semitones/12.)));
+  };
+  check(0,2);check(1,3);
+  draft.evolve.fill.scaleWide=1;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,groove));
+  ticks(96,117);check(0,5);check(1,7);
+  groove.pitchKey={9,EvolveKey::Custom,1u<<3};
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,groove));
+  ticks(96);check(0,3);check(1,3);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);check(0,2);check(1,3);
+}
+TEST_CASE("Scale Fill live Mutation equals frozen copies over Chain changes and across different blocks") {
+  auto run=[](bool printed,int block) {
+    EvolveRig x;scalePattern(x,false);
+    auto& p=x.p;auto& ph=p.phrases[0];
+    for(int i=0;i<8;i++) {
+      auto& slot=p.chains[0].rows[i];
+      slot.phrase=0;slot.transpose=i%2 ? 2:0;
+      if (printed && i>=4) {
+        auto held=ph.evolve;
+        held.frozen=1;held.frozenTick=i*96;
+        REQUIRE(renderFrozenPhrase(p,0,held,p.phrases[i],slot.transpose,nullptr,0));
+        slot.phrase=i;
+      }
+    }
+    x.begin();
+    return x.ticks(8*96,block);
+  };
+  auto live=run(false,117);
+  CHECK(fillPeak(live,4*16+2)>.0001f);
+  CHECK(live==run(true,512));
+}
+TEST_CASE("Scale Fill Relative keeps explicit chop 128 through Ghost, Swing, Pitch, Drift and printed audio") {
+  auto run=[](bool printed,DriftSettings drift,int block) {
+    EvolveRig x;scalePattern(x);
+    auto& ph=x.p.phrases[0];
+    auto& a=x.p.instruments[0].chip.sample;
+    a.frameCount=8192;a.slice=sampleEncodeSlice(sliceModeEqual,128);
+    std::free(a.data);a.data=static_cast<int16_t*>(calloc(8192,sizeof(int16_t)));
+    REQUIRE(a.data);
+    for(int i=0;i<64;i++) a.data[127*64+i]=i*240;
+    ph.rows[0].fx[1]={fxSLI,128};
+    auto& g=x.p.grooveSettings;g.global=58;g.drift[0]=drift;
+    auto& e=ph.evolve;
+    Phrase copy;
+    CHECK_FALSE(renderFrozenPhrase(x.p,0,e,copy));
+    e.fill.scaleRelative=1;
+    e.pitchMode=EvolveSettings::Turn;e.pitchCents=300;
+    REQUIRE(renderFrozenPhrase(x.p,0,e,copy));
+    CHECK(copy.rows[2].note==48);
+    CHECK(copy.rows[2].fx[1].value==128);
+    CHECK(copy.rows[2].dynamics.pitchCents==200);
+    if (printed) ph=copy;
+    x.begin();return x.ticks(192,block);
+  };
+  for (auto drift:{DriftSettings{},DriftSettings{14,1,0,DriftSettings::Ahead,0,DriftSettings::Hold},
+                   DriftSettings{17,1,0,DriftSettings::Behind,0,DriftSettings::Hold}}) {
+    auto pcm=run(false,drift,117),ref=run(true,drift,512);
+    if (!drift.amount) CHECK(fillPeak(pcm,2)>.0001f);
+    CHECK(pcm==ref);
+  }
+}
+TEST_CASE_FIXTURE(EvolveRig,"Scale Fill CCT 42 key without Pitch round trips, rejects invalid data, reverts to 41") {
+  EvolveRig other;
+  scalePattern(*this);
+  auto& e=p.phrases[0].evolve;
+  e.ownKey=1;e.pitchKey={3,EvolveKey::Custom,129};
+  e.fill.scaleWide=1;e.fill.scaleRelative=1;
+  existingPattern(*this,1);
+  auto& m=p.phrases[1].evolve.fill;
+  m.mutation=1;m.every=8;m.returnPercent=75;
+  existingPattern(*this,2);p.phrases[2].evolve.fill.existing=0;
+  const char* path="build/tests/scale42.cct";
+  auto roundTrip=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  const auto text=roundTrip();
+  REQUIRE(text.find("Module 42.0")!=std::string::npos);
+  const auto& loaded=other.p.phrases[0].evolve;
+  CHECK(loaded.ownKey==1);CHECK(loaded.pitchKey==e.pitchKey);
+  CHECK_FALSE(loaded.pitchMode);CHECK_FALSE(loaded.pitchCents);
+  for(int id=0;id<3;id++) CHECK(other.p.phrases[id].evolve.fill==p.phrases[id].evolve.fill);
+  const std::string field=" 65535 0 0 0 2 5 1 1 1 2 50 ";
+  const auto pos=text.find(field);
+  REQUIRE(pos!=std::string::npos);
+  for (auto value:{"3 5 1 1","2 6 1 1","2 0 0 0","2 5 2 0","2 5 1 2","2 5 0"}) {
+    auto bad=text;bad.replace(pos+13,7,value);
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(loaded.fill==e.fill);
+  }
+  for(int span:{2,7,12}) {
+    e.fill.scaleRange=uint8_t(span);
+    roundTrip();
+    CHECK(loaded.fill==e.fill);
+  }
+  e.fill={};e.ownKey=0;e.pitchKey={};
+  CHECK(roundTrip().find("Module 41.0")!=std::string::npos);
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE("Scale Fill live WAV and separate track exports match frozen copies and differ from Repeat") {
+  auto wave=[](int version,bool stems) {
+    EvolveRig x;
+    x.p.tracksCount=1;
+    scalePattern(x);
+    auto& ph=x.p.phrases[0];
+    ph.evolve.frozenTick=576;
+    if (version==1) {
+      Phrase printed;
+      REQUIRE(renderFrozenPhrase(x.p,0,ph.evolve,printed));
+      ph=printed;
+    } else if (version==2) {
+      ph.evolve.fill.scaleRange=0;ph.evolve.fill.mutation=0;
+    }
+    const char* base=stems ? "build/tests/scale-stem":"build/tests/scale.wav";
+    const char* path=stems ? "build/tests/scale-stem-01.wav":base;
+    ExporterWAV out(base,&x.p,0,48000,16,1.f,stems);
+    int guard=0;
+    while (out.next()!=-1) REQUIRE(++guard<160);
+    REQUIRE(out.finish()==0);
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    return std::vector<int16_t>(pcm.get(),pcm.get()+wav.channels*wav.frameCount);
+  };
+  for(bool stems:{false,true}) {
+    const auto live=wave(0,stems);
+    CHECK(live==wave(1,stems));
+    CHECK(live!=wave(2,stems));
+  }
+}
+}

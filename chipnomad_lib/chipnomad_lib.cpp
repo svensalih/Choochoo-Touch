@@ -224,6 +224,7 @@ class EvolveMemory {
   // Only the producer scans the phrase. The render thread receives the plan
   // with the exact snapshot it describes, including a one-phrase preview.
   evolveFill::Plan fills[PROJECT_MAX_PHRASES]{};
+  evolveFill::ScalePlan scales[PROJECT_MAX_TRACKS]{};
   static void planFills(Project& p,evolveFill::Plan* bank) {
     for (int i=0;i<PROJECT_MAX_PHRASES;++i) {
       auto& ph=p.phrases[i];
@@ -236,6 +237,7 @@ class EvolveMemory {
   // and a project key change must rebuild all pitch plans.
   void invalidateGroups(int phrase=-1) {
     for (auto& group:groups) if (phrase<0 || group.phrase==phrase) group.phrase=-1;
+    for (auto& scale:scales) if (phrase<0 || scale.phrase==phrase) scale.phrase=-1;
     for (auto& start:pendingStart) start={};
   }
   void begin() {
@@ -364,14 +366,17 @@ class EvolveMemory {
     if (id<0) return {};
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
-    if (track.liveFill) return {track.filledRow.trim(),track.filledRow.sourceTrim()};
-    const auto& row=ph.rows[track.liveStep];
+    if (track.liveFill && !track.filledRow.dynamics.pitchCents)
+      return {track.filledRow.trim(),track.filledRow.sourceTrim()};
+    // Scale is an already resolved pitch. Route it like a printed row
+    // after slice selection, without staging any live motion a second time.
+    const auto& row=track.liveFill ? track.filledRow:ph.rows[track.liveStep];
     if (row.instrument!=track.note.instrument) return {};
-    if (memory.listens(id,e,track.liveStep) && track.livePosition>=0 &&
+    if (!track.liveFill && memory.listens(id,e,track.liveStep) && track.livePosition>=0 &&
         track.livePosition<ph.steps() && interactionHit(p,track,t))
       pendingMemory[t]=uint16_t(id+1);
     const AttackGain trim{row.trim(),row.sourceTrim()};
-    const bool live=(e.velocity || e.starts() || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
+    const bool live=!track.liveFill && (e.velocity || e.starts() || e.pitchCents) && !e.bypass && e.selected(track.liveStep);
     const bool fixed=(row.dynamics.startMicros || row.dynamics.cut.valid()) && evolveStartEligible(p,row);
     const bool pitched=row.dynamics.pitchCents && evolvePitchEligible(p,row);
     if (!live && !fixed && !pitched) return trim;
@@ -3161,13 +3166,27 @@ int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,i
   return int(std::lround(ms*state->sampleRate/1000.));
 }
 
-bool playbackFill(ChipNomadState* state,int t,int id,int source,int lookahead,PhraseRow& result) {
+bool playbackFill(ChipNomadState* state,int t,int id,int source,int lookahead,PhraseRow& result,
+                  int song,int chain) {
   if (!state || !state->audioCommands || state->audioCommands->listening.track>=0 ||
       unsigned(id)>=PROJECT_MAX_PHRASES) return false;
-  const auto& ph=state->playbackState.p->phrases[id];
-  if (!ph.evolve.filling() || ph.evolve.bypass) return false;
+  const auto& playback=state->playbackState;
+  auto& p=*playback.p;
+  const auto& ph=p.phrases[id];
+  if (!ph.evolve.filling() || ph.evolve.bypass || unsigned(t)>=PROJECT_MAX_TRACKS) return false;
   auto& memory=state->audioCommands->evolve;
-  return memory.fills[id].resolve(ph,ph.evolve,source,memory.atAttack(t,id,lookahead),result);
+  const auto& plan=memory.fills[id];
+  const uint32_t ticks=memory.atAttack(t,id,lookahead);
+  if (!ph.evolve.fill.scaleRange) return plan.resolve(ph,ph.evolve,source,ticks,result);
+  if (unsigned(source)>=PHRASE_STEPS || !plan.rank[source]) return false;
+  const auto& track=playback.tracks[t];
+  if (song<0) { song=track.songRow; chain=track.chainRow; }
+  const int shift=track.mode==PlaybackMode::phraseRow ? 0:int8_t(playbackResolveTransposeAt(&p,song,t,chain));
+  const auto context=evolveFill::ScaleContext::at(p,t,shift,playback.scaleRoot,playback.scalePreset);
+  auto& scale=memory.scales[t];
+  if (scale.phrase!=id || !(scale.context==context))
+    scale.build(p,id,ph.evolve,plan,context,p.grooveSettings.pitchKey);
+  return scale.resolve(ph,ph.evolve,plan,source,ticks,result);
 }
 
 bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead) {

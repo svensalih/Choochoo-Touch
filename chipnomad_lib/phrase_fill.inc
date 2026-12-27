@@ -185,23 +185,30 @@ struct Plan {
     const auto base=from[i];
     if (!f.mutation || !f.every || size_t(i)>=targets.size() || !targets[i].count)
       return base;
-    const unsigned t=e.timeAt(ticks),rise=evolveRise(e);
-    if (t<=rise) return base;
     const auto& slot=targets[i];
+    const unsigned index=mutationIndex(e,ticks,slot.order,slot.count,eligible);
+    return index ? alternatives[slot.first+index-1]:base;
+  }
+  // Zero is home. Existing rotates sources, Scale rotates intervals.
+  static unsigned mutationIndex(const EvolveSettings& e,uint32_t ticks,unsigned order,
+                                unsigned others,unsigned eligible) {
+    const auto& f=e.fill;
+    if (!others || !eligible || !f.mutation || !f.every) return 0;
+    const unsigned t=e.timeAt(ticks),rise=evolveRise(e);
+    if (t<=rise) return 0;
     const uint64_t windows=(t-rise)/(96u*f.every);
     const uint64_t turns=windows*std::min<unsigned>(f.mutation,eligible);
-    const uint64_t visits=turns/eligible+(slot.order<turns%eligible);
-    if (!visits) return base;
+    const uint64_t visits=turns/eligible+(order<turns%eligible);
+    if (!visits) return 0;
     // With only one alternative, alternate even when Return is zero.
-    if (slot.count==1) return visits%2 ? alternatives[slot.first]:base;
+    if (others==1) return visits%2;
     // Distribute R returns over 100 departures plus R returns. A return
     // cannot occur twice in succession or on the first visit.
     const unsigned key=evolveHash(e.seed),r=f.returnPercent;
     const uint64_t sum=visits*r+key%100;
     const auto homes=sum/(100+r);
-    if (homes!=(sum-r)/(100+r)) return base;
-    const auto index=((key>>8)+visits-homes-1)%slot.count;
-    return alternatives[slot.first+index];
+    if (homes!=(sum-r)/(100+r)) return 0;
+    return 1+((key>>8)+visits-homes-1)%others;
   }
 
   int active(const EvolveSettings& e,uint32_t ticks) const {
@@ -211,8 +218,11 @@ struct Plan {
   }
   bool resolve(const Phrase& ph,const EvolveSettings& e,int i,uint32_t ticks,PhraseRow& dst) const {
     if (unsigned(i)>=PHRASE_STEPS || !rank[i] || rank[i]>active(e,ticks)) return false;
-    const auto& src=ph.rows[sourceAt(e,i,ticks)-1];
+    return write(ph,e,i,sourceAt(e,i,ticks)-1,dst);
+  }
+  static bool write(const Phrase& ph,const EvolveSettings& e,int i,int anchor,PhraseRow& dst) {
     if (!blank(ph.rows[i])) return false;
+    const auto& src=ph.rows[anchor];
     dst=ph.rows[i];
     dst.note=src.note;
     dst.instrument=src.instrument;

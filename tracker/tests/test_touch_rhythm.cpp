@@ -2689,14 +2689,15 @@ TEST_CASE_FIXTURE(ExistingEditor,"Existing source row is direct, preserves Remov
   CHECK(!batch.fillExisting);
   const int row=evolvePanel.rowFor(E::FillSource);
   REQUIRE(row>=0);
-  REQUIRE(evolvePanel.columns(row)==3);
+  REQUIRE(evolvePanel.columns(row)==4);
   CHECK(evolvePanel.rowFor(E::Help)<0);
   CHECK(std::string(evolveCell(row,0))=="Repeat");
   CHECK(std::string(evolveCell(row,1))=="Existing");
-  CHECK(std::string(evolveCell(row,2))=="Remove");
+  CHECK(std::string(evolveCell(row,2))=="Scale");
+  CHECK(std::string(evolveCell(row,3))=="Remove");
   for (int w:{320,390,591,1080}) {
     Surface panel{w,2*w,Page::batch};
-    for (int c=0;c<3;c++) {
+    for (int c=0;c<4;c++) {
       const int x=panel.x(row,c),end=panel.x(row,c+1);
       CHECK(end-x>=48);
       CHECK(panel.hit((x+end)/2,panel.y(row)+1)==100+8*row+c);
@@ -2732,7 +2733,7 @@ TEST_CASE_FIXTURE(ExistingEditor,"Existing source row is direct, preserves Remov
   CHECK(!hear().phrase.evolve.fill.existing);
   tap(E::FillSource,1);
   CHECK(originalBatch());
-  tap(E::FillSource,2);
+  tap(E::FillSource,3);
   CHECK(!batch.evolveOn());
   tap(E::Apply);
   CHECK(!ph.evolve.enabled());
@@ -2755,9 +2756,9 @@ TEST_CASE_FIXTURE(ExistingEditor,"Existing marks only the selected steps and ret
   REQUIRE(ph.evolve.filling());
   REQUIRE_FALSE(ph.evolve.fill.existing);
   open();details();
-  CHECK(evolvePanel.rowFor(E::FillSource)<0);
-  REQUIRE(evolvePanel.rowFor(E::Help)>=0);
-  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Help),0))=="Repeat only");
+  REQUIRE(evolvePanel.rowFor(E::FillSource)>=0);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::FillSource),2))=="Scale");
+  CHECK(evolvePanel.rowFor(E::Mutation)<0);
   tap(E::Transport,2);
   ph.rows[4].note=49;
   open(); details();
@@ -2876,6 +2877,114 @@ TEST_CASE_FIXTURE(ExistingEditor,"Mutation shows only useful controls and preser
   CHECK(!hear().phrase.evolve.fill.mutation);
   tap(E::Transport,2);
   CHECK(ph.evolve.fill.mutation==1);
+}
+}
+}
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Scale Fill chooses a phrase key without enabling Pitch and keeps changes in the draft") {
+  for (int i=4;i<16;i+=4) ph.rows[i].note=48;
+  auto& sample=p.instruments[0].chip.sample;
+  sample.rootMidi=45;
+  p.grooveSettings.pitchKey={};
+  open();fill();
+  REQUIRE(!batch.firstExisting);
+  tap(E::FillSource,2);
+  REQUIRE(batch.scaling());
+  CHECK(!batch.fillExisting);
+  CHECK(!batch.mutationHits);
+  CHECK(batch.scaleRange==5);
+  CHECK(activityFocus(E::ScaleRange,1));
+  CHECK(std::string(scaleHint())=="Choose a scale");
+  tap(E::PitchKey);
+  CHECK(std::string(pitchKeyText(E::KeyBack,0))=="< Scale");
+  tap(E::KeyScope,1);
+  tap(E::RootB,3);
+  tap(E::ScalesB,0);
+  tap(E::KeyBack);
+  CHECK(!batch.evolvePitch);
+  REQUIRE(batch.mutationCount()==4);
+  const auto audition=hear();
+  CHECK(audition.phrase.evolve.ownKey==1);
+  CHECK(audition.phrase.evolve.pitchMode==0);
+  CHECK(audition.phrase.evolve.pitchKey.root==9);
+  CHECK(audition.phrase.evolve.pitchKey.scale==EvolveKey::Minor);
+  CHECK(audition.groove.pitchKey==EvolveKey{});
+  CHECK(!ph.evolve.enabled());
+  for (int c=0;c<4;c++) {
+    tap(E::ScaleRange,c);
+    CHECK(hear().phrase.evolve.fill.scaleRange==scaleRanges[c]);
+    CHECK(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    CHECK(evolvePanel.rowFor(E::Apply)>=0);
+  }
+  tap(E::ScaleMotion,1);
+  CHECK(hear().phrase.evolve.fill.scaleWide);
+  tap(E::Mutation);
+  REQUIRE(evolvePanel.mutationOpen);
+  CHECK(hear().phrase.evolve.fill.mutation==1);
+  tap(E::MutationBack);
+  tap(E::ScaleBack);
+  tap(E::Ghost);
+  CHECK(!hear().phrase.evolve.fill.ghost);
+  tap(E::Apply);
+  REQUIRE(ph.evolve.fill.scaleRange==12);
+  CHECK(ph.evolve.fill.mutation==1);
+  CHECK(!ph.evolve.pitchCents);
+  CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+  open();details();
+  CHECK(originalBatch());
+  tap(E::FillSource,2);
+  tap(E::PitchKey);
+  tap(E::Inherit);
+  tap(E::RootA,3);
+  tap(E::ScalesA,2);
+  CHECK(hear().groove.pitchKey.scale==EvolveKey::Major);
+  tap(E::Transport,2);
+  CHECK(p.grooveSettings.pitchKey==EvolveKey{});
+  CHECK(ph.evolve.ownKey);
+  open();details();tap(E::FillSource,2);
+  tap(E::PitchKey);tap(E::Inherit);tap(E::ScalesA,2);tap(E::Apply);
+  CHECK(!ph.evolve.ownKey);
+  CHECK(p.grooveSettings.pitchKey.scale==EvolveKey::Major);
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Scale Fill Relative keeps the control surface reachable from one explicit chop") {
+  auto& a=p.instruments[0].chip.sample;
+  a.slice=sampleEncodeSlice(sliceModeEqual,128);
+  phraseClear(&ph);ph.rows[0].note=48;ph.rows[0].volume=100;ph.rows[0].instrument=0;
+  ph.rows[0].fx[1]={fxSLI,128};
+  p.grooveSettings.pitchKey={0,EvolveKey::Major,0};
+  open();tap(E::Add);tap(E::Pick+E::Activity);
+  tap(E::FillSource,2);
+  CHECK(!batch.scalePlan.count);
+  CHECK(std::string(scaleHint()).find("Relative")!=std::string::npos);
+  tap(E::Apply);
+  CHECK(!ph.evolve.enabled());
+  tap(E::ScaleMotion,2);
+  CHECK(batch.scalePlan.count==15);
+  CHECK(batch.mutationCount()==1);
+  CHECK(hear().phrase.evolve.fill.scaleRelative);
+  for(bool freeze:{false,true}) for(bool ghost:{false,true}) for(bool settings:{false,true}) {
+    batch.evolveFrozen=freeze;batch.ghostNotes=ghost;
+    evolvePanel.scaleOpen=settings;layoutEvolve();
+    REQUIRE(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    REQUIRE(evolvePanel.rowFor(E::Apply)>=0);
+    if(freeze) CHECK(evolvePanel.rowFor(E::Save)>=0);
+    if(!settings) continue;
+    for(int w:{320,390,591,1080}) {
+      Surface surface{w,w*2,Page::batch};
+      for(int action:{E::ScaleRange,E::ScaleMotion,E::FillSource}) {
+        int row=evolvePanel.rowFor(action);
+        REQUIRE(row>=0);
+        for(int c=0;c<evolvePanel.columns(row);++c) {
+          auto start=surface.x(row,c),end=surface.x(row,c+1);
+          CHECK(end-start>=48);
+          CHECK(surface.hit((start+end)/2,surface.y(row)+1)==100+8*row+c);
+        }
+      }
+    }
+  }
+  tap(E::Transport,2);
 }
 }
 }

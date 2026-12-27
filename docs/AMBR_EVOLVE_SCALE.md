@@ -1,5 +1,7 @@
 # Förstudie inför Preview 36 · Scale i Fill
 
+> Förstudien skrevs före implementationen. [Öppna guiden för Preview 36](AMBR_EVOLVE.md#scale-36).
+
 [PDF och mobilmodell](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36-study-zip/AMBR-Preview-36-Forstudie.zip) · [Testprotokoll](../TESTING.md#preview-36-study) · [Mätvärden](../tools/ambr_scale_study/results.txt)
 
 **Rekommendation på High.** Låt Scale sätta toner på extraslagen i Fill. Behåll de skrivna slagen. Låt det fungera från en enda användbar samplad ton. Prova först med en bas eller en kort pianoton. Grövre rytmiska samplingar passar ofta bättre för Existing. Utgångspunkten är [Preview 35](https://github.com/svensalih/Choochoo-Touch/tree/a63884bd91224375a6d03c2f088d06ac1ce87cee). Studien ändrar varken Androidappen, ljudmotorn eller projektformatet.

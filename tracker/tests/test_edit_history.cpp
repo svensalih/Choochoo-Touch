@@ -1249,6 +1249,12 @@ TEST_CASE_FIXTURE(HistoryFixture,"Existing or Mutation freezes an independent co
     expected=50;
   }
   SUBCASE("Existing") {}
+  SUBCASE("Scale Fill") {
+    e.seed=2;e.fill.existing=0;e.fill.scaleRange=5;
+    sample.rootMidi=45;
+    e.ownKey=1;e.pitchKey={9,EvolveKey::Minor,0};
+    expected=48;
+  }
   const auto original=ph;
   REQUIRE(touch::saveEvolvedPhrase(p,8,1,0,42,e)==touch::UniqueResult::changed);
   const int ref=p.song[8][1],id=touch::barValue(p,ref,0);
@@ -1260,6 +1266,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Existing or Mutation freezes an independent co
   auto& copy=p.phrases[id];
   CHECK_FALSE(copy.evolve.enabled());
   CHECK(copy.rows[2].note==expected);
+  CHECK(copy.rows[2].dynamics.pitchCents==(e.fill.scaleRange ? 200:0));
   CHECK(copy.rows[2].volume==25);
   CHECK(!std::memcmp(&ph,&original,sizeof(ph)));
   REQUIRE(editHistoryUndo());

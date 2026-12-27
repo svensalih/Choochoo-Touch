@@ -127,6 +127,7 @@ inline uint32_t evolveHash(uint32_t x) {
 // A shallow first tenth keeps small edits subtle. From there the new
 // modes use more of the available range without raising any attack.
 #include "phrase_fill.inc"
+#include "phrase_fill_scale.inc"
 
 inline float velocityFloor(int amount,int mode) {
   if (mode==EvolveSettings::Classic) return evolveFloor(amount);
@@ -480,13 +481,18 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
   group.prepare(p,id,e,transpose,key,track);
   evolveFill::Plan fill;
   if (e.filling()) fill.prepareFor(p,p.phrases[id],e);
-  if (!fill.count && !group.memoryCount && !group.pitchCount && !group.startCount &&
+  evolveFill::ScalePlan scale;
+  const bool scaled=e.filling() && e.fill.scaleRange;
+  if (scaled) scale.build(p,id,e,fill,evolveFill::ScaleContext::at(p,track,transpose,p.scaleRoot,p.scalePreset),
+                          key ? *key:p.grooveSettings.pitchKey);
+  if (!(scaled ? scale.count:fill.count) && !group.memoryCount && !group.pitchCount && !group.startCount &&
       !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity && !e.filling())) return false;
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
     auto& row=result.rows[i];
-    if (e.filling() && fill.resolve(p.phrases[id],e,i,e.frozenTick,row)) continue;
+    if (e.filling() && (scaled ? scale.resolve(p.phrases[id],e,fill,i,e.frozenTick,row):
+                                 fill.resolve(p.phrases[id],e,i,e.frozenTick,row))) continue;
     auto& d=row.dynamics;
     if (group.pitchPosition[i])
       d.pitchCents=int16_t(combinedPitch(d.pitchCents,evolvePitch(e,group,i,e.frozenTick)));

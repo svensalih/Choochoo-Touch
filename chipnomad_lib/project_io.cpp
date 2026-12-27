@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 41.0") == 0) {
+    if (strcmp(version, " 42.0") == 0) {
+      projectFileVersion = 42;
+    } else if (strcmp(version, " 41.0") == 0) {
       projectFileVersion = 41;
     } else if (strcmp(version, " 40.0") == 0) {
       projectFileVersion = 40;
@@ -1693,7 +1695,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
-    bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false;
+    bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1792,8 +1794,18 @@ static int projectLoadInternal(FILE* file, Project* project) {
                 fill.range.bits[j/2]|=uint64_t(word)<<(32*(j%2));
               }
               if (!valid || !fill.range) break;
-              if (projectFileVersion>=40 && !readField(tail,1,fill.existing)) break;
-              if (projectFileVersion>=41 && fill.existing) {
+              if (projectFileVersion>=40) {
+                uint8_t source=0;
+                if (!readField(tail,projectFileVersion>=42 ? 2:1,source)) break;
+                fill.existing=source==1;
+                if (source==2) {
+                  uint32_t span=0;
+                  if (!readUnsigned(tail,span) || span>12 || !FillSettings::validRange(int(span)) ||
+                      !readField(tail,1,fill.scaleWide) || !readField(tail,1,fill.scaleRelative)) break;
+                  fill.scaleRange=uint8_t(span);
+                }
+              }
+              if (projectFileVersion>=41 && (fill.existing || fill.scaleRange)) {
                 uint32_t hits=0,sendBack=0;
                 if (!readUnsigned(tail,hits) || hits>count) break;
                 if (hits) {
@@ -1848,7 +1860,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
           }
           if (projectFileVersion>=34) {
             if (!readField(tail,EvolveSettings::Together,pitchMode) || !readField(tail,1,ownKey) ||
-                !readKey(tail,pitchKey) || (!pitch && pitchMode) || (!pitchMode && ownKey) ||
+                !readKey(tail,pitchKey) || (!pitch && pitchMode) || (!pitchMode && !fill.scaleRange && ownKey) ||
                 (!ownKey && pitchKey!=EvolveKey{})) break;
             hasPitchMode|=pitchMode!=0;
             if (projectFileVersion>=35) {
@@ -1931,6 +1943,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               {protection[0],protection[1],protection[2],protection[3]},build};
       settings.fill=fill;
       hasFill|=settings.filling();
+      hasScale|=settings.filling() && settings.fill.scaleRange;
       hasExisting|=settings.filling() && settings.fill.existing;
       hasMutation|=settings.filling() && settings.fill.existing && settings.fill.mutation;
       hasActivity38|=settings.needsActivity38();
@@ -1952,7 +1965,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==30 && !hasMemory) || (projectFileVersion==32 && !hasVelocityMode) ||
         (projectFileVersion==33 && !hasWideTiming) || (projectFileVersion==38 && !hasActivity38) ||
         (projectFileVersion==39 && !hasFill) || (projectFileVersion==40 && !hasExisting) ||
-        (projectFileVersion==41 && !hasMutation) ||
+        (projectFileVersion==41 && !hasMutation) || (projectFileVersion==42 && !hasScale) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -2789,8 +2802,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (ph.evolve.needsActivity38() && ph.evolve.any()) { format=38; break; }
   for (const auto& ph:project->phrases)
     if (ph.evolve.filling() && ph.evolve.any()) {
-      if (ph.evolve.fill.existing && ph.evolve.fill.mutation) { format=41; break; }
-      if (ph.evolve.fill.existing) format=40;
+      if (ph.evolve.fill.scaleRange) { format=42; break; }
+      if (ph.evolve.fill.existing && ph.evolve.fill.mutation) format=41;
+      else if (ph.evolve.fill.existing && format<40) format=40;
       else if (format<39) format=39;
     }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
@@ -2954,8 +2968,10 @@ static int projectSaveInternal(FILE* file, Project* project) {
           fprintf(file," %u %u %u",unsigned(f.ghost),unsigned(f.low),unsigned(f.high));
           for (int j=0;j<4;++j)
             fprintf(file," %u",unsigned(uint32_t(f.range.bits[j/2]>>(32*(j%2)))));
-          if (format>=40) fprintf(file," %u",unsigned(f.existing));
-          if (format>=41 && f.existing) {
+          if (format>=40) fprintf(file," %u",f.scaleRange ? 2u:unsigned(f.existing));
+          if (format>=42 && f.scaleRange)
+            fprintf(file," %u %u %u",unsigned(f.scaleRange),unsigned(f.scaleWide),unsigned(f.scaleRelative));
+          if (format>=41 && (f.existing || f.scaleRange)) {
             fprintf(file," %u",unsigned(f.mutation));
             if (f.mutation) fprintf(file," %u %u",unsigned(f.every),unsigned(f.returnPercent));
           }
@@ -2969,7 +2985,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
         e.timing ? unsigned(e.timingDirection):0u,e.timing ? unsigned(e.timingBeats):0u);
       if (format>=34) {
         const unsigned mode=e.pitchCents ? e.pitchMode:0;
-        const bool local=mode && e.ownKey;
+        const bool local=(mode || (e.filling() && e.fill.scaleRange)) && e.ownKey;
         const auto key=local ? e.pitchKey:EvolveKey{};
         fprintf(file," %u %u %u %u %u",mode,unsigned(local),unsigned(key.root),
                 unsigned(key.scale),unsigned(key.mask));

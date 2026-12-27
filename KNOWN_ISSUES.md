@@ -1,3 +1,10 @@
+## Preview 36 · Scale
+
+- Telefonprov återstår. Felaktig Root Note, ostämda ljud och ackord kan låta fel även med rätt tonart. Relative behåller en chop och flyttar det ljud som finns där. Det finns ingen separat automatisk tonanalys för varje chop.
+- Vid saknad grundton anges den i Instr. Avsluta utkastet först. Välj annars Relative. Free måste ersättas med en faktisk skala. För få tillåtna toner kan ge färre extraslag eller samma resultat för Near och Wide.
+- Vanliga begränsningar för Fill gäller, även vid ärvda effekter. Ett nytt slag kan korta föregående ljud. Pitch påverkar samplingshastigheten och därmed längden. Kontrollera särskilt delade fraser med aktiv tonartskvantisering eller FX som ändrar den under uppspelning. Utskriven ton gäller den valda placeringen.
+- Preview 35 kan inte öppna CCT 42. Säkerhetskopiera äldre projekt med Save As. Testpaketets signatur är tillfällig.
+
 ## Preview 35 · Mutation
 
 - Antalet valbara extraslag kan vara mindre än antalet luckor. En lucka vid en ofullständig not eller frasgräns kan sakna ett säkert alternativ. Två olika instrumentnummer eller chops kan ge nästan samma ljud.

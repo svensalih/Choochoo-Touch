@@ -1,6 +1,24 @@
-# Evolve i AMBR 0.3.0 Preview 35
+# Evolve i AMBR 0.3.0 Preview 36
 
 **Activity** kan låta egna anslag vila eller fylla luckor med extraslag. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
+
+<a id="scale-36"></a>
+
+## Scale · melodiska extraslag
+
+**Börja med en ren ton.** Välj en kort, vanlig sampling i Instr. Ange dess naturliga ton med oktav under **Root Note** eller bekräfta ett rimligt förslag från Auto Detect. C4 spelar normalt filen i originalhastighet. En sampling av A2 låter därför A2 på C4 när instrumentet har neutral stämning.
+
+1. Skriv C4 på 01, 05, 09 och 13 i en tom 16-stegsfras. Sätt instrument och Volume 100 på varje skriven rad. Använd Speed 100 %, ingen loop, stretch, Table eller FX. Låt samma fras återkomma.
+2. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Om Fill redan är aktivt, tryck på namnet. Välj +4 hits, Ghost Notes Off, Duration 1 Bar och Recovery Off - hold för en tydlig jämförelse. Vid ett enda användbart anslag öppnas Fill direkt när du lägger till Activity.
+3. Välj **Scale**. Tryck på tonartsraden. Använd **This Phrase** för att bara ändra denna fras. Välj **A** och **Minor** om ljudets grundton är A. Tryck **< Scale**. Projektets gemensamma tonart finns under Project Key. Inherit följer den igen. Free har inga aktiva skaltoner. Project Key och This Phrase används även av Evolve Pitch när den följer en skala.
+4. Välj **+/-5** och **Near**. Spela upp. Vid 80 BPM hörs alla extraslag efter tre sekunder. På 03, 07, 11 och 15 hör du exempelvis B2 och G2. Tryck **Wide** under uppspelning. Med samma exempel hörs nu D3 och E2. Ordningen kan variera mellan fraser. De fyra egna tonerna ligger kvar. Statusen visar första extraslaget i prioritetsordning, ton och avstånd i cent. 100 cent är en halvton.
+5. Ändra gränsen till ±2, ±5, ±7 eller ±12 halvtoner. Den räknas från föregående skrivna ton för varje lucka. Near börjar nära och Wide långt bort. Vid en snäv skala kan de ge samma resultat. Tomma luckor utan ny möjlig ton får vila. Öka omfånget eller lägg till toner i Custom.
+6. Tryck **Mutation Off** om du vill att extraslagen gradvis ska byta ton. Amount, Every och Return fungerar som i [Mutation](#mutation-35). Ett val behöver minst två toner. **< Mutation** tar dig tillbaka. **< Fill** visar Ghost Notes och inställningar för rytmen. Tryck på Scale igen för att öppna tonvalen.
+7. **Apply** bekräftar och **Cancel** återställer. **Freeze → Save as Phrase** skriver en kopia på aktuell plats i Chain. Notrutan visar källnoten eller chopnumret. Intervallet ligger separat på steget och kan tas bort med Reset pitch. Spela upp kopian där den skapades för samma transponering.
+
+**Chops och okända ljud.** Välj en skala och tryck på **Relative**. Understrykningen visar när läget är på. Near eller Wide är fortfarande valt. AMBR behåller samma chop och flyttar tonhöjden med skalans intervall från ljudet i den delen. Grundtonsfältet i tonartsväljaren påverkar inte dessa relativa avstånd. Tryck på Relative igen för att följa en absolut tonart. Utan Relative måste vanliga samplingar ha känd Root Note och chops hoppas över. Ange saknade grundtoner under Instr innan du öppnar utkastet, eller använd Relative. Sample Key för ett musikstycke ersätter inte en enskild grundton.
+
+**Spara med nytt namn.** Projekt med Scale använder CCT 42. Behåll originalet med Save As om du också använder Preview 35.
 
 <a id="mutation-35"></a>
 

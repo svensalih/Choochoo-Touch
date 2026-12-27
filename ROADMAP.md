@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 35 · Separat testgren
+Android · 0.3.0 Preview 36 · Separat testgren
+
+## Preview 36 · Scale i Fill
+
+[Spelguide](docs/AMBR_EVOLVE.md#scale-36) · [Förstudie](docs/AMBR_EVOLVE_SCALE.md) · [Teknik](ARCHITECTURE.md) · [Prov](TESTING.md#preview-36)
+
+**Implementerat.** Egna extraslag i vald tonart med en enda samplad grundton, fyra omfång, Near, Wide och frivilligt Relative för chops. Evolve Pitch kan vara av. Project Key och This Phrase delas med Pitch. Scale kan kombineras med Mutation och Ghost Notes. Ljudmotorn räknar separat för varje spår och transponering.
+
+**Utvärdera på telefon.** Prova först en stämd ton och en chop. Lyssna sedan på en upprepad fras med två transponeringar. Jämför Freeze, Save as Phrase och export. Tidigare telefonprov för 32–35 återstår. Nästa rekommenderade arbete är en samlad stabilisering av Evolve efter nytt klartecken.
 
 ## Förstudie inför Preview 36 · Scale
 
@@ -8,7 +16,7 @@ Android · 0.3.0 Preview 35 · Separat testgren
 
 **Rekommendation.** Erbjud Scale bredvid Repeat och Existing i Fill. En enda användbar baston ska räcka för Scale. Börja med ärvd tonart, undantag i Phrase, omfång ±5 halvtoner och Near. Prova Wide, Ghost Notes och valbar Mutation. Föreslå Relative för chops och okända ljud. Låt rena toner följa Root Note även med avstängd Evolve Pitch.
 
-**Nästa beslut.** Extra High för implementation efter nytt klartecken. Verifiera först samstämmighet mellan live, fryst kopia och export med olika transponeringar. Därefter Mutation och Relative, följt av samlad stabilisering av Evolve. Den körbara appen är fortfarande Preview 35.
+**Utfall.** Genomförd i Preview 36. Den fristående mobilmodellen ligger kvar för jämförelser.
 
 ## Preview 35 · Mutation
 

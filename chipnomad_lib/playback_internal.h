@@ -16,7 +16,8 @@ int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
 // Read the Evolve clock at the nominal attack, without consuming it.
 int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead);
-bool playbackFill(ChipNomadState*,int track,int phrase,int source,int lookahead,PhraseRow& result);
+bool playbackFill(ChipNomadState*,int track,int phrase,int source,int lookahead,PhraseRow& result,
+                  int song=-1,int chain=-1);
 bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead);
 
 // Read the current tick without advancing a second envelope or Evolve clock.

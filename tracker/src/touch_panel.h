@@ -170,7 +170,7 @@ struct EvolvePanel {
     ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, SourceKey, KeyHint,
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
     CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter,
-    ActivityDirection, FillSource, ActivityModes, Ghost, GhostLow, GhostHigh,
+    ActivityDirection, FillSource, ScaleBack, ScaleRange, ScaleMotion, ActivityModes, Ghost, GhostLow, GhostHigh,
     Mutation, MutationBack, MutationAmount, MutationEvery, MutationReturn, MutationHint, Protect, ProtectBack, ProtectHint, ProtectRange, ProtectDone,
     ProtectGrid, ProtectLast=ProtectGrid+7, Pick // Pick + parameter ID
   };
@@ -178,7 +178,7 @@ struct EvolvePanel {
   int actions[capacity]{},size=0,detail=0;
   bool picking=false,classic=false,keyOpen=false;
   bool cutOpen=false,cutHit=false;
-  bool protectOpen=false,mutationOpen=false;
+  bool protectOpen=false,mutationOpen=false,scaleOpen=false;
   int protectTop=0,protectSteps=0;
   int protectLimit() const { return std::max(0,(protectSteps+3)/4-8); }
   int protectRow(int id,int c) const { return 4*(protectTop+id-ProtectGrid)+c; }
@@ -196,7 +196,8 @@ struct EvolvePanel {
     if (action(row)>=ProtectGrid && action(row)<=ProtectLast) return 4;
     switch (action(row)) {
     case ProtectRange: return 3;
-    case ActivityDirection: case FillSource: return 3;
+    case ActivityDirection: case ScaleMotion: return 3;
+    case FillSource: case ScaleRange: return 4;
     case ProtectDone: case MutationBack: return 2;
     case ActivityModes: return 4;
     case -1: return 0;

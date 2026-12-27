@@ -50,13 +50,28 @@ struct Batch {
   int fillExtra=0,ghostLow=15,ghostHigh=45;
   int mutationHits=0,mutationSpeed=1,mutationReturn=2; // log2 bars, 25% steps
   StepMask fillRange,fillSources;
-  evolveFill::Plan fillPlan;
+  evolveFill::Plan fillPlan,repeatPlan;
+  bool fillScale=false,scaleWide=false,scaleRelative=false;
+  uint8_t scaleRange=5;
+  evolveFill::ScalePlan scalePlan;
+  bool scaling() const { return filling() && fillScale; }
+  bool canMutate() const { return fillExisting || fillScale; }
+  void refreshScale(Project& p,int id,int track,int shift) {
+    if (!scaling()) return;
+    scalePlan.build(p,id,evolveValues(true),repeatPlan,
+        evolveFill::ScaleContext::at(p,track,shift,p.scaleRoot,p.scalePreset),projectKey);
+  }
   bool filling() const { return evolveActivity && fillMode; }
-  int fillGoal() const { return std::min(fillExtra,fillPlan.count); }
+  int fillGoal() const { return std::min(fillExtra,scaling() ? scalePlan.count:fillPlan.count); }
   // The editor prepares all ranks once, including gaps above the current
   // amount. A two-sound gap alternates and has no adjustable Return.
   int mutationCount(int minAlternatives=1) const {
     int available=0;
+    if (scaling()) {
+      for (const auto& s:scalePlan.slots)
+        if (s.rank<=fillExtra && s.count>minAlternatives) ++available;
+      return available;
+    }
     for (size_t i=0;i<fillPlan.targets.size();++i)
       if (fillPlan.rank[i]<=fillExtra && fillPlan.targets[i].count>=minAlternatives) ++available;
     return available;
@@ -104,11 +119,11 @@ struct Batch {
   bool localKey=false;
   EvolveKey projectKey{},phraseKey{};
   EvolveKey& selectedKey() { return localKey ? phraseKey:projectKey; }
-  bool updateKey() const { return evolvePitch && pitchMode; }
+  bool updateKey() const { return (evolvePitch && pitchMode) || scaling(); }
   void setScope(bool local) {
     if (local && !localKey) phraseKey=projectKey;
     localKey=local;
-    if (!pitchMode) pitchMode=EvolveSettings::Turn;
+    if (!pitchMode && !scaling()) pitchMode=EvolveSettings::Turn;
   }
   StepMask evolveRows,evolveStartRows,evolvePitchRows;
   void prepareEvolve(Project& p,int id,bool selection) {
@@ -134,7 +149,11 @@ struct Batch {
     fillMode=e.filling();
     fillExisting=fillMode && e.fill.existing;
     fillExtra=e.fill.extra;
-    mutationHits=fillExisting ? e.fill.mutation:0;
+    fillScale=fillMode && e.fill.scaleRange;
+    scaleRange=fillScale ? e.fill.scaleRange:5;
+    scaleWide=fillScale && e.fill.scaleWide;
+    scaleRelative=fillScale && e.fill.scaleRelative;
+    mutationHits=canMutate() ? e.fill.mutation:0;
     mutationSpeed=mutationHits ? (e.fill.every==8 ? 3:e.fill.every==4 ? 2:e.fill.every==2 ? 1:0):1;
     mutationReturn=mutationHits ? e.fill.returnPercent/25:2;
     ghostNotes=!fillMode || e.fill.ghost;
@@ -150,7 +169,8 @@ struct Batch {
         if (evolveFill::usable(p,ph.rows[i])) fillSources|=StepMask::single(i);
       }
     }
-    fillPlan.prepare(p,ph,fillRange);
+    repeatPlan.prepare(p,ph,fillRange);
+    fillPlan=repeatPlan;
     // The UI needs only the available count and the first audible choice.
     // The render queue and printed copies prepare their own selected plan.
     firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed,fillPlan.count);
@@ -222,7 +242,7 @@ struct Batch {
   }
   bool evolveOn() const { return evolveMemory || evolveVelocity || evolveTiming || evolveActivity || evolveStartMs || evolvePitch; }
   bool hasEvolveTarget() const {
-    return (velocityHits() && evolveVelocity) || (timingHits() && evolveTiming) || (evolveActivity && (fillMode ? fillPlan.count>0:evolveReachable>0)) ||
+    return (velocityHits() && evolveVelocity) || (timingHits() && evolveTiming) || (evolveActivity && (fillMode ? fillGoal()>0:evolveReachable>0)) ||
            ((evolveStartMs || evolveMemory) && evolveStarts) || (evolvePitch && evolvePitches);
   }
   bool canFollowVelocity() const { return evolveVelocity && evolveActivity && !filling(); }
@@ -248,10 +268,6 @@ struct Batch {
       e.pitchDirection=uint8_t(evolveDirection);
       e.semitones=evolveSemitones;
       e.pitchMode=pitchMode;
-      if (pitchMode && localKey) {
-        e.ownKey=1;
-        e.pitchKey=phraseKey;
-      }
     }
     // Keep the preview clock alive while the controls pass through Off.
     e.velocity=uint8_t(evolveOn() ? evolveVelocity:1);
@@ -266,11 +282,20 @@ struct Batch {
     if (filling()) {
       if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh),uint8_t(fillExisting)};
       else e.activity=0;
-      if (fillExtra && fillExisting && mutationHits) {
+      if (fillExtra && fillScale) {
+        e.fill.scaleRange=scaleRange;
+        e.fill.scaleWide=scaleWide;
+        e.fill.scaleRelative=scaleRelative;
+      }
+      if (fillExtra && canMutate() && mutationHits) {
         e.fill.mutation=uint8_t(std::min(mutationHits,fillExtra));
         e.fill.every=uint8_t(1u<<mutationSpeed);
         e.fill.returnPercent=uint8_t(mutationReturn*25);
       }
+    }
+    if ((e.pitchMode || e.fill.scaleRange) && localKey) {
+      e.ownKey=1;
+      e.pitchKey=phraseKey;
     }
     e.activityMode=e.activity ? activityOrder():uint8_t(EvolveSettings::Weakest);
     e.buildActivity=e.activity && buildActivity;

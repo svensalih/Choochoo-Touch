@@ -238,10 +238,11 @@ struct RhythmControl {
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
       if (field==&batch.ghostLow) batch.ghostHigh=std::max(v,batch.ghostHigh);
       if (field==&batch.ghostHigh) batch.ghostLow=std::min(v,batch.ghostLow);
-      if (finish && field==&batch.fillExtra && batch.fillExisting && batch.mutationCount())
+      if (finish && field==&batch.fillExtra && batch.canMutate() && batch.mutationCount())
         batch.mutationHits=std::min(batch.mutationHits,batch.mutationCount());
       if (finish && (field==&batch.evolveActivity || field==&batch.fillExtra) && !v) {
-        batch.fillMode=batch.fillExisting=false;
+        batch.fillMode=batch.fillExisting=batch.fillScale=false;
+        batch.scaleRange=5;batch.scaleRelative=batch.scaleWide=false;
         batch.fillExtra=batch.evolveActivity=batch.mutationHits=0;
         batch.mutationSpeed=1;
         batch.mutationReturn=2;
@@ -249,7 +250,7 @@ struct RhythmControl {
         batch.buildActivity=false;
         batch.protectedRows=0;
       }
-      if (finish && field==&batch.evolvePitch && !v) {
+      if (finish && field==&batch.evolvePitch && !v && !batch.scaling()) {
         batch.pitchMode=EvolveSettings::Turn;
         batch.localKey=false;
         batch.projectKey=chipnomadState->project.grooveSettings.pitchKey;
@@ -376,13 +377,20 @@ static void layoutEvolve() {
   const bool showActivity=panel.detail==E::Activity && batch.evolveActivity;
   if (showActivity && panel.protectOpen) { layoutProtect(panel); return; }
   panel.protectOpen=false;
-  if (!showActivity || !batch.filling() || !batch.fillExisting || !batch.mutationHits)
+  if (batch.scaling()) {
+    auto& p=chipnomadState->project;
+    const int shift=barValue(p,p.song[batchSong][batchTrack],batchBar,true);
+    // Standalone phrase editing has no chain transpose.
+    batch.refreshScale(p,batchPhrase,batchTrack,shift==EMPTY_VALUE_16 ? 0:shift);
+  }
+  if (!showActivity || !batch.scaling()) panel.scaleOpen=false;
+  if (!showActivity || !batch.filling() || !batch.canMutate() || !batch.mutationHits)
     panel.mutationOpen=false;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
   const bool showStart=panel.detail==E::Start && batch.evolveStartMs;
   const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
   const bool showPitch=panel.detail==E::Pitch && batch.evolvePitch;
-  if (!showPitch) panel.keyOpen=false;
+  if (!showPitch && !panel.scaleOpen) panel.keyOpen=false;
   if (panel.keyOpen) { layoutPitchKey(panel); return; }
   panel.append(E::Title);
   // Follow is always available on Activity. Keep its shortcut on Velocity
@@ -393,8 +401,7 @@ static void layoutEvolve() {
   auto appendControl=[&](int id) {
     panel.append(id);
     if (id!=panel.detail) return;
-    const bool chooseSource=id==E::Activity && batch.filling() &&
-                            (batch.firstExisting || batch.fillExisting || batch.fillPlan.eligible);
+    const bool chooseSource=id==E::Activity && batch.filling();
     panel.append(chooseSource ? E::FillSource:E::Help);
     if (id==E::Start) panel.append(E::CutScope);
     if (id==E::Velocity) panel.append(E::Motion);
@@ -423,9 +430,17 @@ static void layoutEvolve() {
         panel.append(E::MutationHint);
         return;
       }
+      if (panel.scaleOpen) {
+        panel.append(E::ScaleBack);
+        panel.append(E::PitchKey);
+        panel.append(E::ScaleRange);
+        panel.append(E::ScaleMotion);
+        if (batch.mutationHits || batch.mutationCount()) panel.append(E::Mutation);
+        return;
+      }
       panel.append(E::ActivityDirection);
       if (batch.filling()) {
-        if (batch.fillExisting && (batch.mutationHits || batch.mutationCount()))
+        if (batch.canMutate() && (batch.mutationHits || batch.mutationCount()))
           panel.append(E::Mutation);
         panel.append(E::Ghost);
         if (batch.ghostNotes) {
@@ -506,7 +521,9 @@ static const char* evolveHint(int row) {
 static int evolvePlaying(const PlaybackStatus& status) {
   if (batch.filling()) {
     if (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase)) return -1;
-    return batch.fillPlan.sources+batch.fillPlan.active(batch.evolveValues(true),status.evolve[batchTrack].ticks);
+    const auto e=batch.evolveValues(true);
+    const auto ticks=status.evolve[batchTrack].ticks;
+    return batch.fillPlan.sources+(batch.scaling() ? batch.scalePlan.active(e,ticks):batch.fillPlan.active(e,ticks));
   }
   if (!batch.evolveOn() || !batch.evolveReachable ||
       (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase))) return -1;
@@ -530,10 +547,11 @@ static const char* evolveStatus(char* buf,size_t size) {
     const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
     const int src=batch.fillPlan.sources, target=src+batch.fillGoal();
     if (batch.evolveBypass) return number(src==1 ? "Bypass  %d hit":"Bypass  %d hits",src);
+    if (batch.scaling() && !batch.scalePlan.count) return scaleHint();
     if (batch.fillExisting && !batch.firstExisting) return "Repeat only";
     if (batch.fillExisting && batch.fillGoal()<batch.firstExisting)
       return number("Try +%d to vary",batch.firstExisting);
-    if (now<0) snprintf(buf,size,"%s  %d > %d hits",batch.fillExisting ? "Existing":"Repeat",src,target);
+    if (now<0) snprintf(buf,size,"%s  %d > %d hits",batch.scaling() ? "Scale":batch.fillExisting ? "Existing":"Repeat",src,target);
     else snprintf(buf,size,"Now %d  Target %d",now,target);
     return buf;
   }
@@ -610,6 +628,7 @@ static const char* batchText(int r,int c) {
       number("Recovery  %d Bars",1<<(batch.evolveRecovery-1));
     case 9: {
       if (!batch.evolveOn()) return "Evolve off";
+      if (editingScale() && !evolvePanel.mutationOpen) return scaleStatus();
       if (!batch.hasEvolveTarget()) return "No reachable hits";
       if (evolvePanel.mutationOpen) return mutationProgress();
       if (evolvePanel.detail==EvolvePanel::Timing) {
@@ -1019,6 +1038,9 @@ static void batchTap(int r,int c) {
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
   auto& p=chipnomadState->project;
   if (r==13) {
+    if (evolveMenu && batch.scaling() && !batch.scalePlan.count && !originalBatch()) {
+      screenMessage(MESSAGE_TIME,scaleHint()); return;
+    }
     if (evolveMenu && !batch.evolveFrozen && !beatReady(true)) return;
     if (evolveMenu && batch.startPlan.transient && !batch.evolveFrozen && !cutReady()) {
       screenMessage(MESSAGE_TIME,"Analysing sample");

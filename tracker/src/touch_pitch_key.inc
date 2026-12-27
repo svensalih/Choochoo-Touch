@@ -49,7 +49,22 @@ static void layoutPitchKey(EvolvePanel& panel) {
   panel.append(E::Apply);
   panel.append(E::Transport);
 }
+static bool editingScale() {
+  return batch.scaling() && evolvePanel.detail==EvolvePanel::Activity;
+}
+static const char* scaleHint() {
+  if (!batch.selectedKey().scale) return "Choose a scale";
+  const auto& plan=batch.scalePlan;
+  if (!plan.count) {
+    if (plan.sliced) return "Chops: use Relative";
+    if (plan.unknown) return "Set Root Note in Instr";
+    return "No note: widen range";
+  }
+  if (plan.sliced || plan.unknown) return number("Skipped %d sources",plan.sliced+plan.unknown);
+  return batch.scaleRelative ? "Intervals from each hit":"In scale";
+}
 static const char* pitchHint() {
+  if (editingScale()) return scaleHint();
   if (!batch.evolvePitches) return "Use Speed 100%";
   if (!batch.pitchMode) return "Classic tuning";
   if (!batch.selectedKey().scale) return "Free pitch";
@@ -74,6 +89,13 @@ static const char* pitchKeyText(int id,int c) {
   static char buf[64];
   const auto key=batch.selectedKey();
   if (id==E::PitchKey || id==E::KeyBack) {
+    if (editingScale()) {
+      if (id==E::KeyBack) return "< Scale";
+      if (!key.scale) return "Choose key and scale >";
+      if (batch.scaleRelative) snprintf(buf,sizeof(buf),"Intervals  %s  >",pitchScale(key.scale));
+      else snprintf(buf,sizeof(buf),"%s  %s %s  >",batch.localKey ? "Phrase":"Project",pitchNote(key.root),pitchScale(key.scale));
+      return buf;
+    }
     if (id==E::PitchKey && !batch.pitchMode) return "Classic   Free  >";
     const char* label=id==E::KeyBack ? "< Pitch   Root":batch.localKey ? "Phrase":"Project Key";
     if (id==E::PitchKey && !key.scale) return batch.localKey ? "Phrase   Free  >":"Project Key   Free  >";
@@ -133,7 +155,7 @@ static void pitchKeyTap(int id,int c) {
     batch.phraseKey=music::copiedKey.key;
   } else if (id==E::PitchPattern || id==E::PitchPattern2) {
     batch.pitchMode=id==E::PitchPattern ? c+1:(c+4)%6;
-    if (!batch.pitchMode) {
+    if (!batch.pitchMode && !batch.scaling()) {
       batch.localKey=false;
       batch.projectKey=chipnomadState->project.grooveSettings.pitchKey;
     }
@@ -152,7 +174,7 @@ static void pitchKeyTap(int id,int c) {
       if (!toggled) { screenMessage(MESSAGE_TIME,"Keep at least one note"); return; }
       key.mask=uint16_t(toggled);
     } else return;
-    if (!batch.pitchMode) batch.pitchMode=EvolveSettings::Turn;
+    if (!batch.pitchMode && !editingScale()) batch.pitchMode=EvolveSettings::Turn;
   }
   batch.evolveBypass=false;
   rhythmDirty=true;

@@ -2,6 +2,7 @@
 // so repeated hits under Cycle always refer to the same lock.
 static const char* activityHint() {
   if (batch.filling()) {
+    if (batch.scaling()) return scaleHint();
     if (!batch.firstExisting) return "Repeat only";
     return batch.fillExisting ? "Borrow selected hits":"Repeat last hit";
   }
@@ -53,8 +54,12 @@ static const char* mutationProgress() {
     snprintf(buf,sizeof(buf),"Next in %.1f Bars",left/96.);
   else {
     unsigned index=tick<up ? 0:((tick-up)/period)%n;
-    for (size_t i=0;i<batch.fillPlan.targets.size();++i) {
-      if (!batch.fillPlan.targets[i].count || batch.fillPlan.rank[i]>batch.fillExtra) continue;
+    for (size_t i=0;i<PHRASE_STEPS;++i) {
+      if (batch.scaling()) {
+        const auto& s=batch.scalePlan.slots[i];
+        if (s.count<2 || s.rank>batch.fillExtra) continue;
+      } else if (i>=batch.fillPlan.targets.size() || !batch.fillPlan.targets[i].count ||
+                 batch.fillPlan.rank[i]>batch.fillExtra) continue;
       if (!index--) {
         snprintf(buf,sizeof(buf),"Next %02d in %.1f Bars",int(i+1),left/96.);
         break;
@@ -64,10 +69,41 @@ static const char* mutationProgress() {
   return buf;
 }
 
+static constexpr int scaleRanges[]={2,5,7,12};
+static const char* scaleStatus() {
+  if (batch.evolveBypass) return "Scale bypassed";
+  const auto& plan=batch.scalePlan;
+  if (!plan.count || plan.sliced || plan.unknown) return scaleHint();
+  const auto& status=chipnomadState->uiPlaybackStatus;
+  const auto e=batch.evolveValues(true);
+  const bool playing=evolveLive(status,batchTrack,batchPhrase);
+  const auto ticks=playing ? status.evolve[batchTrack].ticks:evolveRise(e);
+  const auto active=plan.active(e,ticks);
+  if (!active) return "Waiting for Fill";
+  int i=0;
+  while (i<PHRASE_STEPS && plan.slots[i].rank!=1) ++i;
+  if (i>=PHRASE_STEPS) return scaleHint();
+  const int cents=plan.interval(e,i,ticks);
+  static char buf[64];
+  if (batch.scaleRelative) {
+    snprintf(buf,sizeof(buf),"%02d  Relative  %+d st",i+1,cents/100);
+  } else {
+    const auto& p=chipnomadState->project;
+    const auto& r=p.phrases[batchPhrase].rows[batch.repeatPlan.from[i]-1];
+    const auto& ctx=plan.context;
+    const int base=100*p.instruments[r.instrument].chip.sample.rootMidi+
+        sampleBaseCents(p,r,ctx.transpose,ctx.root,ctx.mask);
+    const int midi=(base+cents)/100;
+    snprintf(buf,sizeof(buf),"%02d  %s%d   %+d ct",i+1,pitchNote((midi%12+12)%12),int(std::floor(midi/12.))-1,cents);
+  }
+  return buf;
+}
 static bool activityFocus(int id,int c) {
   using E=EvolvePanel;
   if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
-  if (id==E::FillSource) return c==int(batch.fillExisting);
+  if (id==E::FillSource) return c==(batch.fillScale ? 2:int(batch.fillExisting));
+  if (id==E::ScaleRange) return batch.scaleRange==scaleRanges[c];
+  if (id==E::ScaleMotion) return c==2 ? batch.scaleRelative:c==int(batch.scaleWide);
   if (id==E::Mutation) return batch.mutationHits!=0;
   if (id==E::Ghost) return batch.ghostNotes;
   if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
@@ -79,7 +115,10 @@ static bool activityFocus(int id,int c) {
 static const char* activityText(int id,int c) {
   using E=EvolvePanel;
   static char buf[64];
-  if (id==E::FillSource) return c==2 ? "Remove":c ? "Existing":"Repeat";
+  if (id==E::FillSource) return c==3 ? "Remove":c==2 ? "Scale":c ? "Existing":"Repeat";
+  if (id==E::ScaleBack) return "< Fill   Ghost Notes";
+  if (id==E::ScaleRange) return number("+/-%d",scaleRanges[c]);
+  if (id==E::ScaleMotion) return c==2 ? "Relative":c ? "Wide":"Near";
   if (id==E::Mutation) return batch.mutationHits ? "Mutation  On  >":"Mutation  Off";
   if (id==E::MutationBack) return c ? "Turn off":"< Mutation";
   if (id==E::MutationAmount) {
@@ -184,8 +223,17 @@ static void activityTap(int id,int c) {
       batch.buildActivity=c!=0;
     }
   } else if (id==E::FillSource) {
-    if (c==2) { rhythmControl(E::Activity).set(0); return; }
+    if (c==3) { rhythmControl(E::Activity).set(0); return; }
+    panel.mutationOpen=false;
     batch.fillExisting=c==1;
+    panel.scaleOpen=batch.fillScale=c==2;
+  } else if (id==E::ScaleBack) {
+    panel.scaleOpen=false;
+    return;
+  } else if (id==E::ScaleRange) batch.scaleRange=scaleRanges[c];
+  else if (id==E::ScaleMotion) {
+    if (c==2) batch.scaleRelative=!batch.scaleRelative;
+    else batch.scaleWide=c==1;
   } else if (id==E::Ghost) batch.ghostNotes=!batch.ghostNotes;
   else if (id==E::ActivityModes) batch.activityMode=uint8_t(EvolveSettings::RestRandom+c);
   else if (id==E::ProtectDone) {

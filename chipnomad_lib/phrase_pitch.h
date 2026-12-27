@@ -27,6 +27,15 @@ struct PitchTargets {
     }
     return best;
   }
+  void selectScale(int base,uint16_t allowed) {
+    const int nearest=int(std::lround(base/100.));
+    correction=nearest*100-base;
+    bits=0;
+    for (int i=0;i<25;++i) {
+      const int degree=((nearest+i-12)%12+12)%12;
+      if (interval(i)>=low && interval(i)<=high && (allowed&(1u<<degree))) bits|=1u<<i;
+    }
+  }
   void intersect(const PitchTargets& other) {
     low=std::max(low,other.low);
     high=std::min(high,other.high);
@@ -85,13 +94,7 @@ struct PitchPlan {
         const int base=midi ? (int(midi)-key.root)*100+fixed+
           sampleBaseCents(p,row,shift,root,mask):0;
         if (!midi) ++relative;
-        const int nearest=int(std::lround(base/100.));
-        t.correction=nearest*100-base;
-        for (int i=0;i<25;++i) {
-          const int degree=((nearest+i-12)%12+12)%12;
-          if (t.interval(i)>=t.low && t.interval(i)<=t.high && (allowed&(1u<<degree)))
-            t.bits|=1u<<i;
-        }
+        t.selectScale(base,allowed);
       }
       if (!t.moves()) ++blocked;
       if (!hits++) common=t;

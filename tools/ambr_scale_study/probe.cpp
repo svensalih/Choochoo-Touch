@@ -62,6 +62,31 @@ void matrix(Project& p) {
     Scale near,wide;
     near.prepare(p,0,ph.evolve,ctx);
     ctx.wide=true;wide.prepare(p,0,ph.evolve,ctx);
+    // Check both app plans against the independently prepared study
+    // including the rise, first two changes, wrap and return.
+    for (bool far:{false,true}) {
+      auto draft=ph.evolve;
+      draft.fill.scaleRange=uint8_t(width);
+      draft.fill.scaleWide=far;
+      evolveFill::Plan plan;
+      plan.prepareFor(p,ph,draft);
+      evolveFill::ScalePlan app;
+      app.build(p,0,draft,plan,{shift,ctx.quantRoot,ctx.quantMask},key);
+      const auto& model=far ? wide:near;
+      assert(model.repeat.count==app.count);
+      for (int j:gaps) {
+        const auto& slot=app.slots[j];
+        assert(slot.count==model.options[j].n);
+        for (int i=0;i<slot.count;i++) assert(slot.cents[i]==model.options[j].offsets[i]);
+        for(unsigned time:{0u,96u,384u,576u,768u,1344u,2688u}) {
+          PhraseRow a{},b{};
+          const bool valid=app.resolve(ph,draft,plan,j,time,a);
+          assert(valid==model.resolve(ph,draft,j,time,b));
+          assert(!valid || (a.dynamics.pitchCents==b.dynamics.pitchCents &&
+                  a.note==b.note && a.volume==b.volume && a.instrument==b.instrument));
+        }
+      }
+    }
     ++trials;
     int tracker=q ? scaleQuantizeNote(48+shift,5,ctx.quantMask,p.pitchTable.length):48+shift;
     int base=(midi+tracker-48)*100+fine;

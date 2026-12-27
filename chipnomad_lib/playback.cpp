@@ -2813,7 +2813,7 @@ static void advanceTrackTick(ChipNomadState* engine,int trackIdx) {
         auto* row=valid ? phraseRowAt(audio,trackIdx,song,chain,next,phase,&source) : nullptr;
         PhraseRow extra;
         if (row && row->note==EMPTY_VALUE_8 && drift.nextShift<0 &&
-            playbackFill(engine,trackIdx,playbackResolvePhraseAt(audio,song,trackIdx,chain),source,1,extra))
+            playbackFill(engine,trackIdx,playbackResolvePhraseAt(audio,song,trackIdx,chain),source,1,extra,song,chain))
           row=&extra;
         if (row && engine->frameSampleCounter>=2) {
           const int id=playbackResolvePhraseAt(audio,song,trackIdx,chain);

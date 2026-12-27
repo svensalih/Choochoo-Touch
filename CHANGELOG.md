@@ -1,3 +1,10 @@
+## 0.3.0 Preview 36 · Scale
+
+- **Phrase → Menu → Evolve → Activity → Fill → Scale** ger melodiska extraslag från en enda användbar sampling. Repeat är fortfarande förval. Remove finns längst till höger.
+- Project Key eller This Phrase fungerar utan aktiv Pitch. Near och Wide väljer mellan skaltoner inom ±2, ±5, ±7 eller ±12 halvtoner. Relative spelar intervall med bibehållen chop.
+- Mutation växlar mellan tonvalen. Ghost Notes, Freeze, Save as Phrase och export använder samma val. Projekt med aktiv Scale sparas som CCT 42. Övriga behåller tidigare format.
+- Eget Androidpaket touch030p36, versionskod 119. [Spelguide](docs/AMBR_EVOLVE.md#scale-36) · [Verifiering](TESTING.md#preview-36).
+
 ## Förstudie inför Preview 36 · Scale
 
 - [Teknisk förstudie](docs/AMBR_EVOLVE_SCALE.md) om melodiska extraslag, gemensam tonart, grundtoner, chops och Mutation. Val av tonart utan aktiv Pitch och tonhöjd på extraslag i realtid behöver särskild hantering.

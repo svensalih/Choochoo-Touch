@@ -1,3 +1,14 @@
+<a id="preview-36"></a>
+
+# Preview 36 · Scale
+
+[Guide](docs/AMBR_EVOLVE.md#scale-36) · [Förstudie](#preview-36-study)
+
+- Riktade värdprov på Linux. 56 av 56 fall godkända med 111 385 kontroller. Filter `Scale Fill*,Mutation*,Existing*,Fill*,Evolve Activity*`. Omfattar WAV, separata spår, live mot fryst kopia, två samtidiga spår, transponering, kvantisering, finstämning, nyckelbyte, Cycle, 128 steg, chop 128, Swing, Drift, Pitch, Relative, Cancel, Undo och Redo.
+- CCT 42 med lokalt val utan aktiv Pitch, alla intervall, blandade fraser, felaktiga fält och återgång till 41. Den första versionen av läsaren använde ensiffrig inläsning. Den korrigerade versionen provar också 12. Pekproven uppdaterades för fyra källceller inklusive Remove och tillgänglig Scale även vid en enda källa. Fristående fras utan Chain fick fel transponeringsvärde i redigeraren och använder nu noll.
+- Den integrerade koden jämfördes med studien i 24 192 konfigurationer med Near och Wide. Samma tonalternativ och utfall med fyra luckor vid sju tidpunkter. Kör `make -C tracker -f Makefile.test -f ../tools/ambr_scale_study/study.mk -j2 scale-study`. Avser enhetliga källor. Blandade giltiga och ogiltiga källor behåller inbördes prioritet från Repeat i appen.
+- Simulerade pekprov vid 320, 390, 591 och 1 080 pixlar, skriptet test-touch-input, fyra Java-körningar och fyra lagringstester godkända. Inget prov på Androidemulator eller fysisk telefon har gjorts. Lyssning, installation, verklig latens och längre projekt på telefon återstår.
+
 <a id="preview-36-study"></a>
 
 # Förstudie inför Preview 36 · Scale
