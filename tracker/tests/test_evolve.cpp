@@ -6318,3 +6318,167 @@ TEST_CASE_FIXTURE(EvolveRig,"Step Editor preserves a printed variation across ed
   }
   CHECK(ph.evolve.enabled());
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Euclid grows a stable peak and returns without moving written hits") {
+  auto& ph=p.phrases[0];
+  hit(0,0);
+  enableFill(ph);
+  auto& e=ph.evolve;
+  evolveFill::Plan plan;
+  plan.prepareFor(p,ph,e);
+  CHECK(plan.grid.match==evolveFill::Euclid::Off);
+  for (int i:{2,4,8,12}) CHECK(plan.rank[i]<=4);
+  e.fill.rhythm=FillSettings::Auto;
+  plan.prepareFor(p,ph,e);
+  CHECK(plan.grid.match==evolveFill::Euclid::Exact);
+  CHECK(plan.grid.turn==0);
+  int order=0;
+  for (int i:{7,4,10,13}) CHECK(plan.rank[i]==++order);
+  for (int tick=0;tick<=96;++tick) for (int i=0;i<16;++i) {
+    PhraseRow out{};
+    const bool active=plan.resolve(ph,e,i,tick,out);
+    CHECK(active==bool(i && plan.rank[i]<=(tick*4+48)/96));
+    CHECK(active==plan.resolve(ph,e,i,192-tick,out));
+    if (active) CHECK(plan.from[i]==1);
+  }
+  e.fill.rhythm=FillSettings::Manual+1;
+  plan.prepareFor(p,ph,e);
+  CHECK(plan.grid.match==evolveFill::Euclid::Adapted);
+  order=0;
+  for (int i:{8,5,11,14}) CHECK(plan.rank[i]==++order);
+  hit(0,1);
+  e.fill.extra=1;
+  e.fill.rhythm=FillSettings::Auto;
+  plan.prepareFor(p,ph,e);
+  CHECK(plan.grid.match==evolveFill::Euclid::KeptCurrent);
+  CHECK(plan.rank[8]==1);
+  e.fill.rhythm=FillSettings::Manual;
+  plan.prepareFor(p,ph,e);
+  CHECK(plan.rank[6]==1);
+  CHECK(plan.grid.match==evolveFill::Euclid::Adapted);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Euclid respects Cycle, gaps, barriers, noncontiguous selections and rotation 127") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  hit(0,0);hit(0,7);hit(0,126);
+  enableFill(ph,127);
+  auto& e=ph.evolve;
+  e.fill.rhythm=FillSettings::Manual+127;
+  ph.rows[3].timing=1;
+  e.fill.range^=StepMask::single(9);
+  evolveFill::Plan plan;
+  plan.prepareFor(p,ph,e);
+  REQUIRE(plan.count==4);
+  CHECK(plan.grid.turn==127);
+  for (int i=0;i<128;++i) {
+    const bool legal=i==1 || i==2 || i==8 || i==127;
+    CHECK(bool(plan.rank[i])==legal);
+    CHECK(bool(plan.from[i])==legal);
+  }
+  CHECK(plan.from[127]==127);
+  for (int n=1;n<128;++n) {
+    ph.cycle=uint8_t(n);
+    plan.prepareFor(p,ph,e);
+    if (n>1) CHECK(plan.grid.turn==127%n);
+    for (int i=n;i<128;++i) CHECK_FALSE(plan.rank[i]);
+  }
+  ph.cycle=0;
+  phraseClear(&ph);hit(0,0);
+  for (int n=1;n<=128;++n) {
+    ph.length=uint8_t(n);
+    for (int k:{1,(n+1)/2,n}) {
+      enableFill(ph,k-1);
+      e.fill.rhythm=FillSettings::Auto;
+      plan.prepareFor(p,ph,e);
+      for (int i=1;i<n;++i) CHECK((plan.rank[i]<k)==((i*k)%n<k));
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Euclid CCT 43 preserves mixed Current, Scale, Mutation and 128 rotation choices") {
+  EvolveRig other;
+  scalePattern(*this);
+  existingPattern(*this,1);
+  auto& f=p.phrases[1].evolve.fill;
+  f.mutation=1;f.every=8;f.returnPercent=75;
+  existingPattern(*this,2);
+  auto& r=p.phrases[2].evolve.fill;
+  r.existing=0;
+  const char* path="build/tests/euclid43.cct";
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    for (int i=0;i<3;++i) CHECK(other.p.phrases[i].evolve.fill==p.phrases[i].evolve.fill);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  CHECK(save().find("Module 42.0")!=std::string::npos);
+  for (int code:{1,2,11,99,129}) {
+    f.rhythm=uint8_t(code);
+    CHECK(save().find("Module 43.0")!=std::string::npos);
+  }
+  p.phrases[0].evolve.fill.rhythm=1;
+  const auto text=save();
+  const std::string key=" 1 8 75 129 ";
+  auto pos=text.find(key);
+  REQUIRE(pos!=std::string::npos);
+  for (auto v:{"130","256","-1","1x","4294967296",""}) {
+    auto bad=text;bad.replace(pos+8,3,v);
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(other.p.phrases[1].evolve.fill==f);
+  }
+  f.rhythm=p.phrases[0].evolve.fill.rhythm=0;
+  CHECK(save().find("Module 42.0")!=std::string::npos);
+  std::remove(path);
+}
+
+TEST_CASE("Euclid live render matches Freeze and Save as Phrase across block sizes") {
+  auto render=[](uint8_t mode,bool save,int block) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    x.hit(0,0);enableFill(ph);
+    auto& e=ph.evolve;
+    e.fill.rhythm=mode;e.frozen=1;e.frozenTick=96;
+    if (save) {
+      const auto original=ph;
+      REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+      CHECK(!std::memcmp(&original,&ph,sizeof(ph)));
+    }
+    x.begin();
+    return x.ticks(192,block);
+  };
+  auto pcm=render(1,false,117);
+  CHECK(pcm==render(1,true,512));
+  CHECK(pcm!=render(0,false,117));
+  CHECK(pcm!=render(3,false,117));
+  for (int i=0;i<32;++i) CHECK((fillPeak(pcm,i)>0)==((i*5)%16<5));
+}
+
+TEST_CASE("Euclid Print to Phrase captures Scale and Mutation at the same steps as playback") {
+  EvolveRig live,control,copy;
+  for (auto rig:{&live,&control,&copy}) {
+    scalePattern(*rig,false);
+    auto& e=rig->p.phrases[0].evolve;
+    e.duration=0;e.fill.extra=3;e.fill.rhythm=FillSettings::Manual+1;
+  }
+  live.begin();control.begin();
+  auto& capture=*chipnomadPhrasePrint(live.s.get());
+  REQUIRE(capture.request(0,0,0,4));
+  const auto pcm=live.ticks(384,117);
+  CHECK(pcm==control.ticks(384,117));
+  live.ticks(4);
+  auto& out=copy.p.phrases[0];
+  REQUIRE(capture.read(out));
+  CHECK_FALSE(out.evolve.enabled());
+  CHECK(out.steps()==64);
+  evolveFill::Plan plan;
+  const auto& ph=live.p.phrases[0];
+  plan.prepareFor(live.p,ph,ph.evolve);
+  for (int i=16;i<64;++i) CHECK((out.rows[i].note!=EMPTY_VALUE_8)==(plan.rank[i%16]<=3));
+  copy.begin();
+  CHECK(pcm==copy.ticks(384,512));
+}
+}

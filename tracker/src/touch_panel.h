@@ -174,6 +174,7 @@ struct EvolvePanel {
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
     CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter,
     ActivityDirection, FillSource, ScaleBack, ScaleRange, ScaleMotion, ActivityModes, Ghost, GhostLow, GhostHigh,
+    RhythmBack, RhythmMode, Rotation, RhythmResult,
     Mutation, MutationBack, MutationAmount, MutationEvery, MutationReturn, MutationHint, Protect, ProtectBack, ProtectHint, ProtectRange, ProtectDone,
     ProtectGrid, ProtectLast=ProtectGrid+7,
     Print, PrintBack, PrintHeader, PrintBars, PrintStatus, PrintSource, PrintLength, PrintUse, PrintStop,
@@ -188,6 +189,7 @@ struct EvolvePanel {
   bool printArmed=false,printStarted=false;
   bool cutOpen=false,cutHit=false;
   bool protectOpen=false,mutationOpen=false,scaleOpen=false;
+  bool rhythmOpen=false;
   bool stepsLink=false,stepsOpen=false;
   int stepsTop=0,stepsSelected=-1,stepsCount=0,stepsVisible=0;
   int stepsLimit() const { return std::max(0,stepsCount-stepsVisible); }
@@ -218,7 +220,7 @@ struct EvolvePanel {
     case ProtectRange: return 3;
     case ActivityDirection: case ScaleMotion: return 3;
     case PrintBars: case FillSource: case ScaleRange: return 4;
-    case ProtectDone: case MutationBack: return 2;
+    case ProtectDone: case MutationBack: case Ghost: case RhythmMode: return 2;
     case ActivityModes: return 4;
     case -1: return 0;
     case CutScope: case CutMotion: case CutKeys1: case CutKeys2: case CutKeys3: case CutKeys4: return 3;

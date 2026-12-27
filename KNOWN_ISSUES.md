@@ -1,3 +1,10 @@
+## Preview 40 · Euclid
+
+- En äldre app kan sakna stöd för CCT 43. Testa i en kopia med Save As. Utan aktiv Euclid i någon fras använder AMBR tidigare formatval.
+- Auto jämför jämnhet på det skrivna stegnätet vid full täthet. Delsteg på väg mot målet kan vara ojämnare än i Current. Rotationer kan låta likadant om många platser är låsta. Urvalet avser hela frasen eller Cycle med markeringen som begränsning.
+- Scale kan behöva hoppa över en källa efter transponering eller byte av grundton. Då kan färre slag vara möjliga. Steps visar första målet eller fryst tid. Lyssna även efter hur egna tidsförskjutningar påverkar rytmen.
+- Installationen, reglagen, uppspelning under snabba ändringar samt längre lyssning på telefon återstår. Tillfällig testsignatur och separat paket för 40.
+
 ## Preview 39 · Steps i Fill
 
 - Target avser första fulla läget. Frozen följer sparad tid. Listan varken loggar redan hörda anslag eller följer efterföljande Mutation-varv i realtid. Cycle visar källraderna. Gå tillbaka till Fill och öppna Steps på nytt efter en inställningsändring.

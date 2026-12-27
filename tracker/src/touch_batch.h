@@ -48,6 +48,11 @@ struct Batch {
   bool fillMode=false,ghostNotes=true,fillExisting=false;
   int firstExisting=0; // earliest extra whose written source can safely change
   int fillExtra=0,ghostLow=15,ghostHigh=45;
+  bool euclid=false;
+  int rotation=-1,fillSpan=DEFAULT_STEPS;
+  uint8_t fillRhythm() const {
+    return euclid ? uint8_t(FillSettings::Manual+rotation):uint8_t(FillSettings::Current);
+  }
   int mutationHits=0,mutationSpeed=1,mutationReturn=2; // log2 bars, 25% steps
   StepMask fillRange,fillSources;
   evolveFill::Plan fillPlan,repeatPlan;
@@ -56,6 +61,13 @@ struct Batch {
   evolveFill::ScalePlan scalePlan;
   bool scaling() const { return filling() && fillScale; }
   bool canMutate() const { return fillExisting || fillScale; }
+  void prepareFill(Project& p,const Phrase& ph) {
+    repeatPlan.prepare(p,ph,fillRange,fillExtra,fillRhythm());
+    fillPlan=repeatPlan;
+    // The editor inspects all alternatives. Playback restricts Mutation to
+    // the requested prefix, as does the snapshot in Steps.
+    firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed,fillPlan.count);
+  }
   void refreshScale(Project& p,int id,int track,int shift) {
     if (!scaling()) return;
     scalePlan.build(p,id,evolveValues(true),repeatPlan,
@@ -149,6 +161,9 @@ struct Batch {
     fillMode=e.filling();
     fillExisting=fillMode && e.fill.existing;
     fillExtra=e.fill.extra;
+    euclid=fillMode && e.fill.rhythm!=FillSettings::Current;
+    rotation=euclid ? int(e.fill.rhythm)-FillSettings::Manual:-1;
+    fillSpan=ph.cycle ? std::min(int(ph.cycle),ph.steps()):ph.steps();
     fillScale=fillMode && e.fill.scaleRange;
     scaleRange=fillScale ? e.fill.scaleRange:5;
     scaleWide=fillScale && e.fill.scaleWide;
@@ -169,11 +184,7 @@ struct Batch {
         if (evolveFill::usable(p,ph.rows[i])) fillSources|=StepMask::single(i);
       }
     }
-    repeatPlan.prepare(p,ph,fillRange);
-    fillPlan=repeatPlan;
-    // The UI needs only the available count and the first audible choice.
-    // The render queue and printed copies prepare their own selected plan.
-    firstExisting=fillPlan.chooseExisting(p,ph,fillRange,evolveSeed,fillPlan.count);
+    prepareFill(p,ph);
     activityRows=protectedRows=0;
     evolveFrozen=e.frozen;
     evolveFrozenTick=e.frozenTick;
@@ -282,6 +293,7 @@ struct Batch {
     if (filling()) {
       if (fillExtra) e.fill={fillRange,uint8_t(fillExtra),uint8_t(ghostNotes),uint8_t(ghostLow),uint8_t(ghostHigh),uint8_t(fillExisting)};
       else e.activity=0;
+      if (fillExtra) e.fill.rhythm=fillRhythm();
       if (fillExtra && fillScale) {
         e.fill.scaleRange=scaleRange;
         e.fill.scaleWide=scaleWide;

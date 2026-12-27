@@ -1,4 +1,36 @@
-# Evolve i AMBR 0.3.0 Preview 39
+# Evolve i AMBR 0.3.0 Preview 40
+
+<a id="euclid-40"></a>
+
+## Euclid · sprid extraslag i Fill
+
+**När passar det?** Du har en stadig kick och vill att en hi-hat gradvis går från ett slag till fem jämnt spridda slag under samma takt. Behåll kicken på sitt spår. Lägg ett kort ljud på rad 01 i en egen 16-stegsfras på ett annat spår. Inaktivera Cycle under första försöket.
+
+1. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Med ett användbart slag kan Fill öppnas direkt. Välj **Repeat**. Dra värdet vid Fill till **+4 hits**. Stäng av Ghost för att höra alla slag lika starkt. Sätt **Duration 1 Bar** och **Recovery Off**.
+2. Tryck **Play**, vänta ett varv och öppna **Rhythm >** bredvid Ghost. Växla mellan **Current** och **Euclid**. Current väljer mitt i de största luckorna. Euclid försöker dela hela varvet jämnt mellan dina egna slag och extraslagen tillsammans.
+3. Välj **Euclid** med **Rotation Auto** och öppna **Steps >**. Tryck på ett plus för att se var ljudet kommer ifrån. **Order 1/4** betyder första extraslaget på väg mot fyra. Tryck **< Fill** för att gå tillbaka.
+
+| Val | Egna slag | Extraslag vid full verkan |
+|---|---|---|
+| Current | 01 | 03, 05, 09, 13 |
+| Euclid · Auto | 01 | 05, 08, 11, 14 |
+| Euclid · Rotation 1 | 01 | 06, 09, 12, 15 |
+
+**Rotation** flyttar mönstret som AMBR försöker fylla. Dina egna slag ligger kvar. Dra längst åt vänster på reglaget för Auto. Första siffervärdet är manuell 0. Auto väljer den rotation som träffar flest möjliga steg. Vid lika resultat väljs lägsta siffran. En egen rotation går före den automatiska bedömningen. Några lägen kan därför låta likadant om många steg redan är upptagna.
+
+| Text | Vad du hör vid full verkan |
+|---|---|
+| Exact R0 | Det jämna mönstret passar utan att flyttas. R anger vald rotation i steg. |
+| Adapted | AMBR behåller egna slag och fyller tillåtna luckor. Fyra slag på 01, 05, 09 och 13 med +1 och Auto får ett extraslag på 11. |
+| Kept Current | Auto behöll Current eftersom avstånden blev jämnare. Med två slag på 01 och 02 och +1 tillkommer 09. Välj manuell 0 för att prova 07. |
+
+För en längre rörelse, välj **Duration 4 Bars** och **Recovery 4 Bars**. Med första exemplets Auto kommer extraslagen på 08, 05, 11 och 14 i den ordningen. De försvinner i omvänd ordning. Ett nytt värde på Fill eller Rotation väljer ett nytt mål. **Freeze** håller kvar det aktuella läget. **Steps** visar Target eller Frozen. **Cancel** ångrar utkastet, **Apply** sparar inställningen i frasen. För redigerbara noter kan du använda **Print to Phrase**.
+
+**Avgränsning.** Rytmen räknas över hela frasen eller aktiv Cycle. Markeringen begränsar vilka källor och luckor som får användas. Tysta rader med egna data behålls. En lucka behöver en användbar tidigare not i samma sammanhängande del. Repeat, Existing, Scale och Mutation väljer ljud. Scale kan behöva hoppa över en plats om en ton saknas. Öppna Steps för att se orsaken. Swing, Drift och Microtiming kan ändra hur jämna avstånden låter.
+
+**Spara med Save As** när du provar ett äldre projekt. Euclid behöver CCT 43 och Preview 40 eller senare. För att använda det tidigare formatet igen, välj Current i varje fras som använder Euclid och spara en ny kopia.
+
+[Kryssbar testlista](AMBR-Preview-40-Testlista.html)
 
 <a id="fill-steps-39"></a>
 

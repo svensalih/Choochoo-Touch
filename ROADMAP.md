@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 39 · Separat testbygge
+Android · 0.3.0 Preview 40 · Separat testbygge
+
+## Preview 40 · Euclidean Rhythm i Evolve
+
+[Guide](docs/AMBR_EVOLVE.md#euclid-40) · [Testlista](docs/AMBR-Preview-40-Testlista.html) · [Kontroller](TESTING.md#euclid-40)
+
+- Implementerat. Current och Euclid i Fill, automatisk och manuell rotation, skydd för skrivna steg, fast ordning genom Duration och Recovery samt förklaring i Steps. CCT 43 vid aktiv Euclid.
+- Nästa utvärdering på telefon gäller ett eget slag med fyra extraslag, anpassning med flera egna slag, lyssning under Rotation, sparning och Print. Även tidigare lyssningsprov från 38a och 39 kvarstår.
+- Invänta utvärdering och nytt klartecken före nästa uppdatering.
 
 ## Preview 39 · Steps i Fill
 

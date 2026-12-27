@@ -1,3 +1,19 @@
+<a id="euclid-40"></a>
+
+# AMBR 0.3.0 Preview 40 · Euclidean Rhythm
+
+Packa upp **AMBR-0.3.0-Preview-40.zip** på en ARM64-telefon med Android 8 eller senare. Öppna **AMBR-0.3.0-Preview-40.apk** och tillåt vid behov installation från filhanteraren. Öppna AMBR 0.3.0-preview40 och välj arbetsmapp. Använd **Save As** för en kopia innan du sparar med Euclid. Preview 39 kan ligga kvar men saknar stöd för CCT 43.
+
+Paket `se.svensalih.choochootouch.touch030p40`, versionskod 125, tillfällig testsignatur. Säkerhetskopiera projekt och ljud före avinstallation. Olika testbyggen kan ha olika certifikat.
+
+Standardkommandona under Preview 38 gäller. Det lokala bygget använde JDK 17, SDK 36, Build Tools 35.0.0, NDK 27.2.12479018 och SDL 2.32.10. Separata objekt med Makefile.android-flaggorna och utan felsökningsdata lagrades i arbetsminnet. En lokal kopia av scripts/touch-apk.sh använde den byggkatalogen. Arbetsflödet för GitHub Actions har artefaktnamnet AMBR-0.3.0-preview40-arm64. ZIP med APK, testlista och SHA256SUMS.txt är kontrollerad lokalt.
+
+APK SHA-256 `7fd038e88124f7ff3924e076f202b6c223188958d32242d44d8843d674488096`
+
+ZIP SHA-256 `54ea7d0e625cab3fb1df3c6df9100c4fac848d016f5321edc431ba2d53df74d0`
+
+[Guide](docs/AMBR_EVOLVE.md#euclid-40) · [Testlista](docs/AMBR-Preview-40-Testlista.html) · [Verifiering](TESTING.md#euclid-40)
+
 <a id="fill-steps-39"></a>
 
 # AMBR 0.3.0 Preview 39 · Steps i Evolve

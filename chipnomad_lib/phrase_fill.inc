@@ -1,5 +1,6 @@
 // Included from phrase_evolve.h. Precompute on the producer side, then
 // use the same immutable plan for playback, the editor and frozen copies.
+#include "phrase_euclid.h"
 namespace evolveFill {
 inline bool blank(const PhraseRow& r) {
   const auto& d=r.dynamics;
@@ -26,6 +27,7 @@ struct Plan {
   // 0 is absent. Both maps are one-based so that row 128 fits.
   uint8_t from[PHRASE_STEPS]{},rank[PHRASE_STEPS]{};
   int count=0,sources=0;
+  Euclid grid;
   // Producer-owned storage moves between plan banks. Only active Mutation
   // phrases (and the current editor) need lists of alternative sources.
   struct Target {
@@ -38,8 +40,9 @@ struct Plan {
 
   // Prepare once for each edit, never per sample. Prefer the centre of
   // the largest remaining gap, using distant subdivisions for equal gaps.
-  void prepare(Project& p,const Phrase& ph,StepMask range) {
+  void prepare(Project& p,const Phrase& ph,StepMask range,int extra=0,uint8_t rhythm=0) {
     *this={};
+    StepMask own;
     const int n=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     int source=-1;
     for (int i=0;i<n;++i) {
@@ -47,7 +50,7 @@ struct Plan {
       const auto& r=ph.rows[i];
       if (!blank(r)) {
         source=usable(p,r) ? i:-1;
-        if (source>=0) ++sources;
+        if (source>=0) { ++sources; own|=StepMask::single(i); }
       }
       else if (source>=0) { from[i]=uint8_t(source+1); ++count; }
     }
@@ -69,6 +72,7 @@ struct Plan {
       if (best<0) break;
       rank[best]=uint8_t(order);
     }
+    if (rhythm) grid.arrange(n,own,sources,rank,count,extra,rhythm);
   }
 
   // Choose only on the producer side, once after prepare(). Each key
@@ -173,7 +177,7 @@ struct Plan {
   }
 
   void prepareFor(Project& p,const Phrase& ph,const EvolveSettings& e) {
-    prepare(p,ph,e.fill.range);
+    prepare(p,ph,e.fill.range,e.fill.extra,e.fill.rhythm);
     if (e.fill.existing) chooseExisting(p,ph,e.fill.range,e.seed,e.fill.mutation ? e.fill.extra:0);
   }
 

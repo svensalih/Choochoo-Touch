@@ -1,3 +1,15 @@
+<a id="euclid-40"></a>
+
+# Preview 40 · Euclidean Rhythm
+
+[Telefonprov med kryssrutor](docs/AMBR-Preview-40-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#euclid-40) · [Bygge](BUILD.md#euclid-40)
+
+- Åtta nya testfall i `tracker/tests/test_evolve.cpp` och `tracker/tests/test_touch_rhythm.cpp` med filtret `--test-case='*Euclid*'`. Samtliga 39 720 kontroller godkända. Omfattar exakta och anpassade placeringar, manuell rotation, återgång till Current, urval, data på tysta rader, Cycle, 1–128 steg, Duration, Recovery, tillfälliga utkast, Cancel, Apply, Ghost, Existing, Scale, Mutation, Steps, kortare cykel, skärmbredder och CCT 42/43 med ogiltiga värden. Ljudprov på värddatorn jämför renderade sampel för Freeze, Save as Phrase och Print vid olika blockstorlekar.
+- `bash tools/ambr_theory/run.sh` godkänd. Jämförelse med förstudien i JavaScript för alla 65 535 icke-tomma 16-stegsmönster med användbara slag och fria luckor. C++-motorns Auto matchar rotation, anpassning och ordningen för varje möjlig mängd extraslag. Av 425 986 mål med färre än 16 slag blev 139 763 exakta och 40 269 behöll Current. Siffrorna beskriver provmängden. Slumpmässiga musikprojekt och lyssningskvalitet har inte mätts.
+- Hela Linux-sviten med Makefile.test, C++17, O1 och 64 MiB stack godkänd med 1 841 testfall och 144 063 678 kontroller. Stretch och Beads klarade separata livslängdsprov. Samtliga åtta kontroller i scripts/test-touch-input.sh samt fyra Java-kontroller från Android-arbetsflödet godkända lokalt.
+- Lokal ARM64-APK, version 0.3.0-preview40, kod 125, minsta API 26 och mål 36. Biblioteket matchar NDK-resultatet byte för byte. apksigner godkände v2/v3 och zipalign 16 KiB. ZIP och APK kontrollerade efter uppackning. Kontrollsummor stämmer för både APK och HTML. Testlistan klarade nio rutor, anteckning och simulerad lokal lagring i Chromium med 320, 400, 591 och 1 024 bildpunkters bredd.
+- Ingen telefon eller emulator har använts. Installation, fysisk pekskärm, upplevd rytm och ljud under långa sessioner samt snabba ändringar på Android återstår.
+
 <a id="fill-steps-39"></a>
 
 # Preview 39 · Steps i Fill

@@ -6,6 +6,7 @@ struct FillStep {
 };
 static FillStep fillSteps[PHRASE_STEPS];
 static char fillHeading[48];
+static char fillGrid[32];
 
 static int fillTranspose(const Project& p) {
   const int shift=barValue(p,p.song[batchSong][batchTrack],batchBar,true);
@@ -65,6 +66,14 @@ static void openFillSteps() {
   const auto tick=e.timeAt(evolveRise(e));
   const int active=scaled ? scale.active(e,tick):plan.active(e,tick);
   const int goal=std::min<int>(e.fill.extra,scaled ? scale.count:plan.count);
+  fillGrid[0]=0;
+  if (e.fill.rhythm) {
+    const char* result=rhythmMatch(plan,scaled ? &scale:nullptr,e.fill.extra);
+    if (!goal || plan.grid.match==evolveFill::Euclid::KeptCurrent)
+      snprintf(fillGrid,sizeof(fillGrid),"%s",result);
+    else snprintf(fillGrid,sizeof(fillGrid),"%s R%d",result,int(plan.grid.turn));
+  }
+  const char* priority=e.fill.rhythm ? "Order":"Gap";
   snprintf(fillHeading,sizeof(fillHeading),"< Fill  %s  +%d/%d",
            e.bypass ? "Bypass":e.frozen ? "Frozen":"Target",active,int(e.fill.extra));
   int first=-1,gap=-1;
@@ -95,7 +104,7 @@ static void openFillSteps() {
         snprintf(line.why,sizeof(line.why),"%02d  %s from %02d",i+1,mode,src);
       }
       const int percent=e.fill.ghost ? (100*int(out.dynamics.gain)+32767)/65535:100;
-      snprintf(line.detail,sizeof(line.detail),"Gap %d/%d  %s%s %d%%",rank,goal,
+      snprintf(line.detail,sizeof(line.detail),"%s %d/%d  %s%s %d%%",priority,rank,goal,
                scaled ? (e.fill.scaleWide ? "Wide ":"Near "):"",e.fill.ghost ? "Ghost":"Level",percent);
       continue;
     }
@@ -117,7 +126,7 @@ static void openFillSteps() {
     } else reason=rank>goal ? "Outside target":"Waiting";
     if (gap<0 && blank && plan.from[i]) gap=i;
     snprintf(line.why,sizeof(line.why),"%02d  %s",i+1,reason);
-    if (rank && !e.bypass) snprintf(line.detail,sizeof(line.detail),"Gap %d  Target +%d",rank,goal);
+    if (rank && !e.bypass) snprintf(line.detail,sizeof(line.detail),"%s %d  Target +%d",priority,rank,goal);
     else if (own && row.instrument<PROJECT_MAX_INSTRUMENTS)
       snprintf(line.detail,sizeof(line.detail),"Own  Instrument %02d",int(row.instrument));
     else if (!blank) snprintf(line.detail,sizeof(line.detail),"Kept by Fill");
@@ -142,7 +151,8 @@ static const char* fillStepsText(int id,int c) {
   if (id==E::StepsPlay) return c ? "Stop":"Play";
   if (id==E::StepsRange) {
     static char range[48];
-    snprintf(range,sizeof(range),"%02d-%02d of %d%s",v.stepsTop+1,v.stepsTop+v.stepsVisible,
+    if (*fillGrid) snprintf(range,sizeof(range),"%02d-%02d  %s",v.stepsTop+1,v.stepsTop+v.stepsVisible,fillGrid);
+    else snprintf(range,sizeof(range),"%02d-%02d of %d%s",v.stepsTop+1,v.stepsTop+v.stepsVisible,
              v.stepsCount,v.stepsLimit() ? "  Scroll":"");
     return range;
   }

@@ -33,11 +33,13 @@ function cost(x) {
 for (let mask=1;mask<=65535;++mask) {
   const hits=indices.filter(i=>mask&(1<<i));
   const b=baseline(16,hits);
-  const encoded = b.rank.concat(b.from).map(i=>String.fromCharCode(i+65)).join('');
-  assert.equal(encoded,lines[mask-1]);
+  let encoded = b.rank.concat(b.from).map(i=>String.fromCharCode(i+65)).join('');
   if (!b.slots.length) ++noSlots;
   for (let extra=1;extra<=b.slots.length;++extra) {
     const x=adapt(16,hits,b.slots,extra);
+    const y=choose(16,hits,b,x);
+    encoded+=String.fromCharCode(65+x.turn)+(y.fallback?'3':x.missed?'2':'1')+
+      y.order.map(i=>String.fromCharCode(65+i)).join('');
     const final=hits.concat(x.order), k=final.length;
     assert.equal(k,hits.length+extra);
     assert.equal(new Set(final).size,k);
@@ -50,7 +52,6 @@ for (let mask=1;mask<=65535;++mask) {
     if (!losses(hits,grid(16,k))) ++fixed;
     const cmp=Math.sign(cost(final)-cost(hits.concat(b.order.slice(0,extra))));
     ++scores[Number(x.missed>0)][cmp+1];
-    const y=choose(16,hits,b,x);
     assert(gapScore(16,hits.concat(y.order))<=cost(hits.concat(b.order.slice(0,extra))));
     if (y.fallback) {
       if (!guard) console.log('First fallback. Written',row(hits),'added',extra,'base',row(y.order),'alternative',row(x.order));
@@ -65,6 +66,7 @@ for (let mask=1;mask<=65535;++mask) {
     }
     if (worse) ++anyWorse;
   }
+  assert.equal(lines[mask-1],encoded,'Fill / Euclid Auto mismatch for mask '+mask);
 }
 assert.deepEqual([cases,exact,guard,same,fixed],[425986,139763,40269,89989,43509]);
 assert.deepEqual(scores,[[18276,121487,0],[69502,176452,40269]]);

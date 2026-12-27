@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 40 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 40</span></header>
+<h1>Euclid i Evolve</h1>
+<p>Börja med <strong>01–04</strong>. Resten kan vänta. Skriv gärna i anteckningarna om något låter oväntat.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Installera <strong>AMBR-0.3.0-Preview-40.apk</strong>. Tillåt vid behov installation från filhanteraren. Öppna <strong>AMBR 0.3.0-preview40</strong> och välj din arbetsmapp. Preview 39 kan ligga kvar. Gör en kopia med Save As innan du testar ett gammalt projekt. Projekt som du sparar med Euclid kräver Preview 40 eller senare.</p>
+<p>Öppna ett nytt projekt. Använd en fras med 16 steg, utan Cycle, Swing eller Drift. Lägg ett kort ljud, till exempel en hi-hat, på <strong>01</strong>. Lämna övriga steg tomma. Välj Volume 100 och Speed 100 % utan loop, stretch, Table eller rad-FX. Låt samma fras gå runt.</p></details>
+<label><input type="checkbox"><span><b>01 · Hör utgångsläget</b>Öppna Phrase → Menu → Evolve → + Parameter → + Activity. Välj Fill om det inte redan är öppet. Välj Repeat. Dra värdet på Fill till +4 hits. Tryck på Ghost On så att det står Ghost Off. Ställ Duration på 1 Bar och Recovery på Off. Tryck Play och lyssna efter första varvet. Tryck Steps &gt;.<span>Slaget på 01 står som Own. Med Current ser du plus vid 03, 05, 09 och 13. Du hör fem slag per varv.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Jämför med Euclid</b>Gå tillbaka med &lt; Fill. Tryck Rhythm &gt; bredvid Ghost. Växla mellan Current och Euclid medan du lyssnar. Lämna Euclid valt med Rotation Auto. Öppna Steps &gt;.<span>Euclid ger en jämnare rytm. Du ser Exact R0. Nu ligger extraslagen på 05, 08, 11 och 14. Tryck på 08. Order 1/4 betyder att detta extraslag kom in först.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Vrid mönstret</b>Tryck &lt; Fill. Dra Rotation till 1. Öppna Steps och jämför. Gå tillbaka och dra längst åt vänster på reglaget för Auto.<span>Med 1 ser du Adapted R1. Det egna slaget ligger på 01 och extraslagen på 06, 09, 12 och 15. Auto återger mönstret från 02. Du ska kunna nå båda ändlägena utan att dra från skärmkanten.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Lyssna på rörelsen</b>Ställ Duration på 4 Bars och Recovery på 4 Bars. Lyssna i minst åtta takter. Under spelning kan du trycka Freeze när du bara hör några extraslag. Öppna Steps. Gå tillbaka och släpp frysningen.<span>Vid uppbyggnad kommer 08, 05, 11 och 14 in i den ordningen. På vägen tillbaka försvinner 14 först. Frozen visar läget när du frös det. Target visar slutmålet.</span></span></label>
+<h2>När du har mer tid</h2>
+<label><input type="checkbox"><span><b>05 · Spara och avbryt</b>Välj Euclid och Rotation 1. Tryck Apply. Spara sedan låten och öppna den på nytt. Öppna Evolve och tryck på namnet Fill, sedan Euclid &gt;. Ändra till Current och välj Cancel. Öppna igen.<span>Euclid och 1 finns kvar. Dina egna noter är oförändrade i Phrase.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Prova två täta slag</b>Gör en ny fras med slag på 01 och 02. Ställ Fill på +1 hit. Välj Rhythm → Euclid och Auto. Öppna Steps.<span>Kept Current betyder att vanlig Fill gav jämnare avstånd. Extraslaget hamnar på 09. Välj manuell Rotation 0 för att i stället få 07.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Byt ljudkälla</b>Använd en ny fras med olika chops på 01, 05, 09 och 13. Välj Repeat, +1 hit och Euclid med Auto. Jämför Steps före och efter att du byter till Existing. Gå tillbaka från Rhythm med &lt; Fill.<span>Det tillagda slaget ligger på 11. From kan nu peka på en annan rad. Dina fyra egna chops ligger kvar.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Begränsa med Cycle</b>Prova Cycle 7 i en fras med 16 steg. Ha ett eget slag på 01 och ett på 09. Välj Fill med +2 hits och Euclid. Öppna Steps och tryck på 09.<span>Alla extraslag ligger inom 01–07. Du ser Outside Cycle på 09. När du stänger av Cycle finns ditt slag på 09 kvar.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Gör en redigerbar kopia</b>Prova i en kopia av projektet från 05. Välj Duration 1 Bar och Recovery Off. Stäng av Freeze och Bypass. Tryck på namnet Fill för att stänga detaljerna vid behov. Välj Print to Phrase → 2 Bars. Vänta tills du kan välja Use new Phrase.<span>I kopian ligger anslagen som vanliga noter på 32 steg. Evolve är av där. Ursprunglig Phrase finns kvar under sitt tidigare nummer.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Alla exemplen använder dina egna ljud. Target visar första fulla läget. Frozen visar den frysta tidpunkten. Ingen av dem är en logg över vad som nyss hördes.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview40.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

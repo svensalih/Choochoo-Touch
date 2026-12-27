@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 42.0") == 0) {
+    if (strcmp(version, " 43.0") == 0) {
+      projectFileVersion = 43;
+    } else if (strcmp(version, " 42.0") == 0) {
       projectFileVersion = 42;
     } else if (strcmp(version, " 41.0") == 0) {
       projectFileVersion = 41;
@@ -1695,7 +1697,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
-    bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false;
+    bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false,hasRhythm=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1814,6 +1816,11 @@ static int projectLoadInternal(FILE* file, Project* project) {
                   fill.mutation=uint8_t(hits);
                   fill.returnPercent=uint8_t(sendBack);
                 }
+              }
+              if (projectFileVersion>=43) {
+                uint32_t rhythm=0;
+                if (!readUnsigned(tail,rhythm) || rhythm>=FillSettings::Manual+PHRASE_STEPS) break;
+                fill.rhythm=uint8_t(rhythm);
               }
             }
           }
@@ -1943,6 +1950,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
                               {protection[0],protection[1],protection[2],protection[3]},build};
       settings.fill=fill;
       hasFill|=settings.filling();
+      hasRhythm|=settings.filling() && settings.fill.rhythm;
       hasScale|=settings.filling() && settings.fill.scaleRange;
       hasExisting|=settings.filling() && settings.fill.existing;
       hasMutation|=settings.filling() && settings.fill.existing && settings.fill.mutation;
@@ -1966,6 +1974,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==33 && !hasWideTiming) || (projectFileVersion==38 && !hasActivity38) ||
         (projectFileVersion==39 && !hasFill) || (projectFileVersion==40 && !hasExisting) ||
         (projectFileVersion==41 && !hasMutation) || (projectFileVersion==42 && !hasScale) ||
+        (projectFileVersion==43 && !hasRhythm) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -2802,8 +2811,9 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (ph.evolve.needsActivity38() && ph.evolve.any()) { format=38; break; }
   for (const auto& ph:project->phrases)
     if (ph.evolve.filling() && ph.evolve.any()) {
-      if (ph.evolve.fill.scaleRange) { format=42; break; }
-      if (ph.evolve.fill.existing && ph.evolve.fill.mutation) format=41;
+      if (ph.evolve.fill.rhythm) { format=43; break; }
+      if (ph.evolve.fill.scaleRange) format=42;
+      else if (ph.evolve.fill.existing && ph.evolve.fill.mutation && format<41) format=41;
       else if (ph.evolve.fill.existing && format<40) format=40;
       else if (format<39) format=39;
     }
@@ -2975,6 +2985,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
             fprintf(file," %u",unsigned(f.mutation));
             if (f.mutation) fprintf(file," %u %u",unsigned(f.every),unsigned(f.returnPercent));
           }
+          if (format>=43) fprintf(file," %u",unsigned(f.rhythm));
         }
       }
       if (format>=26) fprintf(file," %u",unsigned(e.startMs));

@@ -83,6 +83,16 @@ int main() {
     // Each line corresponds to one nonempty mask, low bit = first step.
     for (int i = 0; i < 16; ++i) std::putchar('A' + plan.rank[i]);
     for (int i = 0; i < 16; ++i) std::putchar('A' + plan.from[i]);
+    // Include the actual Auto rotation, adaptation and full active prefix
+    // for comparison with the independent pre-study model.
+    const int gaps=plan.count;
+    for (int extra=1;extra<=gaps;++extra) {
+      plan.prepare(*p,ph,all,extra,FillSettings::Auto);
+      std::putchar('A'+plan.grid.turn);
+      std::putchar('0'+plan.grid.match);
+      for (int rank=1;rank<=extra;++rank)
+        for (int i=0;i<16;++i) if (plan.rank[i]==rank) std::putchar('A'+i);
+    }
     std::putchar('\n');
   }
 }

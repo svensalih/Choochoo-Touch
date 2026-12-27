@@ -3425,3 +3425,135 @@ TEST_CASE_FIXTURE(ExistingEditor,"Fill Steps scrolls 128 steps without changing 
 }
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Euclid touch previews the exact grid, manual turns and Current without committing") {
+  for (int i:{4,8,12}) ph.rows[i]=ph.rows[1];
+  auto original=ph;
+  open();fill();
+  rhythmControl(E::Activity).set(4);
+  const auto current=hear().phrase.evolve;
+  REQUIRE(current.fill.rhythm==0);
+  CHECK(std::string(activityText(E::Ghost,1))=="Rhythm >");
+  tap(E::Ghost,1);
+  CHECK_FALSE(rhythmDirty);
+  CHECK(activityFocus(E::RhythmMode,0));
+  CHECK(evolvePanel.rowFor(E::Rotation)<0);
+  tap(E::RhythmMode,1);
+  CHECK(hear().phrase.evolve.fill.rhythm==1);
+  CHECK(std::string(activityText(E::Rotation,0))=="Rotation  Auto 0");
+  CHECK(std::string(activityText(E::RhythmResult,0))=="5 of 16  Exact");
+  tap(E::Progress,1);
+  CHECK(std::string(fillGrid)=="Exact R0");
+  for (int i=0;i<16;++i) CHECK(fillSteps[i].extra==bool(i && (i*5)%16<5));
+  CHECK(std::string(fillSteps[7].from)=="01");
+  CHECK(std::string(fillSteps[7].detail).find("Order 1/4")==0);
+  tap(E::StepsBack);
+  CHECK(evolvePanel.rhythmOpen);
+  rhythmControl(E::Rotation).set(1);
+  CHECK(hear().phrase.evolve.fill.rhythm==3);
+  tap(E::Progress,1);
+  CHECK(std::string(fillGrid)=="Adapted R1");
+  for (int i:{8,5,11,14}) CHECK(fillSteps[i].extra);
+  CHECK_FALSE(fillSteps[0].extra);
+  tap(E::StepsBack);
+  tap(E::RhythmMode,0);
+  CHECK(hear().phrase.evolve.fill==current.fill);
+  tap(E::RhythmMode,1);
+  rhythmControl(E::Activity).set(2);
+  const auto after=hear().phrase.evolve;
+  evolveFill::Plan same;
+  same.prepareFor(p,ph,after);
+  CHECK(!std::memcmp(batch.repeatPlan.rank,same.rank,sizeof(same.rank)));
+  tap(E::Transport,2);
+  CHECK(!commits);
+  CHECK(!std::memcmp(&original,&ph,sizeof(ph)));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Euclid touch keeps existing donors, Ghost, Scale, Mutation, Steps and footer reachable") {
+  p.instruments[0].chip.sample.rootMidi=45;
+  p.grooveSettings.pitchKey={9,EvolveKey::Minor,0};
+  open();fill();tap(E::FillSource,1);
+  rhythmControl(E::Activity).set(1);
+  tap(E::Ghost,1);tap(E::RhythmMode,1);
+  CHECK(std::string(activityText(E::RhythmResult,0))=="5 of 16  Adapted");
+  tap(E::Progress,1);
+  CHECK(fillSteps[10].extra);
+  CHECK(std::string(fillSteps[10].from)!="09");
+  tap(E::StepsBack);
+  tap(E::RhythmBack);
+  REQUIRE(batch.ghostNotes);
+  CHECK(std::string(activityText(E::Ghost,1))=="Euclid >");
+  tap(E::Mutation);
+  CHECK(evolvePanel.mutationOpen);
+  tap(E::MutationBack);
+  tap(E::Ghost,1);
+  tap(E::FillSource,2);
+  CHECK_FALSE(evolvePanel.rhythmOpen);
+  tap(E::ScaleBack);
+  CHECK(batch.scaling());
+  tap(E::Ghost,1);
+  tap(E::Progress,1);
+  CHECK(fillSteps[10].extra);
+  tap(E::StepsBack);
+  for (bool frozen:{false,true}) for (bool detail:{false,true}) {
+    batch.evolveFrozen=frozen;
+    batch.evolveFrozenTick=frozen ? 96:0;
+    evolvePanel.rhythmOpen=detail;
+    layoutEvolve();
+    REQUIRE(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    CHECK(evolvePanel.rowFor(E::Apply)>=0);
+    CHECK(evolvePanel.rowFor(E::Progress)>=0);
+    CHECK(evolvePanel.rowFor(E::Switches)>=0);
+    if (frozen) CHECK(evolvePanel.rowFor(E::Save)>=0);
+  }
+  tap(E::Apply);
+  REQUIRE(ph.evolve.fill.rhythm==1);
+  CHECK(commits==1);
+  open();details();
+  CHECK(originalBatch());
+  tap(E::Ghost,1);
+  rhythmControl(E::Rotation).set(0);
+  CHECK_FALSE(originalBatch());
+  tap(E::Transport,2);
+  CHECK(ph.evolve.fill.rhythm==1);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Euclid touch reaches both edges of the rail, wraps to Cycle and removes cleanly") {
+  ph.length=128;
+  open();fill();
+  for (int w:{320,390,591,1080}) {
+    Surface panel{w,2*w,Page::batch};
+    int row=evolvePanel.rowFor(E::Ghost);
+    REQUIRE(row>=0);
+    REQUIRE(evolvePanel.columns(row)==2);
+    CHECK(panel.hit(3*w/4,panel.y(row)+1)==100+8*row+1);
+    tap(E::Ghost,1);
+    tap(E::RhythmMode,1);
+    const auto rail=waveArea(w);
+    bool dragging=false;
+    for (int x:{rail.left+rail.width-1,rail.left}) {
+      REQUIRE(adjustEvolve(evolvePanel.rowFor(E::Rotation),x,x,w,2*w,true,dragging));
+      CHECK(batch.rotation==(x==rail.left ? -1:127));
+    }
+    tap(E::RhythmBack);
+  }
+  tap(E::Ghost,1);
+  rhythmControl(E::Rotation).set(127);
+  tap(E::Apply);
+  CHECK(ph.evolve.fill.rhythm==129);
+  ph.cycle=7;
+  open();details();tap(E::Ghost,1);
+  CHECK(rhythmControl(E::Rotation).value()==1);
+  CHECK(batch.repeatPlan.grid.turn==1);
+  CHECK(hear().phrase.evolve.fill.rhythm==129);
+  tap(E::FillSource,3);
+  CHECK_FALSE(batch.euclid);
+  CHECK_FALSE(evolvePanel.rhythmOpen);
+  tap(E::Apply);
+  CHECK_FALSE(ph.evolve.filling());
+  CHECK(ph.evolve.fill.rhythm==0);
+}
+}
+}

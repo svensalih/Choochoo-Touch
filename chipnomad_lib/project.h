@@ -554,11 +554,15 @@ struct FillSettings {
   uint8_t mutation,every,returnPercent;
   // Scale keeps the Repeat source and chooses an interval separately.
   uint8_t scaleRange,scaleWide,scaleRelative; // 0 (off) or 2, 5, 7, 12 semitones
+  // CCT 43. Zero retains Current and its exact gap ordering.
+  enum : uint8_t { Current=0, Auto=1, Manual=2 };
+  uint8_t rhythm; // Auto or Manual + zero-based rotation (0..127)
   static bool validRange(int n) { return n==2 || n==5 || n==7 || n==12; }
   bool operator==(const FillSettings& b) const {
     return range==b.range && extra==b.extra && ghost==b.ghost && low==b.low && high==b.high &&
            existing==b.existing && mutation==b.mutation && every==b.every && returnPercent==b.returnPercent &&
-           scaleRange==b.scaleRange && scaleWide==b.scaleWide && scaleRelative==b.scaleRelative;
+           scaleRange==b.scaleRange && scaleWide==b.scaleWide && scaleRelative==b.scaleRelative &&
+           rhythm==b.rhythm;
   }
 };
 

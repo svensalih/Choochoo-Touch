@@ -13,6 +13,7 @@ static EvolveGroup protectGroup;
 static int batchSong=-1,batchBar=-1;
 static int batchPhrase=-1, batchInstrument=-1;
 static void layoutEvolve();
+static int fillTranspose(const Project& p);
 static int eqFirst,eqNotes;
 static void loadBatchEQ() {
   auto& p=chipnomadState->project;
@@ -208,7 +209,11 @@ static void openBatch(int op,bool single=false) {
 struct RhythmControl {
   int* field=nullptr;
   int low=0,high=0,step=1;
-  int value() const { return std::clamp(*field,low,high); }
+  int value() const {
+    // A shorter Cycle wraps a saved rotation without rewriting it.
+    if (field==&batch.rotation && *field>=0) return *field%batch.fillSpan;
+    return std::clamp(*field,low,high);
+  }
   // Quadratic travel gives finer resolution near zero. The same transform
   // is used by the thumb and by taps, including both endpoints.
   bool pitch() const { return field==&batch.evolvePitch; }
@@ -239,6 +244,7 @@ struct RhythmControl {
     }
     if (field==&batch.driftAmount && *field!=v) batch.driftAlternate=-1;
     if (field==&batch.evolveTiming && *field!=v) batch.timingAlternate=-1;
+    const bool changed=*field!=v;
     *field=v;
     if (driftMenu) batch.driftBypass=false;
     if (evolveMenu) {
@@ -251,10 +257,17 @@ struct RhythmControl {
       if (finish && field==&batch.evolveVelocity && !v) batch.evolveMode=EvolveSettings::Rotate;
       if (field==&batch.ghostLow) batch.ghostHigh=std::max(v,batch.ghostHigh);
       if (field==&batch.ghostHigh) batch.ghostLow=std::min(v,batch.ghostLow);
+      if (changed && batch.euclid && (field==&batch.rotation || field==&batch.fillExtra)) {
+        auto& p=chipnomadState->project;
+        batch.prepareFill(p,p.phrases[batchPhrase]);
+        if (batch.scaling()) batch.refreshScale(p,batchPhrase,batchTrack,fillTranspose(p));
+      }
       if (finish && field==&batch.fillExtra && batch.canMutate() && batch.mutationCount())
         batch.mutationHits=std::min(batch.mutationHits,batch.mutationCount());
       if (finish && (field==&batch.evolveActivity || field==&batch.fillExtra) && !v) {
         batch.fillMode=batch.fillExisting=batch.fillScale=false;
+        batch.euclid=false;
+        batch.rotation=-1;
         batch.scaleRange=5;batch.scaleRelative=batch.scaleWide=false;
         batch.fillExtra=batch.evolveActivity=batch.mutationHits=0;
         batch.mutationSpeed=1;
@@ -304,6 +317,7 @@ static RhythmControl rhythmControl(int r) {
     if (r==EvolvePanel::MutationReturn) return {&batch.mutationReturn,0,4};
     if (r==EvolvePanel::GhostLow) return {&batch.ghostLow,1,99};
     if (r==EvolvePanel::GhostHigh) return {&batch.ghostHigh,1,99};
+    if (r==EvolvePanel::Rotation && batch.euclid) return {&batch.rotation,-1,batch.fillSpan-1};
     if (r==EvolvePanel::Activity && batch.filling())
       return {&batch.fillExtra,0,std::max(1,batch.fillPlan.count)};
     if (!shown && batch.onlySampleControls() && ((r==3 && !batch.evolveVelocity && !batch.evolveVelocityHits) ||
@@ -410,6 +424,7 @@ static void layoutEvolve() {
     batch.refreshScale(p,batchPhrase,batchTrack,fillTranspose(p));
   }
   if (!showActivity || !batch.scaling()) panel.scaleOpen=false;
+  if (!showActivity || !batch.filling() || panel.scaleOpen) panel.rhythmOpen=false;
   if (!showActivity || !batch.filling() || !batch.canMutate() || !batch.mutationHits)
     panel.mutationOpen=false;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
@@ -446,6 +461,13 @@ static void layoutEvolve() {
     }
     if (id==E::Memory && !batch.evolveFrozen) panel.append(E::Healing);
     if (id==E::Activity) {
+      if (panel.rhythmOpen) {
+        panel.append(E::RhythmBack);
+        panel.append(E::RhythmMode);
+        if (batch.euclid) panel.append(E::Rotation);
+        panel.append(E::RhythmResult);
+        return;
+      }
       if (panel.mutationOpen) {
         panel.append(E::MutationBack);
         if (batch.mutationCount()) {

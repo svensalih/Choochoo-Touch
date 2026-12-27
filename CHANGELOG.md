@@ -1,3 +1,9 @@
+## 0.3.0 Preview 40 · Euclidean Rhythm i Evolve
+
+- **Fill → Rhythm → Euclid** fördelar extraslag över frasen eller Cycle. Auto söker bästa rotation utifrån dina egna slag. Dra Rotation för en egen förskjutning. Current är grundinställningen.
+- Steps visar ordning, vald rotation och eventuell anpassning. Samma plan styr uppbyggnad, återhämtning, fryst läge och redigerbara kopior.
+- CCT 43 används för sparade Euclid-inställningar. Äldre projekt behåller sitt beteende. [Guide](docs/AMBR_EVOLVE.md#euclid-40) · [Testlista](docs/AMBR-Preview-40-Testlista.html) · [Bygge](BUILD.md#euclid-40).
+
 ## 0.3.0 Preview 39 · Steps i Evolve
 
 - Tryck på **Steps >** i Fill för att se egna steg, tillagda slag och vilken rad som levererar ljudet vid Target eller Frozen. Tryck på en rad för att läsa om källa, turordning och nivå. Scale visar ton eller relativt intervall.

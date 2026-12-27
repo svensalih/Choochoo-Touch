@@ -131,6 +131,20 @@ static const char* scaleStatus() {
   }
   return buf;
 }
+// Describe the peak, not the changing number of sounding hits. Scale
+// can drop an anchor in this occurrence, compacting the remaining ranks.
+static const char* rhythmMatch(const evolveFill::Plan& plan,const evolveFill::ScalePlan* scale,int extra) {
+  using G=evolveFill::Euclid;
+  if (!plan.count) return "No gaps";
+  if (scale) {
+    if (!scale->count) return "No pitches";
+    for (int i=0;i<PHRASE_STEPS;++i)
+      if (plan.rank[i] && plan.rank[i]<=extra && !scale->slots[i].rank) return "Adapted";
+  }
+  if (plan.grid.match==G::KeptCurrent) return "Kept Current";
+  return plan.grid.match==G::Exact ? "Exact":"Adapted";
+}
+
 static bool activityFocus(int id,int c) {
   using E=EvolvePanel;
   if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
@@ -138,7 +152,8 @@ static bool activityFocus(int id,int c) {
   if (id==E::ScaleRange) return batch.scaleRange==scaleRanges[c];
   if (id==E::ScaleMotion) return c==2 ? batch.scaleRelative:c==int(batch.scaleWide);
   if (id==E::Mutation) return batch.mutationHits!=0;
-  if (id==E::Ghost) return batch.ghostNotes;
+  if (id==E::Ghost) return c ? batch.euclid:batch.ghostNotes;
+  if (id==E::RhythmMode) return c==int(batch.euclid);
   if (id==E::ActivityModes) return batch.activityOrder()==c+EvolveSettings::RestRandom;
   if (id<E::ProtectGrid || id>E::ProtectLast) return false;
   const int i=evolvePanel.protectRow(id,c);
@@ -169,7 +184,24 @@ static const char* activityText(int id,int c) {
       "Back 1 in 3 turns","Back 3 in 7 turns","Back 1 in 2 turns"};
     return home[batch.mutationReturn];
   }
-  if (id==E::Ghost) return batch.ghostNotes ? "Ghost Notes  On":"Ghost Notes  Off";
+  if (id==E::Ghost) return c ? (batch.euclid ? "Euclid >":"Rhythm >"):
+      (batch.ghostNotes ? "Ghost On":"Ghost Off");
+  if (id==E::RhythmBack) return "< Fill   Rhythm";
+  if (id==E::RhythmMode) return c ? "Euclid":"Current";
+  if (id==E::Rotation) {
+    if (batch.rotation>=0) return number("Rotation  %d",batch.rotation%batch.fillSpan);
+    if (batch.repeatPlan.grid.match==evolveFill::Euclid::KeptCurrent || !batch.fillGoal())
+      return "Rotation  Auto";
+    return number("Rotation  Auto %d",int(batch.repeatPlan.grid.turn));
+  }
+  if (id==E::RhythmResult) {
+    const auto& plan=batch.repeatPlan;
+    if (batch.euclid)
+      snprintf(buf,sizeof(buf),"%d of %d  %s",plan.sources+batch.fillGoal(),batch.fillSpan,
+               rhythmMatch(plan,batch.scaling() ? &batch.scalePlan:nullptr,batch.fillExtra));
+    else snprintf(buf,sizeof(buf),"%d + %d = %d hits",plan.sources,batch.fillGoal(),plan.sources+batch.fillGoal());
+    return buf;
+  }
   if (id==E::GhostLow) return number("Low  %d %%",batch.ghostLow);
   if (id==E::GhostHigh) return number("High  %d %%",batch.ghostHigh);
   if (id==E::ActivityDirection) {
@@ -209,6 +241,19 @@ static const char* activityText(int id,int c) {
 static void activityTap(int id,int c) {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
+  if (id==E::RhythmBack || (id==E::Ghost && c)) {
+    panel.rhythmOpen=id==E::Ghost;
+    return;
+  }
+  if (id==E::RhythmMode) {
+    if (batch.euclid==bool(c)) return;
+    batch.euclid=c!=0;
+    auto& p=chipnomadState->project;
+    batch.prepareFill(p,p.phrases[batchPhrase]);
+    batch.evolveBypass=false;
+    rhythmDirty=true;
+    return;
+  }
   if (id==E::Mutation) {
     panel.mutationOpen=true;
     if (batch.mutationHits) return;
