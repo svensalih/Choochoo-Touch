@@ -1,3 +1,8 @@
+## Analys inför 0.3.0 Preview 38a
+
+- Separat [stabiliseringsanalys](docs/AMBR_STABILITY_PREVIEW38.md) av Preview 38 och nya Linuxprov för Print, timing, gester, täta anslag, Cancel och ljudbelastning med åtta spår.
+- Dokumenterade gränsfall och föreslagen ordning för rättningar. App, ljudmotor, projektformat, versionskod och publicerad APK är oförändrade.
+
 ## 0.3.0 Preview 38 · Step Editor
 
 - Phrase visar riktning och storlek på notförskjutningar med en punkt under noten. Dra i sidled för att ändra timing. Ett lodrätt drag behåller scrollningen.

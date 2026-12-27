@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 38 · Separat testgren
 
+## Inför 38a · Analys klar, rättningar föreslagna
+
+[Stabiliseringsanalys](docs/AMBR_STABILITY_PREVIEW38.md) · [Mätvärden](tools/ambr_stability/preview38_analysis.txt) · [Prov](TESTING.md#study38)
+
+- Prioritera stora tidshopp vid redigering efter Print och oavsiktliga ändringar vid scrollning. Stäm av millisekunder, ticks och Mixed mot uppspelningen.
+- Undvik full projektuppdatering när inga värden ändrats och ingen förhandslyssning väntar. Mät igen med åtta spår. Avvakta med ändringar i motorns hantering av täta slag.
+- Nästa föreslagna arbete är en separat rättningsomgång på Extra High efter godkännande. Telefonprov kvarstår. Ingen ny appversion är släppt.
+
 ## Preview 38 · Step Editor
 
 [Spelguide](docs/AMBR_EVOLVE.md#step-38) · [Bygge](BUILD.md) · [Testlista](docs/AMBR-Preview-38-Testlista.html)

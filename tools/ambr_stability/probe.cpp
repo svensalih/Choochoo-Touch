@@ -644,6 +644,8 @@ void dragStudy() {
 #include "velocity_check.inc"
 } // namespace
 
+#include "preview38_check.inc"
+
 int main(int argc,char** argv) {
   std::setvbuf(stdout,nullptr,_IOLBF,0);
   bool ok=true;
@@ -660,6 +662,10 @@ int main(int argc,char** argv) {
   }
   if (argc==2 && !std::strcmp(argv[1],"drag25")) {
     timing25(256,true,true,120,true);
+    return 0;
+  }
+  if (argc==2 && !std::strcmp(argv[1],"review38")) {
+    touch::study38::run();
     return 0;
   }
   if (argc==2 && !std::strcmp(argv[1],"review31")) {

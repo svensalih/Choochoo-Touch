@@ -1,0 +1,176 @@
+Preview 38 / 972750b23ce7dd7e0d9788bff0481f74d99d7390 / Linux x86_64 / GCC 14.2.0
+Makefile.test full suite. Shared engine objects from audit.mk -O2, remaining targets at Makefile.test defaults.
+Stretch lifetime passed: 32 create/reinitialize/destroy cycles, zero retained allocation bytes
+Beads lifetime passed: 897032 bytes/instance; 0 unused, 18 simultaneous; 300 concurrent edits; zero audio new/delete calls; zero retained instances
+[doctest] test cases:      1823 |      1823 passed | 0 failed | 0 skipped
+[doctest] assertions: 144022997 | 144022997 passed | 0 failed |
+[doctest] Status: SUCCESS!
+review38 -O2. Raw diagnostic observations. Identical functional section repeated in each run.
+
+Run 1
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=250000 back_us=250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=750000 swipe_us=250000 back_us=250000 reenter_ok=0
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+bend width=320 first_dx=10 final_dy=-213 scroll=0 writes=1 offset_us=20300
+bend width=360 first_dx=12 final_dy=-240 scroll=0 writes=1 offset_us=20800
+bend width=720 first_dx=24 final_dy=-480 scroll=0 writes=1 offset_us=20800
+bend width=1080 first_dx=36 final_dy=-720 scroll=0 writes=1 offset_us=20800
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+0 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=+0 ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=10
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+no-op refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=4.878 queue_rejected=0
+ rss_KiB_start/peak/end=151576/151588/151588 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=234.5 p95=312.3 p99=461.6 max=30095.8 over=2
+ cpu_phrase n=2940 us p50=268.1 p95=365.2 p99=550.8 max=4446.0 over=0
+ cpu_project n=60 us p50=900.9 p95=3084.5 p99=3248.0 max=3805.3 over=0
+ producer_phrase n=3600 us p50=1.2 p95=2.2 p99=5.4 max=376.9 over=0
+ producer_project n=60 us p50=966.3 p95=2219.2 p99=20313.2 max=21816.4 over=3
+ elapsed_all n=22500 us p50=240.6 p95=325.7 p99=517.9 max=35844.8 over=2
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.344 queue_rejected=0
+ rss_KiB_start/peak/end=152828/152828/152828 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=117.9 p95=190.5 p99=335.6 max=15477.1 over=6
+ cpu_phrase n=1476 us p50=181.6 p95=271.3 p99=676.7 max=6257.9 over=4
+ cpu_project n=30 us p50=938.6 p95=1421.7 p99=1594.4 max=2426.2 over=0
+ producer_phrase n=1800 us p50=1.2 p95=2.6 p99=5.4 max=213.8 over=0
+ producer_project n=30 us p50=1069.3 p95=2283.9 p99=3478.6 max=19458.4 over=1
+ elapsed_all n=22500 us p50=118.0 p95=205.7 p99=362.5 max=15474.6 over=10
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.200 queue_rejected=0
+ rss_KiB_start/peak/end=152836/152836/152836 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=485.2 p95=670.0 p99=1306.5 max=19993.5 over=1
+ cpu_phrase n=1443 us p50=535.3 p95=861.6 p99=2035.6 max=10219.5 over=0
+ cpu_project n=30 us p50=1273.1 p95=3249.4 p99=3720.5 max=4325.7 over=0
+ producer_phrase n=1800 us p50=1.2 p95=2.5 p99=5.4 max=83.2 over=0
+ producer_project n=30 us p50=1048.7 p95=2917.3 p99=21650.5 max=28856.7 over=2
+ elapsed_all n=5625 us p50=501.2 p95=739.4 p99=1708.7 max=20852.0 over=1
+
+Run 2
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=250000 back_us=250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=750000 swipe_us=250000 back_us=250000 reenter_ok=0
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+bend width=320 first_dx=10 final_dy=-213 scroll=0 writes=1 offset_us=20300
+bend width=360 first_dx=12 final_dy=-240 scroll=0 writes=1 offset_us=20800
+bend width=720 first_dx=24 final_dy=-480 scroll=0 writes=1 offset_us=20800
+bend width=1080 first_dx=36 final_dy=-720 scroll=0 writes=1 offset_us=20800
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+0 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=+0 ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=10
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+no-op refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=5.044 queue_rejected=0
+ rss_KiB_start/peak/end=151616/151628/151628 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=236.2 p95=342.9 p99=536.1 max=26826.2 over=3
+ cpu_phrase n=2940 us p50=270.7 p95=385.1 p99=546.0 max=7691.1 over=1
+ cpu_project n=60 us p50=937.0 p95=1437.8 p99=3029.1 max=4781.2 over=0
+ producer_phrase n=3600 us p50=1.2 p95=2.3 p99=5.8 max=322.2 over=0
+ producer_project n=60 us p50=1012.9 p95=4593.8 p99=23308.1 max=30239.0 over=3
+ elapsed_all n=22500 us p50=243.7 p95=352.7 p99=623.4 max=28389.0 over=4
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.771 queue_rejected=0
+ rss_KiB_start/peak/end=152868/152868/152868 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=118.0 p95=212.9 p99=549.3 max=27543.6 over=23
+ cpu_phrase n=1476 us p50=187.2 p95=308.8 p99=1009.0 max=3247.3 over=4
+ cpu_project n=30 us p50=1020.5 p95=2957.9 p99=3666.7 max=7552.6 over=4
+ producer_phrase n=1800 us p50=1.4 p95=3.1 p99=6.2 max=229.3 over=0
+ producer_project n=30 us p50=1098.6 p95=2213.4 p99=21180.7 max=21986.4 over=2
+ elapsed_all n=22500 us p50=118.2 p95=228.3 p99=681.5 max=32976.8 over=32
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.055 queue_rejected=0
+ rss_KiB_start/peak/end=152876/152876/152876 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=483.3 p95=650.9 p99=1099.5 max=32418.5 over=1
+ cpu_phrase n=1443 us p50=530.5 p95=698.7 p99=985.1 max=2543.8 over=0
+ cpu_project n=30 us p50=1298.3 p95=1703.1 p99=1991.9 max=3876.7 over=0
+ producer_phrase n=1800 us p50=1.3 p95=2.5 p99=5.5 max=147.9 over=0
+ producer_project n=30 us p50=1069.0 p95=1739.0 p99=1868.0 max=22120.5 over=1
+ elapsed_all n=5625 us p50=500.0 p95=679.6 p99=1280.4 max=39535.7 over=1
+
+Run 3
+project_bytes=12304992 age_bytes=2105616
+sizes phrase=11024 row=72 StepEditor=11184
+print row=119 beat_index=4 stored_us=-187500 swipe_us=-212500 back_us=-187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=-375000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=-750000 swipe_us=-250000 back_us=-250000 reenter_ok=0
+print row=119 beat_index=4 stored_us=187500 swipe_us=212500 back_us=187500 reenter_ok=1
+print row=119 beat_index=5 stored_us=375000 swipe_us=250000 back_us=250000 reenter_ok=0
+print row=119 beat_index=6 stored_us=750000 swipe_us=250000 back_us=250000 reenter_ok=0
+Print save/reload 6 x 128 offsets match
+groove ticks=6 block=117 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=117 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=117 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=6 block=250 base_frame=9000 minus62.5ms=-500 plus62.5ms=500 plus2ticks=500
+groove ticks=5 block=250 base_frame=7500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+groove ticks=7 block=250 base_frame=10500 minus62.5ms=0 plus62.5ms=0 plus2ticks=500
+bend width=320 first_dx=10 final_dy=-213 scroll=0 writes=1 offset_us=20300
+bend width=360 first_dx=12 final_dy=-240 scroll=0 writes=1 offset_us=20800
+bend width=720 first_dx=24 final_dy=-480 scroll=0 writes=1 offset_us=20800
+bend width=1080 first_dx=36 final_dy=-720 scroll=0 writes=1 offset_us=20800
+vertical/diagonal controls=8 no edits; cancelled swipes=4; intentional=4
+units original=+125 ms ticks=+0 ticks actual_us=125000 cancel_us=125000
+mixed before=Mixed ms ticks=+0 ticks after_Set_0_us=0,0 cancel_us=125000,-62500
+tools_no_edits=10 refresh_requests=10
+pair block=117 intended=10200,10420 count=2 actual= 10200 10420
+pair block=117 intended=10320,10420 count=2 actual= 10320 10500
+pair block=250 intended=10200,10420 count=2 actual= 10200 10420
+pair block=250 intended=10320,10420 count=2 actual= 10320 10500
+cancel_frame=8000 original=9000,33000 heard= 9000 33000
+cancel_frame=9500 original=9000,33000 heard= 10000 33000
+no-op refreshes=40 changed_pcm=0/1920000 max_delta=0 status_differences=0
+stress block=256 sec=120 dense=0 budget_us=5333.33 render_CPU_pct_one_core=4.910 queue_rejected=0
+ rss_KiB_start/peak/end=151464/151476/151476 alloc/free=0/0 peak=0.06446 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=19500 us p50=235.1 p95=319.4 p99=529.8 max=8017.4 over=3
+ cpu_phrase n=2940 us p50=268.5 p95=368.3 p99=639.4 max=3359.2 over=0
+ cpu_project n=60 us p50=948.3 p95=1252.1 p99=3545.9 max=3736.5 over=0
+ producer_phrase n=3600 us p50=1.1 p95=2.2 p99=5.8 max=283.7 over=0
+ producer_project n=60 us p50=1138.8 p95=3475.3 p99=16895.7 max=28443.0 over=2
+ elapsed_all n=22500 us p50=241.0 p95=333.9 p99=614.7 max=14201.8 over=3
+stress block=128 sec=60 dense=1 budget_us=2666.67 render_CPU_pct_one_core=5.299 queue_rejected=0
+ rss_KiB_start/peak/end=152716/152716/152716 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=20994 us p50=118.2 p95=186.1 p99=280.5 max=28071.0 over=4
+ cpu_phrase n=1476 us p50=182.3 p95=286.5 p99=460.9 max=9754.5 over=1
+ cpu_project n=30 us p50=1021.4 p95=1324.3 p99=2825.6 max=3650.2 over=2
+ producer_phrase n=1800 us p50=1.2 p95=2.2 p99=5.6 max=274.0 over=0
+ producer_project n=30 us p50=1696.8 p95=3400.5 p99=29015.5 max=35083.7 over=2
+ elapsed_all n=22500 us p50=118.6 p95=204.1 p99=321.0 max=37693.8 over=7
+stress block=512 sec=60 dense=1 budget_us=10666.67 render_CPU_pct_one_core=5.365 queue_rejected=0
+ rss_KiB_start/peak/end=152724/152724/152724 alloc/free=0/0 peak=0.10286 age/evolve/memory_mask=ff/ff/ff
+ cpu_other n=4152 us p50=482.3 p95=684.7 p99=2442.2 max=39269.9 over=2
+ cpu_phrase n=1443 us p50=533.1 p95=824.0 p99=2573.6 max=11542.2 over=1
+ cpu_project n=30 us p50=1301.6 p95=1741.5 p99=3305.5 max=4502.5 over=0
+ producer_phrase n=1800 us p50=1.2 p95=2.6 p99=5.8 max=390.8 over=0
+ producer_project n=30 us p50=1691.9 p95=5507.3 p99=21300.4 max=28098.8 over=2
+ elapsed_all n=5625 us p50=499.9 p95=738.9 p99=2519.3 max=43379.8 over=3

@@ -1,3 +1,13 @@
+<a id="study38"></a>
+
+# Stabiliseringsanalys inför 38a
+
+[Analys och testmatris](docs/AMBR_STABILITY_PREVIEW38.md) · [Mätvärden för tre körningar](tools/ambr_stability/preview38_analysis.txt) · [Källkod för provet](tools/ambr_stability/preview38_check.inc)
+
+- Appkod från 972750b2. Hela Linuxsviten med 1 823 fall och 144 022 997 kontroller godkänd, inklusive de tre fall som tillkom efter tidigare helkörning. Separata livslängdsprov för Stretch och Beads godkända.
+- I en tillfällig kopia med CLAP-huvudfiler, kör `ulimit -s 65536`, sedan `make -C tracker -j3 -f ../tools/ambr_stability/audit.mk 'CFLAGS=-std=c++17 -O2 -g0 -DTEST -DTEST_PORTMASTER_INPUT' 'LDFLAGS=-lm -pthread -s' audit` och `make -C tracker -j3 -f Makefile.test`. Den andra byggningen återanvänder motorns optimerade objekt. En första byggstart i källarkivet saknade CLAP. Den lokala kopian av submodulens include-katalog lades till.
+- De nya mätningarna kördes separat tre gånger med motsvarande optimerade objekt efter helkörningen. `bash tools/ambr_stability/run.sh review38` skapar en isolerad byggkatalog. Körningen skriver ut observationer även för kända problem. De ingår inte i antalet godkända testfall. Android och hörbara störningar på fysisk enhet återstår att kontrollera.
+
 <a id="step-38"></a>
 
 # Preview 38 · Step Editor

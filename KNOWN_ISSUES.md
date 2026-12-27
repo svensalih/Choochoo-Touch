@@ -1,3 +1,10 @@
+## Preview 38 · Reproducerade i stabiliseringsanalysen
+
+- Vid 80 BPM kan en liten sidodragning i en utskriven not på ±375 eller ±750 ms tvinga värdet till ±250 ms. Undvik att dra dessa noter före rättning. Använd Menu → Undo vid oavsiktlig ändring.
+- En kort inledande sidoförflyttning kan låsa en scrollgest på noten till timingredigering. Scrolla gärna i Instr eller Volume.
+- Noll ticks kan dölja förskjutningar i ms även vid flerval. Enbart visningsbyte bevarar värdet. I ett groove med fem eller sju ticks per steg gav en ändring i ms ingen hörbar förskjutning i provet. Hela ticks fungerade.
+- [Resultat, avgränsningar och råd](docs/AMBR_STABILITY_PREVIEW38.md). Rättningarna är ännu inte genomförda.
+
 ## Preview 38 · Step Editor
 
 - Visningen avser notens egna ticks, finjustering och i normalvyn den beräknade Evolve-rörelsen. Det är ingen mätning av faktisk ljudutgång. Swing, Drift, tillfälliga uppspelningsgränser och kollisioner på ett enstämmigt spår kan påverka vad som hörs. Evolve kan fortsätta modulera grundvärdena under redigering.
