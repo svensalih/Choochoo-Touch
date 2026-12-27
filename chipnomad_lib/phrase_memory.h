@@ -173,14 +173,14 @@ class PhraseMemory {
       }
     }
   }
-  void reconcile(const Project& before,const Project& next,int auditionId,const PlaybackState& playback) {
+  void reconcile(const Project& before,const Project& next,int auditionId,const PlaybackState& playback,int applied=-1) {
     if (auditionId>=0) audition(auditionId,before.phrases[auditionId],next.phrases[auditionId],playback);
     for (int id=0;id<PROJECT_MAX_PHRASES;++id) {
       if (id==auditionId) continue;
       const auto& a=before.phrases[id].evolve;
       const auto& b=next.phrases[id].evolve;
       if (!a.memory && !b.memory && id!=preview) continue;
-      const bool cancel=id==preview && same(original,b);
+      const bool cancel=id==preview && id!=applied && same(original,b);
       auto& h=handoff[id];
       if (!cancel) {
         if (id==preview) h=trialHandoff;

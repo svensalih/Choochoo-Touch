@@ -1,3 +1,13 @@
+<a id="preview-36a"></a>
+
+# Preview 36a · Evolve
+
+[Guide](docs/AMBR_EVOLVE.md#evolve-36a) · [Reproduktion och tidigare mätningar](#evolve-review36)
+
+Tolv riktade prov av redigering och ljudmotor godkändes på Linux. Bland dem finns sju nya fall som omfattar flera Freeze och Unfreeze i samma redigering, Apply, avbruten redigering, spår som tillfälligt byter fras, Stop och Play, Memory, spelarens undantag för ärvda noter, Protect, Cycle samt Pitch vid spårbyte. Kör om med kommandona för review36 nedan.
+
+Telefonprov återstår. Använd en kopia av ett eget projekt och följ [kontrollpunkterna i analysen](docs/AMBR_STABILITY_PREVIEW36.md#när-du-har-tid-att-testa). Jämför särskilt Cancel med Apply och lyssna på en kopia gjord med Save as Phrase.
+
 <a id="evolve-review36"></a>
 
 # Evolve · stabiliseringsanalys efter Preview 36

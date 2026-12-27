@@ -1,4 +1,17 @@
-# Evolve i AMBR 0.3.0 Preview 36
+# Evolve i AMBR 0.3.0 Preview 36a
+
+<a id="evolve-36a"></a>
+
+## Välja vad som ska fortsätta i Preview 36a
+
+Medan frasen spelar kan du prova **Freeze**, vänta ett par slag och trycka **Unfreeze**. Du hör fortsättningen från det frysta läget.
+
+- Tryck **Cancel** för att gå tillbaka till den tid varje spår skulle ha haft om du låtit frasen fortsätta hela tiden. Två spår som började en takt isär behåller avståndet.
+- Tryck **Apply** för att fortsätta där provlyssningen är nu. Trycker du Apply medan Freeze är aktivt förblir frasen fryst. Spara sedan låten för att behålla frysningen när projektet öppnas igen.
+
+Om det står **05 plays for next hit** behöver nästa not få instrument eller volym från rad 05. Slaget räknas då som spelat även om Thin hade valt det för vila. Ge nästa not eget instrumentnummer och egen volym om 05 ska kunna vila. Kontrollera även första noten i nästa fras. Vid Cycle kan samma rad spela i en upprepning och vila i en annan. **x** visas när raden vilar genomgående i det visade varvet.
+
+**~** betyder att någon av markeringens parametrar har ändrats. Med enbart Pitch kan samma skrivna not få ~ på ett spår och sakna det på ett annat när spåren kvantiserar olika.
 
 **Activity** kan låta egna anslag vila eller fylla luckor med extraslag. **Velocity** ändrar anslagsstyrkan. **Timing** låter enskilda noter gradvis gå före eller släpa efter. Använd dem var för sig eller tillsammans. De tidsstyrda parametrarna delar Duration och Recovery. Memory räknar spelade och uteblivna anslag per rad. Frasens noter, Volume och Microtiming behåller sina sparade värden. Drift flyttar spårets puls. Evolve låter dig röra enstaka slag i förhållande till den pulsen.
 

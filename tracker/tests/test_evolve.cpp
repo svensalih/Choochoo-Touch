@@ -3,6 +3,7 @@
 #include "project_utils.h"
 #include "phrase_evolve.h"
 #include "touch_evolve_save.h"
+#include "touch_evolve_view.h"
 #include "touch_batch.h"
 #include "touch_note.h"
 #include <cstring>
@@ -1253,6 +1254,125 @@ TEST_CASE_FIXTURE(EvolveRig,"Evolve Freeze holds Follow Velocity, survives trans
   CHECK(read().ticks==288);
   CHECK(ph.rows[0].volume==100);
   CHECK(ph.rows[8].volume==60);
+}
+
+TEST_CASE("Evolve Freeze Unfreeze restores both clocks on Cancel and keeps audition time on Apply") {
+  for (bool full:{false,true}) for (bool apply:{false,true}) {
+    EvolveRig x;
+    x.hit(0,0); x.hit(0,8); x.hit(1,0);
+    auto& p=x.p;
+    p.chains[0].rows[1].phrase=p.chains[1].rows[1].phrase=0;
+    p.phrases[0].evolve.duration=2;
+    x.begin(); x.ticks(121);
+    auto draft=p.phrases[0];
+    auto preview=[&] {
+      return full ? chipnomadAuditionPhrase(x.s.get(),0,draft,&p.grooveSettings)
+                  : chipnomadQueueRhythmPreview(x.s.get(),0,draft,p.grooveSettings);
+    };
+    for (int i=0;i<2;++i) {
+      draft.evolve.frozen=1; draft.evolve.frozenTick=x.read(1).ticks;
+      REQUIRE(preview());
+      x.ticks(12,117);
+      CHECK(x.read().ticks==24+i*4);
+      draft=p.phrases[0];
+      REQUIRE(preview());
+      x.ticks(4,512);
+      CHECK(x.read(1).ticks==28+i*4);
+    }
+    REQUIRE((apply ? chipnomadQueueEvolveApply(x.s.get(),0):chipnomadQueueProjectRefresh(x.s.get())));
+    x.ticks(1);
+    CHECK(x.read().ticks==(apply ? 33:153));
+    CHECK(x.read(1).ticks==(apply ? 33:57));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Cancel restores only active time across an intervening phrase and a restart") {
+  hit(0,0); hit(1,0);
+  p.chains[0].rows[1].phrase=1;
+  begin(); ticks(73);
+  auto draft=p.phrases[0];
+  draft.evolve.frozen=1; draft.evolve.frozenTick=72;
+  auto preview=[&] { REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings)); };
+  preview(); ticks(65);
+  draft=p.phrases[0]; draft.evolve.select(4,true);
+  preview(); ticks(60);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(1);
+  CHECK(read().ticks==102);
+  draft.evolve.frozen=1; draft.evolve.frozenTick=102;
+  preview(); ticks(2);
+  chipnomadQueuePlaybackStop(s.get());
+  REQUIRE(chipnomadQueuePlaybackStartSong(s.get(),0,0,1));
+  ticks(8);
+  draft=p.phrases[0];
+  preview(); ticks(3);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(1);
+  CHECK(read().ticks==11);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Pitch changed follows track and quantization in live and frozen views") {
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  e.seed=1; e.pitchCents=100; e.semitones=1; e.pitchMode=EvolveSettings::Together; e.select(0,true);
+  ph.rows[0].note=49;
+  p.chains[1].rows[0].phrase=0;
+  p.scaleApply=1; p.scaleMode=0; p.scalePreset=scaleMajor; p.scaleRoot=0;
+  p.instruments[0].transposeEnabled=1;
+  p.instruments[0].chip.sample.rootMidi=60;
+  p.grooveSettings.pitchKey={0,EvolveKey::Custom,1};
+  for (bool frozen:{false,true}) {
+    touch::EvolveMarks view;
+    PlaybackStatus status{};
+    e.frozen=frozen; e.frozenTick=frozen ? 96:0;
+    status.transportPlaying=!frozen;
+    status.evolve[0]=status.evolve[1]={1,100,false,96};
+    p.scaleTracksMask=2;
+    for (int t:{0,1,0,1}) {
+      view.update(p,0,t,status,1);
+      CHECK(view.changed.has(0)==(t==0));
+    }
+    p.scaleTracksMask=0;
+    view.update(p,0,1,status,1);
+    CHECK(view.changed.has(0));
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Evolve Rest follows inherited volume and instrument through gaps, bars and Cycle") {
+  auto& ph=p.phrases[0];
+  for (int r:{0,4,8,12}) hit(0,r);
+  auto& e=ph.evolve;
+  e.activity=100; e.frozen=1; e.frozenTick=96; e.velocity=0;
+  for (int r:{0,8,12}) e.protect(r,true);
+  touch::EvolveMarks marks;
+  PlaybackStatus stopped{};
+  Phrase copy{};
+  for (int kind:{0,1,2}) {
+    ph.rows[8].instrument=kind==1 ? EMPTY_VALUE_8:0;
+    ph.rows[8].volume=kind==2 ? EMPTY_VALUE_16:100;
+    marks.update(p,0,0,stopped,kind);
+    CHECK(marks.resting.has(4)==(kind==0));
+    REQUIRE(renderFrozenPhrase(p,0,e,copy));
+    CHECK(bool(copy.rows[4].dynamics.rest)==(kind==0));
+  }
+  ph.rows[8].volume=100;
+  e.protect(4,true); e.protect(12,false);
+  hit(1,1,false); p.phrases[1].rows[1].volume=EMPTY_VALUE_16;
+  p.chains[0].rows[1].phrase=1;
+  p.chains[1].rows[0].phrase=0;
+  for (int t:{0,1}) {
+    marks.update(p,0,t,stopped,4,0,0,0);
+    CHECK(marks.resting.has(12)==(t==1));
+    REQUIRE(renderFrozenPhrase(p,0,e,copy,0,nullptr,t,nullptr,0,0));
+    CHECK(bool(copy.rows[12].dynamics.rest)==(t==1));
+  }
+  ph.cycle=8;
+  e.protect(4,false);
+  marks.update(p,0,0,stopped,5,0,0,0);
+  CHECK_FALSE(marks.resting.has(4));
+  REQUIRE(renderFrozenPhrase(p,0,e,copy,0,nullptr,0,nullptr,0,0));
+  CHECK(copy.rows[4].dynamics.rest); // first pass rests, final pass supplies next bar
 }
 
 TEST_CASE("Evolve Freeze cancel preserves independent clocks for shared phrases with either preview path") {
@@ -2997,6 +3117,26 @@ TEST_CASE("Memory audio levels match in live track bounce and isolated WAV") {
       auto a=pcm.begin()+n*i;
       CHECK(*std::max_element(a,a+n)/double(peak)==doctest::Approx(1-.15*i).epsilon(.005));
     }
+  }
+}
+
+TEST_CASE("Memory Freeze Unfreeze chooses the right history even with identical final settings") {
+  for (bool apply:{false,true}) {
+    EvolveRig x;
+    x.hit(0,0,false);
+    auto& ph=x.p.phrases[0];
+    memoryOn(ph);
+    auto& clock=x.s->playbackState;
+    auto bank=std::make_unique<PhraseMemory>();
+    bank->begin();
+    REQUIRE(bank->trigger(0,0,ph,0,0,0)==doctest::Approx(1));
+    auto draft=ph;
+    draft.evolve.frozen=1;
+    draft.evolve.heldLoad[0]=240;
+    bank->audition(0,ph,draft,clock);
+    bank->audition(0,draft,ph,clock);
+    bank->reconcile(x.p,x.p,-1,clock,apply ? 0:-1);
+    CHECK(bank->trigger(0,0,ph,0,0,16)==doctest::Approx(apply ? .4:.85));
   }
 }
 

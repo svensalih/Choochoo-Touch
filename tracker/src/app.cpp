@@ -1518,9 +1518,14 @@ static void publishPlaybackSnapshot() {
     return;
   }
 #endif
+#ifdef ANDROID_BUILD
+  if (audioProjectDirty && chipnomadQueueEvolveApply(chipnomadState,touch::appliedEvolve)) {
+#else
   if (audioProjectDirty && chipnomadQueueProjectRefresh(chipnomadState)) {
+#endif
     audioProjectDirty=0;
 #ifdef ANDROID_BUILD
+    touch::appliedEvolve=-1;
     if (touch::eqCloseAfterRefresh) touch::closeEQ();
 #endif
   }

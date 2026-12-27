@@ -8,6 +8,8 @@ static bool batchStops() {
 static HumanChoices choices;
 static bool batchOpen, rhythmDirty, swingEdited, lengthAvailable;
 static int batchTrack=-1;
+static int appliedEvolve=-1;
+static EvolveGroup protectGroup;
 static int batchSong=-1,batchBar=-1;
 static int batchPhrase=-1, batchInstrument=-1;
 static void layoutEvolve();
@@ -43,6 +45,7 @@ static bool validBatch() {
 
 static void cancelBatch() {
   if (!batchOpen) return;
+  appliedEvolve=-1;
   stopBeatPreview();
   if (eqMenu) { closeEQ(); eqMenu=false; }
   batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
@@ -118,6 +121,7 @@ static void openBatch(int op,bool single=false) {
   if (evolveMenu) {
     evolvePanel={};
     batch.prepareEvolve(p,batchPhrase,tools==Dock::selection);
+    protectGroup.prepare(p,batchPhrase,batch.evolveValues(true));
     layoutEvolve();
     if (!batch.evolveVelocityHits && !batch.evolveStarts && !batch.evolvePitches && !p.phrases[batchPhrase].evolve.enabled()) {
       screenMessage(MESSAGE_TIME,batch.evolveOutsideCycle ? "Select hits inside Cycle":"Select one-shots or chops");
@@ -528,7 +532,7 @@ static int evolvePlaying(const PlaybackStatus& status) {
   if (!batch.evolveOn() || !batch.evolveReachable ||
       (!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase))) return -1;
   const auto e=batch.evolveValues(true);
-  return batch.evolveReachable-evolveRestingAt(batch.evolveReachable,e,status.evolve[batchTrack].ticks,batch.protectedCount());
+  return activityPlaying(status,e,false);
 }
 static const char* evolveStatus(char* buf,size_t size) {
   const int n=batch.evolveReachable;
@@ -557,7 +561,7 @@ static const char* evolveStatus(char* buf,size_t size) {
   }
   if (batch.evolveActivity && n<2) return "Select 2 or more hits";
   const int now=evolvePlaying(chipnomadState->uiPlaybackStatus);
-  const int peak=batch.sparseHits();
+  const int peak=activityPlaying(chipnomadState->uiPlaybackStatus,batch.evolveValues(true),true);
   if (now<0 && !batch.evolveActivity) return "";
   if (batch.evolveActivity && !batch.evolveBypass && batch.protectedCount()==n) return "All hits protected";
   if (now<0) snprintf(buf,size,batch.buildActivity ? "At start  %d of %d play":"At peak  %d of %d play",peak,n);
@@ -1062,6 +1066,7 @@ static void batchTap(int r,int c) {
     if (!originalBatch() && !writeBatch(batch,batchInstrument)) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
+    if (evolveMenu) appliedEvolve=batchPhrase;
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
     batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
     tools=Dock::closed;

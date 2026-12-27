@@ -15,24 +15,32 @@ struct EvolveMarks {
   StepMask resting,changed;
   EvolveGroup group;
   uint64_t revision=0;
+  int preparedTrack=-1;
 
   // Called on the drawing thread before the grid. Reuse the ranking across
   // rows and ticks. Undo, Redo and changes of phrase invalidate the group.
-  bool update(Project& p,int id,int track,const PlaybackStatus& status,uint64_t edit,int transpose=0) {
+  bool update(Project& p,int id,int track,const PlaybackStatus& status,uint64_t edit,int transpose=0,int song=-1,int bar=-1) {
     StepMask rest,change;
     if (id>=0 && id<PROJECT_MAX_PHRASES) {
       const auto& ph=p.phrases[id];
       const auto& e=ph.evolve;
       if (e.enabled() && !e.bypass && (e.frozen || evolveLive(status,track,id))) {
-        if (group.phrase!=id || revision!=edit ||
-            (e.pitchCents && e.pitchMode && group.pitch.transpose!=transpose)) {
+        const auto ctx=evolveFill::ScaleContext::at(p,track,transpose,p.scaleRoot,p.scalePreset);
+        if (group.phrase!=id || revision!=edit || preparedTrack!=track ||
+            (e.pitchCents && e.pitchMode && group.pitchCount &&
+             (group.pitch.transpose!=ctx.transpose || group.pitch.quantRoot!=ctx.root ||
+              group.pitch.quantMask!=ctx.mask))) {
           group.prepare(p,id,e,transpose,nullptr,track);
+          preparedTrack=track;
           revision=edit;
         }
+        const auto* live=evolveLive(status,track,id) ? &status.tracks[track]:nullptr;
+        const StepMask required=e.activity && !e.filling() ?
+            playbackRequiredHits(p,id,track,song,bar,live):StepMask{};
         const unsigned ticks=e.frozen ? e.frozenTick:status.evolve[track].ticks;
         for (int i=0;i<ph.steps();++i) {
           const auto& row=ph.rows[i];
-          if (group.position[i] && group.rests(e,i,ticks)) rest|=StepMask::single(i);
+          if (group.position[i] && !required.has(i) && group.rests(e,i,ticks)) rest|=StepMask::single(i);
           else if (evolveMultiplier(e,group,i,ticks)<1.f ||
                    (group.timingPosition[i] && combinedTimingMs(row,e,evolveTimingMs(e,group,i,ticks,p.tickRate))!=noteTimingMs(row,0)))
             change|=StepMask::single(i);

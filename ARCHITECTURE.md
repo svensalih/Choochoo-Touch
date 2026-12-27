@@ -1,3 +1,9 @@
+## Preview 36a · Tillfällig Freeze och radmarkeringar
+
+Ljudtråden behåller en extra räknare per spår för den enda fras som provlyssnas. Första tillfälliga Freeze tar en kopia av tiderna. Varje spår räknar vidare i bakgrunden bara när just den frasen är aktiv. Unfreeze låter provlyssningen gå vidare från fryspunkten. En full projektpublicering med bekräftat frasnummer behåller provlyssningens klockor och Memory. Vid Cancel gäller den ursprungliga tidslinjen och ordinarie Memory-historik. Transportstart nollställer räknarna. Fryst tid i projektet följer fortfarande frasen.
+
+Uppspelningen har kvar skyddet för nästa ärvda not. playbackRequiredHits går på gränssnittstråden igenom källraderna i spelordning och använder spelarens sökning över frasgränser för det sista slaget. Undantagen tillämpas efter rangordning så att inget annat slag flyttas till vila. Om en Cycle-rad fyller olika roller inom ett varv visar Phrase att den kan höras. Kopian behåller villkoret så att spelaren kan avgöra vid varje förekomst. Pitch-vyn jämför även spår, transponering samt aktiv grundton och skalmask vid återanvändning av tonhöjdsberäkningen.
+
 ## Preview 36 · Scale i Fill
 
 [ScalePlan](chipnomad_lib/phrase_fill_scale.inc) använder Repeat-planens källor. I en separat, fast tabell per spår lagras högst fyra intervall i cent för varje lucka. Förstahandsriktningen beror på frö och luckans ordningsnummer. Near börjar med minsta avstånd på respektive sida, Wide med största. Samma halvton utesluts även om finstämningen behöver korrigeras. Alla slag inom samma lucka delar beräknat tongitter. Ogiltiga källor hoppas över. Till skillnad från förstudien behålls inbördes prioritet bland övriga luckor när någon källa saknar mål. Detta begränsar arbetet till linjära genomgångar av högst 128 steg vid kontextbyte.

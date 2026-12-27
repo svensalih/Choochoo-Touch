@@ -1312,6 +1312,10 @@ static void limitDrift(Project* p,int index,PlaybackTrackState& track,int offset
 
 // A following note without its own instrument or volume relies on the
 // previous trigger. Preserve its source through blanks and a loop boundary.
+static bool inheritsHit(const PhraseRow& row) {
+  return row.instrument==EMPTY_VALUE_8 || row.volume==EMPTY_VALUE_16;
+}
+
 static bool suppliesNextHit(Project* p,int index,const PlaybackTrackState& track) {
   int song=track.songRow,chain=track.chainRow,step=track.phraseRow;
   auto phase=track.cyclePhase;
@@ -1321,10 +1325,48 @@ static bool suppliesNextHit(Project* p,int index,const PlaybackTrackState& track
     if (!step) phase=p->phrases[id].nextPhase(phase);
     const auto* row=phraseRowAt(p,index,song,chain,step,phase);
     if (!row) break;
-    if (row->note<p->pitchTable.length)
-      return row->instrument==EMPTY_VALUE_8 || row->volume==EMPTY_VALUE_16;
+    if (row->note<p->pitchTable.length) return inheritsHit(*row);
   }
   return false;
+}
+
+// UI / Save as Phrase only. Walk each occurrence once. Only the last hit
+// needs the engine's full lookahead into the next bar, chain or song row.
+StepMask playbackRequiredHits(Project& p,int id,int track,int song,int bar,
+                              const PlaybackTrackState* live,bool printing) {
+  if (id<0 || id>=PROJECT_MAX_PHRASES) return {};
+  const auto& ph=p.phrases[id];
+  const bool playing=live && live->mode!=PlaybackMode::none && live->mode!=PlaybackMode::stopped &&
+      live->mode!=PlaybackMode::phraseRow && playbackResolvePhraseAt(&p,live->songRow,track,live->chainRow)==id;
+  PlaybackTrackState at{};
+  if (playing) at=*live;
+  else {
+    at.songRow=song;
+    at.chainRow=bar;
+    at.mode=PlaybackMode::song;
+    at.loop=1;
+  }
+  StepMask required,optional;
+  int previous=-1,first=-1;
+  auto finish=[&](bool needed) {
+    (needed ? required:optional)|=StepMask::single(previous);
+  };
+  for (int step=0;step<ph.steps();++step) {
+    const int row=ph.sourceStep(step,at.cyclePhase);
+    if (ph.rows[row].note>=p.pitchTable.length) continue;
+    if (previous>=0) finish(inheritsHit(ph.rows[row]));
+    else first=row;
+    previous=row;
+    at.phraseRow=step;
+  }
+  if (previous<0) return {};
+  finish(playbackResolvePhraseAt(&p,at.songRow,track,at.chainRow)==id
+           ? suppliesNextHit(&p,track,at):inheritsHit(ph.rows[first]));
+  // A repeated Cycle source can rest on one pass and be needed on another.
+  // Show x only for a silent source. Preserve the conditional rest in a
+  // printed pattern so the same playback guard still handles both passes.
+  if (printing) for (int i=0;i<2;++i) required.bits[i]&=~optional.bits[i];
+  return required;
 }
 
 #include "phrase_timing.inc"

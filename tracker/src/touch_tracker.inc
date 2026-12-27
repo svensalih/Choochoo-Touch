@@ -451,7 +451,8 @@ static const char* trackerCell(Page v,int r,int c) {
     return number(sharedPhrase(p,ref,id) ? "%02d*":"%02d",id);
   }
   auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
-  if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length) return "Rest";
+  if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length &&
+      !playbackRequiredHits(p,touchPhraseIndex(),track,*pSongRow,*pChainRow,&play).has(row)) return "Rest";
   if (c>=4 && c<7) {
     auto cell=step.fx[c-4];
     if (cell.command>=fxTotalCount) return "---";
@@ -794,7 +795,9 @@ static void trackerTap(Page v,int r,int c) {
     stepField=std::max(0,c-1);
     touchSelectStep(row,stepField);
     auto& step=readPhrase(p,touchPhraseIndex()).rows[row];
-    if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length) {
+    if (c==1 && step.dynamics.rest && step.note<p.pitchTable.length &&
+        !playbackRequiredHits(p,touchPhraseIndex(),*pSongTrack,*pSongRow,*pChainRow,
+                              &chipnomadGetPlaybackStatus(chipnomadState)->tracks[*pSongTrack]).has(row)) {
       enterNote(10,0);
       tools=Dock::closed;
       return;

@@ -66,6 +66,7 @@ struct Editor {
     tools=Dock::selection;
     batch=Batch{}; batch.mask=5;
     track=step=songRow=chainRow=commits=refreshes=0;
+    appliedEvolve=-1;
   }
   ~Editor() {
     cancelBatch();
@@ -790,6 +791,9 @@ struct EvolveEditor : Editor {
     batch.mask=0;
     for (int i=0;i<16;i+=2) {
       p.phrases[0].rows[i].instrument=0;
+      // This fixture represents eight hits with gaps, not sixteen hits
+      // alternating explicit instruments and inherited instruments.
+      p.phrases[0].rows[i+1].note=EMPTY_VALUE_8;
       batch.mask|=StepMask::single(i);
     }
     openBatch(int(BatchOp::evolve));
@@ -2401,6 +2405,44 @@ TEST_CASE("Sample music keeps both major and minor candidates and uses the stron
 }
 
 namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve editor commits the preview timeline only on Apply") {
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,50,false,192};
+  batchTap(12,1);
+  batchTap(12,1);
+  batchTap(14,2);
+  CHECK(appliedEvolve==-1);
+  openBatch(int(BatchOp::evolve));
+  rhythmControl(3).set(50);
+  batchTap(12,1);
+  batchTap(12,1);
+  batchTap(13,0);
+  CHECK(appliedEvolve==0);
+}
+
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve inherited hits correct the counter, Protect and explanation without changing priority") {
+  using E=EvolvePanel;
+  auto& ph=chipnomadState->project.phrases[0];
+  ph.rows[3].note=48;
+  ph.rows[3].instrument=EMPTY_VALUE_8;
+  auto& status=chipnomadState->uiPlaybackStatus;
+  status.transportPlaying=1;
+  status.evolve[0]={1,100,false,384};
+  batch.protectedRows=batch.activityRows;
+  batch.protectedRows^=StepMask::single(2);
+  CHECK(evolvePlaying(status)==8);
+  CHECK(std::string(activityHint())=="03 plays for next hit");
+  CHECK(std::string(activityText(E::ActivityDirection,0))=="Thin 8>8");
+  REQUIRE(evolveNameGesture(E::Activity,140,140,400,800,true,false));
+  evolveTap(evolvePanel.rowFor(E::Protect),0);
+  REQUIRE(evolvePanel.protectOpen);
+  CHECK(std::string(activityText(E::ProtectGrid,2))=="03");
+  ph.rows[3].instrument=0;
+  CHECK(evolvePlaying(status)==7);
+  CHECK(std::string(activityText(E::ProtectGrid,2))=="03x");
+}
+
 TEST_CASE_FIXTURE(EvolveEditor,"Evolve Activity details audition six modes, Build, protection and cancel or commit") {
   using E=EvolvePanel;
   auto tap=[](int id,int c=0) {

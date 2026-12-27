@@ -218,7 +218,10 @@ class EvolveMemory {
   PreviousOnset lastOnset[PROJECT_MAX_TRACKS]{};
   PendingStart pendingStart[PROJECT_MAX_TRACKS]{};
   uint32_t elapsed[PROJECT_MAX_TRACKS][PROJECT_MAX_PHRASES]{};
+  // The single Phrase editor can audition several Freeze/Unfreeze pairs.
+  // Keep the unedited timeline until the editor explicitly commits.
   int draftFreeze=-1;
+  uint32_t originalTime[PROJECT_MAX_TRACKS]{};
  public:
   PhraseMemory memory;
   // Only the producer scans the phrase. The render thread receives the plan
@@ -246,29 +249,35 @@ class EvolveMemory {
     memory.begin();
     for (auto& last:lastOnset) last={-1,0};
     memset(elapsed,0,sizeof(elapsed));
+    memset(originalTime,0,sizeof(originalTime));
     memset(active,0,sizeof(active));
   }
-  // A frozen draft overrides the audible time while each track's original
-  // clock keeps running for Cancel. Unfreeze explicitly resumes the held time.
-  void change(int id,const EvolveSettings& old,const EvolveSettings& next,bool preview) {
-    if (preview && next.frozen && !old.frozen) draftFreeze=id;
+  void change(int id,const EvolveSettings& old,const EvolveSettings& next,bool preview,bool apply=false) {
+    if (preview && next.frozen && !old.frozen && draftFreeze!=id) {
+      draftFreeze=id;
+      for (int t=0;t<PROJECT_MAX_TRACKS;++t) originalTime[t]=elapsed[t][id];
+    }
     if (old.enabled() && !next.enabled()) {
       for (auto& bank:elapsed) bank[id]=0;
-    } else if (old.frozen && !next.frozen && (preview || draftFreeze!=id)) {
+    } else if (!preview && !apply && draftFreeze==id) {
+      for (int t=0;t<PROJECT_MAX_TRACKS;++t) elapsed[t][id]=originalTime[t];
+    } else if (old.frozen && !next.frozen) {
       for (auto& bank:elapsed) bank[id]=old.frozenTick;
     }
-    if (draftFreeze==id && (!preview || !next.frozen)) draftFreeze=-1;
+    if (!preview && draftFreeze==id) draftFreeze=-1;
   }
-  void reconcile(const Project& old,const Project& next,int audition) {
+  void reconcile(const Project& old,const Project& next,int audition,int applied) {
     invalidateGroups();
     for (int i=0;i<PROJECT_MAX_PHRASES;++i)
-      change(i,old.phrases[i].evolve,next.phrases[i].evolve,i==audition);
+      change(i,old.phrases[i].evolve,next.phrases[i].evolve,i==audition,i==applied);
   }
   void tick(Project& p,const PlaybackState& playback) {
     for (int t=0;t<p.tracksCount;++t) {
       auto& display=active[t];
-      if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.enabled())
+      if (display.phrasePlusOne && p.phrases[display.phrasePlusOne-1].evolve.enabled()) {
         ++elapsed[t][display.phrasePlusOne-1];
+        if (display.phrasePlusOne-1==draftFreeze) ++originalTime[t];
+      }
       const auto previous=display;
       display={};
       const auto& track=playback.tracks[t];
@@ -811,8 +820,8 @@ class AudioCommandQueue {
     interaction.invalidate();
     interaction.published(snapshot.interactionCommit,snapshot.project.grooveSettings);
     sampleAge.reconcile(state->audioProject,snapshot.project);
-    evolve.memory.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex,state->playbackState);
-    evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex);
+    evolve.memory.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex,state->playbackState,snapshot.appliedEvolve);
+    evolve.reconcile(state->audioProject,snapshot.project,snapshot.auditionIndex,snapshot.appliedEvolve);
     publishRows(state->audioProject,snapshot.project);
     for (int id=0;id<PROJECT_MAX_PHRASES;++id)
       if (snapshot.project.phrases[id].evolve.filling()) std::swap(evolve.fills[id],snapshot.fills[id]);
@@ -1219,7 +1228,7 @@ class AudioCommandQueue {
     Project project{};
     evolveFill::Plan fills[PROJECT_MAX_PHRASES]{};
     uint32_t interactionCommit=0;
-    int auditionIndex=-1;
+    int auditionIndex=-1,appliedEvolve=-1;
     PreparedBlends blends;
     BeadsPool::Handle beads[BeadsPool::capacity];
     SpatialInsertPool::Handle spatial[SpatialInsertPool::slots];
@@ -1274,6 +1283,7 @@ class AudioCommandQueue {
     }
     publishRows(projectSlots_[slot].value.project,project);
     projectSlots_[slot].value.auditionIndex=audition ? index:-1;
+    projectSlots_[slot].value.appliedEvolve=audition ? -1:index;
     projectSlots_[slot].value.interactionCommit=interaction.publication();
     auto& snapshot=projectSlots_[slot].value.project;
     if (audition && index>=0 && index<PROJECT_MAX_PHRASES) snapshot.phrases[index]=*audition;
@@ -2842,9 +2852,13 @@ int chipnomadQueueTrackEnabled(ChipNomadState* state, const uint8_t enabled[PROJ
 }
 
 int chipnomadQueueProjectRefresh(ChipNomadState* state) {
+  return chipnomadQueueEvolveApply(state,-1);
+}
+
+int chipnomadQueueEvolveApply(ChipNomadState* state,int appliedEvolve) {
   return state && state->audioCommands
     ? state->audioCommands->pushProject(state->project, state->sampleRate,
-        (uint32_t)std::max(4096, state->mixBufferSize / 2))
+        (uint32_t)std::max(4096, state->mixBufferSize / 2),appliedEvolve)
     : 0;
 }
 

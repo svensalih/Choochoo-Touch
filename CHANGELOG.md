@@ -1,3 +1,10 @@
+## 0.3.0 Preview 36a · Evolve
+
+- Freeze → Unfreeze → Cancel bevarar tidsavståndet mellan spår som spelar samma fras. Apply behåller provlyssningens läge även när reglagen åter står på sina ursprungsvärden.
+- Ett slag som behövs för nästa not räknas som hörbart i Activity. Protect, Phrase och Save as Phrase tar hänsyn till ärvd volym och instrument. En kort förklaring visas på befintlig hjälprad.
+- Pitch-markeringen ~ uppdateras vid spårbyte och ändrad uppspelningskvantisering.
+- Oförändrade projektformat och reglage. Eget Android-testpaket med versionskod 120.
+
 ## Analys efter Preview 36 · Evolve
 
 - [Rapport](docs/AMBR_STABILITY_PREVIEW36.md), [fristående Linuxprov](tools/ambr_stability/review36.cpp) och [mätvärden](tools/ambr_stability/preview36_analysis.txt) för förhandslyssning, Freeze, kopiering, markeringar och CCT 38–42.

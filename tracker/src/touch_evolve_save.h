@@ -12,7 +12,7 @@ inline UniqueResult saveEvolvedPhrase(Project& p,int song,int track,int bar,int 
     return UniqueResult::unchanged;
   Phrase copy;
   const int transpose=barValue(p,p.song[song][track],bar,true);
-  if (!renderFrozenPhrase(p,source,draft,copy,transpose,key,track,captured)) return UniqueResult::unchanged;
+  if (!renderFrozenPhrase(p,source,draft,copy,transpose,key,track,captured,song,bar)) return UniqueResult::unchanged;
   return makeUnique(p,song,track,bar,&copy);
 }
 }

@@ -765,7 +765,7 @@ void pollImport() {
     auto& p=chipnomadState->project;
     const int transpose=barValue(p,p.song[*pSongRow][*pSongTrack],*pChainRow,true);
     if (evolveMarks.update(p,phrase,*pSongTrack,*chipnomadGetPlaybackStatus(chipnomadState),
-                           editHistoryRevision(),transpose)) touchInvalidate();
+                           editHistoryRevision(),transpose,*pSongRow,*pChainRow)) touchInvalidate();
   } else if (evolveMarks.group.phrase>=0) {
     evolveMarks={};
     touchInvalidate();

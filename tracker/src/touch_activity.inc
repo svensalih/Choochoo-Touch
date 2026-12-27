@@ -1,6 +1,40 @@
 // Activity details share the Evolve draft. Protect uses source row numbers,
 // so repeated hits under Cycle always refer to the same lock.
+static StepMask activitySources(const PlaybackStatus& status) {
+  const auto* live=evolveLive(status,batchTrack,batchPhrase) ? &status.tracks[batchTrack]:nullptr;
+  return playbackRequiredHits(chipnomadState->project,batchPhrase,batchTrack,batchSong,batchBar,live);
+}
+
+// Exempt inherited sources after ranking. Re-ranking as Protect would
+// silently move the rest to a different hit.
+static int activityPlaying(const PlaybackStatus& status,const EvolveSettings& e,bool peak,int* source=nullptr) {
+  const int n=batch.evolveReachable;
+  if (!e.activity || e.filling() || n<2 || batchTrack<0) return n;
+  const auto ticks=status.evolve[batchTrack].ticks;
+  const int silent=peak ? evolveRestCount(n,e.activity,batch.protectedCount()):
+      evolveRestingAt(n,e,ticks,batch.protectedCount());
+  if (!silent) return n;
+  const auto required=activitySources(status);
+  int playing=n-silent;
+  if (required) {
+    protectGroup.rank(e,ticks);
+    for (int i=0;i<PHRASE_STEPS;++i) {
+      if (!required.has(i) || !protectGroup.position[i] || !protectGroup.restOrder[i] ||
+          protectGroup.restOrder[i]>silent) continue;
+      if (source && *source<0) *source=i;
+      ++playing;
+    }
+  }
+  return playing;
+}
+
 static const char* activityHint() {
+  if (batch.evolveActivity && !batch.filling() && !batch.evolveBypass) {
+    int source=-1;
+    const auto& status=chipnomadState->uiPlaybackStatus;
+    activityPlaying(status,batch.evolveValues(true),!batch.evolveFrozen && !evolveLive(status,batchTrack,batchPhrase),&source);
+    if (source>=0) return number("%02d plays for next hit",source+1);
+  }
   if (batch.filling()) {
     if (batch.scaling()) return scaleHint();
     if (!batch.firstExisting) return "Repeat only";
@@ -22,7 +56,6 @@ struct ProtectGesture {
   int x=0,y=0,top=0,hit=0,w=0,h=0;
 };
 static ProtectGesture protectGesture;
-static EvolveGroup protectGroup;
 static EvolveSettings protectDraft;
 
 static void layoutProtect(EvolvePanel& panel) {
@@ -142,7 +175,8 @@ static const char* activityText(int id,int c) {
   if (id==E::ActivityDirection) {
     if (c==2) return batch.fillPlan.count || batch.filling() ? "Fill":"No gaps";
     if (batch.filling() || batch.evolveReachable<2) return c ? "Build":"Thin";
-    const int n=batch.evolveReachable, sparse=batch.sparseHits();
+    const int n=batch.evolveReachable;
+    const int sparse=activityPlaying(chipnomadState->uiPlaybackStatus,batch.evolveValues(true),true);
     snprintf(buf,sizeof(buf),c ? "Build %d>%d":"Thin %d>%d",c ? sparse:n,c ? n:sparse);
     return buf;
   }
@@ -167,7 +201,7 @@ static const char* activityText(int id,int c) {
   if (!batch.activityRows.has(i)) return "--";
   const auto& status=chipnomadState->uiPlaybackStatus;
   const bool rest=(batch.evolveFrozen || evolveLive(status,batchTrack,batchPhrase)) &&
-      protectGroup.rests(protectDraft,i,status.evolve[batchTrack].ticks);
+      protectGroup.rests(protectDraft,i,status.evolve[batchTrack].ticks) && !activitySources(status).has(i);
   snprintf(buf,sizeof(buf),"%02d%s",i+1,batch.protectedRows.has(i) ? "*":rest ? "x":"");
   return buf;
 }
@@ -202,7 +236,6 @@ static void activityTap(int id,int c) {
     panel.protectTop=std::min(first/32*8,panel.protectLimit());
     panel.protectOpen=true;
     protectGesture={};
-    protectGroup.prepare(p,batchPhrase,batch.evolveValues(true));
     return;
   }
   if (id==E::ProtectBack || (id==E::ProtectDone && c)) {

@@ -304,6 +304,8 @@ int chipnomadQueueRhythmPreview(ChipNomadState* state,int index,const Phrase& ph
 void chipnomadInteractionPreview(ChipNomadState* state,int track,InteractionLink link,
                                 bool bypass=false,bool apply=false);
 int chipnomadQueueProjectRefresh(ChipNomadState* state);
+// Apply can keep the auditioned time even if the settings match the original.
+int chipnomadQueueEvolveApply(ChipNomadState* state,int appliedEvolve);
 // Main-thread control around audio-device pause/reconfiguration.
 void chipnomadRequestClapStop(ChipNomadState* state);
 void chipnomadResumeClap(ChipNomadState* state);

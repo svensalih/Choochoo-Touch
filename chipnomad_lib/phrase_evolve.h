@@ -6,6 +6,10 @@
 #include <cmath>
 #include <vector>
 
+struct PlaybackTrackState;
+StepMask playbackRequiredHits(Project& p,int id,int track,int song,int bar,
+                              const PlaybackTrackState* live=nullptr,bool printing=false);
+
 // Match the selection preview to the initial set of playable sample rows.
 // Rows that inherit a volume/instrument, or drive other events, stay untouched.
 inline bool evolveEligible(Project& project,const PhraseRow& row) {
@@ -475,7 +479,8 @@ inline uint32_t evolveStartFrames(const Project& p,const PhraseRow& row,int tran
 // Evaluate the editor draft, which may have a different selection and settings
 // from the committed phrase. Only the reachable source rows are materialized.
 inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase& result,int transpose=0,
-                               const EvolveKey* key=nullptr,int track=-1,const SampleCut* captured=nullptr) {
+                               const EvolveKey* key=nullptr,int track=-1,const SampleCut* captured=nullptr,
+                               int song=-1,int bar=-1) {
   if (id<0 || id>=PROJECT_MAX_PHRASES || !e.frozen || e.bypass || !e.enabled()) return false;
   EvolveGroup group;
   group.prepare(p,id,e,transpose,key,track);
@@ -487,6 +492,8 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
                           key ? *key:p.grooveSettings.pitchKey);
   if (!(scaled ? scale.count:fill.count) && !group.memoryCount && !group.pitchCount && !group.startCount &&
       !(group.velocityCount && e.velocity) && !(group.timingCount && e.timing) && !(group.count && e.activity && !e.filling())) return false;
+  const StepMask required=e.activity && !e.filling() ?
+      playbackRequiredHits(p,id,track,song,bar,nullptr,true):StepMask{};
   result=p.phrases[id];
   result.evolve={};
   for (int i=0;i<result.steps();++i) {
@@ -516,7 +523,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
       d.wideTiming=d.micros && (d.wideTiming || e.timingMode);
     }
     if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;
-    if (group.position[i]) d.rest=group.rests(e,i,e.frozenTick);
+    if (group.position[i]) d.rest=!required.has(i) && group.rests(e,i,e.frozenTick);
     const float memory=group.memoryPosition[i] ? e.memoryGain(e.heldLoad[i]/240.f):1.f;
     const float velocity=evolveMultiplier(e,group,i,e.frozenTick);
     const float amount=velocity*memory;

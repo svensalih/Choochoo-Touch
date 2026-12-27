@@ -1,17 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 36 · Separat testgren
+Android · 0.3.0 Preview 36a · Separat testgren
 
-## Föreslaget nästa steg · Preview 36a
+## Preview 36a · Stabilisering av Evolve
 
-[Stabiliseringsanalys på High](docs/AMBR_STABILITY_PREVIEW36.md) · [Mätvärden och körning](TESTING.md#evolve-review36)
+[Analys av Preview 36](docs/AMBR_STABILITY_PREVIEW36.md) · [Testresultat](TESTING.md#preview-36a) · [Spelguide](docs/AMBR_EVOLVE.md#evolve-36a)
 
-**Inväntar klartecken.** Rekommenderad nivå är Extra High för följande ändringar i delade fraser och förhandslyssning.
-
-1. Bevara varje spårs Evolve-tid vid Freeze → Unfreeze → Cancel. Skilj från Unfreeze av ett redan sparat läge. Kontrollera alla åtta tids- och ljudjämförelser.
-2. Samordna Activity, Rest och Save as Phrase när en följande not ärver instrument eller volym. Skydda befintliga arrangemang.
-3. Räkna om Pitch-markeringar vid byte mellan spår som använder olika kvantisering. Återanvänd statusraden.
-4. Kör om tidigare och nya prov. Lyssna på en fysisk telefon och kontrollera om ljudet bryts. Utvärdera 32–36 samlat innan fler Evolve-funktioner tillkommer.
+- Genomfört. Cancel bevarar spårens olika tider vid tillfällig Freeze och Unfreeze. Apply behåller den hörda fortsättningen. Memory följer samma val.
+- Genomfört. Activity, Protect, Rest och Save as Phrase tar hänsyn till nästa nots behov av instrument och volym. Pitch-markeringar följer spårets kvantisering.
+- Nästa steg är att utvärdera 32–36a i en egen låt på telefon. Börja med Cancel och Apply, prova sedan Activity och Pitch, spara under ett nytt namn och öppna igen. Kontrollera ljudavbrott vid längre uppspelning. Avvakta med nya Evolve-funktioner till utvärderingen.
 
 ## Preview 36 · Scale i Fill
 
