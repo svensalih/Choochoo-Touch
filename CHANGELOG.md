@@ -1,3 +1,8 @@
+## Analys efter Preview 36 · Evolve
+
+- [Rapport](docs/AMBR_STABILITY_PREVIEW36.md), [fristående Linuxprov](tools/ambr_stability/review36.cpp) och [mätvärden](tools/ambr_stability/preview36_analysis.txt) för förhandslyssning, Freeze, kopiering, markeringar och CCT 38–42.
+- Reproducerade tre avvikelser som föreslås för 36a. App, uppspelning, projektformat, versionsnummer och publicerad APK är oförändrade.
+
 ## 0.3.0 Preview 36 · Scale
 
 - **Phrase → Menu → Evolve → Activity → Fill → Scale** ger melodiska extraslag från en enda användbar sampling. Repeat är fortfarande förval. Remove finns längst till höger.

@@ -1,3 +1,29 @@
+<a id="evolve-review36"></a>
+
+# Evolve · stabiliseringsanalys efter Preview 36
+
+[Analys och telefonprov](docs/AMBR_STABILITY_PREVIEW36.md) · [Rådata](tools/ambr_stability/preview36_analysis.txt)
+
+Värdprov på Linux, GCC 14.2.0. Samma appkod som aed2d418. För att köra om urvalet, använd en ren testkatalog, initierad CLAP-källkod och en värd med C++17. Följande körs från projektroten.
+
+```sh
+(
+  cd tracker
+  ulimit -s 65536
+  make -f Makefile.test -j3 build
+  build/tests/run_tests --test-case='*Evolve*,*Memory*,*Interaction*,*Fill*,*Existing*,*Mutation*,*Scale*,*Drift*'
+)
+bash tools/ambr_stability/run.sh review36
+bash tools/ambr_stability/run.sh review25
+bash tools/ambr_stability/run.sh review31
+```
+
+- 287 av 287 utvalda fall godkända med 4 405 088 kontroller. Övriga 1 514 fall låg utanför filtret. Den lokala körningen använde separat BUILD_DIR, -g0 och -w. [Hela sviten](#preview-36) kördes när appen byggdes.
+- review36 använder 8 kHz, 80 BPM och syntetiska numeriska data. Körningen skriver observationer även vid avvikelser. Avslutskoden avser provets förutsättningar och uttryckliga kontroller. Läs särskilt unfreeze, rest och pitch mark. Jämför tider och pcm_delta efter Cancel. För Rest ska peak05 vara noll vid verklig vila. För Pitch ska switched_t2 överensstämma med fresh_t2.
+- I kopieprovet anger bitarna 1, 2, 4, 8 och 16 i kombinationsnumret Velocity med Memory, Timing, Pitch med Sample Start, Cycle med Swing respektive Drift. Varje läge provas i 32 kombinationer med två takter per rendering. Blockstorlekarna är 117 och 512 ljudramar. mask markerar kombinationer med ljudavvikelse större än 0,00002 vid omvandling. Ingen kombination översteg gränsen.
+- CCT 38 → 42 → 38 avser nio nygenererade filer med 128 steg, öppnade i samma motorversion. Avser de jämförda fälten i provet. review25 och review31 kördes två gånger vardera vid 48 kHz. Kör isolerat vid nya tidsmätningar. Under första omgången kördes periodvis ett annat prov på samma dator. Andra omgången kördes utan andra egna ljudprov.
+- Inget nytt Androidbygge, emulatorprov eller telefonprov. Återstående verifiering och förslag till acceptanskriterier finns i analysen.
+
 <a id="preview-36"></a>
 
 # Preview 36 · Scale

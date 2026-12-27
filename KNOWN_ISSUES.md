@@ -1,3 +1,12 @@
+## Preview 36 · Stabiliseringsanalys av Evolve
+
+[Reproduktion och mätvärden](docs/AMBR_STABILITY_PREVIEW36.md). Öppet efter Linuxproven. Telefonprov återstår.
+
+- **Freeze → Unfreeze → Cancel** kan ändra var Evolve befinner sig under pågående uppspelning. Spår som använder samma fras kan förlora tidsavståndet mellan sina variationer. Tryck Cancel medan Freeze fortfarande är på om du bara vill provlyssna.
+- **Rest** kan höras även i en omvandlad kopia när följande not ärver instrument eller volym. Ange båda på den följande noten.
+- **~ Changed** kan ligga kvar vid byte av spår när samma fras använder olika kvantisering. Beräkningsfelet är uppmätt. Det fullständiga skärmbytet på Android är oprövat.
+- Korta toppar över buffertens tidsbudget på delad Linuxvärd. Kontrollera om faktiska ljudavbrott uppstår under spelning på telefon.
+
 ## Preview 36 · Scale
 
 - Telefonprov återstår. Felaktig Root Note, ostämda ljud och ackord kan låta fel även med rätt tonart. Relative behåller en chop och flyttar det ljud som finns där. Det finns ingen separat automatisk tonanalys för varje chop.

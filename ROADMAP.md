@@ -2,13 +2,24 @@
 
 Android · 0.3.0 Preview 36 · Separat testgren
 
+## Föreslaget nästa steg · Preview 36a
+
+[Stabiliseringsanalys på High](docs/AMBR_STABILITY_PREVIEW36.md) · [Mätvärden och körning](TESTING.md#evolve-review36)
+
+**Inväntar klartecken.** Rekommenderad nivå är Extra High för följande ändringar i delade fraser och förhandslyssning.
+
+1. Bevara varje spårs Evolve-tid vid Freeze → Unfreeze → Cancel. Skilj från Unfreeze av ett redan sparat läge. Kontrollera alla åtta tids- och ljudjämförelser.
+2. Samordna Activity, Rest och Save as Phrase när en följande not ärver instrument eller volym. Skydda befintliga arrangemang.
+3. Räkna om Pitch-markeringar vid byte mellan spår som använder olika kvantisering. Återanvänd statusraden.
+4. Kör om tidigare och nya prov. Lyssna på en fysisk telefon och kontrollera om ljudet bryts. Utvärdera 32–36 samlat innan fler Evolve-funktioner tillkommer.
+
 ## Preview 36 · Scale i Fill
 
 [APK och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#scale-36) · [Förstudie](docs/AMBR_EVOLVE_SCALE.md) · [Teknik](ARCHITECTURE.md) · [Prov](TESTING.md#preview-36)
 
 **Implementerat.** Egna extraslag i vald tonart med en enda samplad grundton, fyra omfång, Near, Wide och frivilligt Relative för chops. Evolve Pitch kan vara av. Project Key och This Phrase delas med Pitch. Scale kan kombineras med Mutation och Ghost Notes. Ljudmotorn räknar separat för varje spår och transponering.
 
-**Utvärdera på telefon.** Prova först en stämd ton och en chop. Lyssna sedan på en upprepad fras med två transponeringar. Jämför Freeze, Save as Phrase och export. Tidigare telefonprov för 32–35 återstår. Nästa rekommenderade arbete är en samlad stabilisering av Evolve efter nytt klartecken.
+**Utvärdera på telefon.** Prova först en stämd ton och en chop. Lyssna sedan på en upprepad fras med två transponeringar. Jämför Freeze, Save as Phrase och export. Tidigare telefonprov för 32–35 återstår. Se förslaget till 36a ovan.
 
 ## Förstudie inför Preview 36 · Scale
 
