@@ -1,3 +1,16 @@
+<a id="evolve-design"></a>
+
+## Evolve · Förslag till läsvy för Fill
+
+[Design- och arkitekturförstudie](docs/AMBR_EVOLVE_DESIGN.md) · [Kontroll av källval](TESTING.md#evolve-design)
+
+Detta är en rekommendation efter 38a. Ingen produktionskod är ändrad.
+
+- Låt en tillfällig lista i Evolve låna panelens yta via Progress. Behåll indikatorerna i Phrase. Låt vald rad och rulläge vara lokal information som aldrig köar ljuddata eller ändrar Undo.
+- Läs planen för exakt utkast och sammanhang. Använd Plan::prepareFor med Batch::evolveValues(true) på gränssnittssidan vid relevanta ändringar. För Scale krävs även rätt tonart, skala, spår och transponering. Behåll samma beräkningsväg för rang, givare och upplöst rad som i motorn.
+- Repeat-ankaret gör en lucka möjlig. Existing kan välja en annan givare. Redigerarens breda lista över möjliga alternativ har en annan uppgift än den begränsade planen vid Mutation. Den bör inte användas direkt för att förklara en spelad källa.
+- Prioritera Target vid första fulla läget och Frozen vid sparad tid. Innan en löpande plan visas måste status kunna knytas till rätt version och förekomst av frasen. Beräknade val och genomförda anslag har olika tidsreferens. Behåll Apply, Cancel, Freeze, Print och filformatet oförändrade.
+
 ## Preview 38a · Step Editor och projektuppdateringar
 
 - `StepEditor::limitUs` följer `timingTicks` i phrase_timing.inc. Horisonten är ett beat eller 250 ms beroende på vilket som är längst, högst 50 ticks och 20 sekunder. Den relativa gesten utgår från originalet. Det absoluta reglagets mittdel ägnas åt ±100 ms. Värde och reglage använder motsvarande omvända beräkningar.

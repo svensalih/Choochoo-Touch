@@ -1,0 +1,64 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#15110b;--panel:#30251a;--ink:#ffb54d;--light:#ffd28b;--line:#91632d}
+body{margin:0;background:var(--base);color:#f4e3c9;font:17px/1.53 system-ui,sans-serif}
+main{width:min(100%,51rem);margin:auto;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}
+header,h3,code,#device{font-family:ui-monospace,monospace}
+header{color:var(--ink);font-size:.84rem;letter-spacing:.11em}
+h1,h2,h3{line-height:1.16;color:var(--light);text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,2.9rem);margin:.65em 0 .45em}
+h2{font-size:1.7rem;border-top:1px solid var(--line);padding-top:1em;margin-top:2em}
+h3{font-size:1.2rem;margin:1.3em 0 .5em}
+a,code,strong,b{color:var(--light)}
+code{font-size:.93em}li{margin-bottom:.55em}ul,ol{padding-left:1.4em}
+nav a,nav summary{display:block;color:var(--light);cursor:pointer;padding:12px 0}
+nav>a{float:right}nav summary{display:list-item}nav{border-block:1px solid var(--line)}
+blockquote{margin:1em 0;padding:.1em 1em;background:var(--panel);border-left:3px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:.96em}
+th,td{text-align:left;padding:.45em;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink)}
+table th:first-child{width:26%}
+#lab{background:#241c13;padding:clamp(9px,2.5vw,20px);border-top:2px solid var(--ink);margin:1.3em 0;scroll-margin:10px}
+#lab h3{margin-top:.2em}
+.settings,.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.settings{margin-bottom:1em}
+label{color:#ebcfa7;font-size:15px}
+select,button{cursor:pointer;font:inherit;min-height:48px;color:var(--light);border:0;background:transparent}
+select{display:block;min-width:0;width:100%;margin-top:5px;border:1px solid var(--line);padding:5px;font-size:16px;background:var(--base)}
+#device{align-self:start;font-size:clamp(16px,3.8vw,18px);color:var(--ink);background:var(--base);min-width:0}
+#device button{touch-action:manipulation}
+.line,.row{width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 10px;min-height:48px}
+.row{display:grid;grid-template-columns:25% 48% 27%;text-align:center;min-height:48px;padding:0;color:var(--ink);font-variant-numeric:tabular-nums}
+#open,.heading{background:var(--panel)}
+#open strong,#close{text-decoration:underline;text-underline-offset:5px}
+#close{padding:0 6px}
+.heading{min-height:32px;font-size:.92em}
+#list{height:clamp(144px,34svh,288px);overflow-y:auto;scrollbar-color:#91632d #201910;scrollbar-width:thin}
+#list button:nth-child(4n+1){border-top:1px solid var(--line)}
+#list button:nth-child(8n+5),#list button:nth-child(8n+6),#list button:nth-child(8n+7),#list button:nth-child(8n+8){background:#211910}
+#list button.added{color:var(--light)}
+#list button[aria-pressed=true]{color:var(--base);background:var(--light);text-decoration:underline;text-underline-offset:4px}
+#explain{min-height:72px;font-size:.93em;padding:.6em 3px;text-align:center;white-space:pre-line;background:var(--panel);color:var(--light);line-height:1.6}
+aside p{margin:.65em 0}
+#guide{font-weight:550;color:var(--light)}
+.fine{font-size:.9em;color:#dec49f}
+@media(max-width:680px){
+  .pair{display:block}aside{margin-top:1em}table{font-size:.88em}
+  #device{width:min(100%,415px);margin:auto}
+}
+@media(max-width:493px){
+  .settings{grid-template-columns:1fr;gap:6px}
+  .settings label{display:grid;grid-template-columns:27% 73%;align-items:center}
+  select{font-size:15px;margin-top:0}
+  body{font-size:16px}th,td{padding:.32em}
+}
+@page{size:A4;margin:16mm 17mm 19mm}
+@media print{
+  :root{color-scheme:light}
+  nav,#lab{display:none}*{color:#24190e!important;background:white!important}
+  body{font:11.2pt/1.42 Arial,sans-serif}
+  main{padding:0;width:100%}header{font-size:10pt}a{color:#763e07!important}
+  h1{font-size:27pt}h2{break-before:page;border-top:3pt solid #ad6819;padding-top:11pt;margin-top:0;font-size:20pt}
+  h3{font-size:13pt;margin-top:15pt}h1,h2,h3{color:#673707!important;break-after:avoid}
+  p{margin:8pt 0}li{margin-bottom:5pt}blockquote,tr{break-inside:avoid}
+  td,th{padding:4pt;font-size:10.4pt}code{font-size:10pt}
+}

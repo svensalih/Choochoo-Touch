@@ -1,3 +1,15 @@
+<a id="evolve-design"></a>
+
+# Förstudie efter 38a · Design och arkitektur för Evolve
+
+[Rapport](docs/AMBR_EVOLVE_DESIGN.md) · [Fristående C++-prov](tools/ambr_evolve_design/study.cpp) · [Mätvärden](tools/ambr_evolve_design/results.txt) · [Underlag till skissen](tools/ambr_evolve_design/cases.txt)
+
+- Kör `sh tools/ambr_evolve_design/run.sh` från projektroten på Linux med g++ för C++17. Testet jämför redigerarens utkast med planeringen i 7b58d684 genom anrop direkt till befintlig kod. Det kombinerar fem fall, åtta mål, 21 tidpunkter och 16 steg. Ingen ljudström öppnas.
+- 13 440 jämförda radbeslut överensstämde för en separat läsplan med utkastets faktiska begränsningar. Bypass undertryckte extraslagen. 2 680 aktiva extraslag bevarade not, volym och intervall vid fryst tid. Av 670 aktiva Existing-fall med Mutation skulle en naiv läsning från Repeat ha valt fel givare i 665 fall och direkt användning av editorns breda alternativlista i 90 fall. Detta gäller den föreslagna vyn.
+- `cases.txt` har en rad per fall, tid och position i demonstrationsurvalet. Kolumnerna anger fall 0–4, tick, steg, prioritet, faktisk givarrad i planen, ljudidentitet (chop eller MIDI 45), cent, nivå på extraslag, sparad timing och Repeat-ankare. Steg, givare och ankare är ettbaserade med 0 för saknat värde.
+- Kör `python3 tools/ambr_evolve_design/report.py studie.html` med Pandoc, sedan `python3 tools/ambr_evolve_design/verify.py studie.html` med Playwright, Chromium i /usr/bin och PyMuPDF. Testat i minnet vid 320×568, 390×844, 720×960 och 1 024×900 CSS-pixlar. Kontrollerna omfattar bland annat källbyte på 03, timingdata, okänd grundton, scrollning till sista raden, återkomst, aktiva extraslag, tryckytor och en PDF på 12 sidor.
+- Ingen ny Androidversion, emulering, ljudrendering, mätning på fysisk telefon eller fullständig regression i detta uppdrag. Återstående prov för 38a kvarstår.
+
 <a id="music-theory"></a>
 
 # Förstudie efter 38a · Musikteori

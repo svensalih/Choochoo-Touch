@@ -1,0 +1,2 @@
+row checks 13440, frozen hits 2680, Existing occurrences 670
+wrong donors if using Repeat 665, if querying full editor plan 90

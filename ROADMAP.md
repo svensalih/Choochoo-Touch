@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 38a · Separat testbygge
 
+## Evolve · Gemensam design och arkitektur efter 38a
+
+[Förstudie med flöden och avvägningar](docs/AMBR_EVOLVE_DESIGN.md) · [Tekniskt beslut](ARCHITECTURE.md#evolve-design) · [Prov och exempel](TESTING.md#evolve-design)
+
+- Rhythm, Sound, Melody och Memory kan förklara ett valt steg i samma vy. Rekommendationen är att behålla nuvarande parameterlista och prova en tillfällig läsvy via förloppsraden i Fill.
+- Efter telefonkontroll av 38a föreslås först Steps med Target och Frozen på High. Behåll pekgesterna i vanliga Phrase. Visa källan även när en annan rad gör luckan möjlig. Vid okänd grundton eller skyddad rad ska det gå att se varför ett steg inte fylldes.
+- Besluta separat om aktuell plan när tids- och versionskopplingen har verifierats. Euklidisk rytm, melodiska svar och ett nytt minne för ljudval kvarstår som möjliga framtida försök. Ny implementation kräver klartecken.
+
 ## Musikteori i Evolve · Förstudie efter 38a
 
 [Samlad förstudie](docs/AMBR_MUSIC_THEORY.md) · [Mätningar och avgränsningar](TESTING.md#music-theory) · [Råresultat](tools/ambr_theory/results.txt)

@@ -1,3 +1,8 @@
+## Förstudie efter 38a · Gemensam design och arkitektur för Evolve
+
+- [Förslag för Steps i Fill](docs/AMBR_EVOLVE_DESIGN.md) med interaktiv lässkiss, jämförelse av fyra gränssnitt och stegvis teknisk plan. Fristående tester av rang, ljudkälla, intervall och fryst tid mot redigerarens och motorns kod.
+- Ingen uppdatering av app, ljudmotor, projektformat eller version.
+
 ## Förstudie efter 38a · Musikteori i Evolve
 
 - [Rytm, tonval, samspel och minne](docs/AMBR_MUSIC_THEORY.md) med källor och lyssningsprotokoll. Ett fristående försök jämför befintlig Fill med ett euklidiskt mål under uppbyggnad och återgång.

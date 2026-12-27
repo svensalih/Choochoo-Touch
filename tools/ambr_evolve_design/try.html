@@ -1,0 +1,38 @@
+<section id="lab" aria-label="Interaktiv skiss">
+  <h3>Prova på steg 03</h3>
+  <p>Öppna <strong>Steps</strong> i utsnittet. Tryck på rad 03 och byt exempel från Repeat till Existing. Välj sedan <strong>Nästa varv</strong>. Vad hände med ljudet?</p>
+  <div class="settings">
+    <label>Exempel<select id="case">
+      <option value="0">Chops · Repeat</option>
+      <option value="1">Chops · Existing</option>
+      <option value="2">Bas i a-moll · Scale</option>
+      <option value="3">Timing på tom rad</option>
+      <option value="4">Bas utan Root Note</option>
+    </select></label>
+    <label>Tidpunkt<select id="moment">
+      <option value="96">Vid målet</option>
+      <option value="48">Halvvägs</option>
+      <option value="192">Nästa varv</option>
+    </select></label>
+  </div>
+  <div class="pair">
+    <div id="device" lang="en">
+      <div id="overview">
+        <div class="line"><strong>Evolve</strong> <span>Fill</span></div>
+        <div class="line"><span id="type"></span><span id="count"></span></div>
+        <button id="open" class="line" aria-expanded="false" aria-controls="steps"><span id="progress"></span><strong>Steps ›</strong></button>
+      </div>
+      <div id="steps" hidden>
+        <div class="line"><button id="close">‹ Fill</button><span id="caption"></span></div>
+        <div class="row heading"><span>Step</span><span>Sound</span><span>From</span></div>
+        <div id="list" aria-label="Source steps"></div>
+        <div id="explain" aria-live="polite"></div>
+      </div>
+    </div>
+    <aside><div id="guide" aria-live="polite"></div>
+      <p><b>+</b> är ett tillagt slag. <b>·</b> är en paus. <b>From</b> anger källans radnummer i samma fras. Rulla listan med fingret.</p>
+      <p class="fine">Tyst skiss med fasta mätpunkter från AMBR. De två svenska valen ovanför hör till studien. Här visas bara den del av panelen som berörs.</p>
+    </aside>
+  </div>
+  <noscript>Skissen kräver JavaScript. Samma exempel finns i avsnitt 1.</noscript>
+</section>
