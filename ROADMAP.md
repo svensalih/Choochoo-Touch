@@ -4,7 +4,7 @@ Android · 0.3.0 Preview 35 · Separat testgren
 
 ## Preview 35 · Mutation
 
-[Spelguide](docs/AMBR_EVOLVE.md#mutation-35) · [Förstudie](docs/AMBR_EVOLVE_MUTATION.md) · [Verifiering](TESTING.md#preview-35)
+[Androidbygge och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#mutation-35) · [Förstudie](docs/AMBR_EVOLVE_MUTATION.md) · [Verifiering](TESTING.md#preview-35)
 
 I Fill med Existing kan ett eller flera extraslag i taget byta ljud. Egna slag ligger kvar. Amount bestämmer antal, Every anger intervallet i takter och Return styr hur ofta ett ljud återgår. Mutation är av från början. Vid två möjliga ljud växlar de automatiskt.
 
