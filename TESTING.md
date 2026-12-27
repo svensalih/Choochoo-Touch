@@ -1,3 +1,14 @@
+<a id="accent-41"></a>
+
+# Förstudie inför Preview 41 · Accent
+
+[Rapport](docs/AMBR_ACCENT_41.md) · [Beräknade värden](tools/ambr_accent/results.txt)
+
+- `bash tools/ambr_accent/run.sh` bygger en fristående C++17-kontroll mot Preview 40, commit `26aafaec`. Den jämför resultatet med sparade värden. `bash tools/ambr_accent/run.sh /sökväg/för/rapport` skapar också HTML, PDF och ZIP. Rapportsteget behöver Pandoc, Python 3, Playwright, Chromium i /usr/bin, PyMuPDF och ungefär 1 MB för leveransen. Körningen använde arbetsminne för temporära filer.
+- Verifierat. 65 535 stegkombinationer per mönster, 8 256 inträden, 81 övergångar med Recovery och nio utan. 102 616 fall med simulerad gain-lagring inom 1/65 535 i absolut faktor. 11 805 jämförelser på aktiva positioner i åtta fall med AMBR:s verkliga funktioner för bland annat Humanize, Fill, Auto, Ghost, fryst tidsavläsning och urval. Separata kontroller av Slice 128, trasigt Slice-värde, ärvd nivå, FX, Cycle och bortvalt steg. Två inträdesregler simulerades vid en, fyra och åtta takter per riktning på raka steg. Se resultatfilen för antal påverkade anslag och största dämpning.
+- HTML-innehållet provades i Chromium med 320, 390, 591 och 1 024 bildpunkters bredd. Direkt filnavigering blockerades i testmiljön, så verifieringen laddade innehållet i minnet. Alla 48 lägen för åtta fall, tre mönster och två förloppslägen stämde mot C++ för steg och faktor. Kontrollerna omfattade även Bypass, neutral kontrast, felaktig fil, ljudavkodning och start, automatisk rörelse och stopp med ett tyst WAV-prov. Inga nätanrop under provet. PDF kontrollerad med sex sidor. ZIP kontrollerad efter paketering.
+- Ingen färdig testlåt, APK eller implementerad Accent i AMBR. Inget eget lyssningsomdöme, Androidprov, installerad emulator, mätning av faktisk ljudlatens eller prov av en integrerad Accent genom Freeze, Print, export eller filhantering. Ordinarie app och motor är oförändrade. De fullständiga testerna för Preview 40 står separat nedan.
+
 <a id="euclid-40"></a>
 
 # Preview 40 · Euclidean Rhythm

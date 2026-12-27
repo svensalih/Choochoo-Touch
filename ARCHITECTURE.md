@@ -1,3 +1,14 @@
+<a id="accent-41"></a>
+
+## Inför Preview 41 · Accent, föreslagen beräkning
+
+[Studie](docs/AMBR_ACCENT_41.md) och [försökskod](tools/ambr_accent/probe.cpp). Beslut om implementation återstår.
+
+- Ett val i Velocity. Använd källans stegnummer i frasen efter Cycle-mappning. För Fill avses alltid extraslagets plats och aldrig donatorns. Nollbaserade maskvillkor blir `i % 4 == 0`, `i % 4 == 2` respektive `i % 16 ∈ {0, 6, 12}`. Varken urval, borttagna steg eller Mutation ska flytta mönstret. Följ vald räckvidd för skrivna steg och aktiv Fill för genererade slag. Låt den senare följa Scale-filtrering per transponering.
+- Kontrast kräver minst en möjlig betonad och en möjlig övrig position vid full täthet. Beräkna detta före vila för att undvika återkoppling från Follow Velocity. Håll slag som krävs för ärvda inställningar och Protect utanför ändringar i viloreglerna. Första betonade rang r är 0 för skriven position. Använd `q=0` för r=0, annars `q=(r-0.5)/m` för m nåbara extraslag. Inga möjliga betoningar ger neutral faktor. Ingen division med noll. Vid fas p från `evolveProgress` är faktorn 1 på betonade slag och fram till q. Övriga får `10^(-12 × amount/100 × (p−q)/(1−q) / 20)`. Detta prövar 0–12 dB utan förstärkning. Vid Duration och Recovery används samma kurva i båda riktningarna. Ingen egen klocka eller slump.
+- En framtida ändring behöver dela beslut mellan `EvolveGroup::rank`, `evolveMultiplier`, genererade rader, `EvolveMemory::attack`, källavläsning i Interaction, `renderFrozenPhrase`, PhrasePrint, Steps och export. Särskilt viktigt är att hantera genvägen för liveFill och att Scale behåller sitt intervall. Applicera faktorn en gång på trim och källtrim. Behåll volymingången för senare ärvda steg, utan att förväxla visad volym med exakt förstärkningsfaktor. Förberäkna grupp och rang utanför renderingsslingan. Inga nya sökningar eller allokeringar per sampel.
+- `EvolveSettings::VelocityMode`, CCT-kontrollen i `project_io.cpp` och menyernas ordning och kolumnantal är bundna till nuvarande lägen. Utöka dem uttryckligen vid framtida beslut. Se särskilt `touch_panel.h`, `touch_batch.inc` och `touch_surface.inc`. Behåll hela intervallet av gamla lägen och skriv fortsatt det lägsta nödvändiga formatet för äldre innehåll.
+
 ## Preview 40 · Euclid i Evolve Fill
 
 - `evolveFill::Plan::prepare` bygger först Current med samma villkor och rang som tidigare. I Euclid räknas användbara skrivna anslag i markeringen som fasta. Alla lediga kandidater har redan en säker tidigare källa. Rader med annan information, mellanrum utanför markeringen och inaktiva rader i Cycle får aldrig rang. Ett avbrott i markeringen bryter källkedjan.

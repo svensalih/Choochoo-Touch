@@ -1,0 +1,38 @@
+<section class="lab" id="lab" aria-labelledby="labHeading">
+<div class="cap">AMBR · FRISTÅENDE LYSSNINGSPROV</div>
+<h2 id="labHeading">Prova med ett eget ljud</h2>
+<p>Växla mellan Beat och Offbeat. Trianglarna visar vilka slag som behåller sin nivå. Prova sedan Euclid i listan.</p>
+<label for="scene">Rytm</label>
+<select id="scene">
+<option>8 jämna hi-hats</option>
+<option>Euclid · 01 + fyra slag</option>
+<option>Current · 01 + fyra slag</option>
+<option>Euclid · Ghost 40 %</option>
+<option>Humanize · ±20 %</option>
+<option>4 jämna kickar</option>
+<option>Hi-hats utan 03</option>
+<option>Euclid · 4 kickar + ett slag</option>
+</select>
+<div class="modes" role="group" aria-label="Betoning">
+<button data-mode="0" aria-pressed="true">Beat</button>
+<button data-mode="1" aria-pressed="false">Offbeat</button>
+<button data-mode="2" aria-pressed="false">3+3+2</button>
+</div>
+<div class="legend"><span>▲ Betoning</span><span>+ Fill</span><span>Staplar = nivå</span></div>
+<div id="pattern" role="img"></div>
+<div id="status"></div>
+<div class="line"><label for="depth">Accent</label><output id="amount" for="depth"></output></div>
+<input type="range" id="depth" min="0" max="100" step="1" value="50">
+<div class="line"><label for="progress">Förlopp</label><output id="phase" for="progress"></output></div>
+<input type="range" id="progress" min="0" max="100" value="100">
+<div class="transport"><button id="bypass" aria-pressed="false">Bypass</button>
+<button id="play" disabled>Spela</button></div>
+<label id="sound" for="file">Välj eget trumljud<input type="file" id="file" accept="audio/*,.wav"></label>
+<div id="message" role="status">Valfritt. Prova ett kort WAV-ljud. Det stannar i webbläsaren.</div>
+<label class="listen"><input id="auto" type="checkbox"> Fyra takter upp, fyra tillbaka</label>
+<details><summary>Så läser du provet</summary>
+<p>Varje rad visar åtta steg. En stapel motsvarar ett slag. Siffran under är steget, höjden är beräknad nivå före mixern. Strecket i stapeln visar nivån utan Accent. Ett plus betyder att slaget kommer från Fill.</p>
+<p>Med Förlopp kan du stanna vid en punkt i uppbyggnaden. Vid automatisk rörelse uppdateras varje anslag under åtta takter. En hel takt tar tre sekunder vid 80 BPM. Bypass kopplar bara bort Accent.</p>
+<p>Provet använder de första 180 ms av en egen ljudfil på högst 4 MB i ett format som webbläsaren kan läsa. Kort uttoning, fast lyssningsnivå och en enda ljudkälla. Inga ljud sparas eller skickas. Ljud kräver en webbläsare med Web Audio. Diagrammet fungerar utan en ljudfil. De två raderna visar beräkningar från försöket, inte en inspelning av AMBR.</p>
+</details>
+</section>

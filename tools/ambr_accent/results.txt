@@ -1,0 +1,40 @@
+Beat mixed=61425 all=15 none=4095 ordinal_diff=64985
+Offbeat mixed=61425 all=15 none=4095 ordinal_diff=64640
+3+3+2 mixed=57337 all=7 none=8191 ordinal_diff=64244
+entry ramps=8256
+phase handoffs at zero=81, hold cases=9
+depth=0 proposed=1.000000 existing_velocity_floor=1.000000
+depth=25 proposed=0.707946 existing_velocity_floor=0.680000
+depth=50 proposed=0.501187 existing_velocity_floor=0.220000
+depth=75 proposed=0.354813 existing_velocity_floor=0.060000
+depth=100 proposed=0.251189 existing_velocity_floor=0.010000
+gain storage checks=102616 max_abs_error=0.000014301
+scene=0 extra=0
+ Beat start=0.0000 Offbeat start=0.0000 3+3+2 start=0.0000
+scene=1 extra=4
+ Beat start=0.0000 Offbeat start=0.6250 3+3+2 start=0.0000
+ scene=1 gate=both bars_each_way=1 Beat=3/3.43dB Offbeat=2/6.00dB 3+3+2=4/4.29dB
+ scene=1 gate=both bars_each_way=4 Beat=11/5.68dB Offbeat=10/6.00dB 3+3+2=16/5.68dB
+ scene=1 gate=both bars_each_way=8 Beat=22/5.84dB Offbeat=19/6.00dB 3+3+2=32/5.84dB
+ scene=1 gate=strong bars_each_way=1 Beat=3/3.75dB Offbeat=2/6.00dB 3+3+2=4/4.50dB
+ scene=1 gate=strong bars_each_way=4 Beat=11/5.72dB Offbeat=10/6.00dB 3+3+2=16/5.72dB
+ scene=1 gate=strong bars_each_way=8 Beat=22/5.86dB Offbeat=19/6.00dB 3+3+2=32/5.86dB
+scene=2 extra=4
+ Beat start=0.0000 Offbeat start=0.8750 3+3+2 start=0.0000
+ scene=2 gate=both bars_each_way=1 Beat=0/0.00dB Offbeat=1/6.00dB 3+3+2=4/5.14dB
+ scene=2 gate=both bars_each_way=4 Beat=1/4.50dB Offbeat=3/6.00dB 3+3+2=12/5.79dB
+ scene=2 gate=both bars_each_way=8 Beat=2/5.25dB Offbeat=7/6.00dB 3+3+2=26/5.89dB
+ scene=2 gate=strong bars_each_way=1 Beat=1/5.25dB Offbeat=1/6.00dB 3+3+2=4/5.25dB
+ scene=2 gate=strong bars_each_way=4 Beat=1/5.81dB Offbeat=3/6.00dB 3+3+2=14/5.81dB
+ scene=2 gate=strong bars_each_way=8 Beat=2/5.91dB Offbeat=7/6.00dB 3+3+2=26/5.91dB
+scene=3 extra=4
+ Beat start=0.0000 Offbeat start=0.6250 3+3+2 start=0.0000
+scene=4 extra=0
+ Beat start=0.0000 Offbeat start=0.0000 3+3+2 start=0.0000
+scene=5 extra=0
+ Beat start=1.0000 Offbeat start=1.0000 3+3+2 start=0.0000
+scene=6 extra=0
+ Beat start=0.0000 Offbeat start=0.0000 3+3+2 start=0.0000
+scene=7 extra=1
+ Beat start=0.0000 Offbeat start=0.5000 3+3+2 start=0.0000
+active decisions=11805, SLI/selection/inheritance/Cycle guards OK

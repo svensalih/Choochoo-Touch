@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 40 · Separat testbygge
 
+## Inför Preview 41 · Förstudie av Accent
+
+[Studie och lyssningsprov](docs/AMBR_ACCENT_41.md) · [Teknik](ARCHITECTURE.md#accent-41) · [Verifiering](TESTING.md#accent-41)
+
+- Förstudie klar på High. Preview 40 är fortsatt aktuell app. Inget nytt projektformat, ingen APK och inget beslut om implementation.
+- Förslag för första försöket är Accent som val under Velocity. Jämför Beat, Offbeat och 3+3+2 på samma anslag. Låt vald mängd styra kontrasten, Duration bygga upp den och Recovery ta tillbaka den. Pröva med egna ljud, Humanize och extraslag från Fill inklusive Euclid och Ghost. Vänta med automatisk flytt.
+- Utvärdera om ett svagt Ghost-slag går att uppfatta och om ett läge utan kontrast förklarar sig självt. Lyssningsproven i Preview 40 och 38a kvarstår. Vid klartecken rekommenderas Extra High för att synkronisera redigering, spelare, Interaction, frysta lägen, utskrift och filformat.
+
 ## Preview 40 · Euclidean Rhythm i Evolve
 
 [Guide](docs/AMBR_EVOLVE.md#euclid-40) · [Testlista](docs/AMBR-Preview-40-Testlista.html) · [Kontroller](TESTING.md#euclid-40)

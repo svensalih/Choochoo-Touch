@@ -1,3 +1,8 @@
+## Inför 0.3.0 Preview 41 · Accent, förstudie
+
+- [Studie av tre accentmönster](docs/AMBR_ACCENT_41.md) med jämförelse av skrivna slag och extraslag från Fill. Fristående mobilanpassat lyssningsprov med valfri egen ljudfil samt sexsidig läskopia.
+- Reproducerbara beräkningar i `tools/ambr_accent`. Appen, versionen, projektformatet och befintliga projekt är oförändrade.
+
 ## 0.3.0 Preview 40 · Euclidean Rhythm i Evolve
 
 - **Fill → Rhythm → Euclid** fördelar extraslag över frasen eller Cycle. Auto söker bästa rotation utifrån dina egna slag. Dra Rotation för en egen förskjutning. Current är grundinställningen.
