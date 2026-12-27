@@ -1,3 +1,16 @@
+<a id="accent-live-41"></a>
+
+# Preview 41 · Accent i Evolve
+
+[Telefonprov med kryssrutor](docs/AMBR-Preview-41-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#accent-live-41) · [Bygge](BUILD.md#accent-live-41)
+
+- Den fullständiga Linux-körningen av `Makefile.test` med C++17, O1 och 64 MiB stack klarade **1 850 testfall och 144 080 385 kontroller**. Separata livslängdsprov för Stretch och Beads gick igenom.
+- Två ytterligare tester lades till under körningen. Den ombyggda binären klarade alla **13 fall och 22 902 kontroller** med `--test-case='*Accent*'`. Urvalet överlappar den fullständiga körningen. De två nya proven kontrollerade byte av läge och Bypass under pågående uppspelning med återgång till sparat läge samt nivåer i WAV-export för enskilt spår. Ingen appkod ändrades mellan körningarna.
+- Totalt elva nya fall i `tracker/tests/test_evolve.cpp` och `tracker/tests/test_touch_rhythm.cpp`. Mönster över 128 steg, urval, Cycle, Slice 128, nivå och återhämtning, Follow Velocity, Protect, Memory, Interaction, frysta kopior, Euclid med sent betonat slag, Ghost, Scale med och utan möjlig ton, Print med Mutation, CCT 43/44, ogiltiga lägen, pekytor, Steps, Apply och Cancel. Jämförelse av renderade sampel på värddatorn med olika blockstorlekar.
+- `bash tools/ambr_accent/run.sh` klarade förstudiesiffrorna. `bash tools/ambr_theory/run.sh` bekräftade Euclid för 65 535 icke-tomma 16-stegsmönster. Åtta lokala kontroller i `scripts/test-touch-input.sh` och fyra Java-prov från Android-arbetsflödet passerade.
+- Lokalt byggd APK för ARM64. Paket, version, API, startaktivitet, inbyggda texter och NDK-bibliotek kontrollerades. `apksigner` godkände v2 och v3. `zipalign -c -P 16 4` godkänd. Efter uppackning av ZIP kontrollerades APK-signatur, justering och båda filernas SHA-256. Testlistan klarade nio rutor, anteckning, simulerad lokal lagring och sidbredd i Chromium vid 320, 390, 591 och 1 024 bildpunkter.
+- Kvar på telefon är installation, verklig pekskärm, upplevd dynamik, svaga Ghost-slag, snabba ändringar och längre lyssning. Ingen Androidtelefon eller emulator har använts.
+
 <a id="accent-41"></a>
 
 # Förstudie inför Preview 41 · Accent

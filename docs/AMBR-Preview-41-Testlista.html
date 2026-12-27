@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 41 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 41</span></header>
+<h1>Accent i Evolve</h1>
+<p>Prova först <strong>01–03</strong> med ett eget ljud. Det räcker för att avgöra om skillnaden mellan rytmerna hörs. Öppna gärna listan i webbläsaren så att du kan kryssa av efter hand.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna <strong>AMBR-0.3.0-Preview-41.apk</strong>. Tillåt vid behov installation från filhanteraren. Öppna AMBR 0.3.0-preview41 och välj arbetsmapp. Preview 40 kan ligga kvar. Gör en kopia med <strong>Save As</strong> först om du öppnar en befintlig låt. Preview 40 kan inte läsa ett projekt sparat med Accent.</p>
+<p>Börja med en 16-stegsfras på ett eget spår. Lägg samma korta hi-hat på <strong>01, 03, 05, 07, 09, 11, 13 och 15</strong> med Volume 100 på varje rad. Använd Speed 100 %, utan loop, stretch, Table eller rad-FX. Låt samma fras upprepas utan Cycle eller Drift.</p></details>
+<label><input type="checkbox"><span><b>01 · Hör pulsen</b>Öppna Phrase → Menu → Evolve → + Parameter → + Velocity. Tryck Accent &gt;. Behåll Beat och 50 %. Sätt Duration till 1 Bar och Recovery till Off. Tryck Play. Vänta ett varv och växla Bypass av och på. Lämna Bypass av.<span>01, 05, 09 och 13 behåller styrkan. Slagen mellan dem blir 6 dB svagare. Med Bypass låter de åtta slagen jämnstarka igen.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Flytta betoningen</b>Välj Offbeat under uppspelning. Växla sedan till 3+3+2. Räkna de åtta hi-hat-slagen högt, tre i taget, sedan två.<span>Med Offbeat hörs 03, 07, 11 och 15 tydligast. Med 3+3+2 hörs 01, 07 och 13 tydligast. Alla åtta ljud ligger kvar på samma plats.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Styr skillnaden</b>Välj Beat. Dra Accent från 25 till 100 %. Gå tillbaka till 50 %. Ställ Duration på 2 Bars och Recovery på 2 Bars. Lyssna minst fyra takter.<span>Vid 100 % dämpas de svagare slagen med upp till 12 dB. Med Recovery växer skillnaden och går sedan tillbaka till jämna slag. Inga klick eller avbrott ska höras.</span></span></label>
+<h2>När du har mer tid</h2>
+<label><input type="checkbox"><span><b>04 · Spara och ångra ett val</b>Välj Offbeat och Apply. Spara kopian och öppna den på nytt. Gå till Evolve och tryck på namnet Accent. Välj Rotate och sedan Cancel. Öppna Evolve igen.<span>Offbeat och den sparade mängden finns kvar. Dina egna nivåer i Phrase ligger kvar på 100.</span></span></label>
+<label><input type="checkbox"><span><b>05 · När alla slag redan ligger på pulsen</b>Prova en ny fras med bara 01, 05, 09 och 13. Lägg till Velocity och välj Accent → Beat. Prova sedan 3+3+2 med Duration 1 Bar och Recovery Off.<span>Beat visar No contrast. Alla fyra ligger på pulsen och behåller styrkan. Med 3+3+2 behåller 01 och 13 styrkan medan 05 och 09 dämpas.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Kombinera med Euclid</b>Börja i en ny fras med bara 01. Öppna Evolve → + Parameter → + Activity → Fill. Välj Repeat, +4 hits, Ghost Off, Rhythm &gt; → Euclid och Rotation Auto. Gå tillbaka med &lt; Fill. Lägg till Velocity → Accent → Offbeat, 50 %. Välj Duration 1 Bar och Recovery Off. Lyssna ett par varv. Tryck på namnet Fill och öppna Steps &gt;.<span>Extraslagen hamnar på 05, 08, 11 och 14. Slag 11 behåller sin nivå trots att ljudet hämtas från 01. På 01 ser du −6 dB, på 11 ser du 0 dB.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Ghost och svaga ljud</b>Gå tillbaka med &lt; Fill. Välj Ghost On. Ställ High på 40 % och sedan Low på 40 %. Öppna Steps igen och tryck på 11 och 08.<span>11 visar 40 % och 08 ungefär 20 %. Lyssna efter 08 på hörlurar och telefonhögtalare. Skriv gärna om du tycker att det försvinner.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Frys en variation</b>Återgå till frasen från 01. Sätt Duration och Recovery på 4 Bars. Tryck Freeze när du hör en tydlig skillnad, välj Apply och starta om uppspelningen. Öppna Evolve och prova Save as Phrase (copy).<span>Den frysta skillnaden ligger kvar. Kopian ska låta som det frysta läget med Evolve av. Originalfrasen finns kvar.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Skriv ut rörelsen</b>Använd en upprepad 16-stegsfras utan Freeze. Välj Beat, 100 %, Duration 1 Bar och Recovery 1 Bar. Tryck Print to Phrase och välj 2 Bars. Vänta tills kopian är klar och välj Use new Phrase.<span>Kopian har 32 steg. De svagare slagen avtar och återhämtar sig. Evolve är av på kopian. Kontrollera att originalet är kvar.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Alla exemplen använder dina egna ljud. Target visar första fulla läget. Frozen visar den frysta tidpunkten. Ingen av dem är en logg över vad som nyss hördes.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview41.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

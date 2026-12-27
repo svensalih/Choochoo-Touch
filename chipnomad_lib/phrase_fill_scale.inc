@@ -16,6 +16,7 @@ struct ScaleContext {
 };
 
 struct ScalePlan {
+  EvolveAccent accent;
   struct Slot {
     int16_t cents[4];
     uint8_t count,rank,order;
@@ -46,6 +47,7 @@ struct ScalePlan {
     *this={};
     context=ctx;
     phrase=id;
+    accent=plan.writtenAccent;
     const auto& ph=p.phrases[id];
     const auto key=e.fillKey(global);
     const auto& f=e.fill;
@@ -81,6 +83,7 @@ struct ScalePlan {
     // Preserve Fill's priority order, skipping unusable gaps. Two linear
     // passes instead of re-ranking all empty steps on the audio thread.
     for (auto index:priority) if (index) slots[index-1].rank=uint8_t(++count);
+    if (e.accent()) accent.addFill(e,count,[&](int i){ return slots[i].rank; });
     for (auto& s:slots) if (s.count>1 && s.rank<=f.extra) s.order=uint8_t(eligible++);
   }
   int active(const EvolveSettings& e,uint32_t ticks) const {
@@ -97,6 +100,7 @@ struct ScalePlan {
                uint32_t ticks,PhraseRow& dst) const {
     if (unsigned(i)>=PHRASE_STEPS || !slots[i].rank || slots[i].rank>active(e,ticks)) return false;
     if (!Plan::write(ph,e,i,plan.from[i]-1,dst)) return false;
+    if (e.accent()) accent.applyExtra(e,i,ticks,dst);
     dst.dynamics.pitchCents=int16_t(interval(e,i,ticks));
     return true;
   }

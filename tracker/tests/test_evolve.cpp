@@ -6482,3 +6482,279 @@ TEST_CASE("Euclid Print to Phrase captures Scale and Mutation at the same steps 
   CHECK(pcm==copy.ticks(384,512));
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Accent anchors to selected source steps, repeats at 16 and follows Duration and Recovery") {
+  auto& ph=p.phrases[0];
+  ph.length=128;
+  for (int i=0;i<128;++i) hit(0,i,i!=4);
+  auto& e=ph.evolve;
+  e.duration=0; e.recovery=1;
+  EvolveGroup g;
+  for (auto mode:{EvolveSettings::AccentBeat,EvolveSettings::AccentOffbeat,EvolveSettings::AccentGroups}) {
+    e.velocityMode=mode;
+    g.prepare(p,0);
+    for (int amount:{0,1,25,50,75,100}) for (int i=0;i<128;++i) {
+      e.velocity=amount;
+      const int j=i%16;
+      const bool strong=mode==4 ? j%4==0:mode==5 ? j%4==2:j==0 || j==6 || j==12;
+      for (int t:{0,48,96,144,192,288}) {
+        const float k=strong || i==4 ? 1.f:std::pow(10.f,-.006f*amount*(96-std::abs(96-t%192))/96);
+        CHECK(evolveMultiplier(e,g,i,t)==doctest::Approx(k));
+      }
+    }
+    e.velocity=50;
+  }
+  e.velocityMode=EvolveSettings::AccentBeat;
+  e.frozen=true;e.frozenTick=96;
+  ph.cycle=7;
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  ph.rows[6].fx[0]={fxSLI,128};
+  ph.rows[2].volume=EMPTY_VALUE_8;
+  g.prepare(p,0);
+  CHECK(evolveMultiplier(e,g,6,0)==doctest::Approx(.501187));
+  CHECK(evolveMultiplier(e,g,2,0)==1.f);
+  CHECK(evolveMultiplier(e,g,7,0)==1.f);
+  e.bypass=true;
+  CHECK(evolveMultiplier(e,g,6,0)==1.f);
+  e.bypass=false;
+  e.select(0,false);
+  g.prepare(p,0);
+  CHECK_FALSE(g.accent.contrast());
+  CHECK(evolveMultiplier(e,g,6,96)==1.f);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Accent Follow Velocity protects peak hits and preserves pre-Memory trim") {
+  auto& ph=p.phrases[0];
+  for (int i=0;i<16;i+=2) hit(0,i);
+  auto& e=ph.evolve;
+  e.velocityMode=EvolveSettings::AccentOffbeat;e.velocity=50;
+  e.activity=50;e.activityMode=EvolveSettings::FollowVelocity;
+  e.memory=60;e.frozen=true;e.frozenTick=96;
+  for (int i=0;i<16;i+=2) e.heldLoad[i]=120;
+  EvolveGroup g;g.prepare(p,0);
+  for (int i=0;i<16;i+=2) CHECK(g.rests(e,i,0)==(i%4==0));
+  e.protect(0,true);
+  CHECK_FALSE(g.rests(e,0,0));
+  Phrase saved;
+  REQUIRE(renderFrozenPhrase(p,0,e,saved));
+  CHECK(saved.rows[0].sourceTrim()==doctest::Approx(.501187).epsilon(.00003));
+  CHECK(saved.rows[0].trim()==doctest::Approx(.501187*e.memoryGain(.5f)).epsilon(.00003));
+  CHECK(saved.rows[0].dynamics.input==100);
+  CHECK(ph.rows[0].volume==100);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Accent waits for the first strong Euclid rank and applies Ghost once at the destination") {
+  auto& ph=p.phrases[0];
+  hit(0,0);enableFill(ph);
+  auto& e=ph.evolve;
+  e.velocityMode=EvolveSettings::AccentOffbeat;e.velocity=50;
+  e.fill.low=e.fill.high=40;e.fill.rhythm=FillSettings::Auto;
+  evolveFill::Plan plan;
+  plan.prepareFor(p,ph,e);
+  REQUIRE(plan.accent.firstStrong==3);
+  REQUIRE(plan.rank[10]==3);
+  for (int t=0;t<=96;++t) {
+    const float k=std::pow(10.f,-.3f*std::max(0,t-60)/36);
+    CHECK(plan.accent.gain(e,0,t)==doctest::Approx(k));
+    CHECK(plan.accent.gain(e,0,192-t)==doctest::Approx(k));
+    for (int i:{4,7,10,13}) {
+      PhraseRow out;
+      if (!plan.resolve(ph,e,i,t,out)) continue;
+      CHECK(out.trim()==doctest::Approx(.4*(i==10 ? 1.f:k)).epsilon(.0001));
+      CHECK(out.sourceTrim()==out.trim());
+      CHECK(out.dynamics.input==100);
+    }
+  }
+  e.fill.extra=2;
+  e.fill.rhythm=0;
+  e.velocityMode=EvolveSettings::AccentBeat;
+  plan.prepareFor(p,ph,e);
+  CHECK_FALSE(plan.accent.contrast());
+  e.fill.extra=4;plan.prepareFor(p,ph,e);
+  PhraseRow out;
+  REQUIRE(plan.resolve(ph,e,2,108,out));
+  CHECK(out.trim()==doctest::Approx(.4*std::pow(10.,-5.25/20)).epsilon(.0001));
+}
+
+TEST_CASE("Accent live PCM agrees with frozen copy, source Interaction and Steps across block sizes") {
+  auto audio=[](bool copy,bool bypass,int block) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    x.hit(0,0);enableFill(ph);
+    auto& e=ph.evolve;
+    e.fill.low=e.fill.high=40;e.fill.rhythm=FillSettings::Auto;
+    e.velocity=50;e.velocityMode=EvolveSettings::AccentOffbeat;
+    e.frozen=true;e.frozenTick=96;
+    for (int i=0;i<16;++i) x.hit(1,i,false);
+    x.p.grooveSettings.interaction[1]={1,80,3};
+    touch::EvolveMarks marks;
+    marks.update(x.p,0,0,{},1);
+    CHECK(marks.changed.has(0));
+    if (bypass) e.velocity=0;
+    if (copy) REQUIRE(touch::saveEvolvedPhrase(x.p,0,0,0,0,e)==touch::UniqueResult::changed);
+    x.begin();
+    return x.ticks(192,block);
+  };
+  auto live=audio(false,false,117),saved=audio(true,false,512);
+  CHECK(live!=audio(false,true,117));
+  float diff=0;
+  for (size_t i=0;i<live.size();++i) diff=std::max(diff,std::abs(live[i]-saved[i]));
+  CHECK(diff<.00005f);
+}
+
+TEST_CASE("Accent Print to Phrase captures Scale, Mutation and independent variable attack levels") {
+  EvolveRig live,copy;
+  scalePattern(live,false);
+  auto& ph=live.p.phrases[0];
+  auto& e=ph.evolve;
+  e.duration=0;e.fill.extra=3;e.fill.rhythm=FillSettings::Manual+1;
+  e.velocity=100;e.velocityMode=EvolveSettings::AccentBeat;
+  live.begin();
+  auto& capture=*chipnomadPhrasePrint(live.s.get());
+  REQUIRE(capture.request(0,0,0,4));
+  const auto pcm=live.ticks(384,117);
+  live.ticks(4);
+  scalePattern(copy,false);
+  auto& out=copy.p.phrases[0];
+  REQUIRE(capture.read(out));
+  CHECK_FALSE(out.evolve.enabled());
+  CHECK(out.steps()==64);
+  int extras=0;
+  for (int i=16;i<64;++i) if (out.rows[i].note!=EMPTY_VALUE_8) {
+    if (i%4) {
+      CHECK(out.rows[i].trim()==doctest::Approx(.25*.2511886).epsilon(.0002));
+      ++extras;
+    } else CHECK(out.rows[i].trim()==1.f);
+  }
+  CHECK(extras==9);
+  copy.begin();
+  CHECK(pcm==copy.ticks(384,512));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Accent CCT 44 validates its mode and downgrades after removal") {
+  EvolveRig loaded;
+  scalePattern(*this);p.phrases[0].evolve.fill.rhythm=FillSettings::Auto;
+  hit(1,0);hit(1,2);
+  auto& e=p.phrases[1].evolve;
+  const char* path="build/tests/accent44.cct";
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&loaded.p,path)==0);
+    CHECK(loaded.p.phrases[0].evolve.fill==p.phrases[0].evolve.fill);
+    CHECK(loaded.p.phrases[1].evolve.velocityMode==e.velocityMode);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  for (int mode:{4,5,6}) {
+    e.velocityMode=mode;
+    auto text=save();
+    REQUIRE(text.find("Module 44.0")!=std::string::npos);
+    auto pos=text.find(" "+std::to_string(mode)+" ",text.find("## AMBR evolve 1 "));
+    REQUIRE(pos!=std::string::npos);
+    for (char bad:{'0','3','7','9','x'}) {
+      auto invalid=text;invalid[pos+1]=bad;
+      std::ofstream(path,std::ios::binary)<<invalid;
+      CHECK(projectLoad(&loaded.p,path)!=0);
+      CHECK(loaded.p.phrases[1].evolve.velocityMode==mode);
+    }
+    text.replace(text.find("44.0"),4,"43.0");
+    std::ofstream(path,std::ios::binary)<<text;
+    CHECK(projectLoad(&loaded.p,path)!=0);
+  }
+  e.velocityMode=EvolveSettings::Rotate;
+  CHECK(save().find("Module 43.0")!=std::string::npos);
+  std::remove(path);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Accent counts only reachable Scale hits after key filtering, in audio and editor") {
+  scalePattern(*this);
+  auto& ph=p.phrases[0];auto& e=ph.evolve;
+  e.velocityMode=EvolveSettings::AccentOffbeat;e.velocity=50;
+  bool available=true;
+  SUBCASE("usable targets") {}
+  SUBCASE("no valid pitch within range") {
+    available=false;
+    e.ownKey=1;e.pitchKey={9,EvolveKey::Custom,1};
+  }
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  touch::EvolveMarks marks;
+  marks.update(p,0,0,{},1);
+  CHECK(marks.changed.has(0)==available);
+  CHECK(copy.rows[0].trim()==doctest::Approx(available ? .501187:1.).epsilon(.00003));
+  CHECK((copy.rows[2].note!=EMPTY_VALUE_8)==available);
+  if (available) CHECK(copy.rows[2].trim()==doctest::Approx(.25).epsilon(.0001));
+  begin();ticks(1);
+  CHECK(gain()==doctest::Approx(copy.rows[0].trim()).epsilon(.00003));
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Accent live mode changes rebuild the Fill contrast without restarting the clock") {
+  auto& ph=p.phrases[0];
+  hit(0,0);enableFill(ph);
+  auto& e=ph.evolve;
+  e.fill.ghost=0;e.fill.rhythm=FillSettings::Auto;
+  e.velocityMode=EvolveSettings::AccentBeat;e.velocity=50;e.recovery=0;
+  begin();ticks(96);
+  auto listen=[&](uint8_t mode,bool bypass) {
+    auto draft=ph;draft.evolve.velocityMode=mode;draft.evolve.bypass=bypass;
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+    const auto pcm=ticks(96,117);
+    CHECK(e.velocityMode==EvolveSettings::AccentBeat);
+    return pcm;
+  };
+  auto beat=listen(EvolveSettings::AccentBeat,false);
+  auto off=listen(EvolveSettings::AccentOffbeat,false);
+  CHECK(read().percent==100);
+  auto dry=listen(EvolveSettings::AccentOffbeat,true);
+  REQUIRE(fillPeak(beat,0)>0.f);
+  REQUIRE(fillPeak(off,10)>0.f);
+  CHECK(fillPeak(off,0)/fillPeak(beat,0)==doctest::Approx(.501187).epsilon(.005));
+  CHECK(fillPeak(beat,10)/fillPeak(off,10)==doctest::Approx(.501187).epsilon(.005));
+  CHECK(fillPeak(dry,10)==0.f);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(ticks(96,117)==beat);
+}
+
+TEST_CASE("Accent in a WAV stem follows the same strong and weak steps as a saved copy") {
+  auto stem=[](bool copy) {
+    EvolveRig x;
+    x.p.tracksCount=1;
+    auto& ph=x.p.phrases[0];
+    x.hit(0,0);enableFill(ph);
+    auto& e=ph.evolve;
+    e.fill.ghost=0;e.fill.rhythm=FillSettings::Auto;
+    e.velocity=100;e.velocityMode=EvolveSettings::AccentOffbeat;
+    e.frozen=true;e.frozenTick=96;
+    if (copy) {
+      Phrase printed;
+      REQUIRE(renderFrozenPhrase(x.p,0,e,printed));
+      ph=printed;
+    }
+    ExporterWAV out("build/tests/accent-stem",&x.p,0,48000,16,1.f,true);
+    int guard=0;
+    while (out.next()!=-1) REQUIRE(++guard<60);
+    REQUIRE(out.finish()==0);
+    const char* path="build/tests/accent-stem-01.wav";
+    InstrumentSample wav{};
+    char error[128]{};
+    REQUIRE(sampleLoadWav16(path,&wav,error,sizeof(error))==0);
+    std::remove(path);
+    std::unique_ptr<int16_t,decltype(&std::free)> pcm(wav.data,std::free);
+    REQUIRE(wav.frameCount>95000);
+    auto peak=[&](int i) {
+      auto* start=wav.data+wav.channels*i*9000;
+      return *std::max_element(start,start+wav.channels*4500);
+    };
+    REQUIRE(peak(10)>0);
+    CHECK(double(peak(0))/peak(10)==doctest::Approx(.251189).epsilon(.01));
+    CHECK(double(peak(7))/peak(10)==doctest::Approx(.251189).epsilon(.01));
+    return peak(10);
+  };
+  CHECK(stem(false)==stem(true));
+}
+}

@@ -1,8 +1,18 @@
+<a id="accent-live-41"></a>
+
+## Preview 41 · Accent i Velocity
+
+- `chipnomad_lib/phrase_accent.inc` innehåller en gemensam beräkning för Beat, Offbeat och 3+3+2. De har lägeskoderna 4, 5 och 6. Koderna 0–3 är oförändrade. CCT 44 behåller fältordningen från 43. Läsaren kräver minst en aktiv Accent, giltigt läge och en nivå större än noll för detta läge. Utan Accent väljs tidigare minsta format för kvarvarande data. Valet görs efter kontrollen av Euclid även om en tidigare fras använder Euclid.
+- `EvolveGroup` samlar spelbara skrivna positioner i befintlig genomgång. `evolveFill::Plan` beräknar kontrast vid förberedelse på producentsidan. `ScalePlan` utgår från de skrivna slagen och lägger till spelbara rangnummer efter Scale-filtrering per spår och transponering. Kontrasten vid full täthet sparas som första betonade rang, antal nåbara extraslag och förekomst av ett obetonat slag. Ingen extra slump, allokering eller sökning i frasen per anslag för det vanliga läget.
+- Steget efter Cycle-mappning styr betoningen. I Fill är det extraslagets plats som räknas. En betoning behöver både en stark och en svag position. Givet m nåbara extraslag och första starka rang r används q = 0 för ett skrivet starkt slag, annars (r − 0,5) / m. Före q förblir alla nivåer oförändrade. Efter q dämpas övriga med 0,12 × mängd × (p − q) / (1 − q) dB. p följer befintlig Duration, Recovery och fryst tid. Follow Velocity räknar vid toppen före vila.
+- Genererade slag beräknas i `resolve` efter Ghost med en enda extra faktor på den sammanlagda dämpningen. Ingångsnivån behålls för volymarv. Skrivna slag får faktorn via `evolveMultiplier`. Uppspelning, Interaction och frysta kopior använder samma ranglista. Print registrerar den verkliga anslagsnivån och styrkan före Memory. Steps läser målet eller den frysta tidpunkten.
+- Pekpanelen visar valet vid expanderad Velocity. Vid fyra eller fler samtidiga parametrar får den öppnade inställningen låna övriga rader för att behålla transport och bekräftelse. Ingen permanent kontroll tillkommer. [Guide](docs/AMBR_EVOLVE.md#accent-live-41) · [Testresultat](TESTING.md#accent-live-41)
+
 <a id="accent-41"></a>
 
 ## Inför Preview 41 · Accent, föreslagen beräkning
 
-[Studie](docs/AMBR_ACCENT_41.md) och [försökskod](tools/ambr_accent/probe.cpp). Beslut om implementation återstår.
+[Studie](docs/AMBR_ACCENT_41.md) och [försökskod](tools/ambr_accent/probe.cpp). Beslutet och implementationen beskrivs i avsnittet ovan.
 
 - Ett val i Velocity. Använd källans stegnummer i frasen efter Cycle-mappning. För Fill avses alltid extraslagets plats och aldrig donatorns. Nollbaserade maskvillkor blir `i % 4 == 0`, `i % 4 == 2` respektive `i % 16 ∈ {0, 6, 12}`. Varken urval, borttagna steg eller Mutation ska flytta mönstret. Följ vald räckvidd för skrivna steg och aktiv Fill för genererade slag. Låt den senare följa Scale-filtrering per transponering.
 - Kontrast kräver minst en möjlig betonad och en möjlig övrig position vid full täthet. Beräkna detta före vila för att undvika återkoppling från Follow Velocity. Håll slag som krävs för ärvda inställningar och Protect utanför ändringar i viloreglerna. Första betonade rang r är 0 för skriven position. Använd `q=0` för r=0, annars `q=(r-0.5)/m` för m nåbara extraslag. Inga möjliga betoningar ger neutral faktor. Ingen division med noll. Vid fas p från `evolveProgress` är faktorn 1 på betonade slag och fram till q. Övriga får `10^(-12 × amount/100 × (p−q)/(1−q) / 20)`. Detta prövar 0–12 dB utan förstärkning. Vid Duration och Recovery används samma kurva i båda riktningarna. Ingen egen klocka eller slump.

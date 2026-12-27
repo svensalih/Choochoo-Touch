@@ -371,16 +371,32 @@ class EvolveMemory {
     if (request.start.amountMs && active[t].phrasePlusOne==request.phrase+1)
       active[t].lastStartPlusOne=uint16_t(1+(uint64_t(frames)*10000+request.rate/2)/request.rate);
   }
+  evolveFill::ScalePlan& scaleFor(Project& p,const PlaybackState& playback,int t,int id,int shift) {
+    const auto context=evolveFill::ScaleContext::at(p,t,shift,playback.scaleRoot,playback.scalePreset);
+    auto& scale=scales[t];
+    if (scale.phrase!=id || !(scale.context==context))
+      scale.build(p,id,p.phrases[id].evolve,fills[id],context,p.grooveSettings.pitchKey);
+    return scale;
+  }
+  const EvolveAccent* accentFor(Project& p,const PlaybackState& playback,int t,int id) {
+    const auto& e=p.phrases[id].evolve;
+    if (!e.accent() || !e.filling()) return nullptr;
+    if (!e.fill.scaleRange) return &fills[id].accent;
+    const auto& track=playback.tracks[t];
+    const int shift=track.mode==PlaybackMode::phraseRow ? 0:
+      int8_t(playbackResolveTransposeAt(&p,track.liveSong,t,track.liveChain));
+    return &scaleFor(p,playback,t,id,shift).accent;
+  }
   // Same trim and Evolve gain as attack() for an eligible Interaction
   // source. Called before tick(), without staging Start/Pitch twice.
-  float sourceGain(Project& p,int t,int id,int row) {
+  float sourceGain(Project& p,const PlaybackState& playback,int t,int id,int row) {
     const auto& ph=p.phrases[id];
     const auto& e=ph.evolve;
     const auto trim=ph.rows[row].sourceTrim();
     if (!e.velocity || e.bypass || !e.selected(row)) return trim;
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
-    return trim*evolveMultiplier(e,group,row,atAttack(t,id,0));
+    return trim*evolveMultiplier(e,group,row,atAttack(t,id,0),accentFor(p,playback,t,id));
   }
   struct AttackGain { float voice=1.f, source=1.f; };
   AttackGain attack(Project& p,int t,const PlaybackTrackState& track,const PlaybackState& playback,unsigned original) {
@@ -461,7 +477,7 @@ class EvolveMemory {
       }
     }
     if (!live) return trim;
-    const float velocity=evolveMultiplier(e,group,track.liveStep,elapsed[t][id]);
+    const float velocity=evolveMultiplier(e,group,track.liveStep,elapsed[t][id],accentFor(p,playback,t,id));
     return {trim.voice*velocity,trim.source*velocity};
   }
 };
@@ -3214,10 +3230,7 @@ bool playbackFill(ChipNomadState* state,int t,int id,int source,int lookahead,Ph
   const auto& track=playback.tracks[t];
   if (song<0) { song=track.songRow; chain=track.chainRow; }
   const int shift=track.mode==PlaybackMode::phraseRow ? 0:int8_t(playbackResolveTransposeAt(&p,song,t,chain));
-  const auto context=evolveFill::ScaleContext::at(p,t,shift,playback.scaleRoot,playback.scalePreset);
-  auto& scale=memory.scales[t];
-  if (scale.phrase!=id || !(scale.context==context))
-    scale.build(p,id,ph.evolve,plan,context,p.grooveSettings.pitchKey);
+  auto& scale=memory.scaleFor(p,playback,t,id,shift);
   return scale.resolve(ph,ph.evolve,plan,source,ticks,result);
 }
 
@@ -4529,7 +4542,7 @@ bool playbackInteractionRest(ChipNomadState* state,int t,const InteractionPendin
   const bool hit=sequencedInteractionHit(state,src);
   const float gain=hit && from.liveFill ? from.filledRow.sourceTrim():
     hit ? state->audioCommands->evolve.sourceGain(
-    project,src,soundingPhrase(project,from,src),from.liveStep):1.f;
+    project,state->playbackState,src,soundingPhrase(project,from,src),from.liveStep):1.f;
   return interaction.rests(project,t,pending.phrase,pending.sourceStep,tracks[t].drift.delay,
                            pending.protect,from.drift.delay,hit ? from.note.volume:0,gain);
 }

@@ -15,6 +15,7 @@ struct EvolveMarks {
   StepMask resting,changed;
   int fineUs[PHRASE_STEPS]{};
   EvolveGroup group;
+  evolveFill::ScaleContext accentContext{};
   uint64_t revision=0;
   int preparedTrack=-1;
 
@@ -29,10 +30,22 @@ struct EvolveMarks {
       if (e.enabled() && !e.bypass && (e.frozen || evolveLive(status,track,id))) {
         const auto ctx=evolveFill::ScaleContext::at(p,track,transpose,p.scaleRoot,p.scalePreset);
         if (group.phrase!=id || revision!=edit || preparedTrack!=track ||
+            (e.accent() && e.filling() && e.fill.scaleRange && !(accentContext==ctx)) ||
             (e.pitchCents && e.pitchMode && group.pitchCount &&
              (group.pitch.transpose!=ctx.transpose || group.pitch.quantRoot!=ctx.root ||
               group.pitch.quantMask!=ctx.mask))) {
           group.prepare(p,id,e,transpose,nullptr,track);
+          if (e.accent() && e.filling()) {
+            evolveFill::Plan plan;
+            plan.prepareFor(p,ph,e);
+            group.accent=plan.accent;
+            if (e.fill.scaleRange) {
+              evolveFill::ScalePlan scale;
+              scale.build(p,id,e,plan,ctx,p.grooveSettings.pitchKey);
+              group.accent=scale.accent;
+              accentContext=ctx;
+            }
+          }
           preparedTrack=track;
           revision=edit;
         }

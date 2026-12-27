@@ -128,11 +128,12 @@ inline uint32_t evolveHash(uint32_t x) {
   return x^(x>>16);
 }
 
-// A shallow first tenth keeps small edits subtle. From there the new
-// modes use more of the available range without raising any attack.
+#include "phrase_accent.inc"
 #include "phrase_fill.inc"
 #include "phrase_fill_scale.inc"
 
+// A shallow first tenth keeps small edits subtle. From there the new
+// modes use more of the available range without raising any attack.
 inline float velocityFloor(int amount,int mode) {
   if (mode==EvolveSettings::Classic) return evolveFloor(amount);
   constexpr int points[]={0,10,25,50,75,100};
@@ -165,8 +166,10 @@ inline float wanderDepth(uint32_t key,float time) {
 // Use the very same curve for playback and for Activity's peak prediction.
 // The ordinal is one-based, and includes the hits that are currently resting.
 inline float evolveVelocityAt(const EvolveSettings& e,int row,unsigned ordinal,
-                              unsigned n,unsigned cycle,float p,bool returning=false) {
+                              unsigned n,unsigned cycle,float p,bool returning=false,
+                              const EvolveAccent* accent=nullptr) {
   if (!n || !ordinal || !e.velocity || p<=0.f) return 1.f;
+  if (e.accent()) return accent ? accent->gainAt(e,row,p):1.f;
   const unsigned slot=(ordinal-1u+n-cycle%n)%n;
   const uint32_t key=uint32_t(row+1)*0x9e3779b9u+e.seed+cycle*0x85ebca6bu;
   const uint32_t hash=evolveHash(key);
@@ -212,6 +215,7 @@ inline uint32_t activityPriority(const EvolveSettings& e,unsigned row,unsigned i
 // Only eligible source rows that Cycle can reach. Each track keeps its own
 // snapshot, including the original volumes needed when the targets rotate.
 struct EvolveGroup {
+  EvolveAccent accent;
   int phrase=-1;
   PitchPlan pitch;
   int count=0,startCount=0,pitchCount=0,memoryCount=0;
@@ -235,6 +239,7 @@ struct EvolveGroup {
     const auto& ph=project.phrases[id];
     const int limit=ph.cycle && ph.cycle<ph.steps() ? ph.cycle:ph.steps();
     phrase=id;
+    accent={};
     count=0;
     startCount=pitchCount=memoryCount=velocityCount=timingCount=0;
     rankedCycle=~0u;
@@ -244,6 +249,7 @@ struct EvolveGroup {
       const bool slice=selected && !position[i] && (settings.velocityMode || settings.timingMode)
           && evolveVelocityEligible(project,ph.rows[i]);
       velocityPosition[i]=position[i] || (slice && settings.velocityMode) ? ++velocityCount:0;
+      if (settings.accent() && velocityPosition[i]) accent.include(settings.velocityMode,i);
       timingPosition[i]=position[i] || (slice && settings.timingMode) ? ++timingCount:0;
       pitchPosition[i]=settings.pitchCents && selected && evolvePitchEligible(project,ph.rows[i])
           ? ++pitchCount:0;
@@ -281,7 +287,7 @@ struct EvolveGroup {
     int freeCount=0;
     for (int i=0;i<PHRASE_STEPS;++i) if (position[i]) {
       if (e.protectedHit(i)) { restOrder[i]=0; continue; }
-      const auto gain=velocity ? evolveVelocityAt(e,i,velocityPosition[i],velocityCount,cycle,1.f):1.f;
+      const auto gain=velocity ? evolveVelocityAt(e,i,velocityPosition[i],velocityCount,cycle,1.f,false,&accent):1.f;
       const unsigned order=motion ? activityPriority(e,i,position[i]-1,count,cycle)
                                   : evolveBeatPriority(position[i]-1);
       keys[freeCount++]={motion ? 0.f:volume[i]*gain,order,i};
@@ -300,12 +306,14 @@ struct EvolveGroup {
   }
 };
 
-inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks) {
+inline float evolveMultiplier(const EvolveSettings& e,const EvolveGroup& group,int row,unsigned ticks,
+                              const EvolveAccent* fillAccent=nullptr) {
   if (!e.velocity || e.bypass || !e.selected(row) || !group.velocityPosition[row]) return 1.f;
   bool returning;
   const float p=evolveProgress(e,ticks,returning);
   if (!p) return 1.f;
-  return evolveVelocityAt(e,row,group.velocityPosition[row],group.velocityCount,evolveCycle(e,ticks),p,returning);
+  return evolveVelocityAt(e,row,group.velocityPosition[row],group.velocityCount,evolveCycle(e,ticks),p,returning,
+                          fillAccent ? fillAccent:&group.accent);
 }
 
 // Hit targets are stable for a whole rise and return. Give the first pair
@@ -525,7 +533,8 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
     if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;
     if (group.position[i]) d.rest=!required.has(i) && group.rests(e,i,e.frozenTick);
     const float memory=group.memoryPosition[i] ? e.memoryGain(e.heldLoad[i]/240.f):1.f;
-    const float velocity=evolveMultiplier(e,group,i,e.frozenTick);
+    const float velocity=evolveMultiplier(e,group,i,e.frozenTick,
+      e.filling() ? (scaled ? &scale.accent:&fill.accent):nullptr);
     const float amount=velocity*memory;
     if (amount<1.f) {
       const auto input=row.hasTrim() ? d.input:uint8_t(row.volume);

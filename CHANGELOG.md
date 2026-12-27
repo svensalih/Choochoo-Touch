@@ -1,3 +1,10 @@
+## 0.3.0 Preview 41 · Accent i Evolve
+
+- **Velocity → Accent** med Beat, Offbeat och 3+3+2. De betonade stegen behåller sin nivå. Övriga kan dämpas med upp till 12 dB. Duration och Recovery styr när kontrasten växer och avtar. No contrast förklarar när alla slag hör till samma grupp.
+- Fill räknar på extraslagets plats och tar hänsyn till Euclid, Ghost och de toner som är möjliga i Scale. Steps visar dämpningen och extraslagets sammanlagda nivå.
+- Samma beräkning används vid uppspelning, Follow Velocity, Interaction, Freeze, Save as Phrase och Print. Äldre Velocity-lägen finns kvar. Aktiv Accent sparas i CCT 44. En låt utan Accent använder tidigare formatval.
+- [Så använder du Accent](docs/AMBR_EVOLVE.md#accent-live-41) · [Testlista](docs/AMBR-Preview-41-Testlista.html) · [APK](BUILD.md#accent-live-41)
+
 ## Inför 0.3.0 Preview 41 · Accent, förstudie
 
 - [Studie av tre accentmönster](docs/AMBR_ACCENT_41.md) med jämförelse av skrivna slag och extraslag från Fill. Fristående mobilanpassat lyssningsprov med valfri egen ljudfil samt sexsidig läskopia.

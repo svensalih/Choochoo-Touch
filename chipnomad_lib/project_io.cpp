@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 43.0") == 0) {
+    if (strcmp(version, " 44.0") == 0) {
+      projectFileVersion = 44;
+    } else if (strcmp(version, " 43.0") == 0) {
       projectFileVersion = 43;
     } else if (strcmp(version, " 42.0") == 0) {
       projectFileVersion = 42;
@@ -1696,7 +1698,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   }
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
-    bool hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
+    bool hasAccent=false,hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
     bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false,hasRhythm=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
@@ -1849,9 +1851,11 @@ static int projectLoadInternal(FILE* file, Project* project) {
             hasPitch|=pitch!=0;
           }
           if (projectFileVersion>=32) {
-            if (tail[0]!=' ' || tail[1]<'0' || tail[1]>'0'+EvolveSettings::Random || tail[2]!=' ') break;
+            const int lastMode=projectFileVersion>=44 ? EvolveSettings::AccentGroups:EvolveSettings::Random;
+            if (tail[0]!=' ' || tail[1]<'0' || tail[1]>'0'+lastMode || tail[2]!=' ') break;
             velocityMode=uint8_t(tail[1]-'0');
             if (!v && velocityMode) break;
+            hasAccent|=EvolveSettings::accentMode(velocityMode);
             hasVelocityMode|=velocityMode!=EvolveSettings::Classic;
             tail+=2;
           }
@@ -1975,6 +1979,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==39 && !hasFill) || (projectFileVersion==40 && !hasExisting) ||
         (projectFileVersion==41 && !hasMutation) || (projectFileVersion==42 && !hasScale) ||
         (projectFileVersion==43 && !hasRhythm) ||
+        (projectFileVersion==44 && !hasAccent) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -2817,6 +2822,8 @@ static int projectSaveInternal(FILE* file, Project* project) {
       else if (ph.evolve.fill.existing && format<40) format=40;
       else if (format<39) format=39;
     }
+  for (const auto& ph:project->phrases)
+    if (ph.evolve.accent() && ph.evolve.any()) { format=44; break; }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);

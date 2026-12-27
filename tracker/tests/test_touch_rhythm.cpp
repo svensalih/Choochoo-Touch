@@ -3557,3 +3557,64 @@ TEST_CASE_FIXTURE(ExistingEditor,"Euclid touch reaches both edges of the rail, w
 }
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Accent opens inline, explains no contrast and keeps classic modes and Cancel") {
+  open();tap(E::Add);tap(E::Pick+E::Velocity);
+  CHECK(evolvePanel.columns(evolvePanel.rowFor(E::Motion))==4);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Accent),0))=="Accent >");
+  tap(E::Accent);
+  CHECK(batch.evolveVelocity==50);
+  CHECK(hear().phrase.evolve.velocityMode==EvolveSettings::AccentBeat);
+  CHECK(std::string(evolveHint(E::Velocity))=="No contrast");
+  for (int w:{320,390,591,1080}) {
+    Surface panel{w,2*w,Page::batch};
+    int row=evolvePanel.rowFor(E::Accent);
+    REQUIRE(evolvePanel.columns(row)==3);
+    for (int c=0;c<3;c++) {
+      auto cell=panel.bounds(row,c);
+      CHECK(panel.hit((cell.left+cell.right)/2,cell.top+2)==100+8*row+c);
+      tap(E::Accent,c);
+      CHECK(hear().phrase.evolve.velocityMode==4+c);
+      CHECK(evolvePanel.action(evolvePanel.size-1)==E::Transport);
+    }
+  }
+  CHECK(std::string(evolveHint(E::Velocity))=="01 07 13");
+  tap(E::Apply);
+  REQUIRE(ph.evolve.velocityMode==EvolveSettings::AccentGroups);
+  open();
+  REQUIRE(originalBatch());
+  CHECK(evolvePanel.rowFor(E::Accent)<0);
+  evolvePanel.detail=E::Velocity;
+  layoutEvolve();
+  for (int c=0;c<4;++c) {
+    tap(E::Motion,c);
+    CHECK(hear().phrase.evolve.velocityMode==(c+1)%4);
+    CHECK_FALSE(evolvePanel.accent);
+  }
+  tap(E::Transport,2);
+  CHECK(ph.evolve.velocityMode==EvolveSettings::AccentGroups);
+  CHECK(commits==1);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Accent and Euclid share Steps without changing sources, targets or the draft") {
+  for (int i:{4,8,12}) ph.rows[i]=ph.rows[1];
+  open();fill();
+  tap(E::Ghost,1);tap(E::RhythmMode,1);tap(E::RhythmBack);
+  rhythmControl(E::Activity).set(4);
+  batch.ghostNotes=true;batch.ghostLow=batch.ghostHigh=40;
+  tap(E::Add);tap(E::Pick+E::Velocity);tap(E::Accent);tap(E::Accent,1);
+  REQUIRE(evolvePanel.contrast);
+  details();tap(E::Progress,1);
+  CHECK(std::string(fillSteps[0].detail).find("-6.0 dB")!=std::string::npos);
+  CHECK(std::string(fillSteps[10].from)=="01");
+  CHECK(std::string(fillSteps[10].detail).find("0.0 dB  40%")!=std::string::npos);
+  CHECK(std::string(fillSteps[7].detail).find("-6.0 dB  20%")!=std::string::npos);
+  tap(E::StepsBack);tap(E::Apply);
+  REQUIRE(ph.evolve.velocityMode==EvolveSettings::AccentOffbeat);
+  CHECK(ph.evolve.fill.rhythm==FillSettings::Auto);
+  CHECK(ph.rows[10].note==EMPTY_VALUE_8);
+}
+}
+}

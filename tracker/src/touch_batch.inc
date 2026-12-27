@@ -428,6 +428,18 @@ static void layoutEvolve() {
   if (!showActivity || !batch.filling() || !batch.canMutate() || !batch.mutationHits)
     panel.mutationOpen=false;
   panel.classic=batch.evolveReachable || (panel.detail==E::Timing ? !batch.timingMode:!batch.evolveMode);
+  panel.accent=EvolveSettings::accentMode(batch.evolveMode);
+  if (panel.accent && panel.detail==E::Velocity) {
+    const auto e=batch.evolveValues(true);
+    EvolveAccent a;
+    for (int i=0;i<PHRASE_STEPS;++i)
+      if (batch.evolveVelocityRows.has(i)) a.include(e.velocityMode,i);
+    if (e.filling()) {
+      if (batch.scaling()) a.addFill(e,batch.scalePlan.count,[&](int i){ return batch.scalePlan.slots[i].rank; });
+      else a.addFill(e,batch.repeatPlan.count,[&](int i){ return batch.repeatPlan.rank[i]; });
+    }
+    panel.contrast=a.contrast();
+  }
   const bool showStart=panel.detail==E::Start && batch.evolveStartMs;
   const bool showTiming=panel.detail==E::Timing && batch.evolveTiming;
   const bool showPitch=panel.detail==E::Pitch && batch.evolvePitch;
@@ -445,7 +457,10 @@ static void layoutEvolve() {
     const bool chooseSource=id==E::Activity && batch.filling();
     panel.append(chooseSource ? E::FillSource:E::Help);
     if (id==E::Start) panel.append(E::CutScope);
-    if (id==E::Velocity) panel.append(E::Motion);
+    if (id==E::Velocity) {
+      panel.append(E::Motion);
+      panel.append(E::Accent);
+    }
     if (id==E::Timing) {
       panel.append(E::TimePattern);
       panel.append(E::TimePattern2);
@@ -506,8 +521,9 @@ static void layoutEvolve() {
   for (auto param:evolveParameters) {
     auto control=rhythmControl(param.id);
     if (control.field && control.value()) {
-      // Expanded Timing borrows the other parameter rows. Tap the name
+      // Expanded controls borrow the other parameter rows. Tap the name
       // again to restore the complete list without closing the editor.
+      if (panel.detail==E::Velocity && batch.evolveVelocity && active>=4 && param.id!=E::Velocity) continue;
       if ((!showActivity || param.id==E::Activity) && (!showStart || param.id==E::Start) && (!showTiming || param.id==E::Timing) && (!showPitch || param.id==E::Pitch))
         appendControl(param.id);
     }
@@ -551,7 +567,11 @@ static const char* evolveHint(int row) {
   case 1: return batch.startPlan.scope ? "Edit range below":batch.evolveStarts ? "Skip attack":"Use Speed 100%";
   case 2: return pitchHint();
   case 3:
+    if (evolvePanel.accent && !evolvePanel.contrast) return "No contrast";
     switch (batch.evolveMode) {
+    case EvolveSettings::AccentBeat: return "01 05 09 13";
+    case EvolveSettings::AccentOffbeat: return "03 07 11 15";
+    case EvolveSettings::AccentGroups: return "01 07 13";
     case EvolveSettings::Rotate: return "Shift accents";
     case EvolveSettings::Wander: return "Levels wander";
     case EvolveSettings::Random: return "Random each cycle";
@@ -657,7 +677,8 @@ static const char* batchText(int r,int c) {
       return buf;
     case EvolvePanel::Memory: return batch.evolveMemory ? number("Memory  %d %%",batch.evolveMemory):"Memory  Off";
     case EvolvePanel::Healing: return batch.evolveHealing ? number("Healing  %d turns",1<<batch.evolveHealing):"Healing  1 turn";
-    case 3: return batch.evolveVelocity ? number("Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
+    case 3: return batch.evolveVelocity ? number(EvolveSettings::accentMode(batch.evolveMode) ?
+      "Accent  %d %%":"Velocity  %d %%",batch.evolveVelocity):"Velocity  Off";
     case 4: {
       if (!batch.evolveTiming) return "Timing  Off";
       const char* sign=batch.timingSide==EvolveSettings::Ahead ? "-":
@@ -732,6 +753,10 @@ static const char* batchText(int r,int c) {
       constexpr const char* modes[]={"Rotate","Wander","Random","Classic"};
       return modes[c];
     }
+    case EvolvePanel::Accent: {
+      constexpr const char* labels[]={"Beat","Offbeat","3+3+2"};
+      return evolvePanel.accent ? labels[c]:"Accent >";
+    }
     case EvolvePanel::Order: return c ? "Follow Velocity":"Weakest";
     case EvolvePanel::Save: return canSaveEvolvedPhrase() ? "Save as Phrase (copy)":"";
     case EvolvePanel::Info: {
@@ -759,6 +784,11 @@ static const char* batchText(int r,int c) {
         if (batch.evolveFrozen) return batch.evolveShared ? "Shared frozen levels":"Levels held per row";
         if (evolvePanel.detail==EvolvePanel::Memory) return "Missed turns to full";
         return number("Softest  %d %%",100-batch.evolveMemory);
+      }
+      if (evolvePanel.detail==EvolvePanel::Velocity && evolvePanel.accent) {
+        if (!evolvePanel.contrast) return "Try another pattern";
+        snprintf(buf,sizeof(buf),"Other hits  -%.1f dB",.12*batch.evolveVelocity);
+        return buf;
       }
       if (evolvePanel.detail==EvolvePanel::Velocity)
         return number("Softest  %d %%",int(velocityFloor(batch.evolveVelocity,batch.evolveMode)*100.f+.5f));
@@ -1346,8 +1376,8 @@ static void evolveTap(int physical,int c) {
     else rhythmControl(E::Timing).set(c+1);
     batch.evolveBypass=false;
     rhythmDirty=true;
-  } else if (id==E::Motion) {
-    batch.evolveMode=uint8_t((c+1)%4);
+  } else if (id==E::Motion || id==E::Accent) {
+    batch.evolveMode=uint8_t(id==E::Accent ? EvolveSettings::AccentBeat+c:(c+1)%4);
     batch.evolveBypass=false;
     rhythmDirty=true;
   } else if (id>=E::Pick) {

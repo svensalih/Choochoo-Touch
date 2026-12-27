@@ -590,7 +590,9 @@ struct EvolveSettings {
   uint8_t memory, healing; // attenuation 0..75%, log2 missed turns to heal
   uint8_t heldLoad[PHRASE_STEPS]; // 0..240 per source hit, only when frozen
   // Zero preserves the original curve and row numbering through CCT 31.
-  enum VelocityMode : uint8_t { Classic, Rotate, Wander, Random };
+  enum VelocityMode : uint8_t { Classic, Rotate, Wander, Random, AccentBeat, AccentOffbeat, AccentGroups };
+  static bool accentMode(int mode) { return mode>=AccentBeat && mode<=AccentGroups; }
+  bool accent() const { return velocity && accentMode(velocityMode); }
   uint8_t velocityMode;
   // Zero keeps the original curve and single-tick reservations through CCT 32.
   enum TimingMode : uint8_t { Legacy, Turn, Scatter, Roam, Wave, Together };

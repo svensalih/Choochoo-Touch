@@ -1,4 +1,30 @@
-# Evolve i AMBR 0.3.0 Preview 40
+# Evolve i AMBR 0.3.0 Preview 41
+
+<a id="accent-live-41"></a>
+
+## Accent · ge samma rytm olika betoning
+
+Prova en kort hi-hat på **01, 03, 05, 07, 09, 11, 13, 15** i en 16-stegsfras. Använd samma volym på alla åtta slagen. Låt en kick ligga kvar på ett annat spår.
+
+1. Öppna **Phrase → Menu → Evolve → + Parameter → + Velocity → Accent >**. Om Velocity redan är aktivt, tryck på namnet. När du har sparat ett accentmönster heter raden **Accent**.
+2. Sätt **Duration 1 Bar** och **Recovery Off**. Spela två varv med **50 %**. Växla mellan mönstren och jämför med **Bypass**.
+3. Välj **Apply** för att behålla variationen i frasen. **Cancel** tar dig tillbaka till det sparade läget. Vill du byta rörelse, välj Rotate, Wander, Random eller Classic där det är tillgängligt.
+
+| Mönster | Behåller sin egen nivå | Så kan du använda det |
+|---|---|---|
+| Beat | 01, 05, 09, 13 | Markera de fyra pulsslagen. |
+| Offbeat | 03, 07, 11, 15 | Ge mer plats åt kicken på pulsen. |
+| 3+3+2 | 01, 07, 13 | Räkna åtta hi-hat-slag som tre, tre och två. |
+
+Vid 25, 50 och 100 % dämpas övriga anslag som mest 3, 6 respektive 12 dB. Det är en andel av varje enskilt ljuds nivå. Dina godkända Humanize-skillnader finns kvar. Inga anslag förstärks. **No contrast** betyder att alla tillgängliga slag hamnar i samma grupp. Prova ett annat mönster eller lägg till slag på andra steg. **Recovery** för tillbaka de svagare slagen till ursprunglig styrka.
+
+Mönstret räknas från frasens första steg och upprepas var sextonde steg. En markering som börjar på 06 flyttar alltså inte Beat från 09. Cycle återanvänder källstegens betoningar. Välj korta samples utan loop, stretch, Table eller rad-FX. Ett giltigt Slice-kommando fungerar också. Rader med ärvd volym lämnas utanför.
+
+### När Fill spelar fler slag
+
+Med ett slag på **01**, Fill **Repeat +4**, Euclid **Auto** och **Offbeat** är **11** det första betonade extraslaget. Ljudet kommer från 01. Dämpningen börjar först när 11 ingår i rytmen. Med Ghost 40 % och Accent 50 % behåller 11 sina 40 % och 08 får cirka 20 %. Öppna Fill → **Steps >** och tryck på ett steg. På extraslag avser dB ändringen från Accent och procenttalet den sammanlagda nivån efter Ghost och Accent. Target visar den första toppnivån, Frozen den frysta tidpunkten.
+
+Gör en kopia med **Save As** innan du sparar en äldre låt med Accent. Preview 40 kan inte läsa CCT 44. [Testlista för telefon](AMBR-Preview-41-Testlista.html)
 
 <a id="euclid-40"></a>
 

@@ -64,6 +64,7 @@ static void openFillSteps() {
   if (scaled) scale.build(p,batchPhrase,e,plan,
       evolveFill::ScaleContext::at(p,batchTrack,shift,p.scaleRoot,p.scalePreset),batch.projectKey);
   const auto tick=e.timeAt(evolveRise(e));
+  const auto& accent=scaled ? scale.accent:plan.accent;
   const int active=scaled ? scale.active(e,tick):plan.active(e,tick);
   const int goal=std::min<int>(e.fill.extra,scaled ? scale.count:plan.count);
   fillGrid[0]=0;
@@ -103,6 +104,11 @@ static void openFillSteps() {
       } else {
         snprintf(line.why,sizeof(line.why),"%02d  %s from %02d",i+1,mode,src);
       }
+      if (e.accent()) {
+        snprintf(line.detail,sizeof(line.detail),"%s %d/%d  %.1f dB  %d%%",priority,rank,goal,
+                 20.*std::log10(accent.gain(e,i,tick)),int(std::lround(100.f*out.trim())));
+        continue;
+      }
       const int percent=e.fill.ghost ? (100*int(out.dynamics.gain)+32767)/65535:100;
       snprintf(line.detail,sizeof(line.detail),"%s %d/%d  %s%s %d%%",priority,rank,goal,
                scaled ? (e.fill.scaleWide ? "Wide ":"Near "):"",e.fill.ghost ? "Ghost":"Level",percent);
@@ -127,6 +133,10 @@ static void openFillSteps() {
     if (gap<0 && blank && plan.from[i]) gap=i;
     snprintf(line.why,sizeof(line.why),"%02d  %s",i+1,reason);
     if (rank && !e.bypass) snprintf(line.detail,sizeof(line.detail),"%s %d  Target +%d",priority,rank,goal);
+    else if (own && e.accent() && !e.bypass && (!ph.cycle || i<ph.cycle) &&
+             e.selected(i) && evolveVelocityEligible(p,row))
+      snprintf(line.detail,sizeof(line.detail),"Own I%02d  Accent %.1f dB",int(row.instrument),
+               20.*std::log10(accent.gain(e,i,tick)));
     else if (own && row.instrument<PROJECT_MAX_INSTRUMENTS)
       snprintf(line.detail,sizeof(line.detail),"Own  Instrument %02d",int(row.instrument));
     else if (!blank) snprintf(line.detail,sizeof(line.detail),"Kept by Fill");

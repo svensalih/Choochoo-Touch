@@ -168,7 +168,7 @@ struct EvolvePanel {
   enum Action {
     Title=0, Start, Pitch, Velocity, Timing, Activity, Direction, Duration,
     Recovery, Progress, Order, Save, Switches, Apply, Transport,
-    Add, Help, Info, Memory, Healing, Motion, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
+    Add, Help, Info, Memory, Healing, Motion, Accent, TimePattern, TimePattern2, TimeSide, TimeUnit, Division,
     PitchPattern, PitchPattern2, PitchKey, KeyBack, KeyScope, Inherit, RootA, RootB,
     ScalesA, ScalesB, ScalesC, CustomLabel, CustomA, CustomB, CopiedKey, SourceKey, KeyHint,
     CutBack, CutScope, CutType, CutSensitivity, CutGraph, CutEdges, CutUnit, CutMotion, CutMotion2, CutStatus,
@@ -184,6 +184,7 @@ struct EvolvePanel {
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
   bool picking=false,classic=false,keyOpen=false;
+  bool accent=false,contrast=false;
   bool printing=false;
   int printBars=0,printStatus=0;
   bool printArmed=false,printStarted=false;
@@ -229,6 +230,7 @@ struct EvolvePanel {
     case CutDone: case CutBeat: case CutBack: case CutEdges: case CutEnter: return 2;
     case CutUnit: return cutUnits;
     case Motion: return classic ? 4:3;
+    case Accent: return accent ? 3:1;
     case RootA: case RootB: case CustomA: case CustomB: return 6;
     case KeyScope: case ScalesC: return 2;
     case ScalesA: case ScalesB: case PitchPattern: case PitchPattern2:

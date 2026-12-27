@@ -24,6 +24,7 @@ inline bool usable(Project& p,const PhraseRow& r) {
 }
 
 struct Plan {
+  EvolveAccent writtenAccent,accent;
   // 0 is absent. Both maps are one-based so that row 128 fits.
   uint8_t from[PHRASE_STEPS]{},rank[PHRASE_STEPS]{};
   int count=0,sources=0;
@@ -179,6 +180,10 @@ struct Plan {
   void prepareFor(Project& p,const Phrase& ph,const EvolveSettings& e) {
     prepare(p,ph,e.fill.range,e.fill.extra,e.fill.rhythm);
     if (e.fill.existing) chooseExisting(p,ph,e.fill.range,e.seed,e.fill.mutation ? e.fill.extra:0);
+    if (e.accent()) {
+      accent=writtenAccent=EvolveAccent::written(p,ph,e);
+      accent.addFill(e,count,[&](int i){ return rank[i]; });
+    }
   }
 
   // A slot can be queried by lookahead, playback, export and Freeze. Derive
@@ -222,7 +227,9 @@ struct Plan {
   }
   bool resolve(const Phrase& ph,const EvolveSettings& e,int i,uint32_t ticks,PhraseRow& dst) const {
     if (unsigned(i)>=PHRASE_STEPS || !rank[i] || rank[i]>active(e,ticks)) return false;
-    return write(ph,e,i,sourceAt(e,i,ticks)-1,dst);
+    if (!write(ph,e,i,sourceAt(e,i,ticks)-1,dst)) return false;
+    if (e.accent()) accent.applyExtra(e,i,ticks,dst);
+    return true;
   }
   static bool write(const Phrase& ph,const EvolveSettings& e,int i,int anchor,PhraseRow& dst) {
     if (!blank(ph.rows[i])) return false;

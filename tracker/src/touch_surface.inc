@@ -649,6 +649,7 @@ bool focus(int r,int c) {
     if (id>=EvolvePanel::PitchPattern && id<=EvolvePanel::KeyHint) return pitchKeyFocus(id,c);
     return (id==EvolvePanel::Direction && (c==batch.evolveDirection || (c==3 && batch.evolveSemitones))) ||
       (id==EvolvePanel::Motion && batch.evolveMode==(c+1)%4) ||
+      (id==EvolvePanel::Accent && batch.evolveMode==EvolveSettings::AccentBeat+c) ||
       (id==EvolvePanel::TimePattern && batch.timingMode==c+1) ||
       (id==EvolvePanel::TimePattern2 && batch.timingMode==(c+4)%6) ||
       (id==EvolvePanel::TimeSide && batch.timingSide==c) ||

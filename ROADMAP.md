@@ -1,14 +1,20 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 40 · Separat testbygge
+Android · 0.3.0 Preview 41 · Separat testbygge
+
+## Preview 41 · Accent i Evolve
+
+- Implementerat som val under Velocity. Beat, Offbeat och 3+3+2 delar mängd, Duration och Recovery. Egna slag och Fill använder stegets position. Steps visar effekten på slaget.
+- Nästa beslut efter [telefonprovet](docs/AMBR-Preview-41-Testlista.html) gäller hur tydliga mönstren är vid 50 %, om svaga Ghost-slag hörs och om No contrast hjälper. Tidigare lyssningsprov kvarstår. Ingen automatisk rotation av accentmönster i detta bygge.
+- [Guide](docs/AMBR_EVOLVE.md#accent-live-41) · [Bygge](BUILD.md#accent-live-41) · [Automatiska prov](TESTING.md#accent-live-41)
 
 ## Inför Preview 41 · Förstudie av Accent
 
 [Studie och lyssningsprov](docs/AMBR_ACCENT_41.md) · [Teknik](ARCHITECTURE.md#accent-41) · [Verifiering](TESTING.md#accent-41)
 
-- Förstudie klar på High. Preview 40 är fortsatt aktuell app. Inget nytt projektformat, ingen APK och inget beslut om implementation.
+- Förstudien utgick från Preview 40. Beslutet om implementation kom efter studien.
 - Förslag för första försöket är Accent som val under Velocity. Jämför Beat, Offbeat och 3+3+2 på samma anslag. Låt vald mängd styra kontrasten, Duration bygga upp den och Recovery ta tillbaka den. Pröva med egna ljud, Humanize och extraslag från Fill inklusive Euclid och Ghost. Vänta med automatisk flytt.
-- Utvärdera om ett svagt Ghost-slag går att uppfatta och om ett läge utan kontrast förklarar sig självt. Lyssningsproven i Preview 40 och 38a kvarstår. Vid klartecken rekommenderas Extra High för att synkronisera redigering, spelare, Interaction, frysta lägen, utskrift och filformat.
+- Utvärdera om ett svagt Ghost-slag går att uppfatta och om ett läge utan kontrast förklarar sig självt. Lyssningsproven i Preview 40 och 38a kvarstår.
 
 ## Preview 40 · Euclidean Rhythm i Evolve
 

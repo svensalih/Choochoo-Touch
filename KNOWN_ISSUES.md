@@ -1,3 +1,10 @@
+## Preview 41 · Accent
+
+- Gör en kopia med Save As innan du sparar med Accent. Projekt i CCT 44 kräver Preview 41 eller senare. Installation, lyssning och fysisk pekskärm återstår att verifiera. Testsignaturen gäller det enskilda bygget.
+- **No contrast** avser de spelbara positionerna vid full täthet. Det går att ha kontrast i planen även om det första betonade extraslaget ännu inte kommit in. Vila i Activity och andra effekter kan göra skillnaden svårare att höra. Med Recovery Off kan man lyssna på det fullt utvecklade läget.
+- Mönstren utgår från ett rutnät med fyra steg per pulsslag. 3+3+2 avser åttondelar. En kort Cycle återgår till första källsteget vid varje omlopp. Växling under uppspelning påverkar nästa anslag.
+- Ghost och redan svaga ljud kan bli mycket tysta tillsammans med hög mängd. Prova Ghost Off och 50 % Accent först. Steps visar mål eller fryst ögonblick före andra spårs påverkan.
+
 ## Preview 40 · Euclid
 
 - En äldre app kan sakna stöd för CCT 43. Testa i en kopia med Save As. Utan aktiv Euclid i någon fras använder AMBR tidigare formatval.

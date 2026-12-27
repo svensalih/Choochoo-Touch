@@ -1,3 +1,19 @@
+<a id="accent-live-41"></a>
+
+# AMBR 0.3.0 Preview 41 · Accent
+
+Packa upp **AMBR-0.3.0-Preview-41.zip** och öppna **AMBR-0.3.0-Preview-41.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt vid behov installation från filhanteraren. Öppna AMBR 0.3.0-preview41 och välj arbetsmapp. Behåll Preview 40 om du vill. Spara en kopia med **Save As** innan du testar Accent på äldre projekt. Preview 40 kan inte läsa CCT 44.
+
+Paket `se.svensalih.choochootouch.touch030p41`, kod 126, mål-API 36 och tillfällig testsignatur. Säkerhetskopiera projekt och ljud innan du avinstallerar ett tidigare testbygge. Certifikatet kan skilja sig mellan körningar.
+
+Lokalt ARM64-bygge med NDK 27.2.12479018, flaggorna från Makefile.android och `-g0`. Objekt och paketering i RAM på grund av begränsad arbetsdisk. En lokal kopia av `scripts/touch-apk.sh` pekade på byggkatalogen där. Ordinarie GitHub Actions har artefaktnamnet `AMBR-0.3.0-preview41-arm64`. Ingen körning av arbetsflödet behövdes för den lokala leveransen.
+
+APK SHA-256 `3e3342ec449ae6f88da980c269673933d065ea7118ffc7808d45c31526d8b70c`
+
+ZIP SHA-256 `8d450534cb023fbd60681e7ae96ab340ba1f12b58672f277d1a2c7872a01967b`
+
+[Guide](docs/AMBR_EVOLVE.md#accent-live-41) · [Telefonprov](docs/AMBR-Preview-41-Testlista.html) · [Automatiska prov](TESTING.md#accent-live-41)
+
 <a id="euclid-40"></a>
 
 # AMBR 0.3.0 Preview 40 · Euclidean Rhythm
