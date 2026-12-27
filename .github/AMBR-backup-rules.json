@@ -1,0 +1,23 @@
+{
+  "name": "AMBR - Preview 41 and backups",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/codex/ambr-030-preview41-accent",
+        "refs/heads/ambr-backup/*"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    }
+  ]
+}
