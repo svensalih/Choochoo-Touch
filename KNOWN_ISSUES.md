@@ -2,9 +2,11 @@
 
 De tre fallen i analysen av Preview 36 har rättats och jämförts i värdprovet. En upprepad Cycle-rad har en enda markering även när den ibland vilar och ibland spelar för nästa not. Då visas inget x för hela raden. Kopian kan behålla den villkorliga vilan. När uppspelningen är stoppad utgår förhandsvisningen från den valda platsen i Song med normal loop och ingångsfas noll. Live-köer och senare ändringar i arrangemanget kan ge andra följdnoter. Verifiera med egen musik på Android.
 
+[Åttaspårsprovet](TESTING.md#preview-36a) registrerade sena buffertar i både 36 och 36a. 36a hade fler totalt och resultaten varierade mellan omgångarna. Kontrollera särskilt ljudavbrott under längre redigering på Android. Inget emulator- eller telefonprov har genomförts för 36a.
+
 ## Preview 36 · Stabiliseringsanalys av Evolve
 
-[Reproduktion och mätvärden](docs/AMBR_STABILITY_PREVIEW36.md). Öppet efter Linuxproven. Telefonprov återstår.
+[Reproduktion och mätvärden](docs/AMBR_STABILITY_PREVIEW36.md). Gäller Preview 36. Se rättningarna i 36a ovan.
 
 - **Freeze → Unfreeze → Cancel** kan ändra var Evolve befinner sig under pågående uppspelning. Spår som använder samma fras kan förlora tidsavståndet mellan sina variationer. Tryck Cancel medan Freeze fortfarande är på om du bara vill provlyssna.
 - **Rest** kan höras även i en omvandlad kopia när följande not ärver instrument eller volym. Ange båda på den följande noten.

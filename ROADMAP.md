@@ -4,7 +4,7 @@ Android · 0.3.0 Preview 36a · Separat testgren
 
 ## Preview 36a · Stabilisering av Evolve
 
-[Analys av Preview 36](docs/AMBR_STABILITY_PREVIEW36.md) · [Testresultat](TESTING.md#preview-36a) · [Spelguide](docs/AMBR_EVOLVE.md#evolve-36a)
+[APK och testlista](BUILD.md) · [Analys av Preview 36](docs/AMBR_STABILITY_PREVIEW36.md) · [Testresultat](TESTING.md#preview-36a) · [Spelguide](docs/AMBR_EVOLVE.md#evolve-36a)
 
 - Genomfört. Cancel bevarar spårens olika tider vid tillfällig Freeze och Unfreeze. Apply behåller den hörda fortsättningen. Memory följer samma val.
 - Genomfört. Activity, Protect, Rest och Save as Phrase tar hänsyn till nästa nots behov av instrument och volym. Pitch-markeringar följer spårets kvantisering.
@@ -16,7 +16,7 @@ Android · 0.3.0 Preview 36a · Separat testgren
 
 **Implementerat.** Egna extraslag i vald tonart med en enda samplad grundton, fyra omfång, Near, Wide och frivilligt Relative för chops. Evolve Pitch kan vara av. Project Key och This Phrase delas med Pitch. Scale kan kombineras med Mutation och Ghost Notes. Ljudmotorn räknar separat för varje spår och transponering.
 
-**Utvärdera på telefon.** Prova först en stämd ton och en chop. Lyssna sedan på en upprepad fras med två transponeringar. Jämför Freeze, Save as Phrase och export. Tidigare telefonprov för 32–35 återstår. Se förslaget till 36a ovan.
+**Utvärdera på telefon.** Prova först en stämd ton och en chop. Lyssna sedan på en upprepad fras med två transponeringar. Jämför Freeze, Save as Phrase och export. Tidigare telefonprov för 32–35 återstår. Se stabiliseringen i 36a ovan.
 
 ## Förstudie inför Preview 36 · Scale
 

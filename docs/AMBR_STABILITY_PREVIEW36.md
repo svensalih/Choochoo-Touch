@@ -1,5 +1,7 @@
 # Evolve i Preview 36
 
+**Uppföljning.** De tre beskrivna fallen har rättats i [Preview 36a](../BUILD.md). [Kontrollresultat](../TESTING.md#preview-36a) och [spelguide](AMBR_EVOLVE.md#evolve-36a). Analysen nedan beskriver läget före rättningarna.
+
 **Rekommendation för Preview 36a** · Rätta först Cancel. Samordna därefter markeringarna för Rest och Pitch med uppspelningen. Behåll nuvarande reglage och projektformat. Gör en ny bedömning efter telefonprov innan Evolve får fler funktioner.
 
 Det här är en stabiliseringsanalys på High av [Preview 36, aed2d418](https://github.com/svensalih/Choochoo-Touch/tree/aed2d4188f713aece0e0f32a7c1775ef831ac2d7). [Installationsguiden](../BUILD.md) i e31cd187 hör till samma kod. Jag har lagt till ett separat Linuxprov och dokumentation på en egen gren. Androidappen, ljudmotorn, projekten och den publicerade APK-filen är oförändrade.

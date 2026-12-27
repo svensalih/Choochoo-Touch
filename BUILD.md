@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 36a · Evolve
+
+[Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36a-zip/AMBR-0.3.0-Preview-36a.zip) · [Kontrollsummor](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview36a-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-36a) · [Spelguide](docs/AMBR_EVOLVE.md#evolve-36a)
+
+1. Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna **AMBR-0.3.0-Preview-36a.apk** och tillåt installation från filhanteraren om Android frågar. Preview 36 kan ligga kvar.
+2. Starta **AMBR 0.3.0-preview36a** och välj din samplingsmapp. Börja med ett nytt projekt eller välj **Save As** och ett nytt namn i ett befintligt projekt. Samma projektformat som i Preview 36. Projekt med Scale kräver stöd för CCT 42.
+3. Öppna **AMBR-Preview-36a-Testlista.html** i webbläsaren. Prov 01–04 jämför Cancel och Apply med en egen sampling. Resten kan vänta.
+
+Den direkta ZIP-filen innehåller ett lokalt ARM64-testbygge från [2e523a88](https://github.com/svensalih/Choochoo-Touch/commit/2e523a88a71b5eb26a7c573aa8ea4f8a35cb3ba7) med paketnamn `se.svensalih.choochootouch.touch030p36a` och versionskod 120. För att få plats byggdes de enskilda objektfilerna med NDK 27.2.12479018 i en tillfällig katalog. Paketeringen använde scripts/touch-apk.sh med anpassad byggsökväg. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/52090624192) bygger samma kod separat med en annan tillfällig testsignatur. Använd APK-filen från ZIP-paketet genom hela provet. Säkerhetskopiera egna projekt och samplingar utanför appen före en eventuell avinstallation.
+
+APK SHA-256 `6ddf80efd5e8a352e529f84989af8da5d0cc9a9b86850a7d05f5b51afba2fed3`.
+
+ZIP SHA-256 `72c810f658e22e84c3c30d1a81a835aa4277e3b5b2214c77840e815b4b0346af`.
+
 # AMBR 0.3.0 Preview 36 · Scale
 
 [Hämta ZIP från GitHub, cirka 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36-zip/AMBR-0.3.0-Preview-36.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview36-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-36)

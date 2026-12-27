@@ -4,7 +4,39 @@
 
 [Guide](docs/AMBR_EVOLVE.md#evolve-36a) · [Reproduktion och tidigare mätningar](#evolve-review36)
 
-Tolv riktade prov av redigering och ljudmotor godkändes på Linux. Bland dem finns sju nya fall som omfattar flera Freeze och Unfreeze i samma redigering, Apply, avbruten redigering, spår som tillfälligt byter fras, Stop och Play, Memory, spelarens undantag för ärvda noter, Protect, Cycle samt Pitch vid spårbyte. Kör om med kommandona för review36 nedan.
+[Installationsanvisning](BUILD.md) · [Jämförelser och mätvärden](tools/ambr_stability/preview36a.txt)
+
+## Bygge och automatiserade prov
+
+- Lokal körning av Makefile.test på Linux och [GitHubs CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52090624181) för [2e523a88](https://github.com/svensalih/Choochoo-Touch/commit/2e523a88a71b5eb26a7c573aa8ea4f8a35cb3ba7) godkände vardera 1 808 testfall med 144 010 726 kontroller. Inga fall hoppades över. Både Stretch och Beads klarade minnesproven. Webbkontrollerna i CI godkändes.
+- [GitHub Actions för Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/52090624192) byggde och laddade upp AMBR-0.3.0-preview36a-arm64. Pekproven och kontrollerna för projektbyte, WAV-val, ljudimport och WAV-huvud godkändes. Värdtesterna efter Androidbygget godkände samtliga 1 808 testfall med 144 010 728 kontroller, inga överhoppade fall samt godkända minnesprov för Stretch och Beads. ZIP-länken i BUILD.md gäller det separat testsignerade lokala bygget.
+
+## Vad som provats
+
+- Tolv riktade prov av redigering och ljudmotor godkändes på Linux. Sju nya fall omfattar bland annat upprepade växlingar mellan Freeze och Unfreeze, Apply och Cancel, spår som tillfälligt byter fras, Stop och Play, Memory, spelarens undantag för ärvda noter, Protect, Cycle samt Pitch vid spårbyte. Det nya testet för Protect behövde först öppna detaljvyn via Activity, precis som i appen. Det korrigerade provet gick igenom.
+- Samtliga åtta jämförelser av **Freeze → Unfreeze → Cancel** gav samma tickvärden och identiskt ljud nästa hela takt som kontrollen. I fallet med delad fras var tiderna 264 respektive 168 tick efter Cancel. Före rättningen var båda 192.
+- Sex jämförelser av **Rest** med och utan Save as Phrase. Med helt angiven not på 09 var 05 tyst. När 09 ärvde instrument eller volym lät 05 precis som i Preview 36, nu utan det missvisande x eller Rest. Även kopian stämde. **Pitch** vid byte från T1 till T2 gav samma markering som när T2 öppnades direkt. De kopierade värdena var −100 och 0 cent.
+- **128 ljudjämförelser** för Repeat, Existing, Scale och Thin. Inga avvikelser mellan ljudblock om 117 och 512 ramar vid 8 kHz. Den största absoluta skillnaden mellan Freeze och kopia var 0,00000108, under toleransen 0,00002. Nio sparningar och återöppningar från CCT 38 via 42 tillbaka till 38 gav samma kontrollerade inställningar och radvärden. Chop 128 behöll sin tid.
+- **Memory, Healing och Interaction** gav samma mätvärden som i analysen av 36. Åttaspårsprovet vid 48 kHz hittade inga avvikelser mellan blockstorlekar i 3 840 000 ljudvärden och 320 statusavläsningar. Sample Start behöll fyra utsnitt efter sparning. Beat-markören försvann och återkom som väntat vid 150 → 80 → 180 BPM.
+- **Testpaketet** verifierades med apksigner (v2 och v3), zipalign (16 KB), aapt och kontroll av inbäddat ARM64-bibliotek. Direktlänken gav HTTP 200 och 25 083 876 byte. Hela filen var identisk med den lokala ZIP-filen. Offlineprovet av testlistan i Chromium omfattade 320, 390 och 591 pixlars bredd. Alla tio kryss, räknaren, återläsning, anteckningar och nollställning fungerade med lokal lagring tillgänglig.
+
+Kör om med kommandona för review36 nedan. Mätvärdena gäller datorns ljudmotor och har jämförts separat från provprogrammens returkoder.
+
+## Tidsmarginal vid åtta spår
+
+Linux, åtta spår, 128 steg, 180 BPM, 48 kHz. En buffert på 256 ramar har 5,33 ms på sig. Varje omgång omfattade 67 500 buffertar, 7 500 redigeringar och sex körningar. I det första provet av 36a pågick även värdtesterna. Därefter kördes samma belastning växelvis med 36a och en ombyggd 36 från 10b8c437, utan andra egna ljudprov. Samma kompilator och optimering användes. Det ombyggda jämförelseprogrammet återskapade även samtliga tidigare mätvärden i review36, inklusive de tre felen.
+
+| Version och körning | Över 5,33 ms i väggtid | Över 5,33 ms i ljudtrådens CPU-tid | Därav vid redigering |
+|---|---:|---:|---:|
+| 36a med parallella värdprov | 19 | 12 | 2 |
+| 36a separat 1 | 20 | 20 | 4 |
+| 36 separat 1 | 23 | 21 | 6 |
+| 36a separat 2 | 32 | 32 | 7 |
+| 36 separat 2 | 11 | 11 | 2 |
+
+Båda versionerna hade enstaka tidsöverskridanden även utan redigering. 36a hade fler totalt i de separata omgångarna, 52 av 135 000 buffertar mot 34 av 135 000 i väggtid. Skillnaden växlade riktning. Två omgångar räcker inte för att avgöra om ändringen har påverkat latenstopparna. Den 99:e percentilen för ljudtrådens CPU-tid var högst 0,91 ms i samtliga körningar. Mätningen registrerade inga allokeringar eller frigöringar under rendering. Kontrollera längre uppspelning med egna ljud på telefon, särskilt vid redigering. Ingen mätning av faktisk ljudutgång eller latens på Android har gjorts.
+
+## På telefon
 
 Telefonprov återstår. Använd en kopia av ett eget projekt och följ [kontrollpunkterna i analysen](docs/AMBR_STABILITY_PREVIEW36.md#när-du-har-tid-att-testa). Jämför särskilt Cancel med Apply och lyssna på en kopia gjord med Save as Phrase.
 

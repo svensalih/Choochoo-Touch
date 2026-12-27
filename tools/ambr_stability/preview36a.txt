@@ -1,0 +1,191 @@
+Preview 36a / 2e523a88 / Linux x86-64
+Host Makefile.test / -O0 -g0 TEST TEST_PORTMASTER_INPUT
+Stretch lifetime passed: 32 create/reinitialize/destroy cycles, zero retained allocation bytes
+Beads lifetime passed: 897032 bytes/instance; 0 unused, 18 simultaneous; 300 concurrent edits; zero audio new/delete calls; zero retained instances
+[doctest] doctest version is "2.5.0"
+[doctest] test cases:      1808 |      1808 passed | 0 failed | 0 skipped
+[doctest] assertions: 144010726 | 144010726 passed | 0 failed |
+[doctest] Status: SUCCESS!
+
+review36 / 8000 Hz / Preview 36a / -O2
+pitch mark t1=1 switched_t2=0 fresh_t2=0 printed_offsets=-100,0
+rest inherit=none copy=0 mark05=1 printed05=1 peak05=0.00000000
+rest inherit=none copy=1 mark05=1 printed05=1 peak05=0.00000000
+rest inherit=volume copy=0 mark05=0 printed05=0 peak05=0.14212313
+rest inherit=volume copy=1 mark05=0 printed05=0 peak05=0.14212313
+rest inherit=instrument copy=0 mark05=0 printed05=0 peak05=0.14212313
+rest inherit=instrument copy=1 mark05=0 printed05=0 peak05=0.14212313
+chop mode=0 preview_enabled=1 time=252
+chop mode=1 preview_enabled=1 time=252
+chop mode=2 preview_enabled=1 time=252
+CCT=38 settings=ok printed_row_diffs=0
+CCT=39 settings=ok printed_row_diffs=0
+CCT=40 settings=ok printed_row_diffs=0
+CCT=41 settings=ok printed_row_diffs=0
+CCT=42 settings=ok printed_row_diffs=0
+CCT=41 settings=ok printed_row_diffs=0
+CCT=40 settings=ok printed_row_diffs=0
+CCT=39 settings=ok printed_row_diffs=0
+CCT=38 settings=ok printed_row_diffs=0
+cancel control           t1=264 t2=168 pcm_delta=0.00000000
+cancel wide              t1=264 t2=168 pcm_delta=0.00000000
+cancel freeze            t1=264 t2=168 pcm_delta=0.00000000
+cancel freeze-unfreeze   t1=264 t2=168 pcm_delta=0.00000000
+cancel bypass            t1=264 t2=168 pcm_delta=0.00000000
+unfreeze shared=0 full=0 block=117 ref=264,0 after=264,0 delta=0.00000000
+unfreeze shared=0 full=0 block=512 ref=264,0 after=264,0 delta=0.00000000
+unfreeze shared=0 full=1 block=117 ref=264,0 after=264,0 delta=0.00000000
+unfreeze shared=0 full=1 block=512 ref=264,0 after=264,0 delta=0.00000000
+unfreeze shared=1 full=0 block=117 ref=264,168 after=264,168 delta=0.00000000
+unfreeze shared=1 full=0 block=512 ref=264,168 after=264,168 delta=0.00000000
+unfreeze shared=1 full=1 block=117 ref=264,168 after=264,168 delta=0.00000000
+unfreeze shared=1 full=1 block=512 ref=264,168 after=264,168 delta=0.00000000
+source=Repeat n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Existing n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Scale n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Thin n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000099
+
+review36 / 8000 Hz / Preview 36, 10b8c437 rebuilt in the same environment / -O2
+pitch mark t1=1 switched_t2=1 fresh_t2=0 printed_offsets=-100,0
+rest inherit=none copy=0 mark05=1 printed05=1 peak05=0.00000000
+rest inherit=none copy=1 mark05=1 printed05=1 peak05=0.00000000
+rest inherit=volume copy=0 mark05=1 printed05=1 peak05=0.14212313
+rest inherit=volume copy=1 mark05=1 printed05=1 peak05=0.14212313
+rest inherit=instrument copy=0 mark05=1 printed05=1 peak05=0.14212313
+rest inherit=instrument copy=1 mark05=1 printed05=1 peak05=0.14212313
+chop mode=0 preview_enabled=1 time=252
+chop mode=1 preview_enabled=1 time=252
+chop mode=2 preview_enabled=1 time=252
+CCT=38 settings=ok printed_row_diffs=0
+CCT=39 settings=ok printed_row_diffs=0
+CCT=40 settings=ok printed_row_diffs=0
+CCT=41 settings=ok printed_row_diffs=0
+CCT=42 settings=ok printed_row_diffs=0
+CCT=41 settings=ok printed_row_diffs=0
+CCT=40 settings=ok printed_row_diffs=0
+CCT=39 settings=ok printed_row_diffs=0
+CCT=38 settings=ok printed_row_diffs=0
+cancel control           t1=264 t2=168 pcm_delta=0.00000000
+cancel wide              t1=264 t2=168 pcm_delta=0.00000000
+cancel freeze            t1=264 t2=168 pcm_delta=0.00000000
+cancel freeze-unfreeze   t1=192 t2=192 pcm_delta=0.15610832
+cancel bypass            t1=264 t2=168 pcm_delta=0.00000000
+unfreeze shared=0 full=0 block=117 ref=264,0 after=192,0 delta=0.15610832
+unfreeze shared=0 full=0 block=512 ref=264,0 after=192,0 delta=0.15610832
+unfreeze shared=0 full=1 block=117 ref=264,0 after=192,0 delta=0.15610832
+unfreeze shared=0 full=1 block=512 ref=264,0 after=192,0 delta=0.15610832
+unfreeze shared=1 full=0 block=117 ref=264,168 after=192,192 delta=0.15610832
+unfreeze shared=1 full=0 block=512 ref=264,168 after=192,192 delta=0.15610832
+unfreeze shared=1 full=1 block=117 ref=264,168 after=192,192 delta=0.15610832
+unfreeze shared=1 full=1 block=512 ref=264,168 after=192,192 delta=0.15610832
+source=Repeat n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Existing n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Scale n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000108
+source=Thin n=32 block_diff=0 printed_diff=0 mask=00000000 max=0.00000099
+
+review25 / Preview 36a / -O2
+project_bytes=12304992 age_bytes=2105616
+freeze stored=240/240 printed=0.40000/0.40000 source=100/100
+unfreeze path=apply after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=apply after=09 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft after=09 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft+apply after=01 row09=0.400 row01=0.400 next09=0.400
+unfreeze path=draft+apply after=09 row09=0.400 row01=0.400 next09=0.400
+mode=Velocity input=frozen reopen=0 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=frozen reopen=1 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=copy reopen=0 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Velocity input=copy reopen=1 T1_gain=0.40000 T2_gain=0.68504 T2_lastRow=9 decision=0
+mode=Activity input=frozen reopen=0 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=frozen reopen=1 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=copy reopen=0 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+mode=Activity input=copy reopen=1 T1_gain=0.40000 T2_gain=1.00000 T2_lastRow=1 decision=2
+grid=64 lastRow=1 shown=40 voiceGain=0.400
+grid=64 lastRow=1 shown=40 voiceGain=0.400
+grid=80 lastRow=1 shown=90 voiceGain=0.900
+mixed changed=0/3840000 stateDiff=0/320 sampled_rest=19 played=21 reduced=40 remembered=ff
+
+review31 / Preview 36a, concurrent with host tests / -O2
+project_bytes=12304992 age_bytes=2105616
+settings_bytes=1784 phrase_bytes=11024 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=0 last=0..0 furthest=24000
+tempo=180.0 cells=1 revision=4 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=5.412 p99_us=429.37 max_us=27128.12 wallLate=3 cpuLate=1 alloc=0 free=0 rssKiB=119476/119488 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=0 cpu_pct=5.640 p99_us=564.22 max_us=23537.57 wallLate=4 cpuLate=4 alloc=0 free=0 rssKiB=119564/119564 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=1 cpu_pct=6.215 p99_us=537.32 max_us=39467.50 wallLate=5 cpuLate=3 alloc=0 free=0 rssKiB=119884/119884 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=1 cpu_pct=6.128 p99_us=464.78 max_us=41720.81 wallLate=4 cpuLate=4 alloc=0 free=0 rssKiB=119888/119888 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=0 cpu_pct=5.488 p99_us=433.42 max_us=3123.64 wallLate=3 cpuLate=0 alloc=0 free=0 rssKiB=119896/119896 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=5.351 p99_us=456.16 max_us=3153.68 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119912/119912 cuts=ff age=ff evolve=ff memory=ff
+
+review31 / Preview 36a, isolated 1 / -O2
+project_bytes=12304992 age_bytes=2105616
+settings_bytes=1784 phrase_bytes=11024 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=0 last=0..0 furthest=24000
+tempo=180.0 cells=1 revision=4 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=5.035 p99_us=640.76 max_us=42260.44 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119480/119492 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=0 cpu_pct=4.712 p99_us=432.21 max_us=34494.80 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119568/119568 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=2 cpu_pct=5.611 p99_us=900.47 max_us=21337.54 wallLate=8 cpuLate=8 alloc=0 free=0 rssKiB=119888/119888 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=0 cpu_pct=5.121 p99_us=506.30 max_us=2479.32 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119892/119892 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=2 cpu_pct=4.848 p99_us=536.93 max_us=18311.67 wallLate=6 cpuLate=6 alloc=0 free=0 rssKiB=119900/119900 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=4.628 p99_us=451.70 max_us=13767.17 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119916/119916 cuts=ff age=ff evolve=ff memory=ff
+
+review31 / Preview 36, isolated 1 / -O2
+project_bytes=12304992 age_bytes=2105616
+settings_bytes=1784 phrase_bytes=11024 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=0 last=0..0 furthest=24000
+tempo=180.0 cells=1 revision=4 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=4.817 p99_us=452.22 max_us=30143.71 wallLate=8 cpuLate=7 alloc=0 free=0 rssKiB=119480/119492 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=5 cpu_pct=4.987 p99_us=714.60 max_us=28007.67 wallLate=8 cpuLate=8 alloc=0 free=0 rssKiB=119568/119568 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=0 cpu_pct=5.133 p99_us=526.45 max_us=3066.61 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119888/119888 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=0 cpu_pct=5.243 p99_us=546.45 max_us=4827.29 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119892/119892 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=1 cpu_pct=4.867 p99_us=531.53 max_us=25352.05 wallLate=5 cpuLate=4 alloc=0 free=0 rssKiB=119900/119900 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=4.744 p99_us=625.56 max_us=16419.39 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119916/119916 cuts=ff age=ff evolve=ff memory=ff
+
+review31 / Preview 36a, isolated 2 / -O2
+project_bytes=12304992 age_bytes=2105616
+settings_bytes=1784 phrase_bytes=11024 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=0 last=0..0 furthest=24000
+tempo=180.0 cells=1 revision=4 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=4.804 p99_us=706.98 max_us=10560.95 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119448/119460 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=1 cpu_pct=4.844 p99_us=514.33 max_us=34023.13 wallLate=3 cpuLate=3 alloc=0 free=0 rssKiB=119536/119536 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=5 cpu_pct=5.409 p99_us=566.73 max_us=16585.51 wallLate=22 cpuLate=22 alloc=0 free=0 rssKiB=119856/119856 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=1 cpu_pct=5.193 p99_us=557.91 max_us=6885.61 wallLate=1 cpuLate=1 alloc=0 free=0 rssKiB=119860/119860 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=0 cpu_pct=4.819 p99_us=574.32 max_us=9301.42 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119868/119868 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=4.798 p99_us=524.53 max_us=11357.00 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119884/119884 cuts=ff age=ff evolve=ff memory=ff
+
+review31 / Preview 36, isolated 2 / -O2
+project_bytes=12304992 age_bytes=2105616
+settings_bytes=1784 phrase_bytes=11024 reading_bytes=1708
+CCT37 held=copy row=1 interval=60100..72100 load=240
+CCT37 held=copy row=5 interval=12100..24100 load=240
+CCT37 held=copy row=9 interval=156100..168100 load=240
+CCT37 held=copy row=13 interval=12100..24100 load=240
+tempo=150.0 cells=1 revision=3 last=480..19680 furthest=19680
+tempo=80.0 cells=0 revision=0 last=0..0 furthest=24000
+tempo=180.0 cells=1 revision=4 last=480..16480 furthest=16480
+beat=1 edits=0 editLate=0 cpu_pct=4.925 p99_us=708.20 max_us=20694.60 wallLate=4 cpuLate=4 alloc=0 free=0 rssKiB=119404/119416 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=1 cpu_pct=4.966 p99_us=540.03 max_us=23607.62 wallLate=2 cpuLate=2 alloc=0 free=0 rssKiB=119492/119492 cuts=ff age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=0 cpu_pct=5.015 p99_us=458.36 max_us=4128.96 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119812/119812 cuts=00 age=ff evolve=ff memory=ff
+beat=0 edits=1875 editLate=0 cpu_pct=5.127 p99_us=522.40 max_us=4097.72 wallLate=0 cpuLate=0 alloc=0 free=0 rssKiB=119816/119816 cuts=00 age=ff evolve=ff memory=ff
+beat=1 edits=1875 editLate=1 cpu_pct=4.860 p99_us=533.14 max_us=19643.00 wallLate=4 cpuLate=4 alloc=0 free=0 rssKiB=119824/119824 cuts=ff age=ff evolve=ff memory=ff
+beat=1 edits=0 editLate=0 cpu_pct=4.576 p99_us=429.18 max_us=18817.31 wallLate=1 cpuLate=1 alloc=0 free=0 rssKiB=119840/119840 cuts=ff age=ff evolve=ff memory=ff
