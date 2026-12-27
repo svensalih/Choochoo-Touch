@@ -13,6 +13,7 @@
 #include "touch_harmony.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
+#include "phrase_print.h"
 #include "touch_evolve_view.h"
 #include <cstring>
 #include "touch_eq.h"

@@ -8,6 +8,7 @@
 #include "touch_eq.h"
 #include "touch_batch.h"
 #include "touch_evolve_save.h"
+#include "phrase_print.h"
 #include "touch_evolve_view.h"
 #include "touch_note.h"
 #include <cstdio>
@@ -3028,5 +3029,72 @@ TEST_CASE_FIXTURE(ExistingEditor,"Scale Fill Relative keeps the control surface 
   }
   tap(E::Transport,2);
 }
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Print to Phrase captures an uncommitted draft without altering a shared original") {
+  using E=EvolvePanel;
+  auto& p=chipnomadState->project;
+  projectFree(&p);
+  projectInitTouchSong(&p);
+  p.viewMode=ViewMode::classic;
+  p.tickRate=32;
+  p.song[0][0]=p.song[1][0]=0;
+  chainClear(&p.chains[0]);
+  p.chains[0].rows[0].phrase=0;
+  p.chains[0].rows[1].phrase=1;
+  auto& ph=p.phrases[0];
+  phraseClear(&ph);
+  auto& inst=p.instruments[0];
+  getInstrumentFunctions(InstrumentType::Sample).init(&inst);
+  inst.volume=160;
+  auto& sample=inst.chip.sample;
+  sample.frameCount=720; sample.channels=1; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(720,sizeof(int16_t)));
+  for (int i:{0,2}) { ph.rows[i].instrument=0; ph.rows[i].note=48; ph.rows[i].volume=100; }
+  chipnomadInitChips(chipnomadState,8000,nullptr);
+  openBatch(int(BatchOp::evolve));
+  REQUIRE(evolveMenu);
+  rhythmControl(E::Velocity).set(100);
+  layoutEvolve();
+  auto tap=[](int action,int c=0) {
+    const auto r=evolvePanel.rowFor(action);
+    REQUIRE(r>=0);
+    evolveTap(r,c);
+  };
+  tap(E::Print);
+  REQUIRE(evolvePanel.printing);
+  CHECK(evolvePanel.columns(evolvePanel.rowFor(E::PrintBars))==4);
+  tap(E::PrintStop);
+  CHECK_FALSE(evolvePanel.printing);
+  CHECK(commits==0);
+  tap(E::Print);
+  tap(E::PrintBars,2);
+  REQUIRE(evolvePanel.printBars==4);
+  RhythmPreview edit(p,0,0,batch,false);
+  REQUIRE(chipnomadQueueRhythmPreview(chipnomadState,0,edit.phrase,edit.groove));
+  printTick();
+  float audio[500];
+  for (int tick=0;tick<400;++tick) chipnomadRender(chipnomadState,audio,250);
+  printTick();
+  REQUIRE(evolvePanel.printStatus==PhrasePrint::Ready);
+  CHECK(commits==0);
+  CHECK(p.song[0][0]==0);
+  tap(E::PrintUse);
+  CHECK(commits==1);
+  CHECK_FALSE(evolveMenu);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(ph.steps()==16);
+  CHECK(p.song[1][0]==0);
+  CHECK(p.chains[0].rows[0].phrase==0);
+  REQUIRE(p.song[0][0]!=0);
+  const auto& chain=p.chains[p.song[0][0]];
+  CHECK(chain.rows[1].phrase==1);
+  const auto& copy=p.phrases[chain.rows[0].phrase];
+  CHECK(copy.steps()==64);
+  CHECK_FALSE(copy.evolve.enabled());
+  CHECK(copy.rows[50].instrument==0);
+  CHECK((copy.rows[48].hasTrim() || copy.rows[50].hasTrim()));
 }
 }

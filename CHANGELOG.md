@@ -1,3 +1,9 @@
+## 0.3.0 Preview 37 · Print to Phrase
+
+- Evolve kan fånga 1, 2, 4 eller 8 takters förändringar i en ny fras på 16–128 steg. Välj längd direkt, följ räknaren och bekräfta med Use new Phrase.
+- Kopian använder samma instrument och har Evolve av. Originalet behålls och kopplingen kan ångras med ett Undo. Freeze → Save as Phrase finns kvar.
+- [Spelguide](docs/AMBR_EVOLVE.md#print-37) · [Avgränsningar](KNOWN_ISSUES.md) · [Testprotokoll](TESTING.md#print-37)
+
 ## 0.3.0 Preview 36a · Evolve
 
 - Freeze → Unfreeze → Cancel bevarar tidsavståndet mellan spår som spelar samma fras. Apply behåller provlyssningens läge även när reglagen åter står på sina ursprungsvärden.

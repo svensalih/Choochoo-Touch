@@ -1,3 +1,24 @@
+# AMBR 0.3.0 Preview 37 · Print to Phrase
+
+**Lokalt testbygge.** Öppna AMBR-0.3.0-Preview-37.zip, packa upp den och installera AMBR-0.3.0-Preview-37.apk på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj AMBR 0.3.0-preview37. Preview 36a kan ligga kvar. Välj din samplingsmapp och spara under ett nytt namn innan du provar på ett befintligt projekt.
+
+[Spelguide](docs/AMBR_EVOLVE.md#print-37) · [Testlista](docs/AMBR-Preview-37-Testlista.html) · [Verifiering](TESTING.md#print-37)
+
+Paketet heter `se.svensalih.choochootouch.touch030p37`. Versionskoden är 121. APK-filen har en tillfällig testsignatur. Ett nytt bygge med annan signatur kan inte installeras över samma paket. Säkerhetskopiera projekten utanför appen innan en eventuell avinstallation.
+
+Standardbygge från projektroten med JDK 17, Android SDK 36, Build Tools 35.0.0, NDK 27.2.12479018, CLAP-submodulen och SDL2 enligt [Android-flödet](.github/workflows/android.yml). Sätt ANDROID_HOME till SDK-katalogen.
+
+```bash
+make -C tracker -f Makefile.android android ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+bash scripts/touch-apk.sh
+```
+
+Byggresultatet hamnar normalt i tracker/build. Den lokala verifieringen kompilerade separata objekt med Android-flaggorna i en tillfällig katalog på grund av begränsat diskutrymme. Paketeringen använde samma skript med korrigerad sökväg till biblioteket. apksigner verifierade v2 och v3. zipalign kontrollerade 16 KiB-justeringen. ZIP innehåller även den fristående testlistan och kontrollsummor för APK och HTML.
+
+APK SHA-256 `d4242903afddceb25461ef28c0c04ce0158665efea6be883e4c3317852ca97ce`
+
+ZIP SHA-256 `7d1da94984e47fbf377ef6df8c7b4e409f0b70386202a318c9a5d11c11ef2ba0`
+
 # AMBR 0.3.0 Preview 36a · Evolve
 
 [Hämta ZIP från GitHub, 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36a-zip/AMBR-0.3.0-Preview-36a.zip) · [Kontrollsummor](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview36a-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-36a) · [Spelguide](docs/AMBR_EVOLVE.md#evolve-36a)

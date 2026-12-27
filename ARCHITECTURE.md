@@ -1,3 +1,12 @@
+## Preview 37 · Print to Phrase
+
+[PhrasePrint](chipnomad_lib/phrase_print.h) har plats för en tagning på 128 steg och ligger i ljudmotorns kommandokö. Gränssnittet skickar spår, frasnummer, transponering och antal takter. En atomisk flagga med release/acquire överlämnar ägarskapet till ljudtråden och sedan tillbaka. Ljudtråden väntar aldrig på skärmritning. Cancel signalerar avbrott och en ny begäran kan tas emot först när föregående överlämning är klar. Ingen ljudfil, filåtkomst eller ny dynamisk minnesallokering behövs för själva tagningen.
+
+- Före transportsteget väljs första nominella takten. Under uppspelning avvaktar Print en ny 16-stegsgräns. Redan reserverade tidiga anslag får passera. Från stopp startar gränssnittet den valda frasen som en tillfällig loop.
+- Varje förekomst identifieras med spårets gridStep eller liveGrid. Timing läses vid motorns tidsbeslut, före kombination med Drift och Swing. Väntande anslag kan tillhöra föregående eller nästa takt. Återkommande Cycle-rader får separata platser. Vilande slag markeras efter kontrollen av nästa nots behov av ärvda värden.
+- Vid en spelad samplenot hämtas den aktuella raden, inklusive eventuell Fill. Anslagsstyrka före och efter Memory hålls isär. Samplingsröstens startförflyttning omvandlas till mikrosekunder eller ett avgränsat ljudområde. Pitch, trim och timing återanvänder befintliga fält. Fördröjda händelser för sista takten får slutföras innan resultatet lämnas till redigeraren.
+- [Print-vyn](tracker/src/touch_print.inc) visar längdändringen före bekräftelse. [makeUnique](tracker/src/touch_song.h) kopplar en ny fras till aktuell plats i Chain eller Pattern och vid behov en ny Chain till Song. Hela åtgärden har en ångrapost. Källan ändras aldrig av Print. Format och gamla projekt behåller befintliga läs- och skrivvägar.
+
 ## Preview 36a · Tillfällig Freeze och radmarkeringar
 
 Ljudtråden behåller en extra räknare per spår för den enda fras som provlyssnas. Första tillfälliga Freeze tar en kopia av tiderna. Varje spår räknar vidare i bakgrunden bara när just den frasen är aktiv. Unfreeze låter provlyssningen gå vidare från fryspunkten. En full projektpublicering med bekräftat frasnummer behåller provlyssningens klockor och Memory. Vid Cancel gäller den ursprungliga tidslinjen och ordinarie Memory-historik. Transportstart nollställer räknarna. Fryst tid i projektet följer fortfarande frasen.

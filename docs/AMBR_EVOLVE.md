@@ -1,4 +1,31 @@
-# Evolve i AMBR 0.3.0 Preview 36a
+# Evolve i AMBR 0.3.0 Preview 37
+
+<a id="print-37"></a>
+
+## Print to Phrase
+
+Använd Print när du vill göra om ett förlopp till vanliga redigerbara steg. Exempelvis kan en takt med hihats utvecklas under fyra takter. Då får du 64 steg att arbeta med. Slaget på 03 återkommer på 19, 35 och 51. Varje förekomst kan få sin egen styrka och förskjutning.
+
+1. Öppna en fras från en plats i Chain. Prova först med korta samplingar eller chops med egna instrumentnummer och angiven volym. Tryck **Stop**.
+2. Välj **Phrase → Menu → Evolve → + Parameter**. Prova **Velocity** på 85 % med **Wander**. Lägg till **Timing**, välj **Wave**, **Both** och cirka 45 ms. Välj **Duration 2 Bars** och **Recovery 2 Bars**. Stäng parameterns detaljvy genom att trycka på namnet om du behöver se hela listan.
+3. Låt **Bypass** och **Freeze** vara av. Tryck **Print to Phrase**. Välj **1 Bar**, **2 Bars**, **4 Bars** eller **8 Bars**. Längden blir 16, 32, 64 eller 128 steg. Fyra takter tar ungefär 12 sekunder vid 80 BPM i normal hastighet.
+4. Från stopp spelar Print den valda frasen i en egen loop. Om låten redan spelar visas **Waiting for bar** till nästa hela takt på spåret. Loopa samma fras med samma transponering under tagningen. Ett tidigt slag kan göra att ytterligare en takt behöver passera. Sena slag kan göra att räknaren väntar kort på sista steget.
+5. Kontrollera vilken rad i Chain som ska få den nya frasen och hur längden ändras. **Use new Phrase** kopplar in kopian på den platsen och öppnar den i Phrase. En längre fras gör att nästa rad på spåret börjar senare. Andra platser som använder originalet behåller sina referenser. Om samma Chain används på flera platser skapas en egen Chain för den valda platsen.
+6. **Cancel** i Print lämnar kopplingen orörd och återgår till Evolve. Ett avbrutet försök kan göras om från stopp. Efter bekräftelsen kan **Undo** återställa kopplingen i ett steg. Använd **Save As** för ett nytt projektnamn.
+
+**Vad händer med Evolve?** Print kan fånga en förhandslyssning utan Apply. Originalfrasen behåller sina senast bekräftade inställningar. Vill du också behålla det nya receptet i originalet, välj Apply och öppna Evolve igen innan du gör Print. Kopian har Evolve av. Alla steg ingår, även om enbart några av dem är markerade för Evolve.
+
+| Det du vill behålla | Välj |
+|---|---|
+| Ett läge som du redan har hittat | Freeze → Save as Phrase |
+| Kommande variationer under flera takter | Print to Phrase |
+| Hela den hörbara ljudbilden inklusive spåreffekter | Resampling |
+
+**Det som följer med.** Print sparar anslag, deras redigerbara nivåer och mikroförskjutningar, pitch, start eller valt ljudområde, vilande slag och genererade Fill-slag med till exempel Ghost Notes, Scale och Mutation. Memory kan lämna olika styrka per slag. Cycle skrivs ut som enskilda steg. Ett sparat ljudområde eller pitchvärde kan ligga på steget medan notnamnet är kvar. Samma instrument används, så byte av sampling eller instrumentinställningar kan även ändra kopians ljud.
+
+**Gränser.** En takt motsvarar 16 steg på valt spår. Print fångar nya händelser och kan inte hämta de nyss spelade takterna i efterhand. Drift, Interaction, Age och mixerbehandling är fortfarande separata. Snabba förflyttningar över kopians start eller slut kan möta andra toner än i originalet. Print är avsett för fristående sampleslag och chops. Vid **Use clean sample hits**, prova en fras utan ärvda värden, loop, stretch, aktiva Tables, modulation och andra radkommandon än giltigt Slice eller Pitch. Vid **Loop the same phrase**, gå tillbaka till Evolve, stoppa låten och gör om Print.
+
+[Checklista för telefon](AMBR-Preview-37-Testlista.html)
 
 <a id="evolve-36a"></a>
 

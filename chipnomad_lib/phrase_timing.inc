@@ -12,9 +12,9 @@ static bool timingOwns(const TimingQueue& q,uint64_t grid,int song,int chain,int
   return h.claimed && h.grid==grid && h.song==song && h.chain==chain && h.step==step;
 }
 
-static double timingTicks(ChipNomadState* engine,int index,int id,int source,int activeTicks) {
+static double timingTicks(ChipNomadState* engine,int index,int id,int source,int activeTicks,float& ms) {
   const double rate=engine->playbackState.p->tickRate;
-  const int shift=playbackEvolveFrames(engine,index,id,source,activeTicks);
+  const int shift=playbackEvolveFrames(engine,index,id,source,activeTicks,&ms);
   // One beat or 250 ms, whichever is longer. Also bounds repeated prints
   // and a long absolute shift reopened at a much faster tempo.
   const double limit=std::min(50.,std::max(24.,rate*.25));
@@ -41,7 +41,9 @@ static bool deferTiming(ChipNomadState* engine,int index,int id,int source,int o
       !driftHit(state.p,t,row) || !evolveVelocityEligible(*state.p,row)) return false;
   const auto& d=t.drift;
   const double clock=d.wide ? d.due():double(d.shift)*state.p->tickRate/engine->sampleRate;
-  const double due=clock+offset+timingTicks(engine,index,id,source,0);
+  float ms=0;
+  const double due=clock+offset+timingTicks(engine,index,id,source,0,ms);
+  if (auto* print=chipnomadPhrasePrint(engine)) print->timing(index,t.gridStep,ms,true);
   reserveTiming(q,t.gridStep,t.songRow,t.chainRow,t.phraseRow,id,source,t.cyclePhase,due);
   return true;
 }

@@ -15,7 +15,7 @@ uint8_t playbackResolveTransposeAt(Project* p, int songRow, int trackIdx, int ch
 int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
 // Read the Evolve clock at the nominal attack, without consuming it.
-int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead);
+int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead,float* exactMs=nullptr);
 bool playbackFill(ChipNomadState*,int track,int phrase,int source,int lookahead,PhraseRow& result,
                   int song=-1,int chain=-1);
 bool playbackEvolveRest(ChipNomadState* state,int track,int phrase,int source,int lookahead);

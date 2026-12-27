@@ -5882,3 +5882,209 @@ TEST_CASE("Scale Fill live WAV and separate track exports match frozen copies an
   }
 }
 }
+
+#include "phrase_print.h"
+
+TEST_CASE("Print captures a changing phrase once per grid without affecting playback") {
+  for (int bars:{1,2,4,8}) {
+    EvolveRig x;
+    auto& ph=x.p.phrases[0];
+    for (int i=0;i<16;i+=2) x.hit(0,i);
+    auto& e=ph.evolve;
+    e.velocity=100; e.velocityMode=EvolveSettings::Wander;
+    e.duration=1; e.recovery=2;
+    e.timing=44; e.timingMode=EvolveSettings::Wave;
+    const auto original=ph;
+    x.begin();
+    auto& print=*chipnomadPhrasePrint(x.s.get());
+    REQUIRE_FALSE(print.request(0,0,0,3));
+    REQUIRE(print.request(0,0,0,bars));
+    REQUIRE_FALSE(print.request(0,0,0,1));
+    Phrase result{};
+    CHECK_FALSE(print.read(result));
+    x.ticks(bars*96+12,117);
+    INFO("bars ",bars," status ",print.status()," position ",x.s->playbackState.tracks[0].gridStep);
+    REQUIRE(print.read(result));
+    CHECK(result.steps()==bars*16);
+    CHECK_FALSE(result.evolve.enabled());
+    CHECK_FALSE(result.cycle);
+    CHECK(!std::memcmp(&original,&ph,sizeof(ph)));
+    bool timing=false,velocity=false,different=false;
+    for (int i=0;i<result.steps();++i) {
+      auto& row=result.rows[i];
+      CHECK(row.note==ph.rows[i%16].note);
+      CHECK(row.instrument==ph.rows[i%16].instrument);
+      if (i%2) continue;
+      timing|=row.dynamics.micros!=0;
+      velocity|=row.hasTrim();
+      different|=i>=16 && row.dynamics.gain!=result.rows[i%16].dynamics.gain;
+    }
+    CHECK(timing);
+    CHECK(velocity);
+    if (bars>1) CHECK(different);
+  }
+}
+
+TEST_CASE("Print enters on next bar, Cancel and Stop never publish a partial phrase") {
+  EvolveRig x;
+  x.hit(0,0); x.hit(0,6);
+  x.begin();
+  x.ticks(20);
+  auto& print=*chipnomadPhrasePrint(x.s.get());
+  REQUIRE(print.request(0,0,0,2));
+  x.ticks(15);
+  CHECK(print.status()==PhrasePrint::Waiting);
+  x.ticks(72);
+  CHECK(print.status()>0);
+  print.cancel();
+  x.ticks(1);
+  Phrase out{};
+  CHECK_FALSE(print.read(out));
+  REQUIRE(print.request(0,0,0,2));
+  x.ticks(120);
+  chipnomadQueuePlaybackStop(x.s.get());
+  float tail[1500]{};
+  chipnomadRender(x.s.get(),tail,750);
+  CHECK_FALSE(print.busy());
+  CHECK_FALSE(print.read(out));
+  CHECK(x.p.chains[0].rows[0].phrase==0);
+}
+
+TEST_CASE("Print refuses a different phrase mid take and preserves other chain references") {
+  EvolveRig x;
+  x.hit(0,0); x.hit(1,1);
+  x.p.chains[0].rows[1].phrase=1;
+  x.begin();
+  auto& print=*chipnomadPhrasePrint(x.s.get());
+  REQUIRE(print.request(0,0,0,2));
+  x.ticks(200);
+  CHECK(print.status()==PhrasePrint::Changed);
+  Phrase out{};
+  CHECK_FALSE(print.read(out));
+  CHECK(x.p.chains[0].rows[1].phrase==1);
+}
+
+TEST_CASE("Print retains Fill, Scale and Mutation events and leaves the live sound unchanged") {
+  EvolveRig live,control,copy;
+  scalePattern(live,false); scalePattern(control,false); scalePattern(copy,false);
+  live.begin(); control.begin();
+  auto& capture=*chipnomadPhrasePrint(live.s.get());
+  REQUIRE(capture.request(0,0,0,4));
+  const auto pcm=live.ticks(384,117);
+  CHECK(pcm==control.ticks(384,117));
+  live.ticks(4);
+  auto& out=copy.p.phrases[0];
+  REQUIRE(capture.read(out));
+  int added=0;
+  bool tuned=false;
+  for (int i=0;i<64;i++) if (i%4 && out.rows[i].note!=EMPTY_VALUE_8) {
+    ++added;
+    tuned|=out.rows[i].dynamics.pitchCents!=0;
+  }
+  CHECK(added>0);
+  CHECK(tuned);
+  CHECK(out.rows[64].note==EMPTY_VALUE_8);
+  copy.begin();
+  CHECK(pcm==copy.ticks(384,512));
+}
+
+TEST_CASE("Print unfolds Cycle, captures rests and per-hit start, pitch, velocity and timing, then reloads") {
+  EvolveRig x;
+  auto& ph=x.p.phrases[0];
+  ph.cycle=8;
+  ph.continueCycle=true;
+  for (int i=0;i<8;i+=2) x.hit(0,i);
+  auto& e=ph.evolve;
+  e.velocity=95; e.timing=48; e.timingMode=EvolveSettings::Turn;
+  e.pitchCents=400; e.startMs=18; e.activity=65; e.duration=0;
+  x.begin();
+  auto& print=*chipnomadPhrasePrint(x.s.get());
+  REQUIRE(print.request(0,0,0,4));
+  x.ticks(400,216);
+  Phrase out;
+  REQUIRE(print.read(out));
+  CHECK(!out.continueCycle);
+  CHECK(!out.cycle);
+  bool rests=false,starts=false,pitch=false,velocity=false,late=false,early=false;
+  for (int i=0;i<64;i+=2) {
+    const auto& d=out.rows[i].dynamics;
+    CHECK(out.rows[i].note==48);
+    rests|=d.rest;
+    starts|=d.startMicros>0;
+    pitch|=d.pitchCents!=0;
+    velocity|=out.rows[i].hasTrim();
+    late|=d.micros>0; early|=d.micros<0;
+  }
+  CHECK(rests); CHECK(starts); CHECK(pitch); CHECK(velocity); CHECK(late); CHECK(early);
+  x.p.phrases[2]=out;
+  x.p.chains[0].rows[1].phrase=2;
+  const char* path="build/tests/printed37.cct";
+  REQUIRE(projectSave(&x.p,path)==0);
+  EvolveRig y;
+  REQUIRE(projectLoad(&y.p,path)==0);
+  const auto& loaded=y.p.phrases[2];
+  CHECK_FALSE(loaded.evolve.enabled());
+  CHECK(loaded.steps()==64);
+  for (int i=0;i<64;++i) {
+    const auto& d=loaded.rows[i].dynamics;
+    const auto& ref=out.rows[i].dynamics;
+    CHECK(d.micros==ref.micros);
+    CHECK(d.gain==ref.gain);
+    CHECK(d.pitchCents==ref.pitchCents);
+    CHECK(d.startMicros==ref.startMicros);
+    CHECK(d.rest==ref.rest);
+  }
+}
+
+TEST_CASE("Print reproduces changing gain and cross-bar timing, including the final delayed hit") {
+  for (int side:{1,2}) {
+    EvolveRig live,copy;
+    for (int i:{0,4,10,15}) live.hit(0,i);
+    auto& e=live.p.phrases[0].evolve;
+    e.velocity=80; e.velocityMode=EvolveSettings::Random;
+    e.timing=230; e.timingMode=EvolveSettings::Together; e.timingDirection=side;
+    e.duration=1;
+    auto& ph=copy.p.phrases[0];
+    live.begin();
+    auto& print=*chipnomadPhrasePrint(live.s.get());
+    REQUIRE(print.request(0,0,0,2));
+    const auto heard=live.ticks(192,91);
+    live.ticks(14);
+    REQUIRE(print.read(ph));
+    CHECK(ph.rows[16].dynamics.micros!=0);
+    CHECK(ph.rows[31].dynamics.micros!=0);
+    CHECK(ph.rows[31].hasTrim());
+    copy.begin();
+    const auto rendered=copy.ticks(192,251);
+    const auto a=evolveOnsets(heard,.0001f),b=evolveOnsets(rendered,.0001f);
+    // The evolving next bar can reach back into the last beat. Compare
+    // through the last onset that belongs to both printed bars.
+    REQUIRE(std::min(a.size(),b.size())>=7);
+    for (int i=0;i<7;i++) CHECK(std::abs(a[i]-b[i])<=1);
+  }
+}
+
+TEST_CASE("Print captures real sample regions and Memory, independent of block size") {
+  auto render=[](int block) {
+    EvolveRig x;
+    x.hit(0,0); x.hit(0,6);
+    auto& e=x.p.phrases[0].evolve;
+    e.range={0,1000000,480,StartPattern::Whole,2,100,1,1};
+    e.memory=60; e.healing=2; e.velocity=0; e.duration=0;
+    x.begin();
+    auto& capture=*chipnomadPhrasePrint(x.s.get());
+    REQUIRE(capture.request(0,0,0,4));
+    x.ticks(396,block);
+    Phrase out;
+    REQUIRE(capture.read(out));
+    CHECK(out.rows[48].dynamics.cut.valid());
+    CHECK(out.rows[48].hasTrim());
+    CHECK(out.rows[48].sourceTrim()>out.rows[48].trim());
+    return out;
+  };
+  auto a=render(128),b=render(511);
+  for (int i=0;i<64;i++) {
+    CHECK(a.rows[i].dynamics.cut==b.rows[i].dynamics.cut);
+    CHECK(a.rows[i].dynamics.gain==b.rows[i].dynamics.gain);
+  }
+}

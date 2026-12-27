@@ -1,3 +1,10 @@
+## Preview 37 · Print to Phrase
+
+- Första versionen avser ett spår med fristående samplenoter och chops i en vald Chain-rad. Under tagningen krävs samma fras och transponering. Blandade fraser med t.ex. syntar, ärvda fält eller avancerade radkommandon kan nekas. Prova från stopp för att loopa bara den valda frasen.
+- Ett längre resultat förlänger aktuell Chain-rad. Andra spår fortsätter följa sina egna längder. Tidiga och sena slag påverkas av vad som spelas precis före och efter kopian. Vid kollisioner gäller fortfarande spårets enstämmiga uppspelning.
+- Print sparar sequencervärden. Externa bidrag från bland annat Drift, Interaction, Age och mixern kan ändra hur kopian låter. Vid behov av hela ljudsignalen används resampling.
+- Androidinstallation, gesthantering, faktisk latens och längre användning med flera samtidiga spår återstår att kontrollera på telefon.
+
 ## Preview 36a · Verifiering på telefon återstår
 
 De tre fallen i analysen av Preview 36 har rättats och jämförts i värdprovet. En upprepad Cycle-rad har en enda markering även när den ibland vilar och ibland spelar för nästa not. Då visas inget x för hela raden. Kopian kan behålla den villkorliga vilan. När uppspelningen är stoppad utgår förhandsvisningen från den valda platsen i Song med normal loop och ingångsfas noll. Live-köer och senare ändringar i arrangemanget kan ge andra följdnoter. Verifiera med egen musik på Android.

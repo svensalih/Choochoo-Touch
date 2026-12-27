@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 37 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 37</span></header>
+<h1>Print to Phrase</h1>
+<p>Fånga en förändring över flera takter och redigera sedan varje steg i Phrase. Börja med de fyra första proven.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna <strong>AMBR-0.3.0-Preview-37.apk</strong>. Godkänn installation från filhanteraren om Android frågar. 36a kan ligga kvar. Starta <strong>AMBR 0.3.0-preview37</strong>, välj din arbetsmapp och spara en kopia med Save As om du använder en befintlig låt.</p>
+<p>Använd ett nytt projekt eller en kopia, en kort sampling utan loop, stretch, rad-FX eller Tables och en tom fras på 16 steg. Ha ett instrumentnummer och ett volymvärde på varje not.</p></details>
+<h2>Från en takt till fyra</h2>
+<label><input type="checkbox"><span><b>01 · Skapa en enkel puls</b>Välj ett kort ljud, till exempel en hihat. Lägg in samma instrument på steg 01, 03, 05, 07, 09, 11, 13 och 15. Sätt Volume till 100. Spela och tryck sedan Stop.<span>Åtta jämna slag hörs.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Ge slagen rörelse</b>Öppna Phrase → Menu → Evolve. Välj + Parameter → Velocity och ställ in 85 %. Tryck på parameterns namn och välj Wander. Lägg till Timing, välj Wave, Both och cirka 45 ms. Sätt Duration till 2 Bars och Recovery till 2 Bars. Låt Freeze och Bypass vara av.<span>Print to Phrase syns. Stäng en öppen detalj genom att trycka på parameterns namn om det behövs.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Fånga fyra takter</b>Med uppspelningen stoppad, välj Print to Phrase → 4 Bars. Vänta cirka 12 sekunder vid 80 BPM. Tryck sedan på Use new Phrase.<span>Räknaren går till 64. En ny fras öppnas på den valda platsen i Chain. Evolve är av i kopian.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Lyssna och redigera</b>Spela den nya frasen två varv. Jämför samma plats i de fyra takterna, exempelvis 03, 19, 35 och 51. Ändra bara steg 35.<span>De fyra takterna kan ha olika styrka och förskjutning. Förloppet upprepas likadant. Ändringen på 35 påverkar bara det steget.</span></span></label>
+<h2>Säkerhet och återanvändning</h2>
+<label><input type="checkbox"><span><b>05 · Avbryt</b>Gå tillbaka till en fras med aktiv Evolve. Välj Print to Phrase → 8 Bars och tryck Cancel mitt i förloppet.<span>Frasnumret och Chain är oförändrade. Du är tillbaka i Evolve och kan prova igen.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Behåll originalet</b>Använd samma fras på två rader i Chain. Gör Print på första raden med 2 Bars och välj Use new Phrase. Öppna sedan andra raden. Prova Undo och Redo direkt efter en ny Print.<span>Andra raden har kvar sitt ursprungliga frasnummer. Ett Undo återställer kopplingen. Redo tar tillbaka den nya frasen.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Under pågående spelning</b>Loopa samma fras utan att byta transponering. Tryck Print to Phrase → 1 Bar mitt i takten. Prova sedan en Chain som byter fras under en längre tagning.<span>Med samma fras väntar appen på taktgränsen. Ett frasbyte mitt i tagningen ska avbryta utan att skriva en ofullständig kopia.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Extraslag och chops</b>Använd en gles fras. Prova Activity → Fill med Mutation eller Sample Start med All Chops. Fånga 4 Bars. Granska kopian och lyssna på två varv.<span>De extra slagen eller de valda ljudområdena återkommer. Ljudet ska ligga kvar på samma instrument. Ett låst ljudområde behöver inte ändra notnamnet.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Spara och öppna igen</b>Använd Save As, stäng projektet och öppna den sparade kopian. Kontrollera fraslängden, variationen och originalet.<span>Alla takter finns kvar och kopians Evolve är fortfarande av. Lyssna efter avbrott och kontrollera att övriga spår ligger rätt.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Print sparar steg och deras värden. Drift, Age, Interaction och mixereffekter fortsätter arbeta separat. Använd resampling när hela ljudet ska fångas. Om kopian är längre än originalet kan nästa rad på spåret börja senare.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview37.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

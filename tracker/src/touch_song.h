@@ -145,7 +145,8 @@ enum class UniqueResult { changed, unchanged, noChain, noPhrase, historyFailed }
 
 // Detach exactly one Song -> Chain -> Phrase path. Reserve and capture every
 // destination first so exhausting either pool leaves the whole song intact.
-inline UniqueResult makeUnique(Project& p,int song,int track,int bar,const Phrase* replacement=nullptr) {
+inline UniqueResult makeUnique(Project& p,int song,int track,int bar,const Phrase* replacement=nullptr,
+                               const char* copyLabel="Save as Phrase") {
   if (song<0 || song>=PROJECT_MAX_LENGTH || track<0 || track>=p.tracksCount ||
       track>=PROJECT_MAX_TRACKS || bar<0 || bar>=16) return UniqueResult::unchanged;
   const bool simple=p.viewMode==ViewMode::simplified;
@@ -157,7 +158,7 @@ inline UniqueResult makeUnique(Project& p,int song,int track,int bar,const Phras
   const PhraseUsage usage(p);
   if (!replacement && !usage.shared(ref,source)) return UniqueResult::unchanged;
 
-  EditHistoryScope edit(replacement ? "Save as Phrase":"Make unique");
+  EditHistoryScope edit(replacement ? copyLabel:"Make unique");
   int dest=ref;
   if (usage.parents[ref]>1) {
     dest=simple ? findEmptyPatternForTrack(&p,track):findEmptyChainForTrack(&p,track);

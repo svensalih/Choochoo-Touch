@@ -1482,6 +1482,7 @@ static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
   touch::beatTick();
+  if (!audioProjectDirty && !touch::rhythmDirty) touch::printTick();
   static touch::onsets::Scanner scanner;
   if (audioProjectDirty || (touch::evolveMenu && touch::rhythmDirty)) {
     const bool editing=touch::batchOpen && touch::evolveMenu;

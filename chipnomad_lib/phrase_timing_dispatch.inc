@@ -41,7 +41,8 @@ static void forecastTiming(ChipNomadState* engine,int index,const DriftInput& in
     int active=0;
     for (int k=0;k<n;++k) if (owners[k]==id) active+=k ? 6:distance;
     const int offset=grooveOffset(p,index,source,row,6,t.swingPhase+t.phraseRow+n);
-    const double shift=timingTicks(engine,index,id,source,active);
+    float ms=0;
+    const double shift=timingTicks(engine,index,id,source,active,ms);
     double when=ticks;
     if (d.wide && !d.blocked) {
       // d now describes the next source tick, relative to the next callback.
@@ -59,6 +60,7 @@ static void forecastTiming(ChipNomadState* engine,int index,const DriftInput& in
     }
     const double due=when+offset+shift;
     if (due>=1.-1.e-7) continue;
+    if (auto* print=chipnomadPhrasePrint(engine)) print->timing(index,grid,ms,true);
     reserveTiming(q,grid,song,chain,step,id,source,phase,due);
   }
 }

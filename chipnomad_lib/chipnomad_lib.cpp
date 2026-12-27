@@ -11,6 +11,7 @@
 #include "synth/sample_voice.h"
 #include "synth/sample_age.h"
 #include "phrase_evolve.h"
+#include "phrase_print.h"
 #include "phrase_memory.h"
 #include "interaction.h"
 #include "synth/soundbank_voice.h"
@@ -224,6 +225,7 @@ class EvolveMemory {
   uint32_t originalTime[PROJECT_MAX_TRACKS]{};
  public:
   PhraseMemory memory;
+  PhrasePrint print;
   // Only the producer scans the phrase. The render thread receives the plan
   // with the exact snapshot it describes, including a one-phrase preview.
   evolveFill::Plan fills[PROJECT_MAX_PHRASES]{};
@@ -333,21 +335,32 @@ class EvolveMemory {
   void trigger(SampleVoice& voice,int t,ChipNomadState& state) {
     // All gain contributors have staged their values. Commit at noteOn,
     // including Drift's split callback. A cancelled launch spends nothing.
+    float memoryGain=1.f;
     if (t<PROJECT_MAX_TRACKS && pendingMemory[t]) {
       const auto& track=state.playbackState.tracks[t];
       const int id=pendingMemory[t]-1;
       pendingMemory[t]=0;
       const auto& ph=state.audioProject.phrases[id];
-      if (soundingPhrase(state.audioProject,track,t)==id && memory.listens(id,ph.evolve,track.liveStep))
-        voice.scalePendingAttack(memory.trigger(t,id,ph,track.liveStep,track.livePosition,track.liveGrid));
+      if (soundingPhrase(state.audioProject,track,t)==id && memory.listens(id,ph.evolve,track.liveStep)) {
+        memoryGain=memory.trigger(t,id,ph,track.liveStep,track.livePosition,track.liveGrid);
+        voice.scalePendingAttack(memoryGain);
+      }
     }
-    if (t>=PROJECT_MAX_TRACKS || !pendingStart[t].rate) {
-      voice.noteOn();
-      return;
-    }
+    if (t>=PROJECT_MAX_TRACKS) { voice.noteOn(); return; }
     const auto request=pendingStart[t];
+    const auto frames=request.rate ? voice.noteOn(request.start,request.pitchCents,request.cut):voice.noteOn();
+    const auto& live=state.playbackState.tracks[t];
+    if (print.accepts(t,live.liveGrid) && live.liveStep>=0 && live.liveStep<PHRASE_STEPS) {
+      const auto id=soundingPhrase(state.audioProject,live,t);
+      if (id>=0) {
+        const auto& row=live.liveFill ? live.filledRow:state.audioProject.phrases[id].rows[live.liveStep];
+        print.hit(t,live.liveGrid,row,memoryGain,
+                  request.rate ? request.pitchCents:row.dynamics.pitchCents,request.cut,
+                  request.rate ? SampleStart::micros(frames,request.rate):0);
+      }
+    }
+    if (!request.rate) return;
     cancelStart(t);
-    const auto frames=voice.noteOn(request.start,request.pitchCents,request.cut);
     if (request.report && active[t].phrasePlusOne==request.phrase+1 && request.cut.valid() &&
         request.beatStamp==active[t].beatStamp && request.pattern==active[t].pattern &&
         voice.active() && voice.playbackFrame()==request.cut.first) {
@@ -3173,10 +3186,15 @@ static void stopStandalonePreview(ChipNomadState* state) {
   state->monkPreview->kill();state->sidPreview->kill();state->fourOpPreview->kill();state->dx7Preview->kill();state->opllPreview->kill(); state->oplPreview->kill();state->simpleChipPreview->kill(); state->opllPreviewTrack = -1;
 }
 
-int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead) {
+PhrasePrint* chipnomadPhrasePrint(ChipNomadState* state) {
+  return state && state->audioCommands ? &state->audioCommands->evolve.print:nullptr;
+}
+
+int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead,float* exactMs) {
   auto* commands=state->audioCommands;
   if (!commands || commands->listening.track>=0) return 0;
   float ms=commands->evolve.timingMs(*state->playbackState.p,track,phrase,source,lookahead);
+  if (exactMs) *exactMs=ms;
   return int(std::lround(ms*state->sampleRate/1000.));
 }
 
@@ -3280,6 +3298,8 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   if (!transportWasPlaying) interaction.reset();
   const auto targets=interaction.begin(state->audioProject,int(state->frameSampleCounter));
   state->playbackState.activityTargets=state->audioCommands->listening.track<0 ? targets:0;
+  auto& print=state->audioCommands->evolve.print;
+  print.before(state->playbackState,transportWasPlaying);
   int allTracksStopped = playbackNextFrame(state);
   state->playbackState.activityTargets=0;
   state->audioCommands->endAuditionTick(state);
@@ -3331,6 +3351,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
     state->audioCommands->evolve.tick(state->audioProject,state->playbackState);
   }
   updateInstrumentVoices(state, dueMicros,advanceAge);
+  print.after(state->playbackState,advanceAge);
   // Publish wear after this tick's attacks, even when the next tick is silent.
   if (advanceAge) state->audioCommands->sampleAge.updateReadings(state->audioProject);
   retireLayerTracks(state);
@@ -4543,6 +4564,8 @@ static void updateSampleVoices(ChipNomadState* state, int scheduledOwner, bool t
         track->mode!=PlaybackMode::phraseRow && track->mode!=PlaybackMode::stopped;
       const auto multiplier=sequenced ?
         state->audioCommands->evolve.attack(*project,trackIdx,*track,*playback,sampleRegion(*track,0,sliceCount)):EvolveMemory::AttackGain{};
+      if (sequenced)
+        state->audioCommands->evolve.print.stage(trackIdx,track->liveGrid,multiplier.voice,multiplier.source);
       if (sequenced && interaction.listens(trackIdx) && sequencedInteractionHit(state,trackIdx))
         interaction.collect(trackIdx,track->drift.delay,track->note.volume,multiplier.voice,multiplier.source);
       for (int slot=0;slot<track->chordVoiceCount;++slot) {

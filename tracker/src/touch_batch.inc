@@ -43,8 +43,17 @@ static bool validBatch() {
       (tools==Dock::step && touchPhraseRow()==batch.first()));
 }
 
+static void closePrint() {
+  auto& v=evolvePanel;
+  if (!v.printing) return;
+  if (v.printArmed) if (auto* capture=chipnomadPhrasePrint(chipnomadState)) capture->cancel();
+  if (v.printStarted) chipnomadQueuePlaybackStop(chipnomadState);
+  v.printArmed=v.printing=v.printStarted=false;
+  v.printBars=0;
+}
 static void cancelBatch() {
   if (!batchOpen) return;
+  closePrint();
   appliedEvolve=-1;
   stopBeatPreview();
   if (eqMenu) { closeEQ(); eqMenu=false; }
@@ -377,6 +386,19 @@ static void layoutEvolve() {
   using E=EvolvePanel;
   auto& panel=evolvePanel;
   panel.size=0;
+  if (panel.printing) {
+    panel.append(E::PrintBack);
+    panel.append(E::PrintHeader);
+    panel.append(E::PrintSource);
+    panel.append(E::PrintStatus);
+    if (!panel.printBars) panel.append(E::PrintBars);
+    else if (panel.printStatus==PhrasePrint::Ready) {
+      panel.append(E::PrintLength);
+      panel.append(E::PrintUse);
+    }
+    panel.append(E::PrintStop);
+    return;
+  }
   if (panel.cutOpen) { layoutCut(panel); return; }
   const bool showActivity=panel.detail==E::Activity && batch.evolveActivity;
   if (showActivity && panel.protectOpen) { layoutProtect(panel); return; }
@@ -492,8 +514,11 @@ static void layoutEvolve() {
   panel.append(E::Progress);
   // The picker and help never coexist. Reserve room for Save and the footer
   // even with all six controls plus both lines of Pitch options.
-  if (panel.size+int(canSaveEvolvedPhrase())+3<E::capacity) panel.append(E::Info);
+  const bool print=!batch.evolveFrozen && !batch.evolveBypass && !panel.picking &&
+                   batch.hasEvolveTarget() && panel.size+4<=E::capacity;
+  if (panel.size+int(canSaveEvolvedPhrase() || print)+3<E::capacity) panel.append(E::Info);
   if (canSaveEvolvedPhrase()) panel.append(E::Save);
+  if (print) panel.append(E::Print);
   panel.append(E::Switches);
   panel.append(E::Apply);
   panel.append(E::Transport);
@@ -958,9 +983,11 @@ static const char* batchText(int r,int c) {
   if (!text) return "";
   return c==1 ? text:!c?"-":"+";
 }
+#include "touch_print.inc"
 static const char* evolveCell(int physical,int c) {
   using E=EvolvePanel;
   const int id=evolvePanel.action(physical);
+  if (id>=E::Print && id<=E::PrintStop) return printLabel(id,c);
   if (id>=E::ActivityDirection && id<=E::ProtectLast) return activityText(id,c);
   if (id>=E::CutBack && id<=E::CutEnter) return cutText(id,c);
   if (id>=E::PitchKey && id<=E::KeyHint) return pitchKeyText(id,c);
@@ -1259,7 +1286,10 @@ static void evolveTap(int physical,int c) {
   const int id=evolvePanel.action(physical);
   if (id<0 || c<0 || c>=evolvePanel.columns(physical)) return;
   if (!validBatch()) { cancelBatch(); return; }
-  if (id>=E::ActivityDirection && id<=E::ProtectLast) {
+  if (id>=E::Print && id<=E::PrintStop) {
+    printTap(id,c);
+    if (!evolveMenu) return;
+  } else if (id>=E::ActivityDirection && id<=E::ProtectLast) {
     activityTap(id,c);
   } else if (id>=E::CutBack && id<=E::CutEnter) {
     cutTap(id,c);

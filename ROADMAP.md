@@ -1,6 +1,14 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 36a · Separat testgren
+Android · 0.3.0 Preview 37 · Separat testgren
+
+## Preview 37 · Print to Phrase
+
+[Spelguide](docs/AMBR_EVOLVE.md#print-37) · [Bygge](BUILD.md) · [Prov](TESTING.md#print-37)
+
+- Genomfört. Från Evolve kan 1, 2, 4 eller 8 takter fångas i en redigerbar kopia. Varje steg sparar sitt eget utfall och kopian har Evolve av.
+- Kontrollera på telefon med en egen sampling. Prova fyra takter från stopp, en tagning under uppspelning, Cancel och Undo. Kontrollera andra spår om kopian är längre än källan. Tidigare telefonprov från 32–36a kvarstår.
+- Efter utvärderingen, ta ställning till fortsatt stabilisering av Evolve, minnesanvändning och överföringen vid Apply och Cancel.
 
 ## Preview 36a · Stabilisering av Evolve
 
@@ -8,7 +16,7 @@ Android · 0.3.0 Preview 36a · Separat testgren
 
 - Genomfört. Cancel bevarar spårens olika tider vid tillfällig Freeze och Unfreeze. Apply behåller den hörda fortsättningen. Memory följer samma val.
 - Genomfört. Activity, Protect, Rest och Save as Phrase tar hänsyn till nästa nots behov av instrument och volym. Pitch-markeringar följer spårets kvantisering.
-- Nästa steg är att utvärdera 32–36a i en egen låt på telefon. Börja med Cancel och Apply, prova sedan Activity och Pitch, spara under ett nytt namn och öppna igen. Kontrollera ljudavbrott vid längre uppspelning. Avvakta med nya Evolve-funktioner till utvärderingen.
+- Utvärdera 32–36a i en egen låt på telefon. Börja med Cancel och Apply, prova sedan Activity och Pitch, spara under ett nytt namn och öppna igen. Kontrollera ljudavbrott vid längre uppspelning.
 
 ## Preview 36 · Scale i Fill
 

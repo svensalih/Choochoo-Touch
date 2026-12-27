@@ -1,3 +1,19 @@
+<a id="print-37"></a>
+
+# Preview 37 · Print to Phrase
+
+[Interaktiv testlista](docs/AMBR-Preview-37-Testlista.html) · [Spelguide](docs/AMBR_EVOLVE.md#print-37) · [Bygge](BUILD.md)
+
+**Linux och kompilering för Android.** Använd `make -C tracker -f Makefile.test -j4` från roten. För omkörning av endast Print efter kompilering, gå till tracker och kör `ulimit -s 65536` och `build/tests/run_tests '--test-case=Print*'`. Tillfälliga kopior av testträdet måste också innehålla tools/chip_banks för DX7-proven.
+
+- Slutkörning med Makefile.test på Linux x86-64. 1 817 av 1 817 testfall godkända, 144 021 731 kontroller och inga överhoppade fall i testprogrammet. Separata livslängdsprov för Stretch och Beads gick igenom. Den första omgången saknade DX7-fixturen i den tillfälliga kopian. Båda berörda proven gick igenom separat och i slutomgången efter att tools-katalogen tagits med.
+- Nio riktade Print-prov godkända, 9 493 kontroller. Alla fyra längder, ny takt, stopp, avbrott, frasbyte, förhandslyssning, separat kopia av delad Chain, Undo och Redo. Simulerat pekflöde från parameter till en ny fras med 64 steg.
+- Kontroller av Cycle, vilande slag, mikroförskjutningar på båda sidor om taktgränsen, Memory, Sample Start, Pitch, velocity och sparat projekt. Ett prov med Scale, Fill och Mutation gav exakt samma ljudprovsdata under inspelning som i kontrollen och vid uppspelning av den sparade kopian. Det resultatet gäller det testfallet.
+- Pektester via scripts/test-touch-input.sh och de fyra Java-proven för projektbyte, WAV-val, avbrytbar ljudimport och extraheringens WAV-huvud godkända. Byggd ARM64-APK, verifierade signaturer, versionsnummer och justering. Filinnehåll och kontrollsummor i ZIP kontrollerade.
+- Testlistans kryssrutor och anteckningsfält fungerade i Chromium vid 320, 390, 591 och 1 024 bildpunkters bredd. Automatisk lagring mellan besök i telefonens egen filvisare är inte verifierad.
+
+**Telefon och emulator återstår.** Börja med prov 01–04 på ett kort ljud från den egna samlingen. Fortsätt med avbrott, delad fras, spelande transport, Fill och återöppning. Notera eventuella ljudavbrott vid växlingen till kopian.
+
 <a id="preview-36a"></a>
 
 # Preview 36a · Evolve

@@ -172,11 +172,15 @@ struct EvolvePanel {
     CutBeat, CutTempo, CutGridA, CutGridB, CutAnchor, CutRatio, CutBeatInfo, CutListen, CutDone, CutValue, CutKeys1, CutKeys2, CutKeys3, CutKeys4, CutEnter,
     ActivityDirection, FillSource, ScaleBack, ScaleRange, ScaleMotion, ActivityModes, Ghost, GhostLow, GhostHigh,
     Mutation, MutationBack, MutationAmount, MutationEvery, MutationReturn, MutationHint, Protect, ProtectBack, ProtectHint, ProtectRange, ProtectDone,
-    ProtectGrid, ProtectLast=ProtectGrid+7, Pick // Pick + parameter ID
+    ProtectGrid, ProtectLast=ProtectGrid+7,
+    Print, PrintBack, PrintHeader, PrintBars, PrintStatus, PrintSource, PrintLength, PrintUse, PrintStop, Pick // Pick + parameter ID
   };
   static constexpr int capacity=15;
   int actions[capacity]{},size=0,detail=0;
   bool picking=false,classic=false,keyOpen=false;
+  bool printing=false;
+  int printBars=0,printStatus=0;
+  bool printArmed=false,printStarted=false;
   bool cutOpen=false,cutHit=false;
   bool protectOpen=false,mutationOpen=false,scaleOpen=false;
   int protectTop=0,protectSteps=0;
@@ -197,7 +201,7 @@ struct EvolvePanel {
     switch (action(row)) {
     case ProtectRange: return 3;
     case ActivityDirection: case ScaleMotion: return 3;
-    case FillSource: case ScaleRange: return 4;
+    case PrintBars: case FillSource: case ScaleRange: return 4;
     case ProtectDone: case MutationBack: return 2;
     case ActivityModes: return 4;
     case -1: return 0;

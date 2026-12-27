@@ -91,3 +91,37 @@ TEST_CASE_FIXTURE(TouchPhraseFixture, "Android Phrase keeps the entire step rang
   CHECK(touchBlankGrid());
   CHECK(screen.rows == DEFAULT_STEPS);
 }
+
+#include "touch_song.h"
+TEST_CASE_FIXTURE(TouchPhraseFixture,"Print to Phrase changes one shared path with a single Undo and Redo") {
+  auto& p=chipnomadState->project;
+  p.viewMode=ViewMode::classic;
+  p.song[1][0]=0;
+  auto& original=p.phrases[0];
+  original.rows[0].note=48;
+  original.evolve.velocity=80;
+  original.evolve.select(0,true);
+  Phrase take;
+  phraseClear(&take);
+  take.length=128;
+  take.rows[127].note=60;
+  take.rows[127].instrument=2;
+  take.rows[127].volume=80;
+  REQUIRE(touch::makeUnique(p,0,0,0,&take,"Print to Phrase")==touch::UniqueResult::changed);
+  const int chain=p.song[0][0];
+  REQUIRE(chain!=0);
+  const int id=p.chains[chain].rows[0].phrase;
+  REQUIRE(id!=0);
+  CHECK(p.phrases[id].rows[127].note==60);
+  REQUIRE(editHistoryUndo());
+  CHECK(p.song[0][0]==0);
+  CHECK(original.evolve.velocity==80);
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  CHECK(p.song[0][0]==chain);
+  CHECK(p.song[1][0]==0);
+  CHECK(p.chains[chain].rows[0].phrase==id);
+  CHECK(p.phrases[id].steps()==128);
+  CHECK(p.phrases[id].rows[127].note==60);
+  CHECK_FALSE(p.phrases[id].evolve.enabled());
+}

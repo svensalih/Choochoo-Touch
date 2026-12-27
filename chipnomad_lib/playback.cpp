@@ -1,6 +1,7 @@
 #include "playback.h"
 #include "swing_ticks.h"
 #include "phrase_evolve.h"
+#include "phrase_print.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -1458,6 +1459,8 @@ static bool readRowOrJump(PlaybackState* state, int trackIdx, int skipDelCheck, 
                                    :int(drift.delay>0 && drift.nextShift<0);
         if ((savedRest || playbackEvolveRest(engine,trackIdx,phraseIdx,phraseRow,ahead)) &&
             !suppliesNextHit(p,trackIdx,*track)) {
+          if (auto* capture=chipnomadPhrasePrint(engine))
+            capture->rest(trackIdx,track->gridStep+(track->earlyRow>=0));
           if (track->earlyRow>=0) {
             track->earlyRestSong=track->songRow;
             track->earlyRestChain=track->chainRow;
@@ -3031,7 +3034,8 @@ static int timingShift(ChipNomadState* chip,int index,int& ahead) {
   if (!pending && (state.loopRange.enabled || state.stopRange.enabled) &&
       (offset<0 || !step || state.loopRange.level==2 || state.stopRange.level==2)) return 0;
   const int lookahead=t.drift.wide ? std::clamp(int(std::floor(t.drift.due()+1e-9)),-1,1):ahead;
-  const int shift=playbackEvolveFrames(chip,index,id,source,lookahead);
+  float ms=0;
+  const int shift=playbackEvolveFrames(chip,index,id,source,lookahead,&ms);
   // Wide Drift may compress adjacent source ticks. Preserve very close
   // pairs rather than moving two triggers into a single render interval.
   if (t.drift.wide) {
@@ -3039,6 +3043,8 @@ static int timingShift(ChipNomadState* chip,int index,int& ahead) {
     const int clockStep=t.swingPhase+t.phraseRow+(pending ? 0:1);
     if (shift>0 && followingGap(p,index,t,offset,song,chain,step,phase,clockStep)<3) return 0;
   }
+  if (auto* print=chipnomadPhrasePrint(chip))
+    print->timing(index,t.gridStep+!pending,ms,false);
   return shift;
 }
 
