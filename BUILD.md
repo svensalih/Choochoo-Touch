@@ -1,3 +1,17 @@
+# AMBR 0.3.0 Preview 36 · Scale
+
+[Hämta ZIP från GitHub, cirka 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview36-zip/AMBR-0.3.0-Preview-36.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview36-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-36)
+
+1. Packa upp ZIP-filen på en ARM64-telefon med Android 8 eller senare. Öppna **AMBR-0.3.0-Preview-36.apk**. Tillåt installation från filhanteraren om Android frågar. Du kan behålla Preview 35.
+2. Starta **AMBR 0.3.0-preview36** och välj din samplingsmapp. Använd **Save As** och välj ett nytt namn innan du provar Scale i ett äldre projekt. Projekt med aktiv Scale sparas i CCT 42 som Preview 35 inte kan läsa.
+3. Öppna **AMBR-Preview-36-Testlista.html** i webbläsaren. Börja med en kort, stämd sampling. Jämför Near och Wide under uppspelning. [Spelguide](docs/AMBR_EVOLVE.md#scale-36)
+
+ZIP-filen innehåller ett lokalt ARM64-testbygge från [aed2d418](https://github.com/svensalih/Choochoo-Touch/commit/aed2d4188f713aece0e0f32a7c1775ef831ac2d7) med paketnamn `se.svensalih.choochootouch.touch030p36` och versionskod 119. Bygget använde en tillfällig byggkatalog och separata objektfiler. [GitHub Actions](https://github.com/svensalih/Choochoo-Touch/actions/runs/52037185121) bygger samma källkod separat. De två byggena har olika tillfälliga testsignaturer. Håll dig till ZIP-filen. Säkerhetskopiera projekt och ljud utanför appen innan du avinstallerar ett bygge för att byta signatur.
+
+APK SHA-256 `759cbd492bffce55b6aa9e3d7fea6672b699415eab23746caa16e999c489afad`.
+
+ZIP SHA-256 `577f0771fa9d6b6b81387acfdca924d3c8126a8a0be5571b7e725e54ad99e1d9`.
+
 # AMBR 0.3.0 Preview 35 · Mutation
 
 [Hämta ZIP från GitHub, cirka 25 MB](https://github.com/svensalih/Choochoo-Touch/raw/refs/heads/ambr-preview35-zip/AMBR-0.3.0-Preview-35.zip) · [SHA-256](https://github.com/svensalih/Choochoo-Touch/blob/ambr-preview35-zip/SHA256SUMS) · [Testresultat](TESTING.md#preview-35)

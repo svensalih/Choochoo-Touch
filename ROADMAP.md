@@ -4,7 +4,7 @@ Android · 0.3.0 Preview 36 · Separat testgren
 
 ## Preview 36 · Scale i Fill
 
-[Spelguide](docs/AMBR_EVOLVE.md#scale-36) · [Förstudie](docs/AMBR_EVOLVE_SCALE.md) · [Teknik](ARCHITECTURE.md) · [Prov](TESTING.md#preview-36)
+[APK och testlista](BUILD.md) · [Spelguide](docs/AMBR_EVOLVE.md#scale-36) · [Förstudie](docs/AMBR_EVOLVE_SCALE.md) · [Teknik](ARCHITECTURE.md) · [Prov](TESTING.md#preview-36)
 
 **Implementerat.** Egna extraslag i vald tonart med en enda samplad grundton, fyra omfång, Near, Wide och frivilligt Relative för chops. Evolve Pitch kan vara av. Project Key och This Phrase delas med Pitch. Scale kan kombineras med Mutation och Ghost Notes. Ljudmotorn räknar separat för varje spår och transponering.
 
