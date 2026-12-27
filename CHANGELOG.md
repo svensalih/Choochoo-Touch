@@ -1,3 +1,8 @@
+## Förstudie efter 38a · Musikteori i Evolve
+
+- [Rytm, tonval, samspel och minne](docs/AMBR_MUSIC_THEORY.md) med källor och lyssningsprotokoll. Ett fristående försök jämför befintlig Fill med ett euklidiskt mål under uppbyggnad och återgång.
+- [Mätningarna](tools/ambr_theory/results.txt) omfattar även verkliga kandidater i Scale för Near och Wide. Inga ändringar av app, ljudmotor, projektformat eller version.
+
 ## 0.3.0 Preview 38a · Säkrare timing i Phrase
 
 - Långa tider efter Print kan redigeras upp till ljudmotorns gräns. Vid 80 BPM är det ±750 ms. Små rörelser tillbaka från ett äldre värde utanför gränsen behåller sin storlek.

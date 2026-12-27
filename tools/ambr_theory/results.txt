@@ -1,0 +1,27 @@
+Near row 03 choice 1: +200 cents
+Near row 03 choice 2: -200 cents
+Near row 03 choice 3: +300 cents
+Near row 03 choice 4: -400 cents
+Wide row 03 choice 1: +500 cents
+Wide row 03 choice 2: -500 cents
+Wide row 03 choice 3: +300 cents
+Wide row 03 choice 4: -400 cents
+First fallback. Written 1 2 added 1 base 9 alternative 7
+Fallbacks 40269 worse intermediate states 293521 of 1294334 affecting 146777 targets
+16-step nonempty masks verified against C++: 65535 with zero slots: 16
+Lengths 1..128: tested grids 8256 single-source targets 381
+Targets requiring additions and k<16: 425986 exact auto: 139763 exact rotation 0: 43509 same as base: 89989
+Sum of squared gaps vs base [smaller,equal,larger]. Exact: [ 18276, 121487, 0 ] Adjusted: [ 69502, 176452, 40269 ]
+Initial 1 → 5. Base: 1 3 5 9 13 proposed: 1 5 8 11 14 priority: 8 5 11 14 off grid: 0
+Initial 1 5 9 13 → 5. Base: 1 3 5 9 13 proposed: 1 5 9 11 13 priority: 11 off grid: 2
+Exact 3 → 4 removed at r=0: 2 minimum with row 1: 2
+Exact 5 → 6 removed at r=0: 4 minimum with row 1: 2
+Exact 6 → 7 removed at r=0: 3 minimum with row 1: 3
+Exact 7 → 8 removed at r=0: 3 minimum with row 1: 3
+Exact 8 → 9 removed at r=0: 3 minimum with row 1: 3
+Independent exactness tests 1..9: 5065
+Circular symbols. Context 0 bits per symbol 1.5
+Circular symbols. Context 1 bits per symbol 0.5
+Circular symbols. Context 2 bits per symbol 0
+16 vs 7: simultaneous steps, one-based 65
+OK

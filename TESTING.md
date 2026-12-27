@@ -1,3 +1,15 @@
+<a id="music-theory"></a>
+
+# Förstudie efter 38a · Musikteori
+
+[Beslut och avgränsning](docs/AMBR_MUSIC_THEORY.md) · [Körning](tools/ambr_theory/run.sh) · [Resultat](tools/ambr_theory/results.txt)
+
+- Referens 7b58d684. Kör `sh tools/ambr_theory/run.sh` från projektroten med g++ för C++17 och modern Node.js på Linux. Programmet bygger ett separat prov av Fill och Scale mot projektkoden. Det skriver enbart till en ny tillfällig katalog och standardströmmarna.
+- Godkänt i provet. Alla 65 535 icke-tomma grundmönster med giltiga källor över 16 helt markerade steg gav samma rang och källrad i C++ och modellen. Kontroller även med 1 och 128 steg, Cycle, timing på tom rad, bruten markering, Near, Wide och saknad grundton.
+- I modellen prövades 425 986 mål med extraslag och kvarvarande pauser. 139 763 kunde göras exakta med rotation. 40 269 anpassningar gav ojämnare slutavstånd än nuvarande Fill. Reservregeln behöll då Fill. Mellanlägen kan fortfarande bli ojämnare. Separata kontroller av pulser, stegavstånd och övergångar beskrivs i rapporten.
+- Skapa ett lokalt läsexemplar med `python3 tools/ambr_theory/report.py studie.html` och Pandoc. `python3 tools/ambr_theory/verify_report.py studie.html` använder Playwright, Chromium i /usr/bin, PyMuPDF och skriver studie.pdf. Kontroll av webbinnehåll i minnet vid 320, 390, 720 och 1 024 bildpunkter samt PDF med 15 sidor.
+- Ingen ny Androidversion. Inga ljudprov, genomspelningar av testlåtar, mätningar på telefon, emulatortester eller fullständiga regressionstester i denna förstudie.
+
 <a id="step-38a"></a>
 
 # AMBR 0.3.0 Preview 38a · Step Editor

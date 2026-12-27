@@ -1,0 +1,17 @@
+<section id="lab" aria-labelledby="test">
+<h3 id="test">Prova själv · 16 steg</h3>
+<p>Välj ett exempel eller tryck på siffrorna för att ändra grundrytmen. Jämför samma antal slag. Provet är tyst.</p>
+<div class="presets"><button data-p="1">En start</button><button data-p="2">Fyra pulsslag</button><button data-p="3">Två täta slag</button></div>
+<div id="cells"></div>
+<label for="goal">Mål vid full effekt <output id="g"></output></label>
+<input id="goal" type="range" min="1" max="16" value="5">
+<label for="rise">Bygg upp eller ta tillbaka <output id="r"></output></label>
+<input id="rise" type="range" min="0" max="4" value="4">
+<div id="draw"></div>
+<p class="legend">● skrivet &nbsp; + extra &nbsp; ◇ ideal &nbsp; · paus</p>
+<p id="verdict" aria-live="polite"></p>
+<label for="why">Varför just det steget?</label>
+<select id="why"></select>
+<p id="answer" aria-live="polite"></p>
+<noscript>Aktivera JavaScript i webbläsaren för att göra egna jämförelser. De fasta exemplen nedan fungerar utan skript.</noscript>
+</section>

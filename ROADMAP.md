@@ -2,6 +2,15 @@
 
 Android · 0.3.0 Preview 38a · Separat testbygge
 
+## Musikteori i Evolve · Förstudie efter 38a
+
+[Samlad förstudie](docs/AMBR_MUSIC_THEORY.md) · [Mätningar och avgränsningar](TESTING.md#music-theory) · [Råresultat](tools/ambr_theory/results.txt)
+
+- Genomförd analys. Appen ligger kvar på 38a. Telefonprovet och kontrollen av tätt liggande anslag nedan kvarstår.
+- Förslag efter utvärderingen är först en förklaring av vald källrad och ton i Fill. Jämför sedan nuvarande ordning med ett euklidiskt mål för Repeat. Bevara alla skrivna slag och följ både uppbyggnad och återgång.
+- Pröva därefter accenter på befintliga slag, grann- och genomgångstoner samt svar mellan två spår. Avvakta med statistiskt valminne och ackordföljder tills enklare variationer har bedömts på egna samplingar.
+- Inga nya funktioner är beslutade. Föreslå nivå och invänta klartecken före implementation.
+
 ## Preview 38a · Stabilisering av Step Editor
 
 [Analys av Preview 38](docs/AMBR_STABILITY_PREVIEW38.md) · [Testlista på telefon](docs/AMBR-Preview-38a-Testlista.html) · [Tekniska prov](TESTING.md#step-38a)
