@@ -1,0 +1,23 @@
+#!/bin/sh
+# Local guard only. No network calls, file changes or access to credentials.
+case "$2" in
+  https://github.com/svensalih/Choochoo-Touch|https://github.com/svensalih/Choochoo-Touch.git|git@github.com:svensalih/Choochoo-Touch.git|ssh://git@github.com/svensalih/Choochoo-Touch.git) ;;
+  *) exit 0 ;;
+esac
+while read -r local_ref local_id remote_ref remote_id
+do
+  case "$remote_ref" in
+    refs/heads/codex/ambr-030-preview41-accent)
+      if [ "$local_id" != 1bbacdd9b363f10c9d0c041a4e5007c6a8b9db4e ]; then
+        echo "AMBR: Preview 41 must keep its original commit." >&2
+        exit 1
+      fi ;;
+    refs/heads/ambr-backup/*) ;;
+    *) continue ;;
+  esac
+  if [ "$remote_id" != 0000000000000000000000000000000000000000 ] && [ "$local_id" != "$remote_id" ]; then
+    echo "AMBR: refusing to change or delete $remote_ref. Use a new version." >&2
+    exit 1
+  fi
+done
+exit 0

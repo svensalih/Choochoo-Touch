@@ -2,6 +2,11 @@
 
 Android · 0.3.0 Preview 41 · Separat testbygge
 
+## Versionssäkerhet
+
+- Preview 41 har återlästs från GitHub. Behåll kopian oförändrad. Kontrollera aktiva regler på servern.
+- Följ [rutinen för säkerhetskopiering och återläsning](BUILD.md#ambr-backup) vid varje ny godkänd version.
+
 ## Preview 41 · Accent i Evolve
 
 - Implementerat som val under Velocity. Beat, Offbeat och 3+3+2 delar mängd, Duration och Recovery. Egna slag och Fill använder stegets position. Steps visar effekten på slaget.

@@ -1,3 +1,10 @@
+## Kontroll av AMBR-säkerhetskopior
+
+- Kör `python3 -B scripts/test_ambr_backup.py -v` från verktygsgrenen. Nio lokala testfall använder tillfälliga Git-arkiv eller simulerade uppdateringar. De täcker återläsning, upprepad körning, samtidiga försök att skapa samma gren, versionskollision, skrivskyddat standardläge, fel mål, känsliga filnamn, regelfil och lokalt skydd.
+- För Preview 41 verifierades återläsning från GitHub med commit `1bbacdd9b363f10c9d0c041a4e5007c6a8b9db4e` och filträd `218ac41dc6a73409a047b5d4d3c39faec7baf418`. [CI](https://github.com/svensalih/Choochoo-Touch/actions/runs/52180009935) och [Android](https://github.com/svensalih/Choochoo-Touch/actions/runs/52180009824) godkändes.
+- En separat fullständig klon av Preview 41 från GitHub, utan andra grenar och taggar, innehöll samma 1 461 commits och samma 24 368 nåbara Git-objekt som den lokala versionen. `git fsck --full` godkändes. Externa submodulers innehåll ingår inte i den kontrollen.
+- Kontrollera de aktiva reglerna på GitHub enligt [BUILD.md](BUILD.md#ambr-backup). Testa aldrig genom att försöka radera den verkliga kopian. Inga nya telefonprov ingår.
+
 <a id="accent-live-41"></a>
 
 # Preview 41 · Accent i Evolve

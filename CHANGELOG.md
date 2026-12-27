@@ -1,3 +1,8 @@
+## Versionshantering efter Preview 41
+
+- Separat verktygsgren med [återläsningskontroll och rutin för nya versioner](BUILD.md#ambr-backup), lokalt skydd mot oavsiktliga ändringar och regelfil för GitHub. Serverregeln kräver aktivering i GitHub.
+- Appkod, projektformat och versionsnummer är oförändrade.
+
 ## 0.3.0 Preview 41 · Accent i Evolve
 
 - **Velocity → Accent** med Beat, Offbeat och 3+3+2. De betonade stegen behåller sin nivå. Övriga kan dämpas med upp till 12 dB. Duration och Recovery styr när kontrasten växer och avtar. No contrast förklarar när alla slag hör till samma grupp.

@@ -1,3 +1,67 @@
+<a id="ambr-backup"></a>
+
+## Säkerhetskopiera en AMBR-version
+
+Verktygen ligger på [den separata verktygsgrenen](https://github.com/svensalih/Choochoo-Touch/tree/codex/ambr-backup-tools).
+Kör från projektets rot med Python 3 och Git. Exemplet förutsätter att verktygsgrenen
+finns i mappen `../AMBR-backup-tools`. Ändra sökvägen vid behov.
+
+### Kontrollera befintlig kopia
+
+```sh
+python3 -B ../AMBR-backup-tools/scripts/ambr_backup.py 1bbacdd9b363f10c9d0c041a4e5007c6a8b9db4e
+```
+
+Kommandot läser [Preview 41](https://github.com/svensalih/Choochoo-Touch/tree/1bbacdd9b363f10c9d0c041a4e5007c6a8b9db4e)
+från GitHub till en tillfällig katalog, kör `git fsck --strict` och jämför commit-id och hela filträdets id.
+Det verifierar den valda versionen i en grund klon. För att hämta hela den nåbara historiken till en **ny** mapp används i stället
+
+```sh
+git clone --single-branch --branch codex/ambr-030-preview41-accent https://github.com/svensalih/Choochoo-Touch.git AMBR-restore-41
+git -C AMBR-restore-41 rev-parse HEAD
+git -C AMBR-restore-41 fsck --full
+```
+
+Jämför id:t med det långa id:t ovan. En källkods-ZIP saknar Git-historik. Spara även den fristående
+säkerhetskopian utanför GitHub. Byggberoenden, privata signeringsnycklar och egna låtar behöver hanteras separat.
+För Android hämtar [byggflödet](.github/workflows/android.yml) den låsta CLAP-versionen med
+`git submodule update --init chipnomad_lib/external/clap` från den återställda projektmappen.
+
+### Efter varje ny version
+
+1. Granska den färdiga versionens commit-id och historik, inklusive namn, e-post, licenser och eventuella hemligheter.
+   Kontrollera att versionen och dess historik får publiceras offentligt. Spara lokalt om godkännande saknas.
+2. Använd en ren arbetskopia av den granskade versionen med samma HTTPS-adress som ovan för `origin`.
+   Kontrollera att `versionName` är unikt. Kör följande bara för en godkänd version.
+
+   ```sh
+   git status --short --branch
+   git log -1 --oneline
+   python3 -B ../AMBR-backup-tools/scripts/ambr_backup.py "$(git rev-parse HEAD)" --publish
+   ```
+
+3. Kontrollera att kommandot skriver `Verified` med rätt id. Vid fel, kontrollera först samma id utan
+   `--publish`. Versionen kan redan finnas på GitHub även om hämtningen misslyckades.
+4. Kontrollera testresultat och Android-bygge i [Actions](https://github.com/svensalih/Choochoo-Touch/actions)
+   för samma commit. Redovisa eventuella uteblivna eller misslyckade körningar. Spara versions-id, länkar och separat lokal kopia.
+
+Varje ny godkänd förhandsversion får en egen gren under `ambr-backup/<versionName>`.
+Verktyget kan bara skapa en saknad gren. Det avbryter om namnet används av en annan commit.
+Filnamnskontrollen för nycklar och byggfiler är ett komplement till manuell granskning.
+Publicering sker endast på uttrycklig begäran med `--publish`.
+
+### Skydda grenarna
+
+Importera [regelfilen](.github/AMBR-backup-rules.json) via [Settings → Rules → Rulesets](https://github.com/svensalih/Choochoo-Touch/settings/rules)
+och **New ruleset → Import a ruleset**. Kontrollera **Active** och spara. Kontrollera sedan på GitHub att
+**Restrict deletions** och **Block force pushes** gäller Preview 41 och `ambr-backup/*`. Vanliga framåtriktade uppdateringar tillåts av regeln.
+Filen i Git aktiverar inget på servern av sig själv.
+
+Det lokala tilläggsskyddet [ambr-pre-push](scripts/ambr-pre-push) stoppar även vanliga försök att flytta en
+befintlig arkivgren genom en push från den här arbetskopian. I en ny klon behöver det installeras separat
+som körbar `pre-push` i Gits aktiva hook-katalog. Kontrollera `core.hooksPath` och bevara befintliga hooks.
+Lokala kontroller gäller inte GitHubs webbgränssnitt eller andra kloner.
+
 <a id="accent-live-41"></a>
 
 # AMBR 0.3.0 Preview 41 · Accent

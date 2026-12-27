@@ -6,6 +6,10 @@ Arbeta i små testbara ändringar. Behåll fungerande musikfunktioner, projektfo
 Kräv godkännande för att ta bort krav eller musikfunktioner. Dokumentera avvikelser och arkitekturbeslut.
 Håll nycklar och lösenord utanför Git. Länka inte Ableton Link utan rättighetskontroll enligt LICENSE_NOTES.md.
 
+Efter varje godkänd AMBR-version, följ [säkerhetskopieringen](BUILD.md#ambr-backup).
+Kontrollera godkännande för offentlig publicering av just den versionen och dess historik.
+Verifiera återläsningen och GitHub Actions före slutrapporten. Flytta aldrig en arkiverad version.
+
 Använd BUILD.md för Touch. Bygg efter varje större ändring, kör relevanta tester enligt TESTING.md,
 rätta byggfel och uppdatera ROADMAP.md och CHANGELOG.md före tydliga, avgränsade commits.
 Skilj automatiska kontroller från emulator- och hårdvarutester. Rapportera kvarstående risker.
