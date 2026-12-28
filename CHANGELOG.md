@@ -1,3 +1,7 @@
+## Förstudie inför Preview 46 · Shift, Grid och Euclidean
+
+- [Jämförelse med Preview 45](docs/AMBR_PATTERN_SHIFT.md) och [fristående rytmprov](tools/ambr_groove/shift/try.html) för egna ljud. Kontrollerar exakt stegplacering, skyddade pauser, delmarkering, växling mot Original och avstånd över taktgränsen. Dokumenterar en begränsning i Tail risk. Androidappen, ljudmotorn och projektformatet är oförändrade.
+
 ## 0.3.0 Preview 45 · Pattern i Autofill
 
 - Markera steg i Phrase och välj **Autofill → Pattern**. Växla mellan Offbeat, Backbeat, Tresillo, Cinquillo, Double tresillo och Original under uppspelning.

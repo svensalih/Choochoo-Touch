@@ -1,3 +1,17 @@
+<a id="shift-46"></a>
+
+## Förstudie inför Preview 46 · Shift, Grid och Euclidean
+
+[Rapport och källor](docs/AMBR_PATTERN_SHIFT.md) · [Resultat](tools/ambr_groove/shift/results.txt) · [Fristående jämförelse](tools/ambr_groove/shift/try.html)
+
+Kontrollerna utgår från Preview 45, `9fa5d84d`. Kör från projektroten.
+
+- `sh tools/ambr_groove/shift/run.sh` bygger C++17-provet med g++ och jämför med sparade resultat. Godkänt. Appens `Euclid::pulse` jämfördes med en oberoende beräkning av varje anslag. Preview 45:s Even gav samma placering i en tom 16-stegsfras för alla 16 tätheter. 448 kombinationer med 16 förskjutningar per Grid och Hits gav 243 olika målmasker. −8 och +8 är samma läge.
+- Den fristående modellen kontrollerade 752 640 kombinationer med två egna slag och en annan rad med X samt 60 928 sammanhängande markeringar. En andra tillämpning gav inga extra slag. Jämförelse med Preview 45:s `RhythmSuggestions::rebuild` och `toggleRest` gav överensstämmelse för alla 8 400 prov med de fem fasta figurerna vid Shift 0. Urval och skydd injicerades som masker. Ingen ändring gjordes i riktiga projekt.
+- `sh tools/ambr_groove/shift/run.sh --web` kräver Python med Playwright samt Chromium. Godkänt offline med sex val på 320, 360, 390, 430 och 768 CSS-pixlar. Alla 448 målmasker jämfördes med C++-provet. Provade även negativa förskjutningar, spärrat Grid, X, egen 01, 06–16, Original, nollställning, trasig fil, långt filnamn och stopp.
+- Web Audio schemalade två tysta 800 ms WAV-filer vid 80 BPM. Vid byte från 1/8 till 1/16 kontrollerades 01, 07, 13 följt av 01, 07, 12 samt oförändrad fjärdedelspuls. Övergången 13 → 01 begränsade 800 ms till 750 ms i modellen. Appens `checkTails` provades separat med syntetiska längder. Resultat gäller beräkning och schemaläggning.
+- Ingen ny APK, Androidemulator, fysisk enhet eller hörselbedömning. När telefonprov passar, använd en egen kopia med kort och långt ljud. Jämför Preview 45:s Original, Tresillo, Apply och Undo med utkastet på 1/8. Bedöm om förflyttning med ett steg och ändring av Grid är begripliga och värda platsen.
+
 <a id="pattern-45"></a>
 
 # Preview 45 · Pattern i Autofill

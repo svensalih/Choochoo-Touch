@@ -1,0 +1,21 @@
+1/16: step shifts 171, slot shifts 171, new vs finer grids 171
+1/8: step shifts 86, slot shifts 43, new vs finer grids 56
+1/4: step shifts 44, slot shifts 11, new vs finer grids 16
+Euclidean settings 448, unique 243, pair + X 752640, spans 60928, grid ties 4/8 at shift 0
+Hits 3, Grid 1/16: 1,7,12, shortest gap 5
+Hits 4, Grid 1/16: 1,5,9,13, shortest gap 4
+Hits 5, Grid 1/16: 1,5,8,11,14, shortest gap 3
+Hits 3, Grid 1/8: 1,7,13, shortest gap 4
+Hits 4, Grid 1/8: 1,5,9,13, shortest gap 4
+Hits 5, Grid 1/8: 1,5,9,11,15, shortest gap 2
+Hits 3, Grid 1/4: 1,9,13, shortest gap 4
+Hits 4, Grid 1/4: 1,5,9,13, shortest gap 4
+Preview 45 masks checked 8400. Tresillo exact of 1680: fixed 39, slot shift 216, step shift 432
+Offbeat: 4 distinct rotations, Euclidean equivalent yes
+Backbeat: 8 distinct rotations, Euclidean equivalent yes
+Tresillo: 16 distinct rotations, Euclidean equivalent yes
+Cinquillo: 16 distinct rotations, Euclidean equivalent yes
+Double tresillo: 16 distinct rotations, Euclidean equivalent no
+Own 01, X07: Even +2 1,6,12, E(3,8) 1,13
+Empty + Tresillo: current Tail risk 0. At 80 BPM, 800 ms vs loop gap 750.0 ms at 1/8, 937.5 ms at 1/16
+Existing row 13 at 800 ms into new 01: current Tail risk yes

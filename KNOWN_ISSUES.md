@@ -2,6 +2,7 @@
 
 ## Preview 45 · Pattern
 
+- [Förstudien inför Preview 46](docs/AMBR_PATTERN_SHIFT.md) visar en lucka i **Tail risk**. I en tom fras kan två föreslagna slag kapa varandra utan varning. Vid 80 BPM, sex ticks per steg och loopad Tresillo ryms 750 ms från 13 till 01. Prova med ett 800 ms långt ljud. Själva varningslogiken är kontrollerad i kod, den hörbara effekten återstår att bedöma på telefon.
 - Kräver 16 steg och hela frasen spelbar, med Cycle av eller 16. Använd Suggest rhythm på andra längder. Pattern använder en fast placering i frasen. En delmarkering begränsar vilka steg som får ändras.
 - **X** gäller bara den pågående jämförelsen. Egna extra noter behålls och spärrade mål hoppas över. Räkningen visar steg i markeringen. Swing, Drift och Evolve kan påverka vad du faktiskt hör.
 - **Shared** betyder att samma fras används på fler ställen. Använd Make unique i Chain för en lokal variant. På en tom plats i Chain går det att skriva med Apply, men Play för jämförelsen kräver att frasen redan finns.

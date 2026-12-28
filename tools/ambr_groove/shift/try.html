@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR · Rytmprov inför Preview 46</title>
+<style>
+:root{color-scheme:dark;--bg:#15110b;--panel:#30251a;--ink:#ffda9d;--a:#ffb54d;--line:#94632b}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:16px clamp(15px,4vw,27px) 48px;max-width:550px;background:var(--bg);color:#ffebcb;font:16px/1.48 system-ui,sans-serif}
+header,.pair,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{color:var(--a);border-bottom:1px solid var(--line);font:14px monospace;padding-bottom:10px}
+header b{font:bold 23px monospace;letter-spacing:3px}
+h1{font-size:clamp(23px,6.6vw,29px);line-height:1.13;color:var(--ink);margin:18px 0 7px}
+h2{font-size:19px;color:var(--ink);margin:20px 0 5px}
+p{margin:.35em 0 .7em}
+small,.info{font-size:14px;color:#edc792}
+button,select,.file,summary,input{font:600 16px/1.28 monospace;min-height:48px;min-width:0;color:var(--ink);border:0;border-radius:0;cursor:pointer;touch-action:manipulation}
+button,.file{background:var(--panel);padding:5px 8px;overflow-wrap:anywhere}
+button:hover,.file:hover{box-shadow:inset 0 0 0 1px var(--a)}
+:focus-visible,.file:focus-within{outline:2px solid white;outline-offset:2px}
+button[aria-pressed=true],button.on{color:var(--bg);background:var(--ink);text-decoration:underline;text-underline-offset:5px}
+button:disabled{opacity:.52;text-decoration:line-through;cursor:default}
+select{display:block;color:var(--a);background:var(--panel);width:100%;padding:0 12px}
+.row{margin-top:5px}
+.row button,.bar button{flex:1}
+.bar{margin:7px 0}
+input[type=range]{width:100%;accent-color:var(--a);margin:0}
+.pair{gap:15px;margin-top:3px}
+.pair label,.row>b{flex:none;color:var(--ink);font:16px monospace;min-width:5.3em}
+.pair output{color:var(--a);font:bold 18px monospace}
+[hidden]{display:none!important}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#grid button{font:18px monospace;position:relative}
+#grid .added{background:var(--ink);color:var(--bg);font-weight:700}
+#grid .own{box-shadow:inset 0 0 0 1.5px var(--a);font-weight:bold}
+#grid .out{background:transparent}
+#grid .now::after{content:'';position:absolute;bottom:4px;left:30%;right:30%;border-bottom:3px solid currentColor}
+#count{font:600 15px/1.55 monospace;color:var(--ink);margin:6px 0}
+#run{color:#15110b;background:var(--a)}
+#run[aria-pressed=true]{background:#ffd28b;text-decoration:underline}
+#live{margin:6px 0;color:var(--ink);font-size:15px}
+#remark{border-left:3px solid var(--a);padding:0 10px;margin:12px 0}
+#warning{background:var(--panel);padding:10px 12px;margin:10px 0}
+#warning:empty{display:none}
+.file{position:relative;display:block;padding:13px 10px;margin:5px 0;text-align:center;overflow:hidden}
+.file input{opacity:0;position:absolute;inset:0;width:100%;height:100%}
+details{margin-top:16px;border-top:1px solid var(--line)}
+summary{padding:14px 0;color:var(--a)}
+li{margin:0 0 .6em}ol{padding-left:22px}
+strong{color:var(--ink)}
+#clear{width:100%;margin-top:6px}
+@media(max-width:350px){.pair{gap:8px}.row>b{min-width:4.2em}.row button{padding-inline:3px}header{font-size:12px}}
+</style>
+<header><b>AMBR</b><span>FÖRSTUDIE · 46</span></header>
+<h1>Var landar tredje slaget?</h1>
+<p>Byt från <strong>1/16</strong> till <strong>1/8</strong>. Titta på steg 12 och 13. Dra sedan Shift till +1.</p>
+<select aria-label="Rytmmönster" id="shape">
+<option>Euclidean</option><option>Offbeat</option><option>Backbeat</option><option>Tresillo</option><option>Cinquillo</option><option>Double tresillo</option>
+</select>
+<div id="eu">
+<div class="pair"><label for="hits">Hits <output id="k">3</output></label><input id="hits" type="range" min="1" max="16" value="3"></div>
+<div class="row"><b>Grid</b><button data-n="4">1/4</button><button data-n="8">1/8</button><button data-n="16">1/16</button></div>
+<div id="why" class="info"></div>
+</div>
+<div class="pair"><label for="shift">Shift <output id="s">0</output></label><input id="shift" type="range" min="-8" max="8" value="0" aria-label="Shift i frassteg"></div>
+<div id="grid" role="group" aria-label="Fyra rader med fyra steg i varje"></div>
+<div id="count" aria-live="polite"></div>
+<div class="bar"><button id="run" aria-pressed="false">Spela</button><button id="original" aria-pressed="false">Original</button><button id="reset">Börja om</button></div>
+<div id="live" role="status"></div>
+<div id="remark"></div>
+<p class="info">+ förslag · * eget slag · X skyddad paus<br>Tryck för X. Tryck igen för att frigöra.</p>
+<div class="row"><button id="own">Eget slag på 01</button><button id="part">Markera 06–16</button></div>
+<div id="warning" role="status"></div>
+<h2>Lyssna med egna ljud</h2>
+<p class="info">Välj ett kort ljud för rytmen. Lägg gärna till en kick som spelar på 01, 05, 09 och 13.</p>
+<label class="file"><span id="n0">Välj ljud till rytmen</span><input id="a0" type="file" accept="audio/*" aria-label="Välj ljud till rytmen"></label>
+<label class="file"><span id="n1">Välj kick till pulsen</span><input id="a1" type="file" accept="audio/*" aria-label="Välj kick till pulsen"></label>
+<div id="err" role="alert"></div>
+<div class="pair"><label for="bpm"><output id="speed">80</output> BPM</label><input id="bpm" type="range" min="50" max="160" value="80"></div>
+<button id="clear" hidden>Ta bort ljuden</button>
+<details open><summary>Tre saker att prova</summary>
+<ol>
+<li><strong>Hör hur 12 blir 13.</strong> Börja om. Välj 1/8. Tredje slaget hamnar på fjärde kicken. Byt till 1/16 för att höra det strax före.</li>
+<li><strong>Låt ettan gå runt.</strong> Med tre slag på 1/8, dra Shift till −1. Nu spelar 06, 12 och 16. Ställ Shift på 0 igen.</li>
+<li><strong>Testa en paus.</strong> Aktivera eget slag på 01. Tryck på +07. Nu återstår 01 och 13. Shift +1 flyttar förslaget. Din etta och X07 står kvar.</li>
+</ol>
+</details>
+<details><summary>Så fungerar provet</summary>
+<p>Varje rad i rutnätet motsvarar ett pulsslag. Hits anger antalet mål i hela takten. Grid anger hur många platser de ska fördelas över. Shift flyttar målen rad för rad i Phrase. Varje steg är en sextondel, även på 1/8.</p>
+<p>Original spelar dina egna slag och eventuell kick. Tryck på Original igen för att höra förslaget. Börja om återställer rytmen och tempot, men behåller inlästa ljud.</p>
+<p>Varje spår spelar ett ljud i taget. Rytmbyten sker vid nästa takt. Då kan det sista ljudet i förra takten kortas. I provet tonas ljudet ut strax före nästa slag på samma spår. Du ser om ett nytt slag kan kapa ljudet. Ljudmotorn i AMBR kan ge andra resultat.</p>
+<p>Fristående jämförelse inför Preview 46. Ingenting skrivs till AMBR. Välj en fil som webbläsaren kan läsa, helst WAV på högst 12 sekunder och 8 MB. Ljuden stannar på enheten.</p>
+</details>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const figures=[[],[3,7,11,15],[5,13],[1,7,13],[1,5,7,11,13],[1,4,7,10,13,15]];
+const bit=i=>1<<i, num=i=>String(i+1).padStart(2,'0');
+const rows=mask=>Array.from({length:16},(_,i)=>i).filter(i=>mask&bit(i));
+function target(n,k,by,shape=0){
+  const indices=shape?figures[shape].map(x=>x-1):Array.from({length:k},(_,j)=>Math.ceil(j*n/k)*(16/n));
+  return indices.reduce((m,i)=>m|bit((i+by+16)%16),0);
+}
+let n=16,own=0,rest=0,partial=false,original=false;
+function plan(){
+  const k=+el('hits').value,by=+el('shift').value,shape=el('shape').selectedIndex;
+  const goal=target(n,k,by,shape),scope=partial?0xffe0:65535,add=goal&scope&~(own|rest);
+  return {k,by,shape,goal,scope,add,bpm:+el('bpm').value,play:original?own:own|add};
+}
+const slots=[...document.querySelectorAll('[data-n]')],cells=[];
+for(let i=0;i<16;++i){
+  const b=document.createElement('button');cells.push(b);el('grid').appendChild(b);
+  b.onclick=()=>{if(!(bit(i)&own) && (bit(i)&plan().scope)){rest^=bit(i);edit()}};
+}
+const voices=[null,null],buffers=[null,null],reads=[0,0],nodes=new Set(),marks=new Set();
+let context,timer,next,step,live,running=false,epoch=0;
+function distance(mask,i){let d=1;while(d<16&&!(mask&bit((i+d)%16)))++d;return d}
+function status(){
+  const p=plan(),pending=running&&(live.play!==p.play||live.bpm!==p.bpm);
+  el('run').textContent=running?'Stopp':'Spela';
+  el('run').setAttribute('aria-pressed',String(running));
+  el('live').textContent=(buffers[0]?'':buffers[1]?'Enbart kick. ':'Tyst prov. ')+(pending?'Byte vid nästa takt.':running?'Spelar · '+live.bpm+' BPM':buffers[0]?'Tryck på Spela för att lyssna.':'Välj egna ljud nedan eller följ markören.');
+}
+function draw(){
+  const {k,by,shape,goal,scope,add,bpm,play}=plan();
+  el('eu').hidden=!!shape;el('k').value=k;el('s').value=by>0?'+'+by:by;
+  el('speed').value=bpm;
+  slots.forEach(b=>{b.disabled=k>+b.dataset.n;b.setAttribute('aria-pressed',String(+b.dataset.n===n))});
+  el('why').textContent=k>4?'Sänk Hits till '+(k>8?'8 för 1/8 eller 4 för 1/4.':'4 för 1/4.'):'';
+  cells.forEach((b,i)=>{
+    const m=bit(i),isOwn=!!(own&m),isNew=!!((add&play)&m),isRest=!!(rest&m),outside=!(scope&m);
+    b.classList.toggle('added',isNew);b.classList.toggle('own',isOwn);b.classList.toggle('out',outside);
+    b.textContent=(isOwn?'*':isRest?'X':isNew?'+':'')+num(i);
+    b.setAttribute('aria-label','Steg '+num(i)+(isOwn?', eget slag':isRest?', skyddad paus':isNew?', förslag':', ledigt')+(outside?', utanför markering':''));
+    b.setAttribute('aria-disabled',String(outside||isOwn));
+  });
+  const targets=rows(goal&scope).length,matched=rows((own|add)&goal&scope).length;
+  const extra=rows(own&scope&~goal).length;
+  el('count').textContent=original?(own?'Original · eget slag på 01':'Original · inga egna slag'):
+    targets?matched+' av '+targets+' mål'+(extra?' · '+extra+' extra':' i urvalet')+' · +'+rows(add).length+' nya':'Inga mål i markeringen';
+  for(const [id,on] of [['original',original],['own',!!own],['part',partial]])el(id).setAttribute('aria-pressed',String(!!on));
+  let hint;
+  if(original)hint='Tryck på Original igen för att återgå till förslaget.';
+  else if(!shape&&k===16)hint='Alla sexton rader ingår. Sänk Hits för att höra Shift.';
+  else if(!shape&&k<=8&&target(8,k,by)===target(16,k,by))hint='Vid Hits '+k+' ger '+(k<=4?'alla tre rutnäten':'1/8 och 1/16')+' samma rytm. Prova 3 eller 5.';
+  else if(by)hint='Shift flyttar målen '+Math.abs(by)+' steg '+(by>0?'senare':'tidigare')+'. Steg 16 följs av 01.';
+  else if(!shape&&k===3)hint=n===16?'Steg 12 kommer en sextondel före fjärde pulsen.':n===8?'Steg 13 landar på fjärde pulsen. Du har skapat Tresillo.':'En paus på andra pulsen ger plats åt ett svar.';
+  else hint='Ett steg i Shift är alltid en sextondel. Egna slag ligger kvar.';
+  if(!original&&(partial||rest||own))hint='Mål i hela takten · '+rows(goal).map(num).join('  ')+'. Egna slag och X ligger kvar.';
+  el('remark').textContent=hint;
+  const cut=rows(play).find(i=>buffers[0]&&buffers[0].duration>distance(play,i)*15/bpm);
+  el('warning').textContent=cut==null?'':'Ljudet på '+num(cut)+' kan kapas när '+num((cut+distance(play,cut))%16)+' börjar.';
+  status();
+}
+function edit(){original=false;draw()}
+slots.forEach(b=>b.onclick=()=>{n=+b.dataset.n;el('hits').max=n;edit()});
+el('shape').onchange=()=>{el('shift').value=0;edit()};
+el('hits').oninput=el('shift').oninput=edit;
+el('bpm').oninput=draw;
+el('own').onclick=()=>{own^=1;rest&=~1;edit()};
+el('part').onclick=()=>{partial=!partial;edit()};
+el('original').onclick=()=>{original=!original;draw()};
+el('reset').onclick=()=>{
+  n=16;own=rest=0;partial=false;el('hits').max=16;el('hits').value=3;
+  el('shape').selectedIndex=0;el('shift').value=0;el('bpm').value=80;edit()
+};
+function release(track,when){
+  const v=voices[track];
+  if(!v||v.end<=when)return;
+  const start=Math.max(v.start,when-.005);
+  v.gain.cancelScheduledValues(start);
+  v.gain.setValueAtTime(.42,start);
+  v.gain.linearRampToValueAtTime(0,when);
+  v.node.stop(when);
+  voices[track]=null;
+}
+function sound(track,when,gap){
+  const buffer=buffers[track];
+  if(!buffer)return;
+  release(track,when);
+  const node=context.createBufferSource(),gain=context.createGain(),len=Math.min(gap,buffer.duration);
+  node.buffer=buffer;node.connect(gain);gain.connect(context.destination);
+  gain.gain.setValueAtTime(.42,when);gain.gain.setValueAtTime(.42,when+len-Math.min(.005,len*.25));
+  gain.gain.linearRampToValueAtTime(0,when+len);
+  nodes.add(node);node.onended=()=>{nodes.delete(node);node.disconnect();gain.disconnect()};
+  node.start(when,0,len);voices[track]={node,gain:gain.gain,start:when,end:when+len};
+}
+function tick(){
+  if(!running)return;
+  if(next<context.currentTime-.15){next=context.currentTime+.04;step=0}
+  while(next<context.currentTime+.075){
+    if(step===0){
+      const changed=plan();
+      if(live && (live.play!==changed.play||live.bpm!==changed.bpm))release(0,next);
+      live=changed;status()
+    }
+    const i=step,dt=15/live.bpm;
+    if(live.play&bit(i))sound(0,next,distance(live.play,i)*dt);
+    if(!(i%4))sound(1,next,4*dt);
+    const id=setTimeout(()=>{marks.delete(id);cells.forEach((b,j)=>b.classList.toggle('now',j===i))},Math.max(0,1000*(next-context.currentTime)));
+    marks.add(id);step=(step+1)%16;next+=dt;
+  }
+}
+function stop(){
+  epoch++;running=false;clearInterval(timer);
+  for(const id of marks)clearTimeout(id);marks.clear();
+  for(const node of nodes)node.stop();nodes.clear();voices.fill(null);
+  cells.forEach(b=>b.classList.remove('now'));status()
+}
+el('run').onclick=async()=>{
+  if(running){stop();return}
+  const id=++epoch;
+  try{
+    context??=new AudioContext();await context.resume();if(id!==epoch)return;
+    next=context.currentTime+.04;step=0;running=true;tick();timer=setInterval(tick,20)
+  }catch(e){stop();el('live').textContent='Öppna filen i en webbläsare med ljudstöd.'}
+};
+const titles=[el('n0').textContent,el('n1').textContent];
+titles.forEach((title,i)=>el('a'+i).onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const revision=++reads[i];stop();el('err').textContent='';e.target.value='';
+  try{
+    if(file.size>8000000)throw Error();
+    context??=new AudioContext();const result=await context.decodeAudioData(await file.arrayBuffer());
+    if(!result.length||result.duration>12)throw Error();
+    if(reads[i]!==revision)return;
+    stop();buffers[i]=result;el('n'+i).textContent=(i?'Kick · ':'Rytm · ')+file.name;
+    el('clear').hidden=false;draw()
+  }catch(e){if(reads[i]===revision)el('err').textContent='Prova en kort WAV-fil på högst 12 s och 8 MB.'}
+});
+el('clear').onclick=()=>{
+  stop();titles.forEach((t,i)=>{reads[i]++;buffers[i]=null;el('n'+i).textContent=t});
+  el('clear').hidden=true;el('err').textContent='';draw()
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+draw();
+</script>
+</html>

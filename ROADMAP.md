@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 45 · Separat testbygge
 
+## Inför Preview 46 · Shift, Grid och Euclidean
+
+- [Förstudie](docs/AMBR_PATTERN_SHIFT.md) · [Fristående rytmprov med egna ljud](tools/ambr_groove/shift/try.html) · [Mätningar](TESTING.md#shift-46)
+- Föreslaget för en 16-stegsfras med Cycle av eller 16. Låt Shift flytta förslaget ett Phrase-steg i taget. Behåll de fem snabbvalen och visa Hits samt Grid 1/4, 1/8 eller 1/16 vid Euclidean. Egna slag, spärrade rader och pausmarkeringar ligger kvar. Behåll Even och Evolve som separata arbetssätt.
+- Innan beslut om implementation, prova ordinarie Pattern på telefon och jämför tre slag på två rutnät i rytmprovet. Kontrollera särskilt 13 → 01 med ett långt chop. [Tail risk](KNOWN_ISSUES.md#pattern-45) kan missa när förslagen kapar varandra. Vänta med appändring och versionsbyte tills försöket utvärderats och användaren ger klartecken.
+
 ## Preview 45 · Pattern i Autofill
 
 - [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-45-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-45) · [Testresultat](TESTING.md#pattern-45) · [APK](BUILD.md#pattern-45) · [Begränsningar](KNOWN_ISSUES.md#pattern-45)
