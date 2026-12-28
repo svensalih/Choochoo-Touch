@@ -2,6 +2,13 @@
 
 Android · 0.3.0 Preview 46 · Separat testbygge
 
+## Inför Preview 47 · Accent och dynamik i Autofill
+
+- [Förstudie](docs/AMBR_AUTOFILL_ACCENT.md) · [Fristående lyssningsprov med egna ljud](tools/ambr_groove/accent/try.html) · [Mätningar](TESTING.md#accent-47)
+- Förslag för Pattern på 16 steg. Flat behåller dagens nivåer. Beat, Offbeat, 3+3+2, Spread och Random ger de nya slagen olika tyngd med ett gemensamt Amount. Befintliga noter ska ligga kvar.
+- Nästa beslut gäller vilka betoningar som känns användbara med egna ljud. Jämför först med Flat vid 25, 50 och 75 %. Prova också Spread med sju slag och Shift +1.
+- Före integration behöver vi skydda efterföljande noter som ärver volym, även när frasen återanvänds. Verifiera sedan förhandslyssning, Apply, Cancel, ångring och sparning. Androidändringen inväntar klartecken.
+
 ## Preview 46 · Flytta rytmen i Pattern
 
 - [Spelguide](docs/AMBR_AUTOFILL.md#pattern-46) · [Testlista](docs/AMBR-Preview-46-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-46) · [Testresultat](TESTING.md#pattern-46) · [APK](BUILD.md#pattern-46)

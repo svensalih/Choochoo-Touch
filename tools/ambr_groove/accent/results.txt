@@ -1,0 +1,36 @@
+Empty: 528 settings, 480 with >=2 new hits
+  Beat       260 contrasts, 260 distinct from earlier modes, 260 cumulative
+  Offbeat    260 contrasts, 260 distinct from earlier modes, 272 cumulative
+  3+3+2      302 contrasts, 284 distinct from earlier modes, 335 cumulative
+  Euclid     480 contrasts, 436 distinct from earlier modes, 480 cumulative
+  Random     480 contrasts, 332 distinct from earlier modes, 480 cumulative
+  Downbeat   199 contrasts, 156 distinct from earlier modes, 480 cumulative
+  Pickup     252 contrasts, 204 distinct from earlier modes, 480 cumulative
+  Alternate  480 contrasts, 296 distinct from earlier modes, 480 cumulative
+Own 01: 528 settings, 472 with >=2 new hits
+  Beat       249 contrasts, 249 distinct from earlier modes, 249 cumulative
+  Offbeat    258 contrasts, 258 distinct from earlier modes, 269 cumulative
+  3+3+2      269 contrasts, 253 distinct from earlier modes, 325 cumulative
+  Euclid     468 contrasts, 422 distinct from earlier modes, 472 cumulative
+  Random     468 contrasts, 326 distinct from earlier modes, 472 cumulative
+  Downbeat     0 contrasts,   0 distinct from earlier modes, 472 cumulative
+  Pickup     286 contrasts, 234 distinct from earlier modes, 472 cumulative
+  Alternate  468 contrasts, 300 distinct from earlier modes, 472 cumulative
+Own 01, X07: 528 settings, 459 with >=2 new hits
+  Beat       247 contrasts, 247 distinct from earlier modes, 247 cumulative
+  Offbeat    247 contrasts, 247 distinct from earlier modes, 263 cumulative
+  3+3+2      197 contrasts, 175 distinct from earlier modes, 290 cumulative
+  Euclid     451 contrasts, 411 distinct from earlier modes, 458 cumulative
+  Random     453 contrasts, 321 distinct from earlier modes, 459 cumulative
+  Downbeat     0 contrasts,   0 distinct from earlier modes, 459 cumulative
+  Pickup     267 contrasts, 207 distinct from earlier modes, 459 cumulative
+  Alternate  453 contrasts, 292 distinct from earlier modes, 459 cumulative
+Euclid before contrast guard: re-indexing after X changes 2416/3056 remaining masks. Frozen ordinal shifts correct 3056/3056
+Amount   0: 100 -> 100, 73 -> 73, 40 -> 40, 44100 Hz 0.00 dB, 48000 Hz 0.00 dB
+Amount  25: 100 -> 71, 73 -> 52, 40 -> 28, 44100 Hz -2.97 dB, 48000 Hz -2.97 dB
+Amount  50: 100 -> 50, 73 -> 37, 40 -> 20, 44100 Hz -6.02 dB, 48000 Hz -6.02 dB
+Amount  75: 100 -> 35, 73 -> 26, 40 -> 14, 44100 Hz -9.12 dB, 48000 Hz -9.12 dB
+Amount 100: 100 -> 25, 73 -> 18, 40 -> 10, 44100 Hz -12.04 dB, 48000 Hz -12.04 dB
+127 levels x 101 amounts: no boost or silence, monotonic. Differences from rounded full Evolve gain: 0
+Two phrases: Pattern last level 100 -> 50. Existing reference helper flags inherited next note, permits explicit 73.
+Private copies: original, retry, stale destination, partial selection, X, timing, FX, EQ, Evolve, inheritance, chop 128 OK

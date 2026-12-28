@@ -1,3 +1,18 @@
+<a id="accent-47"></a>
+
+# Inför Preview 47 · Förstudie av Accent och dynamik i Autofill
+
+[Rapport och lyssningsfrågor](docs/AMBR_AUTOFILL_ACCENT.md) · [Fristående lyssningsprov](tools/ambr_groove/accent/try.html) · [Mätvärden](tools/ambr_groove/accent/results.txt)
+
+**Reproducera från projektroten** på Linux med g++ och C++17. Kör `sh tools/ambr_groove/accent/run.sh` för C++ och jämförelsen mot sparade värden. Lägg till `--web` för offlineprovet med Python 3, Playwright och Chromium. Underlaget är Preview 46 vid `e912586c8f`.
+
+- **Godkänt i C++** på kopior av frasdata. Tre situationer med 528 inställningar var gav 1 584 fall. Med eget slag på 01 fanns minst två nya slag i 472 fall. Beat, Offbeat och 3+3+2 gav tillsammans minst ett val med kontrast i 325 av dem. Spread ensamt gav 468 och de fyra tillsammans 472. Kontrast betyder två olika nivåer på de nya slagen. Antalet mäter varken unika rytmer eller upplevt groove.
+- **Godkänt i SampleVoice** med en isolerad impuls vid 44,1 och 48 kHz. Vid 50 % sänktes obetonade slag från 100 till 50, omkring 6 dB. Alla 12 827 kombinationer av nivå 1–127 och Amount 0–100 gav samma avrundning som Evolve Accent vid full verkan.
+- **Godkänt i Chromium** med nätet avstängt. Alla 14 256 fördelningar stämde mot C++ inklusive Flat. Kontroller vid fem bredder från 320 till 768 pixlar, jämförelse med Flat, eget slag, X, Shuffle, WAV-inläsning och stopp gick igenom. Med tysta testfiler kontrollerades schemalagda tider, längder och nivåer under två takter vid byte från Beat till Offbeat.
+- **Tidigare prov godkända.** Skripten `run.sh` i `tools/ambr_groove/patterns`, `reference` och `shift` gav förväntade resultat.
+- **Öppen risk.** När sista tillagda nivån gick från 100 till 50 flaggade `RhythmReference::inheritsNext` en efterföljande not med tom volym och släppte igenom uttrycklig 73. Före integration behövs uppspelning över frasgränser, delade fraser och loopar samt kontroll att inget senare slag dämpas oavsiktligt.
+- **Återstår.** Lyssna på egna samplingar och bedöm lägena. Studien omfattar inga ändringar i Androidappen, inget nytt APK-bygge, ingen fullständig testsvit och inga emulator- eller telefonprov. Ångring, sparning och jämförelse med Original i appen behöver provas vid implementation.
+
 <a id="pattern-46"></a>
 
 # Preview 46 · Shift, Grid och Euclidean i Pattern

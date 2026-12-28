@@ -1,3 +1,8 @@
+## Förstudie inför Preview 47 · Accent och dynamik i Autofill
+
+- [Förstudien](docs/AMBR_AUTOFILL_ACCENT.md) jämför nio sätt att fördela betoningar, inklusive Flat. [Lyssningsprovet](tools/ambr_groove/accent/try.html) körs lokalt i webbläsaren med egna ljud.
+- [Mätningarna](TESTING.md#accent-47) omfattar Pattern, volymkurvan och risken för att nästa fras ärver en sänkt nivå. Androidappen är kvar på Preview 46. Ljudmotorn och projektformatet är oförändrade.
+
 ## 0.3.0 Preview 46 · Shift, Grid och Euclidean
 
 - **Phrase → Autofill → Pattern** har fått Shift för de fem fasta figurerna och ett nytt Euclidean-läge. Dra på Hits eller Shift, eller tryck för att välja ett tal. Grid erbjuder 1/4, 1/8 och 1/16.
