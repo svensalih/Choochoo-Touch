@@ -1,3 +1,8 @@
+## Förstudie inför Preview 50 · Human i Autofill
+
+- [Jämförelse med Humanize](docs/AMBR_AUTOFILL_HUMAN.md), [fristående prov med egna ljud](tools/ambr_groove/human/try.html) och [reproducerbara mätningar](TESTING.md#human-50). Provet varierar tid och nivå på nya slag medan Accent och Swing ligger kvar. Identifierat risker vid ärvd volym och mycket täta slag över taktstrecket.
+- Endast studiematerial och verktyg. Androidappen, versionsnumret och projektformatet är oförändrade.
+
 ## 0.3.0 Preview 49 · Swing i Autofill
 
 - **Phrase → Autofill → Pattern → Groove** erbjuder Swing 1/8 och Swing 1/16 på en vald figur eller i Euclidean. Straight föreslår en delning. När en delning missar alla mål kan du välja den andra med ett tryck.

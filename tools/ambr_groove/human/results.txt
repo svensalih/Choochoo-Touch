@@ -1,0 +1,21 @@
+Example 0 (us/level): +0/100 +0/50 +0/100 +0/50 +0/100 +0/50 +0/100 +0/50
+Example 1 (us/level): -31250/92 +0/48 +31250/103 +31250/47 -31250/101 -31250/47 +31250/94 -31250/51
+Example 2 (us/level): +0/100 -744/49 +0/100 +4524/48 +0/100 -3360/48 +0/100 -3942/51
+Example 3 (us/level): +0/100 -1062/48 +0/100 +4275/48 +0/100 -4281/47 +0/100 -1833/49
+Example 4 (us/level): +0/100 +0/48 +0/100 +31250/47 +0/100 -31250/47 +0/100 -31250/51
+Humanize all rows, first three suggestions: original hit changed 3/3, pulse hits changed 12/12.
+Model 1: timing RMS 25.635 ms, level RMS 2.568, above 4.5 ms 11025/16384, on grid 5359, four same side 113/4096, 01 changed 3998/4096.
+Model 2: timing RMS 3.472 ms, level RMS 2.338, above 4.5 ms 4109/16384, on grid 7, four same side 505/4096, 01 changed 0/4096.
+Model 3: timing RMS 2.462 ms, level RMS 1.662, above 4.5 ms 1062/16384, on grid 7, four same side 541/4096, 01 changed 0/4096.
+Model 4: timing RMS 25.637 ms, level RMS 2.568, above 4.5 ms 11027/16384, on grid 5357, four same side 0/4096, 01 changed 0/4096.
+Flat before inherited volume: without guard 245/256 last levels would change, with guard 0/256.
+127 source levels x 101 accent amounts: no zeros, overflow or accent inversions. X, scope, seed, 0%, absent contrast and clock OK.
+Next Chain phrase: 36/256 nonpositive gaps, same as loop.
+Deliberately narrow seam 5.5 ms: 36/256 candidates cross before safety check.
+Scope 0: 528 settings, 528 additions possible, 260 Beat soft, 480 soft with at least one tested Accent.
+Scope 1: 528 settings, 525 additions possible, 249 Beat soft, 472 soft with at least one tested Accent.
+Scope 2: 528 settings, 522 additions possible, 247 Beat soft, 459 soft with at least one tested Accent.
+Empty bar, step 01 at -10722 us: first +0.02 ms, repeat -10.71 ms.
+CCT roundtrip: SLI 128 metadata, level 48, swing 159 and -1062 us.
+Native audio: 120 renders, 16 steps x 3 bars, max onset error 4 frames, max peak ratio error 0.00000.
+Live queue: draft, original, return and project refresh match on complete bars.

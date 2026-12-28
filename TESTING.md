@@ -1,3 +1,29 @@
+<a id="human-50"></a>
+
+# Förstudie inför Preview 50 · Human i Autofill
+
+[Beslutsunderlag och lyssningsprov](docs/AMBR_AUTOFILL_HUMAN.md) · [Jämförelsedata](tools/ambr_groove/human/results.txt) · [Källkod för mätning](tools/ambr_groove/human/probe.cpp)
+
+**Avgränsning.** Fristående verktyg mot Preview 49, commit `6eee4060`. Inga ändringar i app, ljudmotor, Androidbygge, projektformat eller ordinarie tester. Inga användarljud ingår. Kör från projektroten på Linux med byggberoendena från Preview 49.
+
+```sh
+sh tools/ambr_groove/human/run.sh
+# Samma prov plus webbsidan med Python, Playwright och Chromium på PATH
+sh tools/ambr_groove/human/run.sh --web
+```
+
+Skriptet bygger i en tillfällig katalog om inte `AMBR_TIMING_BUILD` anger en absolut separat byggkatalog. Här återanvändes objekt från `sh tools/ambr_groove/timing/run.sh` på samma commit. Programmet körs i en egen tom katalog och jämför resultatet med `results.txt`. Rådata anger mikrosekunder och nivå. Modellerna 0–4 är grundrytm, Humanize över hela takten, Human med jämn fördelning, Human med fler små avvikelser och Humanize med rätt fyra rader markerade. Modell 4 är huvudjämförelsen.
+
+## Kontroller på värddatorn
+
+- **Urval och variation.** Åtta jämna slag vid 80 BPM, nivå 100, Accent Beat 50 %, egen not på 01. Jämförelse med första tre förslag från `HumanChoices` och 4 096 startvärden per metod. Den egna noten bevarades i samtliga fall med rätt urval i både Human och Humanize. Variation på 03, 07, 11 och 15 gav 2,462 ms RMS för Human med fler små avvikelser och 25,637 ms för Humanize ±1 tick. Separat kontroll av X, delmarkering, 0 %, byte och återställning av förslag, otillgänglig klocka och Soft only utan mål.
+- **Nivåer och mönster.** 127 källnivåer × 101 Accent-värden på testfiguren gav varken nollor, överskridanden eller omkastade accenter. Tre scenarier med vardera 528 inställningar, fem namngivna figurer och Euclidean med Grid 4, 8, 16, alla tillåtna antal slag och Shift −8 till +7. Random i Accent med samma startvärde. Från tom fras, med egen not på 01 respektive med egen 01 och X på 07 fanns svaga mål med Beat i 260, 249 respektive 247 fall.
+- **Gränsfall som ska styra implementationen.** Med 5,5 ms mellan sista slaget och nästa 01 vid 80 BPM hittade beräkningen 36 tidskrockar av 256 möjliga förslag i både en loop och en övergång till en annan fras. Diagnostik före uppspelning. Ingen sådan spärr för Human är införd i appen. I ett annat prov med Flat ändrades sista nivån i 245 av 256 kontrollfall. När nästa not ärvde nivån skyddade provet sista slagets nivå i samtliga fall.
+- **Uppspelning.** 120 renderingar med korta testimpulser genom AMBR. 80, 120 och 160 BPM × 44,1 och 48 kHz × Straight, Swing 1/8, Swing 1/16, Laid Back och Ahead × två urval × 117 och 256 ljudramar. 16 steg × tre takter, Human 100 %. Alla 48 anslag fanns i varje körning. Största tidsfel i andra takten fyra ljudramar. Relativa toppnivåer följde skrivna nivåer med fel under 0,00001. Andra och tredje takten låg inom två ramar från en takts avstånd. Separat tom fras med tidig 01 gav +0,02 ms vid start och −10,71 ms vid upprepning.
+- **Förhandslyssning och projekt.** `chipnomadQueueRhythmPreview` och `chipnomadQueueProjectRefresh` gav förväntade anslag vid växling, återgång till variation och uppdatering. Jämfört på hela takter efter övergången. CCT tur och retur med SLI 128, nivå 48, swingvärde 159, −1 062 μs och aktiv fintiming. Endast metadata för chop 128. Proverna i `patterns`, `reference`, `shift`, `accent` och `timing` återgav tidigare resultat.
+- **Fristående webbsida.** Chromium utan nätverk, sidinnehåll inläst med Playwright. Direkt öppning av lokala filadresser var spärrad av webbläsarens policy i testmiljön. Fem bredder från 320 till 768 CSS-pixlar, 32 tids- och nivåpar mot C++, 288 inställningskombinationer, byte av förslag, återgång, avvisad ljudfil, tysta WAV-buffertar och Web Audio-starttider godkända. Detta testar schemaläggningen. Provet spelar genom webbläsarens egen motor och byter vid taktgräns.
+- **Kvar före beslut om appversion.** Lyssna på egna ljud. Kontrollera om användaren föredrar Human eller redan får önskat resultat med Accent och Swing. Ingen APK, emulator, fysisk telefon, uppmätt pekhastighet eller subjektiv lyssningsbedömning ingår. Efter eventuell implementation behöver vi verifiera en enda Undo, Cancel, A/B under dragning, delade fraser, ändrad klocka, ärvd swing och långa chops vid övergång till ny Chain.
+
 <a id="pattern-49"></a>
 
 # Preview 49 · Swing i Autofill

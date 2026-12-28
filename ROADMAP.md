@@ -2,12 +2,18 @@
 
 Android · 0.3.0 Preview 49 · Separat testbygge
 
+## Förstudie inför Preview 50 · Human i Autofill
+
+- [Studie och källor](docs/AMBR_AUTOFILL_HUMAN.md) · [Lyssna med egna ljud](tools/ambr_groove/human/try.html) · [Mätningar](TESTING.md#human-50)
+- **Förslag i väntan på beslut.** Låt Groove variera timing och nivå på nya slag före Apply med ett reglage, Soft only, Shuffle och jämförelse. Samma slag ska återkomma likadant varje varv. Behåll Humanize för manuell redigering av valfria rader.
+- **Före integration.** Lyssna på en egen hi-hat mot en kick vid 80 BPM. Jämför samma fyra slag i Humanize och Human. Skydda ärvd nivå och kontrollera den faktiska tiden för varje anslag även över en taktgräns. Bevara ett gemensamt ångersteg för Autofill. Följ upp Follow separat.
+- Appen är fortfarande Preview 49. Telefonproven för Groove och Swing återstår.
+
 ## Preview 49 · Swing i Autofill
 
 - [Spelguide](docs/AMBR_AUTOFILL.md#pattern-49) · [Testlista](docs/AMBR-Preview-49-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-49) · [Tester](TESTING.md#pattern-49) · [APK](BUILD.md#pattern-49)
 - Pattern och Euclidean kan lägga swing på nya slag i åttondelar eller sextondelar. Straight föreslår en delning när det finns slag att flytta. Användaren väljer själv. Soft only kopplar urvalet till Accent.
 - Nästa utvärdering på telefon gäller om förslaget går att förstå, hur de olika lägena känns med korta ljud, om ärvd swing är tydlig och hur längre chops låter över taktstrecket. Telefonprovet för Preview 48 är också uppskjutet.
-- Efter utvärdering kan vi jämföra ett statiskt Human-förslag med befintliga Humanize och sedan bedöma Follow. Inget av dessa steg är påbörjat i appens Autofill.
 
 ## Preview 48 · Groove på nya slag
 
