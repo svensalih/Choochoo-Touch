@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 48 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 48</span></header>
+<h1>Groove i Autofill</h1>
+<p>Prova <strong>01–04</strong> först. Lyssna på hur hi-haten ligger mot kicken när du växlar mellan tidigare och senare slag.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen och öppna APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 47. Öppna <strong>AMBR 0.3.0-preview48</strong> och välj arbetsmapp. Använd ett nytt projekt eller en kopia.</p>
+<p>Låt två spår loopa på samma rad i Song med olika fraser om 16 steg. Välj 80 BPM, Cycle av, inga andra effekter på rytmen och korta engångsljud utan Stretch eller Loop på instrumentet.</p>
+<p>Lägg en kick på 01, 05, 09 och 13 på T1. Lägg en kort hi-hat på <strong>01</strong> på T2 med Volume 100. Lämna övriga steg på T2 tomma. Prova på låg volym.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta Groove</b>I Phrase på T2 drar du över några radnummer. Släpp och välj <strong>All → Autofill → Pattern → Euclidean</strong>. Tryck på Hits och välj 8. Behåll Grid 1/16 och Shift 0. Tryck Play. Öppna <strong>Groove &gt;</strong> till höger om Accent.<span>Straight är valt. *01 är din egen hi-hat. Sju nya slag har ett plus och förskjutning 0.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Lyssna på ytterlägena</b>Välj <strong>Laid Back</strong>. Dra Amount till 100 %. Växla till <strong>Ahead</strong> och tillbaka medan det spelar. Lyssna särskilt på 05, 09 och 13 där kicken också hörs.<span>Med All new visas +20 ms respektive −20 ms för de sju nya slagen. Din hi-hat på 01 och alla kickar ligger kvar. Lyssna efter avbrott eller klick.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Flytta bara de svagare slagen</b>Välj Laid Back. Tryck <strong>Accent &gt; Set soft hits</strong> under jämförelsen. Välj Beat, Amount 50 %. Tryck på rubriken upptill för att gå tillbaka. Öppna Groove igen. Tryck på Amount, skriv 50, välj Set och tryck <strong>Soft only</strong>.<span>Fyra av sju flyttas. 03, 07, 11 och 15 kommer 10 ms senare. På 05, 09 och 13 möts hi-hat och kick. Stegnumren är desamma.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Jämför utan att spara</b>Tryck <strong>Straight A/B</strong> och sedan Hear groove. Tryck därefter Original och Hear new. Prova också All new och Soft only.<span>Straight A/B behåller betoningen och tar bort den nya tidsförskjutningen. Original lämnar bara 01 på T2. Apply är dolt under båda jämförelserna. Hörs det för lite, prova Groove Amount 100 %.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Behåll rätt grupp</b>Välj Soft only. Gå tillbaka via rubriken, öppna Accent och välj <strong>Flat A/B</strong>. Välj Hear accent och sedan själva läget Flat. Tryck Check Groove.<span>Flat A/B jämnar ut styrkan medan samma fyra slag behåller sin timing. Med Flat som permanent val saknas svaga slag. No soft hits visas och inga nya slag flyttas. Välj All new för att flytta alla sju.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Avbryt ett förslag</b>Växla mellan Ahead och Laid Back. Tryck på +07 så att det blir X07. Tryck sedan <strong>Cancel</strong>.<span>Du hör den ursprungliga frasen igen. Bara din hi-hat på 01 finns på T2. Inga nya tider har sparats.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Spara hela ändringen</b>Upprepa prov 01. Välj Laid Back och gör prov 03. Tryck på +07 så att det blir X07. Välj <strong>Apply +6</strong>, sedan Menu → Undo och Redo.<span>Efter Apply ligger sex nya slag i Phrase. 07 är tomt. Ett enda Undo lämnar enbart 01. Redo återställer noterna, betoningen och tiderna tillsammans.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Öppna och finjustera</b>Spara projektkopian. Öppna den igen och tryck på radnumret 03 i Phrase. Läs Timing och prova att ändra det. Avbryt med Cancel. Kontrollera även 05.<span>03 har +10 ms och Volume 50. 05 har 0 ms och Volume 100. 07 är fortfarande tomt. Värdena kan redigeras som vanliga noter.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Lyssna på ett längre chop</b>Prova på en annan fras med ett ljud som varar strax under 375 ms. Gör prov 01 och 03 men sätt Groove Amount till 100 %. Jämför med Straight A/B vid 80 BPM.<span>Mellan 03 och 05 krymper avståndet till 355 ms. Om ljudet är längre kan Tail risk visas. Lyssna även över taktstrecket. En varning är en uppskattning av ljudlängden.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain före redigering om du vill ändra bara en av dem.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview48.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

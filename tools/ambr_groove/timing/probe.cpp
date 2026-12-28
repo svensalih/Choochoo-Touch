@@ -96,6 +96,25 @@ struct Rig {
   Phrase draft(int mode,int amount,bool soft=false,int seed=48) {
     auto x=ph;assert(plan.apply(x.rows,16));
     timing(p,x,plan,mode,amount,soft,seed,&p.phrases[1]);
+    // Cross-check the shipped subset against the independent study model.
+    // Use the editor's draft for the actual onset and persistence tests.
+    if (mode==Straight || mode==Late || mode==Early) {
+      auto edit=plan;
+      auto& g=edit.groove;
+      g.scan(p,ph,0);
+      g.status=edit.clockStatus(p,nullptr);
+      g.mode=mode==Late ? g.Late:mode==Early ? g.Early:g.Straight;
+      g.amount=amount;g.softOnly=soft;
+      edit.checkTails();
+      auto actual=ph;
+      assert(edit.apply(actual.rows,16,true));
+      for (int i=0;i<16;++i) {
+        const auto& a=actual.rows[i];const auto& b=x.rows[i];
+        assert(a.volume==b.volume && a.timing==b.timing && a.swing==b.swing);
+        assert(a.dynamics.micros==b.dynamics.micros && a.dynamics.wideTiming==b.dynamics.wideTiming);
+      }
+      return actual;
+    }
     return x;
   }
   void start() {

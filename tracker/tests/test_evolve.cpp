@@ -7443,3 +7443,73 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern Accent scans other uses and protects the la
   plan.accent.scan(p,0,0,0,0);CHECK(plan.levels().kept==(1u<<10));
 }
 }
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Groove auditions both directions on weak attacks and roundtrips the applied sound") {
+  using namespace touch;
+  auto& ph=p.phrases[0];
+  p.instruments[0].chip.sample.frameCount=32;
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& sgt=b.suggestion;
+  sgt.begin(p,ph,b.mask,0,0,true);sgt.style=sgt.Euclidean;sgt.hits=8;
+  sgt.accent.scan(p,0,0,0,0);sgt.accent.mode=PatternAccent::Beat;
+  auto& g=sgt.groove;
+  g.scan(p,ph,0);g.status=sgt.clockStatus(p,nullptr);
+  REQUIRE(g.status==PatternGroove::Ready);
+  g.softOnly=true;sgt.rebuild();
+  begin();ticks(96);
+  auto play=[&]() {
+    sgt.checkTails();
+    RhythmPreview draft(p,0,0,b,!sgt.added());
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    ticks(96,117);
+    return evolveOnsets(ticks(96,117));
+  };
+  auto straight=play();REQUIRE(straight.size()==8);
+  g.mode=PatternGroove::Late;
+  auto late=play();REQUIRE(late.size()==8);
+  g.mode=PatternGroove::Early;
+  auto early=play();REQUIRE(early.size()==8);
+  for (int i=0;i<8;i++) {
+    CHECK(late[i]-straight[i]==(i%2 ? 80:0));
+    CHECK(early[i]-straight[i]==(i%2 ? -80:0));
+  }
+  g.bypass=true;CHECK(play()==straight);
+  sgt.hearDraft();sgt.compare=true;CHECK(play().empty());
+  sgt.hearDraft();CHECK(play()==early);
+  REQUIRE(sgt.apply(ph.rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));ticks(96);
+  CHECK(evolveOnsets(ticks(96))==early);
+  const char* file="build/tests/pattern48.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  EvolveRig loaded;
+  REQUIRE(projectLoad(&loaded.p,file)==0);std::remove(file);
+  for (int i=0;i<16;i+=2) {
+    auto& r=loaded.p.phrases[0].rows[i];
+    CHECK(r.volume==(i%4 ? 50:100));
+    CHECK(r.dynamics.micros==(i%4 ? -10000:0));
+    CHECK(r.dynamics.wideTiming==bool(i%4));
+    CHECK(r.timing==0);CHECK(r.swing==0);
+  }
+  StepEditor edit;edit.begin(p,0,0,0,StepMask::single(2),0,false);
+  CHECK(edit.fine);CHECK(edit.value(StepEditor::Timing,p.tickRate)==-10000);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Groove respects inherited volume protection and adds no duplicate swing") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  p.chains[0].rows[1].phrase=2;phraseClear(&p.phrases[2]);
+  hit(2,0,false);p.phrases[2].rows[0].volume=EMPTY_VALUE_16;
+  p.grooveSettings.global=158;
+  auto& ph=p.phrases[0];RhythmSuggestions edit;
+  edit.begin(p,ph,0xffff,0,0,true);edit.style=edit.Euclidean;edit.hits=8;
+  edit.accent.scan(p,0,0,0,0);edit.accent.mode=PatternAccent::Beat;
+  edit.groove.scan(p,ph,0);edit.groove.status=edit.clockStatus(p,nullptr);
+  edit.groove.mode=PatternGroove::Late;edit.groove.softOnly=true;edit.rebuild();
+  CHECK(edit.timed()==StepMask(0x444));
+  REQUIRE(edit.apply(ph.rows,16));
+  CHECK(ph.rows[14].volume==100);CHECK(ph.rows[14].dynamics.micros==0);
+  CHECK(ph.rows[2].swing==0);CHECK(ph.rows[2].timing==0);
+  begin();auto attacks=evolveOnsets(ticks(192,117));REQUIRE(attacks.size()==9);
+  CHECK(std::abs(attacks[1]-(3000+500+80))<=2);
+  CHECK(std::abs(attacks[7]-(21000+500))<=2);
+}

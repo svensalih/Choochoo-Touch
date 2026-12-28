@@ -1,5 +1,6 @@
 #pragma once
 #include "touch_pattern_accent.h"
+#include "touch_pattern_groove.h"
 
 namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
@@ -24,6 +25,24 @@ struct RhythmSuggestions {
   bool fixed=false,compare=false;
   int shift=0,grid=16,hits=3;
   PatternAccent accent;
+  PatternGroove groove;
+  // Flat A/B changes only the levels. Derive Soft only from the actual
+  // protected accent pattern before the temporary comparison.
+  StepMask softHits() const {
+    if (!accent.bypass) return StepMask(levels().soft);
+    auto active=accent;
+    active.bypass=false;
+    return StepMask(active.render(target(style).bits[0],shift,added().bits[0],sounds[sound].level).soft);
+  }
+  StepMask timed() const {
+    if (!fixed || !groove.active() || groove.status!=PatternGroove::Ready || !added()) return {};
+    return groove.softOnly ? softHits():added();
+  }
+  bool blocked() const {
+    return fixed && groove.active() && added() && (groove.collision || !timed());
+  }
+  bool comparing() const { return compare || accent.bypass || groove.bypass; }
+  void hearDraft() { compare=accent.bypass=groove.bypass=false; }
   PatternAccent::Result levels() const {
     if (!fixed || !soundCount) return {};
     return accent.render(target(style).bits[0],shift,added().bits[0],sounds[sound].level);
@@ -58,7 +77,7 @@ struct RhythmSuggestions {
     float tail=1;
     PhraseRow asRow() const {
       PhraseRow row{};
-      row.note=note;row.instrument=instrument;
+      row.note=note;row.instrument=instrument;row.volume=level;
       for (auto& fx:row.fx) fx={FX_ID_EMPTY,0};
       if (slice>=0) row.fx[0]={fxSLI,uint8_t(slice)};
       return row;
@@ -120,24 +139,43 @@ struct RhythmSuggestions {
     const int slices=sampleActsAsSliced(&sample) ? sampleDecodeSliceCount(sample.slice):0;
     const int chop=slices ? sampleMotion::originalIndex(sample,inst,row,p.pitchTable.length,transpose):0;
     const auto w=samplePlaybackWindow(sample,sample.start,sample.end,slices,chop);
-    return w.last>w.first ? std::max(1.f,(w.last-w.first)*p.tickRate/(6.f*sample.sampleRate)):1;
+    return w.last>w.first ? (w.last-w.first)*p.tickRate/(6.f*sample.sampleRate):1;
   }
   float tails[PHRASE_STEPS]{};
   bool tailRisk=false,wrapTails=true;
   int tailFrom=0,tailTo=0;
+  PatternGroove::Availability clockStatus(Project& p,const PlaybackTrackState* live) const {
+    return soundCount ? groove.available(p,sounds[sound].asRow(),live):PatternGroove::Sound;
+  }
   void checkTails() {
-    tailRisk=false;
+    tailRisk=groove.collision=false;
     const auto add=added();
     if (!add) return;
+    const auto moved=timed();
+    auto offset=[&](int i) {
+      return !fixed ? 0.f:groove.baseUs[i]+(moved.has(i) ? groove.micros():0);
+    };
     for (int i=0;i<limit;++i) {
       const bool proposed=add.has(i);
       const float length=proposed ? sounds[sound].tail:tails[i];
-      for (int d=1;d<=limit && d<length && (wrapTails || i+d<limit);++d) {
-        const int next=(i+d)%limit;
-        if (!tails[next] && !add.has(next)) continue;
-        if (!proposed && !add.has(next)) break;
-        tailFrom=i+1;tailTo=next+1;tailRisk=true;
-        return;
+      if (length<=0) continue;
+      // Only the next retrigger on this track can interrupt this sound.
+      // Compare both endpoints, including the final step across the seam.
+      for (int j=i+1;j<=i+limit;++j) {
+        const bool outside=j>=limit && !wrapTails;
+        const int to=outside ? groove.nextStep:j%limit;
+        if (to<0) break;
+        if (!outside && !tails[to] && !add.has(to)) continue;
+        if (!proposed && (outside || !add.has(to))) break;
+        const int steps=outside ? limit-i+to:j-i;
+        const float delta=(outside ? groove.nextUs:offset(to))-offset(i);
+        const float gap=steps+(groove.stepUs>0 ? delta/groove.stepUs:0);
+        const bool conflict=gap<=0 && (moved.has(i) || (!outside && moved.has(to)));
+        if (conflict || (!tailRisk && gap<length)) {
+          tailFrom=i+1;tailTo=to+1;tailRisk=true;
+          if (conflict) { groove.collision=true;return; }
+        }
+        break;
       }
     }
   }
@@ -286,18 +324,25 @@ struct RhythmSuggestions {
     amount=capacity ? std::clamp(amount,1,capacity):0;
     rebuild();
   }
-  bool apply(PhraseRow* rows,int steps) const {
+  // A temporary loss of contrast or of the fine clock must not drop the
+  // whole pattern mid-audition. Keep the notes audible with no new offset.
+  bool apply(PhraseRow* rows,int steps,bool audition=false) const {
     auto add=added();
-    if (!add || !soundCount || steps<limit || (fixed && steps!=16)) return false;
+    if (!add || (!audition && blocked()) || !soundCount || steps<limit || (fixed && steps!=16)) return false;
     for (int i=start;i<end;i++)
       if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]) ||
           (relative() && !reference.allows(i,style==With)))) return false;
     const auto& hit=sounds[sound];
     const auto mix=levels();
+    const auto shifted=groove.collision ? StepMask{}:timed();
     for (int i=start;i<end;i++) if (add.has(i)) {
       auto& row=rows[i];
       row.note=hit.note;row.instrument=hit.instrument;row.setLevel(mix.level(i,hit.level));
       if (hit.slice>=0) row.fx[0]={fxSLI,uint8_t(hit.slice)};
+      if (shifted.has(i)) {
+        row.dynamics.micros=groove.micros();
+        row.dynamics.wideTiming=1;
+      }
     }
     return true;
   }

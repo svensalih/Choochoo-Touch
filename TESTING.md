@@ -1,3 +1,17 @@
+<a id="pattern-48"></a>
+
+# Preview 48 · Groove i Autofill
+
+[Telefonprov](docs/AMBR-Preview-48-Testlista.html) · [Spelguide](docs/AMBR_AUTOFILL.md#pattern-48) · [Bygge](BUILD.md#pattern-48) · [Begränsningar](KNOWN_ISSUES.md#pattern-48)
+
+- **1 904 av 1 904 testfall godkända** på Linux med 144 134 926 kontroller. Inga fall hoppades över i den fullständiga sviten. `make -C tracker -f Makefile.test -j3 all` i separat byggkatalog med `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Stretch och Beads klarade minnesproven.
+- **48 riktade fall godkända** med 52 578 kontroller för `--test-case="Pattern *,Suggest rhythm*,Reference rhythm*"`. Nio nya fall omfattar bland annat simulerade pekytor vid 320, 360 och 540 × 800, sifferinmatning, båda ändlägen, A/B-lägen, Cancel, förlorad kontrast, klockbyte, skydd för Chop 128 och X, kollisionsspärr, taktskarvar och ångring.
+- **Renderat ljud.** Vid 8 kHz gav 50 % en förskjutning på precis 80 ljudramar åt vardera hållet på de svaga slagen. De starka låg kvar. Straight A/B och Original jämfördes via förhandslyssningskön under uppspelning. Tiderna efter Apply stämde med de förhandslyssnade. Projektfilen återlästes med rätt nivåer och fin timing. Testet med ärvd swing gav ett enda swingbidrag och skydd för sista nivån inför nästa fras.
+- **Jämförelse med förstudien.** `sh tools/ambr_groove/timing/run.sh --web` godkänt. Provet jämför ordinarie appkod för Straight, Laid Back och Ahead med den fristående beräkningen. Alla 42 kombinationerna med två blockstorlekar återgav förstudiens mätdata. Swing, Human och Follow i just detta prov är fristående modeller. Proverna i `patterns`, `reference`, `shift` och `accent` godkända.
+- **Androidrelaterade kontroller på värddatorn.** `bash scripts/test-touch-input.sh` och Java-proven ProjectReplace, WavTap, AudioImport och AudioExtract godkända. I Chromium utan nätverk kontrollerades checklistans nio rutor, anteckningar, omladdning och fem bredder från 320 till 768 CSS-pixlar.
+- **Lokalt Androidbygge.** NDK 27.2.12479018, SDK 36, JDK 17. Kontrollerat ARM64, version 133, startaktivitet, APK-signatur v2/v3, zipalign 16 KiB, ZIP-innehåll och SHA-256. Tillfällig testnyckel.
+- **Återstår.** Ingen Androidemulator eller fysisk telefon har använts. Kontrollera installation, touch, upplevd skillnad mellan valen, klick vid svep, längre ljud och eventuella avbrott vid normal användning.
+
 <a id="timing-48"></a>
 
 # Förstudie inför Preview 48 · Groove och Timing i Autofill

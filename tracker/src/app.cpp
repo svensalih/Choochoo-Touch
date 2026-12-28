@@ -1482,6 +1482,8 @@ static void publishPlaybackSnapshot() {
 #ifdef ANDROID_BUILD
   if (touch::steps.active() && !touch::validSteps()) touch::closeSteps(false);
   if (touch::batchOpen && !touch::validBatch()) touch::cancelBatch();
+  if (touch::batchOpen && touch::suggestMenu && touch::batch.suggestion.groove.active())
+    touch::refreshPatternClock();
   touch::beatTick();
   if (!audioProjectDirty && !touch::rhythmDirty) touch::printTick();
   static touch::onsets::Scanner scanner;

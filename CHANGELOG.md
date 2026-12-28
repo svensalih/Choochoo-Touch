@@ -1,3 +1,10 @@
+## 0.3.0 Preview 48 · Groove och Timing i Autofill
+
+- **Phrase → Autofill → Pattern** visar Groove bredvid Accent när du har valt en figur. Straight behåller grundrytmen. Laid Back och Ahead ger upp till 20 ms senare eller tidigare anslag. Dra Amount eller tryck för att skriva ett procentvärde.
+- Välj All new för alla nya slag eller Soft only för dem som Accent sänker. Straight A/B låter dig höra samma rytm med betoning. Original låter dig höra frasen före redigering. Flat A/B behåller tidsförskjutningen.
+- Apply sparar vanliga noter, nivåer och tider tillsammans. Befintliga noter och X skyddas. Tail risk räknar även med förskjutning och känd övergång till nästa fras. Vid krockande slag eller saknade mål hörs förslaget utan ny timing tills du justerar det.
+- [Guide](docs/AMBR_AUTOFILL.md#pattern-48) · [Telefonprov](docs/AMBR-Preview-48-Testlista.html) · [Begränsningar](KNOWN_ISSUES.md#pattern-48)
+
 ## Förstudie inför Preview 48 · Groove och Timing i Autofill
 
 - [Förstudie](docs/AMBR_AUTOFILL_TIMING.md) och [lyssningsprov för egna ljud](tools/ambr_groove/timing/try.html) jämför Straight, Laid Back, Ahead, Swing, Human och Follow. Den föreslagna kopplingen till Accent kan låta pulsen ligga kvar medan svagare slag flyttas.

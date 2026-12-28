@@ -513,6 +513,7 @@ struct RhythmPreview {
       b.setHeldCuts(phrase);
       if (b.updateKey() && !b.evolveBypass) groove.pitchKey=b.projectKey;
     }
+    else if (b.op==BatchOp::suggest) b.suggestion.apply(phrase.rows,phrase.steps(),true);
     else if (b.editsGroove()) b.setGroove(groove,track);
     else b.apply(phrase.rows,p.pitchTable.length,phrase.steps());
   }

@@ -1,3 +1,34 @@
+<a id="pattern-48"></a>
+
+# Preview 48 · Lägg hi-haten framför eller bakom pulsen
+
+**Snabbaste vägen.** I Phrase, dra över radnumren, släpp och välj **All → Autofill → Pattern**. Välj en figur eller Euclidean. Tryck på **Groove >** bredvid Accent. Starta Play och växla mellan Laid Back och Ahead. Vill du bara höra en del av frasen, välj just de raderna i stället för All. Markeringen begränsar var nya slag kan läggas.
+
+## Testa fyra svaga slag mot en kick
+
+1. Välj två olika 16-stegsfraser på samma rad i Song, Cycle av, 80 BPM. Lägg en kick på T1 på steg 01, 05, 09 och 13. Lägg ett kort hi-hatljud på T2 på 01 med Volume 100. Låt det loopa.
+2. Öppna Pattern på T2. Välj Euclidean, Hits 8, Grid 1/16, Shift 0. Tryck **Accent → Beat** och behåll Amount 50 %. Tryck på rubriken upptill för att komma tillbaka.
+3. Välj **Groove → Laid Back → Soft only**. Nu visas fyra av sju nya slag. Steg 03, 07, 11 och 15 kommer 10 ms senare. 05, 09 och 13 ligger kvar tillsammans med kicken. *01 är din egen not.
+4. Dra **Amount** eller tryck på värdet och skriv 100 följt av Set. Prova **Ahead**. Du växlar då mellan 20 ms sent och 20 ms tidigt. Accent har ett eget Amount för styrkan. Prova minst två varv när 01 ska komma tidigt.
+5. Tryck **Apply** för att spara tilläggen tillsammans. Du kan sedan trycka på ett radnummer i Phrase och ändra dess Timing i Step Editor. **Menu → Undo** tar bort hela tillägget. **Cancel** före Apply lämnar den ursprungliga frasen.
+
+## Vilka slag hör jag?
+
+| Val | Vad ändras? |
+| --- | --- |
+| All new | Alla nya slag. Ingen redan skriven not flyttas. |
+| Soft only | Endast nya slag som Accent faktiskt sänker efter skydd för ärvda nivåer. Om valet saknas, prova Accent → Beat med både starka och svaga slag i förslaget. |
+| Straight | Inget nytt tidstillägg. Projektets och spårets befintliga swing gäller fortfarande. |
+| Straight A/B | Tar tillfälligt bort förskjutningen. Hear groove tar tillbaka den. |
+| Flat A/B i Accent | Jämnar ut nivåerna. Den aktuella förskjutningen ligger kvar. |
+| Original | Spelar frasen före alla tillägg. Hear new återgår till utkastet. |
+
+**Läs rutorna.** `+03 +10` är ett nytt slag på steg 03 som fått 10 ms senare start. Ett minustecken före tiden betyder tidigare. 0 betyder att Groove inte tillför någon tid. Tryck på en ny not för att reservera en paus med X. På räknaren betyder `3/3 +1` att tre av tre mål är fyllda och att en egen not ligger utanför figuren.
+
+**Om något saknas.** *No soft hits* kan visas efter att Accent eller X ändrats. Välj All new eller en betoning med kontrast. *Check Groove* öppnar samma val igen. Om förskjutningen får slag att byta ordning, minska Amount. När *Hearing Straight* visas hör du de nya noterna utan extra timing. Du kan välja Straight för att spara på det sättet. En ny Chain-plats får sin fras först vid Apply.
+
+[Avprickningsbar testlista](AMBR-Preview-48-Testlista.html) · [Begränsningar](../KNOWN_ISSUES.md#pattern-48)
+
 <a id="pattern-47"></a>
 
 # Preview 47 · Ge nya slag olika tyngd

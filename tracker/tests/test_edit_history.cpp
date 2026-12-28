@@ -1597,3 +1597,29 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern Accent undoes both dynamics and placem
   REQUIRE(editHistoryRedo());
   CHECK(!std::memcmp(result.rows,ph.rows,sizeof(ph.rows)));
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Pattern Groove undoes and redoes accents, new notes and timing together") {
+  using namespace touch;
+  auto& p=project();auto& ph=p.phrases[0];
+  phraseClear(&ph);engine(0,InstrumentType::Sample);
+  auto& a=p.instruments[0].chip.sample;
+  a.frameCount=32;a.sampleRate=48000;a.channels=1;
+  a.data=static_cast<int16_t*>(calloc(32,sizeof(int16_t)));
+  writeNote(ph.rows[0],48,0);ph.rows[0].timing=-1;
+  auto original=ph;
+  RhythmSuggestions s;s.begin(p,ph,0xffff,0,0,true);s.style=s.Euclidean;s.hits=8;
+  s.accent.mode=PatternAccent::Beat;s.groove.mode=PatternGroove::Late;
+  s.groove.softOnly=true;s.groove.scan(p,ph,0);
+  s.groove.status=s.clockStatus(p,nullptr);s.toggleRest(6);
+  {
+    EditHistoryScope edit("Phrase selection");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    REQUIRE(s.apply(ph.rows,16));
+  }
+  const auto after=ph;
+  CHECK(ph.rows[0].timing==-1);CHECK(ph.rows[2].volume==50);
+  CHECK(ph.rows[2].dynamics.micros==10000);CHECK(evolveFill::blank(ph.rows[6]));
+  REQUIRE(editHistoryUndo());CHECK_FALSE(editHistoryCanUndo());
+  CHECK(!std::memcmp(original.rows,ph.rows,sizeof(ph.rows)));
+  REQUIRE(editHistoryRedo());CHECK(!std::memcmp(after.rows,ph.rows,sizeof(ph.rows)));
+}

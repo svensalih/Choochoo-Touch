@@ -1,3 +1,13 @@
+<a id="pattern-48"></a>
+
+## Preview 48 · Groove i Autofill
+
+- Pattern använder 16 steg med Cycle av eller 16. Förhandslyssning kräver en existerande fras. Shared påverkar samtliga förekomster av frasen. Efter Apply redigerar du vanliga steg. Groove-panelen är till för nya tillägg.
+- Fin timing kräver en kompatibel engångssampling eller ett chop, sex ticks per steg och normal spårhastighet. Loop på instrumentet, Stretch, vissa avspelningsalgoritmer, modulation, Tables, gridstyrande FX eller avvikande liveklocka kan blockera förskjutningen. Välj Straight för att använda enbart Pattern och Accent.
+- Steg 01 kan inte börja före kallstart. Senare varv kan börja tidigt. Redan köade anslag kan behöva passera innan en justering hörs. Tidigare swing och Drift kan ändra den hörbara summan. Vyn visar det nya tillägget i ms.
+- Tail risk uppskattar ljudlängd vid källans frekvens och avstånd mellan kända slag. Kontrollen avser vald förekomst, ett känt varv eller första skrivna slaget i direkt följande fras på Song-vägen. Tonhöjd, effekter, dynamisk Drift och Evolve, fasskillnader, manuella hopp, andra användningar av en delad fras och efterföljande tempoändringar kan ändra resultatet.
+- Befintliga projektfält för fin timing kan välja CCT-format 33 vid sparning. Arbeta på en kopia om du även använder äldre versioner. Installationsprov, längre lyssning och pekprecision på telefon återstår. Varje testbygge har en tillfällig signatur.
+
 <a id="pattern-47"></a>
 
 ## Preview 47 · Accent

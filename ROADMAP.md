@@ -1,6 +1,13 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 47 · Separat testbygge
+Android · 0.3.0 Preview 48 · Separat testbygge
+
+## Preview 48 · Groove på nya slag
+
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-48) · [Testlista](docs/AMBR-Preview-48-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-48) · [Tester](TESTING.md#pattern-48) · [APK](BUILD.md#pattern-48)
+- Första etappen av Groove i Pattern och Euclidean. Straight är förvalt. Laid Back och Ahead flyttar alla nya slag eller bara de slag som Accent sänker. Överföringen är statisk, med vanliga redigerbara tider, volymer och noter.
+- Utvärdera på telefon om 0–20 ms räcker, om Soft only är enkelt att hitta, om A/B går att förstå och om övergångarna fungerar med egna chops. Testa även en fras som används på flera ställen.
+- Efter utvärdering och nytt beslut föreslås Swing med valbar delning och tydliga verkliga tidslägen. Human och Follow ligger kvar för separat bedömning. De sex lägena i lyssningsprovet beskriver hela förstudien.
 
 ## Förstudie inför Preview 48 · Groove och Timing i Autofill
 

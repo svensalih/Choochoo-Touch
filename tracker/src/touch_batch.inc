@@ -295,7 +295,7 @@ struct RhythmControl {
     }
     if (humanMenu) choices.adjust(batch);
     if (suggestMenu && changed) {
-      batch.suggestion.compare=batch.suggestion.accent.bypass=false;
+      batch.suggestion.hearDraft();
       batch.suggestion.rebuild();
     }
     rhythmDirty=!suggestMenu || batchPhrase>=0;
@@ -311,6 +311,10 @@ static RhythmControl rhythmControl(int r) {
   if (suggestMenu) {
     if (patternPad!=PatternPad::none) return {};
     auto& s=batch.suggestion;
+    if (suggestView==SuggestView::groove) {
+      if (r==6 && s.groove.mode!=PatternGroove::Straight) return {&s.groove.amount,0,100};
+      return {};
+    }
     if (suggestView==SuggestView::accent) {
       if (r==6 && s.accent.mode!=PatternAccent::Flat) return {&s.accent.amount,0,100};
       return {};
@@ -1145,7 +1149,11 @@ static void batchTap(int r,int c) {
   if (!validBatch() || (!r && !eqMenu && !suggestMenu) || (r==14 && c==2)) { cancelBatch(); return; }
   if (suggestMenu && (r<13 || (r==13 && patternPad!=PatternPad::none))) { suggestionTap(r,c);return; }
   if (suggestMenu && r==13) {
-    if (suggestView==SuggestView::pick || originalBatch() || batch.suggestion.accent.bypass) return;
+    if (suggestView==SuggestView::pick || originalBatch() || batch.suggestion.comparing()) return;
+    if (refreshPatternClock() || batch.suggestion.blocked()) {
+      suggestView=SuggestView::groove;
+      return;
+    }
     if (!sameSuggestionSource()) {
       cancelBatch();
       screenMessage(MESSAGE_TIME,"Track changed. Try again");

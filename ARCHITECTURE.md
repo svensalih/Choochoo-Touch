@@ -1,3 +1,13 @@
+<a id="pattern-48"></a>
+
+## Preview 48 · Fin timing i Pattern
+
+- `touch_pattern_groove.h` håller redigerarens val och en uppskattning av tiderna i den aktuella takten. Den valda riktningen multiplicerar Amount 0–100 med ±200 mikrosekunder. Straight och 0 ger inget tillskott. Ingen förändring av projektstruktur eller ljudtråd.
+- `touch_suggest.h` begränsar tid till `added()` efter eget material, X och markering. Soft only läser den skyddade fördelningen före Flat A/B. Vid saknad kontrast, klockfel eller kollision fortsätter lyssningen med figuren utan extra tid. Apply spärras. Ordinarie preview och bekräftelse använder samma `RhythmSuggestions::apply`. Den sätter enbart `dynamics.micros` och `wideTiming` på berörda nya slag utöver befintliga not-, volym- och slicevärden.
+- `touch_suggest.inc` använder samma `evolveVelocityEligible` och `StepEditor::fineClock` som för andra fina tidsändringar. `app.cpp` kontrollerar publicerad transportstatus under aktiv redigering. Bara en ändrad tillgänglighet begär en ny förhandslyssning. Instrumentbyte och Apply gör en ny kontroll. Befintligt revisionsskydd, kontroll av ärvda nivåer och ett enda historiksteg i `writeBatch` gäller.
+- Avståndet mellan två slag uppskattas som raka steg plus skillnaden mellan deras tidsförskjutningar. Beräkningen omfattar radens timing i ticks, prioriterad swing för rad, spår eller projekt och sparade mikrosekunder. Endast det nya tillägget lagras. En känd taktskarv använder nya värden vid upprepning eller den första skrivna attacken i nästa fras. En negativ eller noll lång lucka med berört slag blockerar den ändrade timingen. En möjlig avkortning ger en varning.
+- [Förstudie](docs/AMBR_AUTOFILL_TIMING.md) · [Testprotokoll](TESTING.md#pattern-48) · [Begränsningar](KNOWN_ISSUES.md#pattern-48)
+
 <a id="pattern-47"></a>
 
 ## Preview 47 · Accent på nya slag i Pattern
