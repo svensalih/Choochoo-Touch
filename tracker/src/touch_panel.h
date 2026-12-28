@@ -161,7 +161,7 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
-inline bool humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
+inline bool suggestMenu=false,humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
 // Stable control IDs used by the batch editor. Only the screen rows move.
 // Drawing, hit testing and gestures share this SDL-thread snapshot.
 struct EvolvePanel {
@@ -384,6 +384,7 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
+    if (mode==Page::batch && suggestMenu) return r==14 ? 3:r>=9 && r<=12 ? 4:1;
     if (mode==Page::batch && evolveMenu) return evolvePanel.columns(r);
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;

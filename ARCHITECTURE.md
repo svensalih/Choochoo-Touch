@@ -1,3 +1,12 @@
+<a id="suggest-43"></a>
+
+## Preview 43 · Rytmförslag i markeringen
+
+- `touch_suggest.h` bygger `RhythmSuggestions` på redigeringstråden. Fasta masker täcker 1–128 steg. Endast markerade, lediga källrader inom Cycle är kandidater. `evolveFill::blank`, Evolve-skydd och kontroll av efterföljande ärvd nivå eller instrument begränsar luckorna. Ljud hämtas från uttryckligt angivna noter och valt instrument. Bara not, instrument, nivå och eventuell uttrycklig Slice följer med.
+- Even söker en rotation av `Euclid::pulse` som passar befintliga slag och fördelar återstoden i luckor. Push viktar sextondelen före en ledig fjärdedel och åttondelar mellan pulsslagen. Answer prioriterar motsvarande plats en halv markering bort och varierar slutet. Alla tre beräknas från originalet vid ändrad täthet eller spärr. Identiska utfall visas en gång. Ingen ny slump eller rytmanalys körs på ljudtråden.
+- `touch_suggest.inc` öppnas bara inifrån Autofill. `RhythmPreview` använder samma radtillägg som `writeBatch`. Original, tillbaka och avbryt återställer vanlig publicering. Vid Apply kontrolleras spår, Song-rad, Chain-rad, fras och historikrevision samt alla målrader före första tillägget. En helt ny fras skapas först vid Apply. `EditHistoryScope` håller ihop åtgärden. CCT 45 är oförändrat.
+- Förstudien nedan beskriver även möjliga spårrelationer. Preview 43 beräknar bara den aktuella markeringen.
+
 <a id="groove-study"></a>
 
 ## Groove i Phrase · Förslag efter Preview 42

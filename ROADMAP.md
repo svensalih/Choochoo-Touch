@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 42 · Separat testbygge
+Android · 0.3.0 Preview 43 · Separat testbygge
+
+## Preview 43 · Rytmförslag i Phrase
+
+- [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-43-Testlista.html) · [Teknik](ARCHITECTURE.md#suggest-43) · [Testresultat](TESTING.md#suggest-43) · [APK](BUILD.md#suggest-43)
+- Klart för telefonprov. Markera radnummer och välj Autofill → Suggest rhythm. Jämför Even, Push och Answer i låten, skydda pauser och bekräfta ett val. Den befintliga manuella ifyllnaden finns kvar.
+- Första steget omfattar ett spår. Utvärdera om förslagen sparar tid med egna one-shots och chops, om pauser är lätta att skydda och om långa ljud kapas. Samla omdömen innan ett referensspår för Between och With övervägs. Invänta nytt klartecken.
 
 ## Förstudie efter Preview 42 · Groove i Phrase
 

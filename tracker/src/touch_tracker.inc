@@ -665,7 +665,13 @@ static void trackerTap(Page v,int r,int c) {
       }
       else {
         if (!batch.mask) screenMessage(MESSAGE_TIME,"Select steps first");
-        else openBatch(action);
+        else {
+          if (action==int(BatchOp::fill)) {
+            const int id=touchPhraseIndex();
+            batch.evolveShared=id>=0 && sharedPhrase(chipnomadState->project,chainId(),id);
+          }
+          openBatch(action);
+        }
       }
     }
     return;

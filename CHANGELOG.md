@@ -1,3 +1,9 @@
+## 0.3.0 Preview 43 · Autofill i Phrase
+
+- Nytt val **Suggest rhythm** i Autofill. **Even** sprider slag, **Push** föreslår upptakter och **Answer** svarar på ett rytmiskt motiv i markeringen.
+- Lyssna med övriga spår, jämför med **Original**, dra på **Add** och tryck direkt i rutnätet för att hålla en plats tyst. Du kan välja mellan tillgängliga ljud och se var en lång sampling riskerar att kapas.
+- **Apply** lägger till vanliga noter i en gemensam ångra-åtgärd. Befintliga noter ligger kvar. Inga nya projektfält eller permanenta reglage. [Guide](docs/AMBR_AUTOFILL.md)
+
 ## Förstudie efter Preview 42 · Groove
 
 - [Groove i Phrase](docs/AMBR_GROOVE_STUDY.md) med sju förebilder, forskningsunderlag, beräkningar och ett fristående blindprov för två av användarens egna ljud. Försöket jämför placering med bibehållna slag, tempo och nivå.

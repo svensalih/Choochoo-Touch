@@ -1,6 +1,7 @@
 #pragma once
 #include "project.h"
 #include "touch_key_input.h"
+#include "touch_suggest.h"
 #include "touch_beat.h"
 #include "touch_sample_music.h"
 #include "phrase_evolve.h"
@@ -12,10 +13,11 @@
 #include <cstring>
 
 namespace touch {
-enum class BatchOp { timing, humanize, swing, fill, eq, drift, evolve };
+enum class BatchOp { timing, humanize, swing, fill, eq, drift, evolve, suggest };
 struct Batch {
   BatchOp op=BatchOp::timing;
   StepMask mask;
+  RhythmSuggestions suggestion;
   static constexpr int defaultVelocity=50,defaultDuration=2,defaultRecovery=3;
   uint8_t evolveMode=EvolveSettings::Rotate;
   int evolveVelocityHits=0;
@@ -379,7 +381,7 @@ struct Batch {
     return low+int((uint64_t(draw(row,stream))*unsigned(high-low+1))>>32);
   }
   bool rhythm() const {
-    return op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::evolve || op==BatchOp::swing || op==BatchOp::drift;
+    return op==BatchOp::suggest || op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::evolve || op==BatchOp::swing || op==BatchOp::drift;
   }
   // An absolute editor for one note and a relative shift for a selection.
   int timingAt(const PhraseRow* rows,int i,int steps=DEFAULT_STEPS) const {
@@ -419,6 +421,7 @@ struct Batch {
     else if (scope==2) g.global=groove();
   }
   void apply(PhraseRow* rows,int length,int steps=DEFAULT_STEPS) const {
+    if (op==BatchOp::suggest) { suggestion.apply(rows,steps);return; }
     int start=first(), firstShift=99;
     bool varied=false;
     for (int i=start;i<steps;++i) {

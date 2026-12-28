@@ -1,5 +1,6 @@
 // Temporary editor for a selection on one Phrase track.
 static Batch batch;
+static uint64_t suggestionRevision;
 static bool confirmGrooveStop=false;
 static bool batchStops() {
   return batch.op==BatchOp::fill && batch.fill>=5 &&
@@ -40,7 +41,8 @@ static bool validBatch();
 #include "touch_eq.inc"
 static bool validBatch() {
   return currentScreen==&screenPhrase && batchPhrase==touchPhraseIndex() &&
-    batchTrack==*pSongTrack && (!batch.single ||
+    batchTrack==*pSongTrack && (!suggestMenu || (batchSong==*pSongRow &&
+      batchBar==*pChainRow && suggestionRevision==editHistoryRevision())) && (!batch.single ||
       (tools==Dock::step && touchPhraseRow()==batch.first()));
 }
 
@@ -58,12 +60,13 @@ static void cancelBatch() {
   appliedEvolve=-1;
   stopBeatPreview();
   if (eqMenu) { closeEQ(); eqMenu=false; }
-  batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
+  batchOpen=rhythmDirty=suggestMenu=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
   if (batch.rhythm()) appPublishProjectEdit();
   touchInvalidate();
 }
 
 static bool originalBatch() {
+  if (suggestMenu) return !batch.suggestion.added();
   if (evolveMenu) {
     const auto& e=chipnomadState->project.phrases[batchPhrase].evolve;
     const auto next=batch.evolveValues(false);
@@ -291,7 +294,8 @@ struct RhythmControl {
       if (finish) layoutEvolve();
     }
     if (humanMenu) choices.adjust(batch);
-    rhythmDirty=true;
+    if (suggestMenu && changed) batch.suggestion.rebuild();
+    rhythmDirty=!suggestMenu || batchPhrase>=0;
     touchInvalidate();
   }
 };
@@ -301,6 +305,8 @@ static int driftReference(int end) {
   return playbackDriftSpan(&chipnomadState->project,*pSongRow,batchTrack,*pChainRow,end);
 }
 static RhythmControl rhythmControl(int r) {
+  if (suggestMenu && r==3 && batch.suggestion.capacity>1)
+    return {&batch.suggestion.amount,1,batch.suggestion.capacity};
   if (evolveMenu) {
     // Existing settings can temporarily be outside Cycle or incompatible
     // with an edited sample. Keep them editable down to zero on release.
@@ -650,7 +656,9 @@ static int evolveHits(int id) {
     batch.fillPlan.sources:batch.evolveReachable;
   return batch.evolveTotal;
 }
+#include "touch_suggest.inc"
 static const char* batchText(int r,int c) {
+  if (suggestMenu) return suggestionText(r,c);
   static char buf[64];
   if (eqMenu) return eqText(r,c);
   if (evolveMenu) {
@@ -1007,6 +1015,7 @@ static const char* batchText(int r,int c) {
     if (r==6 && c==1) return batch.division ? "Steps 3-4, 7-8...":"Steps 2, 4, 6...";
   }
   if (batch.op==BatchOp::fill) {
+    if (r==10) return c==1 ? "Suggest rhythm >":"";
     const char* values[]={"Full hit","Note","Instrument","Volume","Timing","FX 1","FX 2","FX 3"};
     if (r==2) text=values[batch.fill];
     if (r==3) text=number("Every %d steps",batch.interval);
@@ -1118,7 +1127,10 @@ static bool adjustEvolve(int physical,int startX,int x,int w,int h,bool finish,b
   return true;
 }
 static void batchTap(int r,int c) {
-  if (!validBatch() || (!r && !eqMenu) || (r==14 && c==2)) { cancelBatch(); return; }
+  if (!validBatch() || (!r && !eqMenu && !suggestMenu) || (r==14 && c==2)) { cancelBatch(); return; }
+  if (suggestMenu && r<13) { suggestionTap(r,c);return; }
+  if (suggestMenu && r==13 && originalBatch()) return;
+  if (batch.op==BatchOp::fill && r==10 && c==1) { openSuggestions();return; }
   if (r!=13) confirmGrooveStop=false;
   if (r==14) { stopBeatPreview(); transport(c); return; }
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
@@ -1150,7 +1162,7 @@ static void batchTap(int r,int c) {
     }
     if (evolveMenu) appliedEvolve=batchPhrase;
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
-    batchOpen=rhythmDirty=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
+    batchOpen=rhythmDirty=suggestMenu=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
     tools=Dock::closed;
     appPublishProjectEdit();
     return;

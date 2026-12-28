@@ -24,6 +24,8 @@ static int* pSongTrack=&track;
 static int songRow,chainRow;
 static int *pSongRow=&songRow,*pChainRow=&chainRow;
 static int cInstrument=0;
+static uint64_t revision=0;
+static uint64_t editHistoryRevision() { return revision; }
 static Dock tools;
 static int touchPhraseIndex() { return 0; }
 static int touchPhraseRow() { return step; }
@@ -2035,7 +2037,6 @@ static bool projectModified;
 static void silence() {}
 static bool appHasProject() { return true; }
 static bool recording() { return false; }
-static uint64_t editHistoryRevision() { return 0; }
 #include "touch_sample_music.inc"
 
 struct MusicEditor: Editor {
@@ -3654,6 +3655,105 @@ TEST_CASE_FIXTURE(ExistingEditor,"Accent and Euclid share Steps without changing
   REQUIRE(ph.evolve.velocityMode==EvolveSettings::AccentOffbeat);
   CHECK(ph.evolve.fill.rhythm==FillSettings::Auto);
   CHECK(ph.rows[10].note==EMPTY_VALUE_8);
+}
+}
+}
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Suggest rhythm compares three placements and commits the heard selection only once") {
+  ph.rows[8]=ph.rows[12]=ph.rows[1];
+  ph.rows[4].timing=-2;
+  batch.range(0,15);
+  openBatch(int(BatchOp::fill));
+  CHECK(std::string(batchText(10,1))=="Suggest rhythm >");
+  batchTap(10,1);
+  REQUIRE(suggestMenu);
+  auto& s=batch.suggestion;
+  CHECK(s.amount==3);
+  REQUIRE(s.has(0));
+  REQUIRE(s.has(1));
+  REQUIRE(s.has(2));
+  auto even=hear();
+  CHECK(s.added()==StepMask((1<<7)|(1<<10)|(1<<13)));
+  CHECK(even.phrase.rows[7].note==48);
+  CHECK(even.phrase.rows[4].timing==-2);
+  CHECK(ph.rows[7].note==EMPTY_VALUE_8);
+  batchTap(5,0);
+  auto push=hear();
+  CHECK(push.phrase.rows[7].note==48);
+  CHECK(push.phrase.rows[11].note==48);
+  batchTap(6,0);
+  auto answer=hear();
+  CHECK(s.added()==StepMask((1<<8)|(1<<12)|(1<<14)));
+  CHECK(answer.phrase.rows[8].note==48);
+  batchTap(7,0);
+  CHECK_FALSE(s.added());
+  CHECK(hear().phrase.rows[8].note==EMPTY_VALUE_8);
+  batchTap(13,0); CHECK(commits==0);
+  batchTap(6,0);
+  batchTap(13,0);
+  CHECK(commits==1); CHECK_FALSE(suggestMenu); CHECK_FALSE(batchOpen);
+  CHECK(!std::memcmp(ph.rows,answer.phrase.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Suggest rhythm keeps manual controls and rejects stale or cancelled drafts") {
+  batch.range(0,15);
+  batch.fill=6;batch.interval=9;batch.pulses=3;
+  openBatch(int(BatchOp::fill));
+  batchTap(10,1);
+  REQUIRE(suggestMenu);
+  rhythmControl(3).set(5);
+  CHECK(batch.suggestion.amount==5);
+  (void)hear();
+  batchTap(0,0);
+  CHECK_FALSE(suggestMenu); CHECK(batchOpen);
+  CHECK(batch.fill==6);CHECK(batch.interval==9);CHECK(batch.pulses==3);
+  CHECK(batch.op==BatchOp::fill);CHECK(refreshes==1);
+  batchTap(10,1);
+  (void)hear();
+  batchTap(14,2);
+  CHECK(refreshes==2);CHECK(commits==0);
+  openBatch(int(BatchOp::fill));
+  batchTap(10,1);
+  ++revision;
+  batchTap(13,0);
+  CHECK_FALSE(batchOpen);CHECK_FALSE(suggestMenu);CHECK(commits==0);
+  CHECK(refreshes==3);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Suggest rhythm preserves chop 128, touch geometry, protected rests and long selections") {
+  ph.length=128;
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  ph.rows[0].fx[1]={fxSLI,128};
+  batch.range(0,127);
+  openBatch(int(BatchOp::fill));batchTap(10,1);
+  REQUIRE(suggestMenu);
+  CHECK(std::string(batchText(2,0)).find("Chop 128")!=std::string::npos);
+  for (int w:{320,360,540}) {
+    Surface panel{w,720,Page::batch};
+    for (int r=0;r<15;r++) for (int c=0;c<panel.columnsAt(r);++c) {
+      auto b=panel.bounds(r,c);
+      CHECK(panel.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+8*r+c);
+    }
+  }
+  for (int i=0;i<7;++i) batchTap(8,0);
+  CHECK(suggestionRow(12,3)==127);
+  rhythmControl(3).set(128);
+  CHECK(hear().phrase.rows[127].fx[0].value==128);
+  batchTap(12,3);
+  CHECK(std::string(batchText(12,3))=="X128");
+  auto trial=hear();
+  CHECK(evolveFill::blank(trial.phrase.rows[127]));
+  CHECK(trial.phrase.rows[126].fx[0].command==fxSLI);
+  CHECK(trial.phrase.rows[126].fx[0].value==128);
+  CHECK_FALSE(batch.suggestion.has(1));
+  batchTap(12,3);
+  batchTap(2,0);
+  CHECK(batch.suggestion.sound==1);
+  CHECK(hear().phrase.rows[126].fx[0].command==FX_ID_EMPTY);
+  batchTap(8,0);CHECK(suggestionPage==0);
+  batchTap(14,2);CHECK(commits==0);
 }
 }
 }

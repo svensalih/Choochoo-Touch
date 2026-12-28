@@ -5,6 +5,7 @@
 #include "app.h"
 #include "project_utils.h"
 #include "touch_song.h"
+#include "touch_suggest.h"
 #include "screens.h"
 #include "screen_instrument.h"
 #include "chipnomad_lib_live_stick.h"
@@ -340,6 +341,7 @@ TEST_CASE_FIXTURE(HistoryFixture, "Undo remapping consumes repeats and releases 
 }
 
 #include "touch_song.h"
+#include "touch_suggest.h"
 TEST_CASE_FIXTURE(HistoryFixture,"Phrase copy preserves music and shares only instrument references") {
   auto& p=project();
   for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
@@ -1496,4 +1498,25 @@ TEST_CASE_FIXTURE(HistoryFixture,"Memory Undo and Redo preserve the frozen load 
   CHECK(e.frozen);
   CHECK(e.heldLoad[127]==120);
   CHECK(e.selected(127));
+}
+
+TEST_CASE_FIXTURE(HistoryFixture,"Suggest rhythm ordinary steps undo and redo together past step 16") {
+  auto& p=project(); auto& ph=p.phrases[0];
+  phraseClear(&ph);ph.length=128;engine(0,InstrumentType::AY1);
+  auto before=ph;
+  touch::RhythmSuggestions plan;
+  auto targets=StepMask::single(64);targets|=StepMask::single(127);
+  plan.begin(p,ph,targets,0);plan.amount=2;plan.rebuild();
+  REQUIRE(plan.soundCount==1);
+  {
+    EditHistoryScope edit("Phrase selection");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    REQUIRE(plan.apply(ph.rows,ph.steps()));
+  }
+  CHECK(ph.rows[64].instrument==0);CHECK(ph.rows[127].instrument==0);
+  REQUIRE(editHistoryUndo());
+  CHECK(!std::memcmp(before.rows,ph.rows,sizeof(ph.rows)));
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  CHECK(ph.rows[64].instrument==0);CHECK(ph.rows[127].instrument==0);
 }

@@ -2226,9 +2226,10 @@ bool writeBatch(touch::Batch& b,int instrument) {
   auto& p=chipnomadState->project;
   EditHistoryScope edit("Phrase selection");
   if (!hasPhrase) {
-    if (b.op!=touch::BatchOp::fill) return false;
-    bool any=false;
-    for (int i=0;i<16;++i) any|=b.fillTarget(i,phraseRows[i]);
+    if (b.op!=touch::BatchOp::fill && b.op!=touch::BatchOp::suggest) return false;
+    bool any=b.op==touch::BatchOp::suggest && b.suggestion.added();
+    if (b.op==touch::BatchOp::fill)
+      for (int i=0;i<16;++i) any|=b.fillTarget(i,phraseRows[i]);
     if (!any || !prepareTouchPhrase()) return false;
   }
   if (b.op==touch::BatchOp::evolve) {
@@ -2267,7 +2268,9 @@ bool writeBatch(touch::Batch& b,int instrument) {
     }
   } else {
     if (!canonicalWritable(true) || !editHistoryCapture(EditObject::phrase,phraseIdx)) return false;
-    b.apply(phraseRows,p.pitchTable.length,editorSteps());
+    if (b.op==touch::BatchOp::suggest) {
+      if (!b.suggestion.apply(phraseRows,editorSteps())) return false;
+    } else b.apply(phraseRows,p.pitchTable.length,editorSteps());
     canonicalFinishEdit();
   }
   projectModified=1;

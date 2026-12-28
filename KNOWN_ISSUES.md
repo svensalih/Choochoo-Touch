@@ -1,3 +1,9 @@
+## Preview 43 · Rytmförslag
+
+- Jämförelse med Play kräver en redan skapad fras. En tom plats i Chain kan fyllas med Apply. En delad fras påverkar samtliga referenser. Använd Make unique i Chain för en lokal variant.
+- **Tail risk** uppskattar längden från originalets samplingsfrekvens och uppspelningsfönster vid sex ticks per steg. Pitch, envelope, effekter, avvikande timing och nästa fras kan ändra den hörbara längden. Ett senare slag på samma spår kan kapa ett tidigare ljud även utan varning.
+- **X** skyddar en paus under den aktuella jämförelsen. Referensspår, ljudanalys och automatisk justering av timing ingår inte. Känsla, latens och ergonomi på telefon återstår att bedöma.
+
 ## Preview 42 · Connect
 
 - Börja med Save As. Preview 41 kan inte öppna CCT 45. De separata testpaketen kan använda samma arbetsmapp om du väljer den. Installera en enda variant av Preview 42 eftersom lokala byggen och GitHub kan använda olika testcertifikat.

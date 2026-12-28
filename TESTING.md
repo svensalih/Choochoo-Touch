@@ -1,3 +1,16 @@
+<a id="suggest-43"></a>
+
+# Preview 43 · Autofill
+
+[Telefonprov med nio moment](docs/AMBR-Preview-43-Testlista.html) · [Guide](docs/AMBR_AUTOFILL.md) · [Bygge](BUILD.md#suggest-43)
+
+- **1 864 av 1 864 testfall godkända** på Linux med 144 107 096 kontroller. Hela `make -C tracker -f Makefile.test -j4 all` kördes med objekt i RAM, C++17, O1, g0 och testflaggorna TEST och TEST_PORTMASTER_INPUT. Stretch och Beads klarade separata livslängdsprov.
+- Sju fall med filtret `--test-case="Suggest rhythm*"` klarade 24 743 kontroller. Placering, deduplicering, växling, Original, Cancel, inaktuellt utkast, manuell ifyllnad, Apply, Undo och Redo ingår. Alla längder 1–128, Cycle, sen sidväxling, Chop 128, nivåarv, effektsteg, Evolve, pauser, nominell utklingning och pekgeometri täcks.
+- Ljudprovet körde två spår utan omstart och jämförde anslag med olika blockstorlekar. I Push sammanfaller två slag på 03. Första versionen av provet räknade samtidiga anslag som skilda tidpunkter. Korrigerat prov verifierar både tidpunkter och dubblerad toppnivå mot ett isolerat slag på 06. Uppspelningen av det bekräftade Answer-resultatet gav samma PCM som förhandslyssningen.
+- Åtta lokala kontroller i `bash scripts/test-touch-input.sh` och fyra Java-prov för ProjectReplace, WavTap, AudioImport och AudioExtract godkända. Efter korrigering av JDK-sökvägen godkändes ARM64-paketering, versions- och aktivitetskontroll, signatur v2 och v3, `zipalign -c -P 16 4`, ZIP-test och bytejämförelse av uppackad APK. Biblioteket innehåller Preview 43 och Suggest rhythm.
+- Testlistan provades offline i Chromium vid 320, 360, 390 och 430 CSS-pixlar. Alla nio rutor, lagring av kryss och anteckning vid omladdning samt sidbredd godkända.
+- Androidemulator och fysisk telefon har inte använts. Återstår att installera, lyssna på egna samplingar i hela arrangemanget, bedöma reglage och svarstid samt spara och öppna en projektkopia på telefon.
+
 <a id="groove-study"></a>
 
 ## Förstudie av Groove efter Preview 42

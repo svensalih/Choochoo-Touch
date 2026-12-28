@@ -1,0 +1,207 @@
+#pragma once
+#include "touch_note.h"
+#include "phrase_evolve.h"
+
+namespace touch {
+// Editor-side only. Generate placements once per gesture, always relative to
+// the original selection. No random decisions, pointers or work in playback.
+struct RhythmSuggestions {
+  enum Style { Even, Push, Answer, Total };
+  struct Sound {
+    int note=-1,instrument=-1,level=100,slice=-1;
+    bool operator==(const Sound& b) const {
+      return note==b.note && instrument==b.instrument && level==b.level && slice==b.slice;
+    }
+  };
+  Sound sounds[PHRASE_STEPS+1];
+  int soundCount=0,sound=0;
+  int start=0,end=0,limit=0,capacity=0,amount=0,style=Even;
+  StepMask written,available,excluded,patterns[Total];
+
+  void remember(Sound v) {
+    for (int i=0;i<soundCount;i++) if (sounds[i]==v) return;
+    if (soundCount<=PHRASE_STEPS) sounds[soundCount++]=v;
+  }
+  static bool playable(const Project& p,int id) {
+    if (id<0 || id>=PROJECT_MAX_INSTRUMENTS || !p.pitchTable.length) return false;
+    const auto& inst=p.instruments[id];
+    return inst.type!=InstrumentType::none && (inst.type!=InstrumentType::Sample ||
+      (inst.chip.sample.data && inst.chip.sample.frameCount));
+  }
+  // An explicit Slice command can address a chop above the pitch table.
+  // Never clone a source row's timing, automation, EQ, cut, or effects.
+  void capture(const Project& p,const PhraseRow& row) {
+    if (!playable(p,row.instrument) || !row.volume || row.volume>PHRASE_VOLUME_MAX ||
+        row.dynamics.cut.valid() || row.dynamics.held.valid()) return;
+    Sound v{row.note,row.instrument,row.volume};
+    for (auto fx:row.fx) if (fx.command==fxSLI) {
+      const auto& inst=p.instruments[v.instrument];
+      if (v.slice>=0 || inst.type!=InstrumentType::Sample ||
+          fx.value>sampleDecodeSliceCount(inst.chip.sample.slice)) return;
+      v.slice=fx.value;
+    }
+    remember(v);
+  }
+  // Nominal length at the source rate. This warns about a possible retrigger,
+  // not a measurement of DSP, pitch, envelopes, or the next Chain occurrence.
+  float tails[PHRASE_STEPS]{};
+  bool tailRisk=false;
+  void checkTails() {
+    tailRisk=false;
+    const auto add=added();
+    if (!add) return;
+    for (int i=0;i<limit;++i) if (tails[i]>1) {
+      for (int d=1;d<limit && d<tails[i];++d) {
+        const int next=(i+d)%limit;
+        if (tails[next]>0) break;
+        if (add.has(next)) { tailRisk=true;return; }
+      }
+    }
+  }
+  void begin(const Project& p,const Phrase& ph,StepMask selection,int current,int transpose=0) {
+    *this={};
+    limit=ph.cycle ? std::min(int(ph.cycle),ph.steps()):ph.steps();
+    start=limit;
+    // Do not insert before a note that would inherit a different level or
+    // instrument. Include the transition back to the first note in the loop.
+    bool inherited=false;
+    for (int i=0;i<limit;++i) {
+      const auto& r=ph.rows[i];
+      if (r.note!=EMPTY_VALUE_8) {
+        inherited=r.instrument==EMPTY_VALUE_8 || r.volume==EMPTY_VALUE_16;
+        break;
+      }
+    }
+    for (int i=limit-1;i>=0;--i) {
+      const auto& r=ph.rows[i];
+      if (r.note!=EMPTY_VALUE_8)
+        inherited=r.instrument==EMPTY_VALUE_8 || r.volume==EMPTY_VALUE_16;
+      if (r.note!=EMPTY_VALUE_8 && !r.dynamics.rest) {
+        tails[i]=1;
+        if (r.note<p.pitchTable.length && playable(p,r.instrument)) {
+          const auto& inst=p.instruments[r.instrument];
+          if (inst.type==InstrumentType::Sample && inst.chip.sample.sampleRate) {
+            const auto& sample=inst.chip.sample;
+            int slices=sampleActsAsSliced(&sample) ? sampleDecodeSliceCount(sample.slice):0;
+            int chop=slices ? sampleMotion::originalIndex(sample,inst,r,p.pitchTable.length,transpose):0;
+            const auto w=samplePlaybackWindow(sample,sample.start,sample.end,slices,chop);
+            if (w.last>w.first)
+              tails[i]=std::max(1.f,(w.last-w.first)*p.tickRate/(6.f*sample.sampleRate));
+          }
+        }
+      }
+      if (!selection.has(i)) continue;
+      start=i;end=std::max(end,i+1);
+      if (r.note<p.pitchTable.length && !r.dynamics.rest && r.volume)
+        written|=StepMask::single(i);
+      if (!inherited && evolveFill::blank(r) && !ph.evolve.protectedHit(i) &&
+          !(ph.evolve.enabled() && (ph.evolve.selected(i) || ph.evolve.fill.range.has(i)))) {
+        available|=StepMask::single(i); ++capacity;
+      }
+    }
+    int own=0;
+    for (int i=start;i<end;++i) if (written.has(i)) { ++own;capture(p,ph.rows[i]); }
+    if (playable(p,current)) {
+      const auto& inst=p.instruments[current];
+      const bool sliced=inst.type==InstrumentType::Sample && sampleActsAsSliced(&inst.chip.sample);
+      remember({sliced ? 0:sampleRoot(p.pitchTable),current,100});
+    }
+    amount=std::min(capacity,std::max(1,(end-start+3)/4-own/2));
+    rebuild();
+  }
+
+  bool freeAt(int i) const { return available.has(i) && !excluded.has(i); }
+  bool has(int s) const { return s>=0 && s<Total && bool(patterns[s]); }
+  StepMask added() const { return has(style) ? patterns[style]:StepMask{}; }
+  // Match a rotation of the existing Euclid generator to fixed hits first.
+  // Missing beats due to protected steps are filled from the largest gaps.
+  StepMask evenTarget(int hits) const {
+    int n=end-start,best=-1;
+    StepMask target;
+    for (int r=0;r<n;r++) {
+      int score=0;
+      StepMask m;
+      for (int i=start;i<end;i++) if (evolveFill::Euclid::pulse(n,hits,r,i-start)) {
+        if (written.has(i)) score+=n+1;
+        if (freeAt(i)) { ++score;m|=StepMask::single(i); }
+      }
+      if (score>best) { target=m;best=score; }
+    }
+    return target;
+  }
+  void rebuild() {
+    for (auto& m:patterns) m={};
+    tailRisk=false;
+    if (!capacity || !soundCount) return;
+    amount=std::clamp(amount,1,capacity);
+    const int n=end-start;
+    int hits=amount;
+    for (int i=start;i<end;++i) hits+=written.has(i);
+    const auto target=evenTarget(hits);
+    for (int s=0;s<Total;s++) {
+      int distance[PHRASE_STEPS]{};
+      for (int i=start;i<end;++i) distance[i]=n;
+      auto occupy=[&](int pos) {
+        for (int i=start;i<end;++i) {
+          const int d=std::abs(i-pos);
+          distance[i]=std::min(distance[i],std::min(d,n-d));
+        }
+      };
+      for (int i=start;i<end;++i) if (written.has(i)) occupy(i);
+      StepMask out;
+      for (int k=0;k<amount;k++) {
+        int pick=-1,best=-100000;
+        for (int i=start;i<end;++i) {
+          if (!freeAt(i) || out.has(i)) continue;
+          int score=distance[i]*4;
+          if (s==Even) {
+            if (target.has(i)) score+=1024;
+          } else if (s==Push) {
+            // Prefer a sixteenth leading into a rest on the beat, then
+            // eighth offbeats. Keep the actual quarter-note phase.
+            int next=i+1<limit ? i+1:0;
+            if (i%4==3 && !tails[next] && !out.has(next)) score+=24;
+            if (i%4==2) score+=11;
+            if (distance[i]==1 && n>3) score-=14;
+          } else {
+            // Answer a motif across the two halves, then vary its ending.
+            int twin=start+(i-start+n/2)%n;
+            if (written.has(twin)) score+=1024;
+            else if (out.has(twin)) score+=32;
+            if (i==end-2) score+=12;
+            if (!k && hits==amount && i==start) score+=32;
+          }
+          if (score>best) { pick=i;best=score; }
+        }
+        if (pick<0) break;
+        out|=StepMask::single(pick);occupy(pick);
+      }
+      bool unique=true;
+      for (int j=0;j<s;++j) if (patterns[j]==out) unique=false;
+      if (unique) patterns[s]=out;
+    }
+    if (style>=0 && !has(style)) style=Even;
+    checkTails();
+  }
+  void toggleRest(int i) {
+    if (!available.has(i)) return;
+    excluded^=StepMask::single(i);
+    capacity+=excluded.has(i) ? -1:1;
+    amount=capacity ? std::clamp(amount,1,capacity):0;
+    rebuild();
+  }
+  bool apply(PhraseRow* rows,int steps) const {
+    auto add=added();
+    if (!add || !soundCount || steps<limit) return false;
+    for (int i=start;i<end;i++)
+      if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]))) return false;
+    const auto& hit=sounds[sound];
+    for (int i=start;i<end;i++) if (add.has(i)) {
+      auto& row=rows[i];
+      row.note=hit.note;row.instrument=hit.instrument;row.setLevel(hit.level);
+      if (hit.slice>=0) row.fx[0]={fxSLI,uint8_t(hit.slice)};
+    }
+    return true;
+  }
+};
+} // namespace touch

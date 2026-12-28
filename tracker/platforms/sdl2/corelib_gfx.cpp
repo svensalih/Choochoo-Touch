@@ -2212,6 +2212,10 @@ static void drawTouchPanel() {
         grid=step>=0;
         header=touch::evolvePanel.action(r)==touch::EvolvePanel::StepsHead;
       }
+      if (expanded && full.mode==touch::Page::batch && touch::suggestMenu && r>=9 && r<=12) {
+        step=(r-9)*4+c;
+        grid=true;
+      }
       setColor(active ? touch::bright : step>=0 ? touch::beatColor(step) : header ? touch::background : grid ? ((r-first)%4==0 ? 0x30251a:stripe ? 0x20180e:0x19140d) : stripe ? 0x241c12 : touch::panel);
       bool white=expanded && full.tools==touch::Dock::piano && r==12 &&
         touch::slider(11,0)<0 && strlen(text)>=2 && text[0]>='A' && text[0]<='G';
@@ -2274,7 +2278,7 @@ static void drawTouchPanel() {
         }
         setColor(touch::line);
         SDL_Rect rail{box.x,box.y+box.h-5*gap,box.w,2*gap};
-        if (full.mode==touch::Page::batch && touch::evolveMenu) {
+        if (full.mode==touch::Page::batch && (touch::evolveMenu || touch::suggestMenu)) {
           const auto area=touch::waveArea(physicalW);
           rail.x=area.left;
           rail.w=area.width;
@@ -2282,7 +2286,7 @@ static void drawTouchPanel() {
         SDL_RenderFillRect(renderer,&rail);
         setColor(touch::bright);
         SDL_Rect handle{rail.x+(rail.w-6*gap)*level/255,rail.y-2*gap,6*gap,6*gap};
-        if (full.mode==touch::Page::batch && touch::evolveMenu)
+        if (full.mode==touch::Page::batch && (touch::evolveMenu || touch::suggestMenu))
           handle.x=rail.x+((rail.w-1)*level+127)/255-handle.w/2;
         SDL_RenderFillRect(renderer,&handle);
         if (volume) {

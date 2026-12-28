@@ -1,3 +1,30 @@
+<a id="suggest-43"></a>
+
+# AMBR 0.3.0 Preview 43 · Rytmförslag
+
+Packa upp **AMBR-0.3.0-Preview-43.zip** och öppna **AMBR-0.3.0-Preview-43.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj arbetsmapp i AMBR 0.3.0-preview43. Behåll Preview 42 och använd **Save As** för en egen kopia när du provar ett befintligt projekt.
+
+Testpaket `se.svensalih.choochootouch.touch030p43`, versionskod 128 och mål-API 36. Den lokala APK:n är signerad med en tillfällig testnyckel. Byggen med andra testnycklar kan inte installeras ovanpå samma paket. Säkerhetskopiera egna projekt och samplingar före en eventuell avinstallation.
+
+Kontrollera att `javac -version` visar JDK 17 och att både `java` och `javac` finns i PATH.
+
+Lokalt bygge med NDK 27.2.12479018, Android SDK 36, Build Tools 35.0.0, JDK 17 och SDL 2.32.10. Följ förberedelserna i [.github/workflows/android.yml](.github/workflows/android.yml). Sätt `ANDROID_HOME` till SDK-katalogen. Följande variant lägger tillfälliga objekt och paketering i RAM på Linux. Flytta den färdiga APK:n till beständig lagring före omstart.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d /dev/shm/ambr43.XXXXXXXX)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p43.apk" AMBR-0.3.0-Preview-43.apk
+zip -9 AMBR-0.3.0-Preview-43.zip AMBR-0.3.0-Preview-43.apk
+```
+
+Utan `AMBR_BUILD_DIR` använder skriptet den ordinarie katalogen `tracker/build`. Arbetsflödet kallar artefakten `AMBR-0.3.0-preview43-arm64`. Följande kontrollsummor gäller det lokala, testsignerade bygget.
+
+- APK SHA-256 `3a9b7bcde0f850dfed2a5cf56d34bbc3cf918d5822eb5595abfbc6466ddb371b`
+- ZIP SHA-256 `8e077b260396a62509aeda3d64e5d6731bbc7f9b3fdfa098be3eb63c271d5bf4`
+
 <a id="connect-live-42"></a>
 
 # AMBR 0.3.0 Preview 42 · Connect

@@ -1511,7 +1511,7 @@ static void publishPlaybackSnapshot() {
     if (accepted) { steps.published(chipnomadState->project); audioProjectDirty=0; }
     return;
   }
-  if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batch.rhythm()) {
+  if ((audioProjectDirty || touch::rhythmDirty) && touch::batchOpen && touch::batchPhrase>=0 && touch::batch.rhythm()) {
     int index=touch::batchPhrase;
     touch::RhythmPreview edit(chipnomadState->project,index,touch::batchTrack,
                               touch::batch,touch::originalBatch() ||

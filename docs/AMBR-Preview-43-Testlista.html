@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 43 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 43</span></header>
+<h1>Rytmförslag i Phrase</h1>
+<p><strong>Dra över radnumren → Autofill → Suggest rhythm.</strong> Autofill visas längst till vänster under Timing. Vill du markera hela frasen trycker du på All efter dragningen.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar. Börja gärna med 01–04.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen och öppna APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 42. Öppna Preview 43 och välj arbetsmapp. Börja med en ny låt eller använd <strong>Save As</strong> för en kopia.</p>
+<p>Lägg en kort hi-hat på steg <strong>01 och 05</strong> i en 16-stegsfras. Låt resten vara tomt. Använd samma instrument och volym på båda, utan Swing, Evolve eller Cycle. Lägg gärna en kick på ett annat spår. Kontrollera att Loop är på i Menu.</p>
+</details>
+<label><input type="checkbox"><span><b>01 · Hitta Autofill</b>Dra från 01 till 04 i vänsterkolumnen och släpp. Välj All och sedan Autofill. Tryck på Suggest rhythm.<span>Du ser Add 3 of 14. Ett * markerar dina slag. Ett + visar förslag.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Jämför i låten</b>Tryck på Play. Växla mellan Even, Push, Answer och Original. Låt varje val gå två varv.<span>Du hör övriga spår hela tiden. Original ger dina två slag igen. Ingen omstart behövs.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Känn igen rytmen</b>Med 01 och 05 som enda egna slag och tre tillägg, jämför + i rutnätet.<span>Even ger 08, 11, 14. Push ger 03, 08, 12. Answer ger 09, 13, 15.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Skydda en paus</b>Välj Even och tryck på +08. Dra sedan över Add. Byt förslag och tryck på Cancel.<span>X08 förblir tyst tills du frigör steget eller lämnar förslaget. Cancel lämnar bara dina två ursprungliga noter.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Apply och Undo</b>Öppna Suggest rhythm igen. Välj Answer och Apply. Välj Menu → Undo och därefter Menu → Redo.<span>Alla tre tillägg går att redigera som vanliga noter. De försvinner och kommer tillbaka tillsammans.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Chop och ljudval</b>Prova en fras med två olika chops. Tryck på ljudraden med > för att växla källa. Prova gärna ett högt chopnummer.<span>De nya slagen använder den visade källan. De tidigare noterna och deras egna effekter ligger kvar.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Långa ljud</b>Prova ett långt ljud på 01 och flera nya slag tätt efter det. Jämför med Original.<span>Tail risk varnar om ett nytt slag kan korta det skrivna ljudet. Kontrollera med örat. Beräkningen använder nominell längd.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Fler steg och delning</b>Markera en fras på 32 steg. Tryck på Next för att se nästa grupp. Prova även med Cycle 5 och en fras som återanvänds i Chain.<span>Med Cycle 5 används källraderna 01–05. Shared gäller hela frasen. För en egen variant, använd Make unique i Chain först.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Spara och öppna</b>Bekräfta ett förslag och spara en kopia med Save As. Öppna kopian igen och kontrollera även vanlig Autofill.<span>Samma noter finns i Phrase. Vanlig Autofill har kvar sina kolumnval och intervall.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Förslagen håller sig till det aktuella spåret. Vilken rytm vill du behålla när du hör den tillsammans med övriga instrument?</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview43.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

@@ -6884,3 +6884,115 @@ TEST_CASE("Accent in a WAV stem follows the same strong and weak steps as a save
   CHECK(stem(false)==stem(true));
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Suggest rhythm plays the next loop without restarting or changing another track") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0,false);hit(0,4,false);hit(1,2,false);hit(1,5,false);
+  auto& ph=p.phrases[0];
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  b.suggestion.begin(p,ph,b.mask,0);
+  begin();
+  CHECK(evolveOnsets(ticks(96)).size()==4);
+  for (int style:{0,1,2}) {
+    b.suggestion.style=style;
+    RhythmPreview draft(p,0,0,b);
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    auto audio=ticks(96,117);
+    auto a=evolveOnsets(audio);
+    auto repeat=evolveOnsets(ticks(96,250));
+    CHECK(a==repeat);
+    // T2 has an isolated attack at 06 and coincides with Push at 03.
+    // Count distinct times, then check both voices contribute to the mix.
+    std::vector<int> expected;
+    for (int i=0;i<16;++i)
+      if (draft.phrase.rows[i].note==48 || p.phrases[1].rows[i].note==48) expected.push_back(i);
+    REQUIRE(a.size()==expected.size());
+    for (size_t j=0;j<a.size();j++) CHECK(a[j]/1500==expected[j]);
+    auto peak=[&](int i){
+      auto it=audio.begin()+i*3000;
+      return *std::max_element(it,it+96);
+    };
+    REQUIRE(peak(5)>0);
+    CHECK(peak(2)/peak(5)==doctest::Approx(b.suggestion.added().has(2)?2.f:1.f).epsilon(.02));
+    CHECK(evolveFill::blank(ph.rows[7]));
+    CHECK(p.phrases[1].rows[2].note==48);
+  }
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(evolveOnsets(ticks(96)).size()==4);
+  RhythmPreview applied(p,0,0,b);
+  REQUIRE(chipnomadAuditionPhrase(s.get(),0,applied.phrase,&applied.groove));
+  auto preview=ticks(96,250);
+  b.apply(ph.rows,p.pitchTable.length,ph.steps());
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(ticks(96,250)==preview);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Suggest rhythm never fills FX, Evolve ranges, inherited notes or outside Cycle") {
+  auto& ph=p.phrases[0];
+  ph.length=128;ph.cycle=19;ph.continueCycle=true;
+  hit(0,0,false);hit(0,13,false);
+  ph.rows[1].fx[2]={fxPAN,0};
+  ph.rows[2].volume=0;ph.rows[3].instrument=0;
+  ph.rows[4].swing=50;ph.rows[5].timing=-1;
+  ph.rows[6].noteEQ.hz[0]=100;
+  ph.rows[7].dynamics.micros=100;
+  ph.rows[8].dynamics.rest=1;
+  ph.evolve.velocity=70;ph.evolve.select(9,true);ph.evolve.protect(9,true);
+  ph.evolve.fill.range=StepMask::single(10);
+  ph.rows[13].instrument=EMPTY_VALUE_8;
+  touch::Batch b;b.range(0,127);b.mask^=StepMask::single(15);
+  auto& plan=b.suggestion;
+  plan.begin(p,ph,b.mask,0);
+  CHECK(plan.capacity==4);
+  CHECK(plan.freeAt(14));CHECK(plan.freeAt(16));CHECK(plan.freeAt(17));CHECK(plan.freeAt(18));
+  plan.amount=4;plan.rebuild();
+  auto before=ph;
+  ph.rows[18].fx[0]={fxSPT,3};
+  CHECK_FALSE(plan.apply(ph.rows,128));
+  CHECK(evolveFill::blank(ph.rows[14]));
+  ph=before;
+  REQUIRE(plan.apply(ph.rows,128));
+  CHECK(ph.rows[18].note==48);
+  for (int i=0;i<128;i++) if (!plan.added().has(i))
+    CHECK(!std::memcmp(ph.rows+i,before.rows+i,sizeof(PhraseRow)));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Suggest rhythm handles every length, scarce space, empty grids and tail risk") {
+  auto& ph=p.phrases[0];
+  touch::Batch b;b.range(0,127);
+  auto& plan=b.suggestion;
+  for (int n=1;n<=128;++n) {
+    ph.length=n;
+    plan.begin(p,ph,b.mask,0);
+    REQUIRE(plan.capacity==n);
+    for (int amount:{1,(n+1)/2,n}) {
+      plan.amount=amount;plan.rebuild();
+      auto before=plan;
+      plan.rebuild();
+      for (int j=0;j<3;j++) if (plan.has(j)) {
+        auto m=plan.patterns[j];
+        CHECK(m==before.patterns[j]);
+        int count=0;
+        for (int i=0;i<128;i++) if (m.has(i)) { ++count;REQUIRE(i<n); }
+        CHECK(count==amount);
+        for (int k=0;k<j;k++) CHECK(m!=plan.patterns[k]);
+      }
+    }
+  }
+  ph.length=16;
+  hit(0,0,false);
+  auto& a=p.instruments[0].chip.sample;
+  a.sampleRate=1000;
+  plan.begin(p,ph,StepMask{3},0);
+  CHECK(plan.tailRisk);
+  plan.toggleRest(1);
+  CHECK_FALSE(plan.added());CHECK_FALSE(plan.tailRisk);
+  plan.toggleRest(1);
+  CHECK(plan.added().has(1));
+  a.sampleRate=8000;
+  plan.begin(p,ph,StepMask{3},0);
+  CHECK_FALSE(plan.tailRisk);
+}
+}
