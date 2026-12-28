@@ -642,9 +642,13 @@ bool focus(int r,int c) {
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
   if (v==Page::batch && suggestMenu) {
     const auto& s=batch.suggestion;
-    if (r>=4 && r<=6) return s.style==r-4 && s.has(r-4);
+    if (suggestView==SuggestView::pick)
+      return (r>=3 && r<3+referenceCount && referenceChoices[r-3].track==s.reference.track) ||
+             (r==14 && !c && selected(30));
+    if (r>=4 && r<=6) return s.style==suggestionStyle(r,c);
+
     if (r>=9 && r<=12) return s.added().has(suggestionRow(r,c));
-    return (r==7 && s.style<0) || (r==14 && !c && selected(30));
+    return (r==7 && !c && s.style<0) || (r==14 && !c && selected(30));
   }
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);

@@ -52,3 +52,17 @@ assert(!propose(65535,own,0,4,'between'));
 assert(!propose(own,own,0,4,'with'));
 assert(!propose(refs[0],own,0,4,'original'));
 console.log('Protected steps, limits and prefix stability: '+states+' checks OK');
+if (process.argv[2]) {
+  const layouts=require('node:fs').readFileSync(process.argv[2],'utf8').trim().split('\n');
+  assert.equal(layouts.length,cases);
+  const seen=new Set();
+  for(const entry of layouts) {
+    const [mask,between,withHits]=entry.split(' ').map(Number);
+    assert.equal(count(mask),4);
+    assert.equal(propose(mask,own,0,4,'between'),between);
+    assert.equal(propose(mask,own,0,4,'with'),withHits);
+    seen.add(mask);
+  }
+  assert.equal(seen.size,cases);
+  console.error('Preview 44 verified against 1820 Between and 1820 With study placements');
+}

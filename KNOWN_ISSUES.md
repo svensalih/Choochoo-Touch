@@ -1,3 +1,9 @@
+## Preview 44 · Referensspår
+
+- Between och With utgår från skrivna steg under den valda frasens första genomspelning från aktuell Song-rad. Uppspelning startad på annan rad, nästa varv med Continue, ändrad hastighet, Swing, Drift, Evolve, Tables, mute och effekter kan ge en annan hörbar relation. En not på samma steg behöver inte börja i samma millisekund.
+- Om en källrad träffar både slag och lucka inom frasen kan inget entydigt förslag ges för den raden. Redan skrivna slag och skyddade pauser begränsar antalet tillägg. Ett spår som använder målfrasen kan inte vara referens. Kontrollera delning med Make unique.
+- Separat testsignatur. Kontrollera svarstid vid spårval, läsbarhet och hörbar effekt med egna samplingar på fysisk telefon. Preview 43:s begränsningar om Tail risk och nya, ännu oskapade fraser gäller också.
+
 ## Preview 43 · Rytmförslag
 
 - Jämförelse med Play kräver en redan skapad fras. En tom plats i Chain kan fyllas med Apply. En delad fras påverkar samtliga referenser. Använd Make unique i Chain för en lokal variant.

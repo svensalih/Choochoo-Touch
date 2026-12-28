@@ -1,3 +1,30 @@
+<a id="reference-44"></a>
+
+# AMBR 0.3.0 Preview 44 · Between och With
+
+Packa upp **AMBR-0.3.0-Preview-44.zip** och öppna **AMBR-0.3.0-Preview-44.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj arbetsmapp i AMBR 0.3.0-preview44. Behåll Preview 43 och använd **Save As** för en egen kopia när du provar ett befintligt projekt.
+
+Testpaket `se.svensalih.choochootouch.touch030p44`, versionskod 129 och mål-API 36. Den lokala APK:n är signerad med en tillfällig testnyckel. Byggen med andra testnycklar kan inte installeras ovanpå samma paket. Säkerhetskopiera egna projekt och samplingar före en eventuell avinstallation.
+
+Kontrollera att `javac -version` visar JDK 17 och att både `java` och `javac` finns i PATH.
+
+Lokalt bygge med NDK 27.2.12479018, Android SDK 36, Build Tools 35.0.0, JDK 17 och SDL 2.32.10. Följ förberedelserna i [.github/workflows/android.yml](.github/workflows/android.yml). Sätt `ANDROID_HOME` till SDK-katalogen. Följande variant lägger tillfälliga objekt och paketering i RAM på Linux. Flytta den färdiga APK:n till beständig lagring före omstart.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d /dev/shm/ambr44.XXXXXXXX)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p44.apk" AMBR-0.3.0-Preview-44.apk
+zip -9 AMBR-0.3.0-Preview-44.zip AMBR-0.3.0-Preview-44.apk
+```
+
+Utan `AMBR_BUILD_DIR` använder skriptet den ordinarie katalogen `tracker/build`. Arbetsflödet kallar artefakten `AMBR-0.3.0-preview44-arm64`. Följande kontrollsummor gäller det lokala, testsignerade bygget.
+
+- APK SHA-256 `a6d64557d863244ec0d47e84eab682ba80559b78e44c2380294bf01aaedfb04b`
+- ZIP SHA-256 `c6b02288359b15d420b76c64f3184392bf428c272fc6bf8e06e91e65ffd7cf25`
+
 <a id="suggest-43"></a>
 
 # AMBR 0.3.0 Preview 43 · Rytmförslag

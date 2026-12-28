@@ -1176,6 +1176,23 @@ void readPhraseRowDirect(PlaybackState* state, int trackIdx, PhraseRow* phraseRo
   }
 }
 
+// Shared by timing lookahead and the editor's read-only scan of written steps.
+// Called only at a natural boundary, without a queued jump or range loop.
+bool playbackNextChainPosition(Project* p,int index,PlaybackMode mode,bool loop,int& song,int& chain) {
+  ++chain;
+  if (chain<playbackResolveLengthAt(p,song,index) &&
+      playbackResolvePhraseAt(p,song,index,chain)!=EMPTY_VALUE_16) return true;
+  chain=0;
+  if (mode!=PlaybackMode::song) return loop || mode==PlaybackMode::live;
+  if (song+1<PROJECT_MAX_LENGTH && p->song[song+1][index]!=EMPTY_VALUE_16) {
+    ++song;
+    return true;
+  }
+  if (!loop) return false;
+  while (song>0 && p->song[song-1][index]!=EMPTY_VALUE_16) --song;
+  return true;
+}
+
 // Only move musical note rows. Structural commands and DEL keep their own clock.
 // Predict the unqueued boundary without advancing transport or restarting LFOs.
 static bool advanceTimingPosition(Project* p, int index, const PlaybackTrackState& t,
@@ -1189,18 +1206,7 @@ static bool advanceTimingPosition(Project* p, int index, const PlaybackTrackStat
     chain=t.queue.chainRow;
     return t.loop;
   }
-  ++chain;
-  if (chain<playbackResolveLengthAt(p,song,index) &&
-      playbackResolvePhraseAt(p,song,index,chain)!=EMPTY_VALUE_16) return true;
-  chain=0;
-  if (t.mode!=PlaybackMode::song) return t.loop || t.mode==PlaybackMode::live;
-  if (song+1<PROJECT_MAX_LENGTH && p->song[song+1][index]!=EMPTY_VALUE_16) {
-    ++song;
-    return true;
-  }
-  if (!t.loop) return false;
-  while (song>0 && p->song[song-1][index]!=EMPTY_VALUE_16) --song;
-  return true;
+  return playbackNextChainPosition(p,index,t.mode,t.loop,song,chain);
 }
 
 static bool nextTimingPosition(Project* p,int index,const PlaybackTrackState& t,

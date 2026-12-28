@@ -161,6 +161,8 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
+enum class SuggestView { local, pick, linked };
+inline SuggestView suggestView=SuggestView::local;
 inline bool suggestMenu=false,humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
 // Stable control IDs used by the batch editor. Only the screen rows move.
 // Drawing, hit testing and gestures share this SDL-thread snapshot.
@@ -384,7 +386,12 @@ struct Surface {
     if (mode==Page::sampler && (!chopOpen || trimOpen) && r>=12)
       return r==12 ? 1:trimOpen ? 2:3;
     if (mode==Page::sampler && chopOpen && r==14) return 3;
-    if (mode==Page::batch && suggestMenu) return r==14 ? 3:r>=9 && r<=12 ? 4:1;
+    if (mode==Page::batch && suggestMenu) {
+      if (r==14) return 3;
+      if (suggestView==SuggestView::pick) return 1;
+      if (r==4 && suggestView==SuggestView::linked) return 3;
+      return r==7 ? 2:r>=9 && r<=12 ? 4:1;
+    }
     if (mode==Page::batch && evolveMenu) return evolvePanel.columns(r);
     if (mode==Page::batch && driftMenu) {
       if (r==1) return 2;
@@ -468,6 +475,7 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
+    if (mode==Page::batch && suggestMenu) return width*c/columnsAt(r);
     if (mode==Page::batch && evolveMenu) {
       const int id=evolvePanel.action(r);
       if (id==EvolvePanel::Progress && evolvePanel.stepsLink && c==1) return width*7/10;

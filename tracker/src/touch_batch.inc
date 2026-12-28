@@ -305,8 +305,11 @@ static int driftReference(int end) {
   return playbackDriftSpan(&chipnomadState->project,*pSongRow,batchTrack,*pChainRow,end);
 }
 static RhythmControl rhythmControl(int r) {
-  if (suggestMenu && r==3 && batch.suggestion.capacity>1)
-    return {&batch.suggestion.amount,1,batch.suggestion.capacity};
+  if (suggestMenu) {
+    if (suggestView!=SuggestView::pick && r==3 && batch.suggestion.capacity>1)
+      return {&batch.suggestion.amount,1,batch.suggestion.capacity};
+    return {};
+  }
   if (evolveMenu) {
     // Existing settings can temporarily be outside Cycle or incompatible
     // with an edited sample. Keep them editable down to zero on release.
@@ -1129,7 +1132,14 @@ static bool adjustEvolve(int physical,int startX,int x,int w,int h,bool finish,b
 static void batchTap(int r,int c) {
   if (!validBatch() || (!r && !eqMenu && !suggestMenu) || (r==14 && c==2)) { cancelBatch(); return; }
   if (suggestMenu && r<13) { suggestionTap(r,c);return; }
-  if (suggestMenu && r==13 && originalBatch()) return;
+  if (suggestMenu && r==13) {
+    if (suggestView==SuggestView::pick || originalBatch()) return;
+    if (!sameSuggestionSource()) {
+      cancelBatch();
+      screenMessage(MESSAGE_TIME,"Track changed. Try again");
+      return;
+    }
+  }
   if (batch.op==BatchOp::fill && r==10 && c==1) { openSuggestions();return; }
   if (r!=13) confirmGrooveStop=false;
   if (r==14) { stopBeatPreview(); transport(c); return; }

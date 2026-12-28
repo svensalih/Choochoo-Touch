@@ -1,3 +1,9 @@
+## 0.3.0 Preview 44 · Between och With
+
+- Välj **Use track** i Phrase → Autofill → Suggest rhythm för att använda ett annat spårs skrivna rytm. **Between** fyller luckor och **With** förstärker befintliga slag på referensspåret med valt ljud på målspåret.
+- **Add** anger önskat antal. **Fits** visar hur många som ryms. Skydda en paus med X, jämför med Original och bekräfta med Apply. En Undo ångrar tillägget. Even, Push, Answer och manuell Autofill finns kvar.
+- Olika fraslängder och Cycle räknas från vald Song-rad. Rader med motstridiga träffar hoppas över. Inga nya projektfält. [Guide](docs/AMBR_AUTOFILL.md)
+
 ## Förstudie inför Preview 44 · Between och With
 
 - Fristående jämförelse med två egna ljud, redigerbara spår, skyddade pauser och valbart antal nya slag. [Förstudien](docs/AMBR_AUTOFILL_REFERENCE_STUDY.md) dokumenterar resultat och begränsningar. Preview 43 och projektformatet är oförändrade.

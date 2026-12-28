@@ -1,3 +1,16 @@
+<a id="reference-44"></a>
+
+# Preview 44 · Between och With
+
+[Testlista för telefon](docs/AMBR-Preview-44-Testlista.html) · [Guide](docs/AMBR_AUTOFILL.md) · [Bygge](BUILD.md#reference-44)
+
+- **1 873 av 1 873 testfall godkända** på Linux med 144 114 226 kontroller. Hela `make -C tracker -f Makefile.test -j4 all` kördes med samma flaggor som för Preview 43. Stretch och Beads klarade separata livslängdsprov.
+- Filtret `--test-case="Suggest rhythm*,Reference rhythm*"` gav 16 godkända fall med 31 873 kontroller. Där ingår nio nya fall för spårval, samtidiga anslag, luckor, ärvda parametrar, avbruten referens, gemensam fras, Cycle, andra Song-rader, högsta steget, ogiltiga ändringar och sammanhållen Undo/Redo. I det renderade tvåspårsprovet växlade Between, With och Original utan omstart. Topparna vid de fyra gemensamma anslagen fördubblades med With. Det bekräftade resultatet matchade förhandslyssningens PCM.
+- `bash tools/ambr_groove/reference/run.sh` jämför nu även den faktiska appberäkningen med förstudien på varje steg. Godkänt för 1 820 referenser i vardera läget och 16 384 par av fraslängder med 16 avlästa steg per par. Även tidigare `bash tools/ambr_groove/run.sh` godkänt.
+- Åtta lokala kontroller via `scripts/test-touch-input.sh` och fyra Java-prov för ProjectReplace, WavTap, AudioImport och AudioExtract godkända. Bygge för arm64-v8a, Android 8+, API 36, paketnamn, version, startaktivitet, nya menytexter, APK-signatur v2/v3 och `zipalign -c -P 16 4` verifierade. ZIP-arkivet klarade integritetsprov och uppackad APK var byteidentisk med bygget.
+- Testlistan provades offline i Chromium på 320, 360, 390 och 430 CSS-pixlar. Alla nio rutor, anteckningar, omladdning och sidbredd godkända.
+- Ingen Androidemulator eller fysisk telefon har använts. Testa installation, verkliga pekgester, uppspelning, projektkopia och musikalisk nytta med egna ljud.
+
 <a id="autofill-reference"></a>
 
 ## Inför Preview 44 · Fristående försök med referensspår

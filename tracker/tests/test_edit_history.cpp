@@ -1520,3 +1520,34 @@ TEST_CASE_FIXTURE(HistoryFixture,"Suggest rhythm ordinary steps undo and redo to
   REQUIRE(editHistoryRedo());
   CHECK(ph.rows[64].instrument==0);CHECK(ph.rows[127].instrument==0);
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Reference rhythm undoes and redoes a complete linked choice without editing its source") {
+  auto& p=project();
+  p.viewMode=ViewMode::classic;p.tracksCount=2;engine(0,InstrumentType::AY1);
+  for(auto& row:p.song) for(auto& id:row) id=EMPTY_VALUE_16;
+  for (int t=0;t<2;t++) {
+    p.song[0][t]=t;
+    chainClear(&p.chains[t]);p.chains[t].rows[0].phrase=t;
+    phraseClear(&p.phrases[t]);p.phrases[t].length=128;
+  }
+  auto& ph=p.phrases[0];
+  for(int i:{64,127}) touch::writeNote(p.phrases[1].rows[i],48,0);
+  auto before=ph;auto source=p.phrases[1];
+  touch::RhythmSuggestions s;
+  auto mask=StepMask::single(64);mask|=StepMask::single(127);
+  s.begin(p,ph,mask,0);
+  touch::RhythmReference ref;
+  ref.scan(p,0,0,0,0,1,true);s.setReference(ref);
+  REQUIRE(s.style==touch::RhythmSuggestions::With);
+  {
+    EditHistoryScope edit("Phrase selection");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    REQUIRE(s.apply(ph.rows,128));
+  }
+  REQUIRE(editHistoryUndo());
+  CHECK(!std::memcmp(ph.rows,before.rows,sizeof(before.rows)));
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  for(int i:{64,127}) CHECK(ph.rows[i].instrument==0);
+  CHECK(!std::memcmp(p.phrases[1].rows,source.rows,sizeof(source.rows)));
+}

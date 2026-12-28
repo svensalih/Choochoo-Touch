@@ -1,12 +1,12 @@
 #pragma once
-#include "touch_note.h"
+#include "touch_reference.h"
 #include "phrase_evolve.h"
 
 namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
 // the original selection. No random decisions, pointers or work in playback.
 struct RhythmSuggestions {
-  enum Style { Even, Push, Answer, Total };
+  enum Style { Even, Push, Answer, Between, With, Total };
   struct Sound {
     int note=-1,instrument=-1,level=100,slice=-1;
     bool operator==(const Sound& b) const {
@@ -17,21 +17,35 @@ struct RhythmSuggestions {
   int soundCount=0,sound=0;
   int start=0,end=0,limit=0,capacity=0,amount=0,style=Even;
   StepMask written,available,excluded,patterns[Total];
+  RhythmReference reference;
+  bool linked() const { return reference.state==RhythmReference::Ready; }
+  bool relative() const { return style==Between || style==With; }
+  int addedCount() const {
+    const auto mask=added();
+    int n=0;
+    for (int i=start;i<end;++i) n+=mask.has(i);
+    return n;
+  }
+  void setReference(const RhythmReference& ref) {
+    reference=ref;
+    // Keep an explicit choice across track changes. Never substitute an
+    // unrelated rhythm when the selected relationship has no legal steps.
+    if (!linked() && relative()) style=-1;
+    rebuild();
+    if (linked() && !relative()) {
+      style=has(Between) || !has(With) ? Between:With;
+      checkTails();
+    }
+  }
 
   void remember(Sound v) {
     for (int i=0;i<soundCount;i++) if (sounds[i]==v) return;
     if (soundCount<=PHRASE_STEPS) sounds[soundCount++]=v;
   }
-  static bool playable(const Project& p,int id) {
-    if (id<0 || id>=PROJECT_MAX_INSTRUMENTS || !p.pitchTable.length) return false;
-    const auto& inst=p.instruments[id];
-    return inst.type!=InstrumentType::none && (inst.type!=InstrumentType::Sample ||
-      (inst.chip.sample.data && inst.chip.sample.frameCount));
-  }
   // An explicit Slice command can address a chop above the pitch table.
   // Never clone a source row's timing, automation, EQ, cut, or effects.
   void capture(const Project& p,const PhraseRow& row) {
-    if (!playable(p,row.instrument) || !row.volume || row.volume>PHRASE_VOLUME_MAX ||
+    if (!RhythmReference::playable(p,row.instrument) || !row.volume || row.volume>PHRASE_VOLUME_MAX ||
         row.dynamics.cut.valid() || row.dynamics.held.valid()) return;
     Sound v{row.note,row.instrument,row.volume};
     for (auto fx:row.fx) if (fx.command==fxSLI) {
@@ -78,7 +92,7 @@ struct RhythmSuggestions {
         inherited=r.instrument==EMPTY_VALUE_8 || r.volume==EMPTY_VALUE_16;
       if (r.note!=EMPTY_VALUE_8 && !r.dynamics.rest) {
         tails[i]=1;
-        if (r.note<p.pitchTable.length && playable(p,r.instrument)) {
+        if (r.note<p.pitchTable.length && RhythmReference::playable(p,r.instrument)) {
           const auto& inst=p.instruments[r.instrument];
           if (inst.type==InstrumentType::Sample && inst.chip.sample.sampleRate) {
             const auto& sample=inst.chip.sample;
@@ -101,7 +115,7 @@ struct RhythmSuggestions {
     }
     int own=0;
     for (int i=start;i<end;++i) if (written.has(i)) { ++own;capture(p,ph.rows[i]); }
-    if (playable(p,current)) {
+    if (RhythmReference::playable(p,current)) {
       const auto& inst=p.instruments[current];
       const bool sliced=inst.type==InstrumentType::Sample && sampleActsAsSliced(&inst.chip.sample);
       remember({sliced ? 0:sampleRoot(p.pitchTable),current,100});
@@ -138,7 +152,7 @@ struct RhythmSuggestions {
     int hits=amount;
     for (int i=start;i<end;++i) hits+=written.has(i);
     const auto target=evenTarget(hits);
-    for (int s=0;s<Total;s++) {
+    for (int s=0;s<(linked() ? Total:Between);s++) {
       int distance[PHRASE_STEPS]{};
       for (int i=start;i<end;++i) distance[i]=n;
       auto occupy=[&](int pos) {
@@ -154,7 +168,15 @@ struct RhythmSuggestions {
         for (int i=start;i<end;++i) {
           if (!freeAt(i) || out.has(i)) continue;
           int score=distance[i]*4;
-          if (s==Even) {
+          if (s==Between || s==With) {
+            if (!reference.allows(i,s==With)) continue;
+            // Keep the experiment's gap, motif, pulse priority. An odd
+            // span has no exact opposite, so omit the half-span bonus.
+            const int opposite=start+(i-start+n/2)%n;
+            const bool mirror=n%2==0 && (written.has(opposite) || out.has(opposite));
+            constexpr int weights[2][4]={{1,0,3,2},{3,0,1,0}};
+            score=8*distance[i]+4*mirror+weights[s==With][i%4];
+          } else if (s==Even) {
             if (target.has(i)) score+=1024;
           } else if (s==Push) {
             // Prefer a sixteenth leading into a rest on the beat, then
@@ -177,10 +199,12 @@ struct RhythmSuggestions {
         out|=StepMask::single(pick);occupy(pick);
       }
       bool unique=true;
-      for (int j=0;j<s;++j) if (patterns[j]==out) unique=false;
+      // Between and With name constraints that must stay selectable even
+      // when a particular density happens to match an independent pattern.
+      if (s<Between) for (int j=0;j<s;++j) if (patterns[j]==out) unique=false;
       if (unique) patterns[s]=out;
     }
-    if (style>=0 && !has(style)) style=Even;
+    if (style>=0 && !relative() && !has(style)) style=Even;
     checkTails();
   }
   void toggleRest(int i) {
@@ -194,7 +218,8 @@ struct RhythmSuggestions {
     auto add=added();
     if (!add || !soundCount || steps<limit) return false;
     for (int i=start;i<end;i++)
-      if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]))) return false;
+      if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]) ||
+          (relative() && !reference.allows(i,style==With)))) return false;
     const auto& hit=sounds[sound];
     for (int i=start;i<end;i++) if (add.has(i)) {
       auto& row=rows[i];

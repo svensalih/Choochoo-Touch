@@ -27,6 +27,7 @@ static int cInstrument=0;
 static uint64_t revision=0;
 static uint64_t editHistoryRevision() { return revision; }
 static Dock tools;
+static bool loop=true;
 static int touchPhraseIndex() { return 0; }
 static int touchPhraseRow() { return step; }
 static int touchFXInstrument(int) { return 0; }
@@ -3754,6 +3755,106 @@ TEST_CASE_FIXTURE(ExistingEditor,"Suggest rhythm preserves chop 128, touch geome
   CHECK(hear().phrase.rows[126].fx[0].command==FX_ID_EMPTY);
   batchTap(8,0);CHECK(suggestionPage==0);
   batchTap(14,2);CHECK(commits==0);
+}
+}
+}
+
+namespace touch::rhythm_test {
+namespace {
+struct ReferenceEditor:ExistingEditor {
+  ReferenceEditor() {
+    p.viewMode=ViewMode::classic;p.tracksCount=3;
+    for (auto& row:p.song) for (auto& id:row) id=EMPTY_VALUE_16;
+    for (int t=0;t<3;t++) {
+      p.song[0][t]=t;chainClear(&p.chains[t]);
+      p.chains[t].rows[0].phrase=t;
+      phraseClear(&p.phrases[t]);
+    }
+    auto note=[&](int t,int i){ writeNote(p.phrases[t].rows[i],48,0); };
+    for(int i:{2,10}) note(0,i);
+    for(int i:{0,6,8,11}) note(1,i);
+    note(2,7);
+    std::strcpy(p.trackNames[1],"Kick");
+    batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(10,1);
+    REQUIRE(suggestMenu);
+    rhythmControl(3).set(4);
+  }
+  void geometry() {
+    for(int w:{320,360,540}) {
+      Surface panel{w,720,Page::batch};
+      for(int r=0;r<15;r++) for(int c=0;c<panel.columnsAt(r);c++) {
+        const auto box=panel.bounds(r,c);
+        CHECK(box.right-box.left>=48);
+        CHECK(panel.hit((box.left+box.right)/2,(box.top+box.bottom)/2)==100+8*r+c);
+      }
+    }
+  }
+};
+TEST_CASE_FIXTURE(ReferenceEditor,"Reference rhythm touch selector handles pauses, original and a single Apply") {
+  geometry();
+  auto before=ph;
+  auto source=p.phrases[1];
+  CHECK(std::string(batchText(7,1))=="Use track >");
+  batchTap(7,1);
+  REQUIRE(referenceCount==2);geometry();
+  CHECK(std::string(batchText(3,0))=="T2  Kick");
+  CHECK_FALSE(rhythmControl(3).field);
+  batchTap(13,0);CHECK(commits==0); // inert while choosing
+  batchTap(3,0);geometry();
+  auto& s=batch.suggestion;
+  REQUIRE(s.linked());
+  CHECK(s.style==RhythmSuggestions::Between);
+  CHECK(s.added()==StepMask(0x5090));
+  CHECK(std::string(batchText(7,1))=="T2 Kick >");
+  CHECK(std::string(batchText(9,0))==" 01|");
+  batchTap(6,0);
+  CHECK(s.added()==StepMask(0x941));
+  CHECK(std::string(batchText(9,0))=="+01|");
+  batchTap(9,0);
+  CHECK(s.amount==4);CHECK(s.addedCount()==3);
+  CHECK(std::string(batchText(13,0))=="Apply +3");
+  CHECK(std::string(batchText(9,0))=="X01|");
+  batchTap(5,0);
+  CHECK(s.addedCount()==4);
+  batchTap(7,0);auto original=hear();
+  CHECK(!std::memcmp(original.phrase.rows,before.rows,sizeof(before.rows)));
+  batchTap(13,0);CHECK(commits==0);
+  batchTap(6,0);
+  auto draft=hear();
+  CHECK(!std::memcmp(ph.rows,before.rows,sizeof(before.rows)));
+  batchTap(13,0);CHECK(commits==1);
+  CHECK(!std::memcmp(ph.rows,draft.phrase.rows,sizeof(ph.rows)));
+  CHECK(!std::memcmp(p.phrases[1].rows,source.rows,sizeof(source.rows)));
+}
+TEST_CASE_FIXTURE(ReferenceEditor,"Reference rhythm changing tracks never substitutes a pattern for a missing hit") {
+  auto before=ph;
+  batchTap(7,1);batchTap(3,0);batchTap(6,0);
+  batchTap(7,1);batchTap(4,0);
+  auto& s=batch.suggestion;
+  CHECK(s.style==RhythmSuggestions::With);
+  CHECK(s.added()==StepMask(128));
+  batchTap(10,3);CHECK_FALSE(s.added());
+  CHECK(std::string(batchText(13,0))=="No free hits");
+  batchTap(13,0);CHECK(commits==0);CHECK(batchOpen);
+  batchTap(10,3);CHECK(s.added()==StepMask(128));
+  for (int i=0;i<3;i++) if (s.has(i)) {
+    batchTap(4,i);CHECK(s.style==i);
+  }
+  batchTap(6,0);batchTap(7,1);batchTap(0,0);
+  CHECK(s.added()==StepMask(128));
+  batchTap(7,1);batchTap(12,0);
+  CHECK_FALSE(s.linked());CHECK(originalBatch());
+  batchTap(14,2);CHECK(commits==0);CHECK_FALSE(batchOpen);
+  CHECK(!std::memcmp(ph.rows,before.rows,sizeof(ph.rows)));
+}
+TEST_CASE_FIXTURE(ReferenceEditor,"Reference rhythm checks a changed source again before Apply") {
+  batchTap(7,1);batchTap(3,0);batchTap(6,0);
+  auto before=ph;auto draft=hear();
+  CHECK(draft.phrase.rows[0].note==48);
+  p.phrases[1].rows[0]=p.phrases[1].rows[1];
+  batchTap(13,0);
+  CHECK(commits==0);CHECK_FALSE(batchOpen);
+  CHECK(!std::memcmp(ph.rows,before.rows,sizeof(ph.rows)));
 }
 }
 }

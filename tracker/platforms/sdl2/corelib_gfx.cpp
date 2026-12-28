@@ -2212,7 +2212,8 @@ static void drawTouchPanel() {
         grid=step>=0;
         header=touch::evolvePanel.action(r)==touch::EvolvePanel::StepsHead;
       }
-      if (expanded && full.mode==touch::Page::batch && touch::suggestMenu && r>=9 && r<=12) {
+      if (expanded && full.mode==touch::Page::batch && touch::suggestMenu &&
+          touch::suggestView!=touch::SuggestView::pick && r>=9 && r<=12) {
         step=(r-9)*4+c;
         grid=true;
       }

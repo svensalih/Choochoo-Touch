@@ -1,6 +1,7 @@
 // Experiment only. Reuse the transport's look-ahead and Cycle helpers in a
 // standalone host test. One grid step per track, no timing FX or loop ranges.
 #include "playback.cpp"
+#include "touch_suggest.h"
 
 #include <cassert>
 #include <memory>
@@ -41,7 +42,7 @@ static void configure(Project& p,int a,int b,int period=0,bool carry=false) {
   }
 }
 
-int main() {
+int main(int argc,char** argv) {
   auto heap=std::make_unique<Project>();
   auto& p=*heap;
   for (auto mode:{ViewMode::classic,ViewMode::simplified}) {
@@ -74,13 +75,43 @@ int main() {
            mode==ViewMode::classic ? "Chains":"Patterns");
   }
   configure(p,16,16);
+  // Measure the app projection as well as the raw transport. A hit every
+  // third step makes an accidental phase reset visible in the mask.
+  p.pitchTable.length=96;p.pitchTable.octaveSize=12;
+  p.instruments[0].type=InstrumentType::AY1;
+  for(int i=0;i<128;i+=3) touch::writeNote(p.phrases[0].rows[i],48,0);
   int cases=0,misses=0;
   for(int x=1;x<=128;x++)for(int y=1;y<=128;y++) {
     p.phrases[0].length=x;p.phrases[1].length=y;
     Cursor a(p,0),b(p,1);
     for(int i=0;i<y;i++) { assert(a.next());assert(b.next()); }
     assert(b.id()==2 && b.step()==0 && a.step()==y%x);
+    touch::RhythmReference map;
+    map.scan(p,0,1,1,2,0,true);
+    for(int i=0;i<16;++i) {
+      bool hit=((y+i)%x)%3==0;
+      assert(map.allows(i,true)==hit);
+      assert(map.allows(i,false)!=hit);
+    }
     ++cases;misses+=a.step()!=0;
   }
   printf("Reference start row would be wrong in %d/%d length pairs if reset at target boundary\n",misses,cases);
+
+  if (argc<2) return 0;
+  auto output=std::fopen(argv[1],"w");
+  assert(output);
+  touch::RhythmSuggestions plan;
+  auto& ph=p.phrases[2];
+  for(int i:{2,10}) touch::writeNote(ph.rows[i],48,0);
+  plan.begin(p,ph,StepMask{65535},0);plan.amount=4;
+  touch::RhythmReference ref;
+  ref.state=touch::RhythmReference::Ready;ref.track=0;
+  for(unsigned mask=1;mask<65536;mask++) {
+    if (__builtin_popcount(mask)!=4) continue;
+    ref.hits=mask;ref.gaps=65535^mask;
+    plan.setReference(ref);
+    fprintf(output,"%u %u %u\n",mask,(unsigned)plan.patterns[plan.Between].bits[0],
+            (unsigned)plan.patterns[plan.With].bits[0]);
+  }
+  std::fclose(output);
 }

@@ -1,3 +1,30 @@
+# Preview 44 · Låt ett annat spår styra placeringen
+
+En kick ligger på T1. Du vill höra två varianter av en hi-hat på T2. I den ena fyller hi-haten luckorna i kicken. I den andra förstärker den kicken.
+
+1. Använd två olika fraser på samma rad i Song. Sätt kick på 01, 07, 09 och 12 på T1 och hi-hat på 03 och 11 på T2. Börja med 16 steg utan Cycle.
+2. Öppna **Phrase** på T2. Dra över några **radnummer** längst till vänster. Släpp och välj **All → Autofill → Suggest rhythm**.
+3. Dra på **Add** till 4. Tryck på **Use track** bredvid Original och välj **T1**. I listan syns spårets namn eller instrumentets namn om ett sådant finns.
+4. Tryck på **Play**. Växla mellan **Between T1**, **With T1** och **Original** medan låten spelar.
+
+| Val | Nya hi-hats | Varför |
+| --- | --- | --- |
+| Between T1 | 05, 08, 13, 15 | Alla fyra ligger mellan kickarna. |
+| With T1 | 01, 07, 09, 12 | Alla fyra ligger på samma steg som kickarna. |
+| Original | Inga | Du hör dina två egna hi-hats igen. |
+
+**Prova en paus.** Tryck på +07 i With. **Add 4** är önskemålet och **Fits 3** visar hur många tillägg som ryms. X håller steget fritt. Tryck på X igen för att frigöra steget. Om inga steg passar visas No free hits eller No free gaps och inga tillägg kan bekräftas.
+
+**Läs rutnätet.** Före siffran betyder `*` ett eget slag och `+` ett förslag. Efter siffran markerar ett lodrätt streck ett skrivet slag på referensen. `~` betyder att samma källrad både träffar och missar under frasen med Cycle. `?` markerar en osäker eller skyddad plats. De två sista hoppas över av Between och With.
+
+**Välj om.** Tryck på spårnamnet bredvid Original och välj ett annat spår eller No reference. Even, Push och Answer finns kvar även när du jämför med ett annat spår. Apply skriver vanliga noter på T2. Ändrar du senare kicken ligger hi-haten kvar. Använd Menu → Undo för att ångra tilläggen tillsammans.
+
+**Om T1 saknas** behöver det finnas ett användbart skrivet slag under samma tidsavsnitt. T1 och T2 behöver olika fraser. Om en fras är delad kan du välja Make unique i Chain först. Hastighetskommandon och hopp kan göra spårets placering osäker.
+
+**Hur långt gäller jämförelsen?** Den utgår från första genomspelningen av den valda frasen efter Play från aktuell Song-rad. En kortare fras kan börja om mitt i en annan. Placeringen bygger på skrivna steg. Swing, Drift och Evolve kan påverka vad som sedan hörs. Nya varv kan få en annan fas.
+
+[Öppna testlistan för Preview 44](AMBR-Preview-44-Testlista.html)
+
 # AMBR Preview 43 · Hitta en rytm i Phrase
 
 Du har redan lagt två slag och vill höra vad som skulle kunna passa i mellanrummen. **Suggest rhythm** i Autofill föreslår upp till tre sätt att placera fler slag. Du kan lyssna på förslagen medan övriga spår spelar.

@@ -6996,3 +6996,161 @@ TEST_CASE_FIXTURE(EvolveRig,"Suggest rhythm handles every length, scarce space, 
   CHECK_FALSE(plan.tailRisk);
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm aligns different chain lengths from Song Play and stops at silence") {
+  using namespace touch;
+  p.phrases[0].length=8;
+  p.chains[0].rows[1].phrase=2;
+  phraseClear(&p.phrases[2]);
+  p.phrases[2].length=16;
+  hit(1,0,false);hit(1,10,false);
+  RhythmReference map;
+  map.scan(p,0,0,1,2,1,true);
+  REQUIRE(map.state==RhythmReference::Ready);
+  CHECK(map.hits==StepMask(0x104)); // step 11, then 01 of the repeated reference
+  CHECK(map.allows(2,true));
+  CHECK(map.allows(7,false));
+  map.scan(p,0,0,1,2,1,false);
+  CHECK(map.hits==StepMask(4));
+  for (int i=8;i<16;++i) {
+    CHECK_FALSE(map.allows(i,true));CHECK_FALSE(map.allows(i,false));
+  }
+  chainClear(&p.chains[4]);p.chains[4].rows[0].phrase=4;
+  phraseClear(&p.phrases[4]); hit(4,3,false);p.song[1][1]=4;
+  map.scan(p,0,0,1,2,1,false);
+  CHECK(map.hits==StepMask(0x804));
+  for (int t:{0,1,4}) {
+    auto& pat=p.patterns[t];pat.length=t ? 1:2;
+    for (int i=0;i<pat.length;i++) pat.bars[i].phrase=p.chains[t].rows[i].phrase;
+  }
+  p.viewMode=ViewMode::simplified;
+  map.scan(p,0,0,1,2,1,false);
+  CHECK(map.hits==StepMask(0x804));
+  p.patterns[0].length=1;
+  map.scan(p,0,0,1,2,1,true);
+  CHECK(map.state==RhythmReference::Irregular);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm handles Cycle Continue, mixed steps and 128 step phrases") {
+  using namespace touch;
+  auto& ph=p.phrases[0];
+  ph.cycle=5;ph.continueCycle=true;
+  p.chains[0].rows[1].phrase=0;
+  hit(1,0,false);hit(1,5,false);hit(1,10,false);hit(1,15,false);
+  RhythmReference map;
+  map.scan(p,0,0,1,0,1,true);
+  CHECK(map.hits==StepMask(2)); // Carry the 16th step across the boundary
+  CHECK(map.allows(1,true));
+  ph.continueCycle=false;
+  map.scan(p,0,0,1,0,1,true);
+  CHECK(map.hits==StepMask(1));
+  p.phrases[1].rows[5]=p.phrases[1].rows[6];
+  map.scan(p,0,0,0,0,1,true);
+  CHECK(map.hits.has(0));CHECK(map.gaps.has(0));
+  CHECK_FALSE(map.allows(0,true)); CHECK_FALSE(map.allows(0,false));
+  CHECK(map.allows(1,false));
+  ph.cycle=0;ph.length=128;
+  phraseClear(&p.phrases[1]);p.phrases[1].cycle=5;p.phrases[1].continueCycle=true;
+  hit(1,2,false);
+  map.scan(p,0,0,0,0,1,true);
+  for(int i=0;i<128;i++) CHECK(map.hits.has(i)==(i%5==2));
+  RhythmSuggestions s;
+  s.begin(p,ph,StepMask::single(127),0);s.setReference(map);
+  CHECK(s.style==RhythmSuggestions::With);
+  REQUIRE(s.apply(ph.rows,128));
+  CHECK(ph.rows[127].note==48);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm rejects shared sources, structural FX, and inherited next notes") {
+  using namespace touch;
+  RhythmReference map;
+  hit(1,2,false);hit(1,4,false);hit(1,8,false);
+  p.phrases[1].rows[4].dynamics.rest=1;
+  p.phrases[1].rows[8].volume=0;
+  map.scan(p,0,0,0,0,1,true);
+  CHECK(map.hits==StepMask(4));
+  p.chains[1].rows[1].phrase=0;
+  map.scan(p,0,0,0,0,1,true);
+  CHECK(map.state==RhythmReference::Shared);
+  p.chains[1].rows[1].phrase=EMPTY_VALUE_16;
+  for (int t:{0,1}) for(auto fx:{fxHOP,fxSNG,fxSPD,fxGRV,fxGGR}) {
+    auto& command=p.phrases[t].rows[7].fx[1];
+    command={fx,1};map.scan(p,0,0,0,0,1,true);
+    CHECK(map.state==RhythmReference::Irregular);
+    command={FX_ID_EMPTY,0};
+  }
+  hit(0,6,false);
+  p.chains[0].rows[1].phrase=2;phraseClear(&p.phrases[2]);
+  hit(2,5,false);p.phrases[2].rows[5].instrument=EMPTY_VALUE_8;
+  map.scan(p,0,0,0,0,1,true);
+  CHECK(map.allows(5,false));
+  for(int i=7;i<16;i++) CHECK_FALSE(map.allows(i,false));
+  p.phrases[2].rows[5].instrument=0;
+  map.scan(p,0,0,0,0,1,true);
+  CHECK(map.allows(15,false));
+  map.scan(p,0,0,0,0,0,true);
+  CHECK(map.state==RhythmReference::Empty);
+  map.scan(p,0,0,0,0,-1,true);
+  CHECK(map.state==RhythmReference::Empty);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm counts and placements agree with the strict two-track experiment") {
+  using namespace touch;
+  hit(0,2,false);hit(0,10,false);
+  RhythmSuggestions s;
+  s.begin(p,p.phrases[0],StepMask(65535),0);
+  s.amount=4;
+  RhythmReference ref;ref.state=RhythmReference::Ready;ref.track=1;
+  int counts[5]{};
+  for(unsigned mask=0;mask<=65535;mask++) {
+    if (__builtin_popcount(mask)!=4) continue;
+    ref.hits=mask; ref.gaps=65535^mask;
+    s.setReference(ref);
+    s.style=RhythmSuggestions::Between;
+    CHECK(s.addedCount()==4);
+    CHECK((s.added()&(mask|0x404))==0);
+    if (mask==0x941) CHECK(s.added()==StepMask(0x5090));
+    s.style=RhythmSuggestions::With;
+    CHECK(s.added()==StepMask(mask&~0x404));
+    counts[s.addedCount()]++;
+  }
+  CHECK(counts[4]==1001);CHECK(counts[3]==728);CHECK(counts[2]==91);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm auditions With and Between live and preserves the other track") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,2,false);hit(0,10,false);
+  for(int i:{0,6,8,11})hit(1,i,false);
+  Phrase initial=p.phrases[1];
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& sgg=b.suggestion;
+  sgg.begin(p,p.phrases[0],b.mask,0);
+  RhythmReference ref;ref.scan(p,0,0,0,0,1,true);
+  sgg.amount=4;sgg.setReference(ref);
+  begin();
+  CHECK(evolveOnsets(ticks(96)).size()==6);
+  for(int style:{int(RhythmSuggestions::Between),int(RhythmSuggestions::With),-1}) {
+    sgg.style=style;
+    RhythmPreview draft(p,0,0,b,style<0);
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    auto audio=ticks(96,117);
+    CHECK(evolveOnsets(audio).size()==(style==RhythmSuggestions::Between ? 10:6));
+    auto peak=[&](int i) {
+      auto it=audio.begin()+i*3000;
+      return *std::max_element(it,it+96);
+    };
+    REQUIRE(peak(2)>0);
+    for (int i:{0,6,8,11}) CHECK(peak(i)/peak(2)==doctest::Approx(style==RhythmSuggestions::With ? 2.f:1.f).epsilon(.02));
+    CHECK(!std::memcmp(p.phrases[1].rows,initial.rows,sizeof(initial.rows)));
+  }
+  sgg.style=RhythmSuggestions::With;
+  RhythmPreview draft(p,0,0,b);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+  auto preview=ticks(96);
+  REQUIRE(sgg.apply(p.phrases[0].rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(ticks(96)==preview);
+}
+}

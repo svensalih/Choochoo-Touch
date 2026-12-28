@@ -1,3 +1,12 @@
+<a id="reference-44"></a>
+
+## Preview 44 · En referens för Autofill
+
+- `RhythmReference::scan` i `tracker/src/touch_reference.h` läser arrangemanget vid spårval på redigeringstråden. Den går från vald Song-rad till slutet av vald fras, högst 16 × 128 steg per spår. `playbackNextChainPosition` delar befintlig positionsberäkning med spelarens framförhållning för timing. `sourceStep` och `nextPhase` beräknar respektive spårs källrad. Spelaren behåller sitt tillstånd.
+- För varje källrad i målfrasen registreras referensslag, luckor och osäkerhet i tre masker. Samma rad kan förekomma flera gånger. Blandade utfall och avslutad referens hoppas över. Ett begränsat uppslag framåt skyddar slutet på målfrasen när en följande not ärver instrument eller nivå. Spår som också använder målfrasen utesluts. Hoppen HOP och SNG samt GRV, GGR och SPD i det avlästa området stoppar jämförelsen.
+- `RhythmSuggestions` begränsar kandidaterna innan de rangordnas. Största avstånd till egna eller tillagda slag prioriteras, därefter ett återkommande motiv vid jämn längd och sedan puls eller motrytm. Mellan lika poäng vinner det tidigaste steget. De namngivna relationerna är valbara även när ett enskilt resultat råkar sammanfalla med Even, Push eller Answer.
+- `touch_suggest.inc` håller referensen lokalt. Reglaget ändrar mängden utan ny sökning i projektet. Förhandslyssning använder ordinarie RhythmPreview. Apply jämför position, ändringshistorik och referensens masker igen före den gemensamma ångra-åtgärden. Inga nya fält i CCT, inga nya beräkningar av förslag på ljudtråden.
+
 <a id="suggest-43"></a>
 
 ## Preview 43 · Rytmförslag i markeringen

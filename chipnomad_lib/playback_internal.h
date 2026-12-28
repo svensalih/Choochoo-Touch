@@ -14,6 +14,9 @@ uint8_t playbackResolveTransposeAt(Project* p, int songRow, int trackIdx, int ch
 // Active row/bar count of the song cell (16 for classic chains).
 int playbackResolveLengthAt(Project* p, int songRow, int trackIdx);
 
+// Advance to the next phrase in the ordinary arrangement, without changing playback.
+bool playbackNextChainPosition(Project* p,int index,PlaybackMode mode,bool loop,int& song,int& chain);
+
 // Read the Evolve clock at the nominal attack, without consuming it.
 int playbackEvolveFrames(ChipNomadState* state,int track,int phrase,int source,int lookahead,float* exactMs=nullptr);
 bool playbackFill(ChipNomadState*,int track,int phrase,int source,int lookahead,PhraseRow& result,

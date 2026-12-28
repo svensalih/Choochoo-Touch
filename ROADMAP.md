@@ -1,12 +1,18 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 43 · Separat testbygge
+Android · 0.3.0 Preview 44 · Separat testbygge
+
+## Preview 44 · Between och With i Phrase
+
+- [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-44-Testlista.html) · [Teknik](ARCHITECTURE.md#reference-44) · [Testresultat](TESTING.md#reference-44) · [APK](BUILD.md#reference-44)
+- Klart för telefonprov. Markera radnummer och välj Autofill → Suggest rhythm → Use track. Between föreslår nya slag i referensens luckor, With på samma steg som ett skrivet slag. Apply sparar vanliga noter på målspåret.
+- Utvärdera om spårval, markeringar och skillnaden mellan Add och Fits går att förstå med egna ljud. Kontrollera särskilt loopar med olika längd, delade fraser och svansar. Invänta utvärdering och nytt klartecken.
 
 ## Inför Preview 44 · Förstudie av referensspår i Autofill
 
 - [Underlag och förslag](docs/AMBR_AUTOFILL_REFERENCE_STUDY.md) · [Tekniska kontroller](TESTING.md#autofill-reference) · [Fristående prov](tools/ambr_groove/reference/).
 - Jämför Between i luckor och With på samma steg som ett annat spår. Pröva färre tillägg när platser redan är upptagna. Undersök delade fraser och källrader som växlar mellan träff och lucka med Cycle.
-- Senaste appversion är Preview 43. Invänta godkännande före appändring.
+- Förstudien utgick från Preview 43. Den första integrationen finns i Preview 44.
 
 ## Preview 43 · Rytmförslag i Phrase
 
