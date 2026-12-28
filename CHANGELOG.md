@@ -1,3 +1,8 @@
+## Förstudie inför Preview 48 · Groove och Timing i Autofill
+
+- [Förstudie](docs/AMBR_AUTOFILL_TIMING.md) och [lyssningsprov för egna ljud](tools/ambr_groove/timing/try.html) jämför Straight, Laid Back, Ahead, Swing, Human och Follow. Den föreslagna kopplingen till Accent kan låta pulsen ligga kvar medan svagare slag flyttas.
+- [Motorprovet](TESTING.md#timing-48) mäter anslag, tempobyte, upprepning, ärvd swing och risken för avkortade samplingar. Förslag och mätningar hålls utanför appen. Senaste appversion är fortfarande Preview 47.
+
 ## 0.3.0 Preview 47 · Accent och dynamik i Autofill
 
 - I **Phrase → Autofill → Pattern** visas Accent efter val av figur. Välj Flat, Beat, Offbeat, 3+3+2, Spread eller Random. Dra Amount eller skriv värdet. Shuffle ger en annan fördelning där det finns utrymme för den.

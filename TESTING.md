@@ -1,3 +1,34 @@
+<a id="timing-48"></a>
+
+# Förstudie inför Preview 48 · Groove och Timing i Autofill
+
+[Rapport](docs/AMBR_AUTOFILL_TIMING.md) · [Mätkod](tools/ambr_groove/timing/probe.cpp) · [Mätdata](tools/ambr_groove/timing/results.txt) · [Fristående lyssningsprov](tools/ambr_groove/timing/try.html)
+
+## Upprepa på Linux
+
+Från projektroten med C++17, GNU Make och samma källor som i Preview 47, `d87773f7`. Verktyget använder `tracker/Makefile.test` och en egen byggkatalog. Bibliotek, temporära filer och renderade impulser ingår inte i appen. Välj ett TMPDIR med gott om plats för kompileringen. Ange vid behov en separat absolut katalog i `AMBR_TIMING_BUILD` för återanvändning av objektfiler från samma källversion.
+
+```sh
+sh tools/ambr_groove/timing/run.sh
+# Samma motorprov och därefter webbläsarkontroll med Python 3, Playwright och chromium
+sh tools/ambr_groove/timing/run.sh --web
+```
+
+Båda jämför utdata med sparade mätdata. Exakt utskrift kan skilja sig mellan plattformar. Jämför i så fall tidsvärdena och undersök skillnaden. För att prova själv, öppna HTML-filen lokalt med egna korta WAV-filer. Provet har inga medföljande ljud. En ändrad inställning visas direkt och börjar spelas vid nästa takt. Webbläsaren använder Web Audio och ett förenklat exempel med två spår.
+
+## Verifierat i förstudien
+
+- **Anslag.** Euclidean med Grid 1/16, åtta nya slag, Shift 0, Beat 50 % och rörelse 50 %. Sju fall med de två swingdelningarna, tre tempon vid 80, 120 och 160 BPM samt 44,1 och 48 kHz. Varje fall renderades med 117 och 256 ljudramar per block. Alla 42 par gav identiska listor av anslag. Största felet under andra takten var tre ljudramar mot beräknad tid. Mätningen använder korta impulser i vänster kanal och 12,5 ms spärr mot dubbelräkning. Den mäter inte tätare anslag, faktisk högtalarlatens eller musikalisk kvalitet.
+- **Timing.** Vid 80 BPM flyttade Beat + Laid Back med Soft only enbart 03, 07, 11 och 15 med +10 ms. Ahead på 01 klipptes vid start och kom 9,98 ms tidigt vid upprepning. När tempot ändrades till 160 före uppspelning motsvarade Swing 1/8 två ticks eller cirka 31,25 ms. Laid Back låg kvar på +10 ms. Med ärvd swing gav ett avsiktligt felprov +125 ms i stället för +62,5 ms. Förslaget avstår från att dubblera swing.
+- **Avstånd.** Ett nominellt fönster på 350 ms gav ingen Tail risk med raka åttondelar vid 80 BPM. Vid Swing 1/8 uppmättes med separata impulser 312,46 ms mellan både 03–05 och 15–01. Risken för en avbruten svans är härledd från avstånden. Testet lyssnar inte på en 350 ms lång inspelning.
+- **Urval.** Fem namngivna figurer samt 4 + 8 + 16 val av Euclidean Hits, alla med 16 Shift-lägen, ger 528 inställningar. Prova tom fras, egen 01 samt egen 01 med X på 07. På tom fras kunde Swing 1/8 flytta minst ett nytt slag i 432 fall, 1/16 i 368 och någon av dem i 480. Beat med Soft only gav förskjutning i 260 fall. Follow gav effekt i 294 fall med förvald referens. Testet kopierade radtider från en separat fras på samma 16-stegsrutnät. Ingen ljudanalys eller automatisk spårkoppling ingår.
+- **Skydd och redigering.** Kontroll av egna nivåer och tider, FX, swing, Evolve, X, markering, Human med stabilt slumpfrö, ändrad hastighet, loop och Cycle på referensen. Förhandslyssningskön provades vid 8 kHz på hela varv efter bytet. Anslagen stämde efter återgång till förslaget och efter att kopian förts över till projektet. StepEditor läste +10 ms och kunde ändra kopian till −5 ms. Projektfilen bevarade Slice 128, nivå 50 och −10 ms. Den sista kontrollen gäller metadata, inte ljud från ett 128-delat sample.
+- **Webbläsare.** Chromium offline vid 320, 360, 390, 430 och 768 CSS-pixlar. 56 tidsskillnader i grundexemplet jämfördes med motorprovet inom 0,1 ms. Kontrollerna täcker även val av grupp, tappad betoning, A/B, intervall över taktstreck, filfel och schemalagda Web Audio-anrop med tysta WAV-data. De fristående provsviterna i `patterns`, `shift`, `reference` och `accent` gick också igenom.
+
+## Återstår efter beslut om implementation
+
+Ingen ny APK eller Androidvy har byggts. Inga emulatorprov eller telefonprov har utförts för förstudien. Kontrollera verkliga ljud och snabba byten under uppspelning, last och klick, skydd för spårens olika swing och hastigheter, första anslaget, eventuella kollisioner, högsta tillåtna tempo, volymarv, delade fraser, Cancel, Undo och Redo. Kontrollera även att vald förhandslyssning överensstämmer med sparat och återöppnat projekt.
+
 <a id="pattern-47"></a>
 
 # Preview 47 · Accent och dynamik i Pattern

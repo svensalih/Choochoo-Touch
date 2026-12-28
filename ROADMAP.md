@@ -2,6 +2,13 @@
 
 Android · 0.3.0 Preview 47 · Separat testbygge
 
+## Förstudie inför Preview 48 · Groove och Timing i Autofill
+
+- [Beslutsunderlag och källor](docs/AMBR_AUTOFILL_TIMING.md) · [Fristående lyssningsprov med egna ljud](tools/ambr_groove/timing/try.html) · [Mätprotokoll](TESTING.md#timing-48)
+- Förslag till första etapp efter godkännande. Börja i Straight. Låt Laid Back och Ahead flytta alla nya slag eller bara de som Accent sänker. Visa antal, riktning och faktiska ms. Behåll den ursprungliga frasen och möjligheten att jämföra samma förslag utan ny timing.
+- Före integrering behöver vi hantera befintlig swing, kortare avstånd över taktstrecket, delade fraser och klockor som saknar stöd för fin timing. Lyssna på egna samplingar mot en tydlig kick. Kontrollera steg 01 vid både start och upprepning.
+- Sex rörelser är prövade i studien. Utvärdera Swing 1/8 och 1/16 med synliga tidslägen, Human och därefter Follow separat. Inga ändringar i appen eller projektformatet har införts.
+
 ## Preview 47 · Accent och dynamik i Autofill
 
 - [Spelguide](docs/AMBR_AUTOFILL.md#pattern-47) · [Testlista](docs/AMBR-Preview-47-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-47) · [Tester](TESTING.md#pattern-47) · [APK](BUILD.md#pattern-47)

@@ -1,0 +1,22 @@
+Straight  2nd pass ms: +0.02 +0.06 +0.02 +0.06 +0.02 +0.06 +0.02 +0.06
+Swing8    2nd pass ms: +0.02 +62.56 +0.02 +62.56 +0.02 +62.56 +0.02 +62.56
+Swing16   2nd pass ms: +0.02 +0.06 +0.02 +0.06 +0.02 +0.06 +0.02 +0.06
+Late      2nd pass ms: +10.02 +10.06 +10.02 +10.06 +10.02 +10.06 +10.02 +10.06
+Early     2nd pass ms: -9.98 -9.94 -9.98 -9.94 -9.98 -9.94 -9.98 -9.94
+Human     2nd pass ms: +1.94 +5.60 +1.29 -3.92 +3.85 -2.69 -1.06 -2.81
+Follow    2nd pass ms: +0.02 +0.06 +8.02 +0.06 -5.98 +0.06 +4.02 +0.06
+42 renders x 2 block sizes. Maximum frame error, second bar: 3
+Beat + Late, soft only, vs. Beat ms: +0.00 +10.00 +0.00 +10.00 +0.00 +10.00 +0.00 +10.00
+Early step 01 vs grid (ms): start +0.02, repeat -9.98
+Step 03, 80 BPM vs Straight: inherited 158 +62.50 ms, copied ticks +125.00 ms, Late +72.50 ms
+Swing 1/8 across 101 amounts, ticks: 0 1 2 3 4
+Swing 1/16 across 101 amounts, ticks: 0 1 2
+Swing8 designed at 80, played at 160 BPM: step 03 vs grid +31.31 ms
+Late designed at 80, played at 160 BPM: step 03 vs grid +10.06 ms
+350 ms nominal: straight risk 0, swung gaps 03-05 312.46 ms, 15-01 312.46 ms
+Live queue: Straight, soft Late, original, return, commit and fine step re-edit OK.
+Written levels and fine timing, FX, swing, Evolve, X, selection, seed, speed, loop, reference cycle OK.
+CCT roundtrip: SLI 128, level 50, -10000 us, wide flag OK (metadata, not slice audio).
+Scenario 0 of 528: additions 528, swing8 432, swing16 368, either 480, Beat soft 260, Follow 294
+Scenario 1 of 528: additions 525, swing8 432, swing16 368, either 480, Beat soft 249, Follow 294
+Scenario 2 of 528: additions 522, swing8 426, swing16 368, either 475, Beat soft 247, Follow 294
