@@ -1,3 +1,13 @@
+<a id="pattern-49"></a>
+
+## Preview 49 · Swing med befintlig uppspelningsklocka
+
+- `PatternGroove` har två nya lägen för 1/8 och 1/16. De delar urval och jämförelselägen med Laid Back och Ahead. Styrkan lagras separat för varje delning under redigering. Reglage och direktinmatning avrundar till närmaste läge och visar resultatet. 1/8 har fem lägen i steg om 25 procentenheter. 1/16 har tre i steg om 50.
+- Styrkan översätts till andelen 50 + avrundat(17 × Amount / 100), med tillägg 100 för 1/8. `swingTicks` bestämmer vilka källsteg som försenas och med hur många ticks. Sex ticks per steg ger högst fyra respektive två ticks. Visat tillägg beräknas som antalet ticks delat med projektets tickfrekvens. De beräknade mikrosekunderna används enbart för visning och avståndsbedömning.
+- `RhythmSuggestions::candidates` utgår från tillåtna nya slag efter markering, X, skydd och eventuell filtrering via Accent. Rådet i Straight väljer delningen som når flest kandidater och föreslår 1/16 vid lika positivt antal. En vald delning ligger kvar även när antalet går till noll. Inga förskjutningar skrivs om Soft only saknar mål, delningen missar eller klockan är olämplig.
+- `refreshPatternClock` kontrollerar även projektets tempo och vilken swing spåret ärver. En ändring ger en ny kontroll av taktskarven och av tillgängliga tidslägen. Aktiv swing över 50 % på spår eller projekt blockerar ny swing. En uttrycklig spårinställning på 50 % har företräde framför projektet. Förhandslyssning och Apply går genom samma funktion. Endast berörda nya rader får `PhraseRow::swing`. Redan placerade rader behåller sina fält.
+- Inga ändringar i ljudtråd, filformat, ångermodell eller projektstruktur. [Mätningar](TESTING.md#pattern-49) · [Begränsningar](KNOWN_ISSUES.md#pattern-49)
+
 <a id="pattern-48"></a>
 
 ## Preview 48 · Fin timing i Pattern

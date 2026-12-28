@@ -1,3 +1,13 @@
+<a id="pattern-49"></a>
+
+## Preview 49 · Swing i Autofill
+
+- Pattern och Euclidean kräver 16 steg med Cycle av eller 16. Precis som tidigare kräver förhandslyssning en existerande fras. Använd en kort engångssampling eller ett chop utan Stretch, Loop eller Tables och en jämn klocka på sex ticks per steg. Avvikande hastighet, vissa effekter och modulation kan blockera timingen.
+- Swing följer projektets tempo. Visade ms är en beräkning utifrån projektets klocka. Rutorna avrundar till högst en decimal. Redan köade slag, tempoeffekter, Drift och Evolve kan påverka det hörda utfallet. Mätningarna är gjorda i ljudmotorn på dator.
+- En befintlig swing på spår eller projekt kan blockera tillägget. Välj Straight för att använda befintlig inställning. Swing som sparats på raden har företräde framför en senare spårändring. Step Editor visar bara radens separata finjustering. Använd Swing → Selection för att läsa radens swing.
+- Shared betyder att ändringen hörs på alla platser som använder frasen. Råd och kontroll av ärvd swing samt Tail risk utgår från valt spår och aktuell förekomst. Andra användningar kan ha andra inställningar. Välj Make unique i Chain om ändringen bara ska gälla här.
+- Testpaketet har egen temporär signatur. Installation, ljud på fysisk Androidtelefon, längre lyssning och pekprecision återstår. [Telefonprov](docs/AMBR-Preview-49-Testlista.html)
+
 <a id="pattern-48"></a>
 
 ## Preview 48 · Groove i Autofill

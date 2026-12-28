@@ -1,3 +1,17 @@
+<a id="pattern-49"></a>
+
+# Preview 49 · Swing i Autofill
+
+[Telefonprov](docs/AMBR-Preview-49-Testlista.html) · [Spelguide](docs/AMBR_AUTOFILL.md#pattern-49) · [Bygge](BUILD.md#pattern-49) · [Begränsningar](KNOWN_ISSUES.md#pattern-49)
+
+- **1 911 av 1 911 testfall godkända** på Linux med 144 138 226 kontroller. Inga fall hoppades över i den fullständiga sviten. `make -C tracker -f Makefile.test -j3 all` i separat byggkatalog med `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Stretch och Beads klarade minnesproven.
+- **55 riktade fall godkända** med 55 878 kontroller för `--test-case="Pattern *,Suggest rhythm*,Reference rhythm*"`. Sju nya fall omfattar bland annat markering, reserverade pauser, val av delning efter Shift, alla 101 inmatningsvärden per delning, sifferinmatning, båda ändlägen, bytt tempo, Soft only, ärvd swing och en kollision över taktstrecket. Testet av Undo och Redo omfattar även swing.
+- **Renderat ljud vid 80 BPM.** 16 träffar i samma fras vid 8 kHz. Vid 50 % flyttades de avsedda slagen med exakt 500 ljudramar för 1/8 och 250 för 1/16. Övriga låg kvar. Straight A/B, återgång till den nya rytmen och Apply gav förväntade anslag. Ett sparat projekt lästes om med rätt swing och volymer utan extra tidsvärden.
+- **Jämförelse med förstudien.** `sh tools/ambr_groove/timing/run.sh --web` godkänt. Provet jämför nu även den faktiska redigerarens swing för 1/8 och 1/16 med den fristående beräkningen. Alla 42 kombinationerna med två blockstorlekar samt tre urval med 528 inställningar vardera återgav förstudiens mätdata. Steg 03 med 1/8 och 50 % skapat vid 80 BPM spelades 31,31 ms efter pulsen vid 160 BPM. Human och Follow i provet är fristående modeller. Proverna i `patterns`, `reference`, `shift` och `accent` godkända.
+- **Androidrelaterade kontroller på värddatorn.** `bash scripts/test-touch-input.sh` och Java-proven ProjectReplace, WavTap, AudioImport och AudioExtract godkända. I Chromium utan nätverk kontrollerades checklistans nio rutor, anteckningar, omladdning och fem bredder från 320 till 768 CSS-pixlar.
+- **Lokalt Androidbygge.** NDK 27.2.12479018, SDK 36, JDK 17. Kontrollerat ARM64, version 134, startaktivitet, APK-signatur v2/v3, zipalign 16 KiB, ZIP-innehåll och SHA-256. Tillfällig testnyckel.
+- **Återstår.** Ingen Androidemulator eller fysisk telefon har använts. Kontrollera installation, touch, upplevt sväng, klick vid svep och eventuella avbrott vid normal användning.
+
 <a id="pattern-48"></a>
 
 # Preview 48 · Groove i Autofill

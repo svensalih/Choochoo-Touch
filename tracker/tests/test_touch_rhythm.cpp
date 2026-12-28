@@ -4330,5 +4330,150 @@ TEST_CASE_FIXTURE(PatternEditor,"Pattern Groove blocks crossing a manually advan
   CHECK_FALSE(batch.suggestion.groove.collision);
   batchTap(13,0);CHECK(commits==1);CHECK(ph.rows[0].dynamics.micros==5000);
 }
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing suggests a playable division without changing the user's choice") {
+  pattern();batchTap(3,2);
+  auto& s=batch.suggestion;
+  REQUIRE(std::string(batchText(3,0))=="Try Swing 1/8");
+  CHECK(suggestionFocus(4,0));
+  CHECK(std::string(batchText(8,1))=="Swing 1/8");
+  CHECK(std::string(batchText(8,2))=="Swing 1/16");
+  batchTap(8,2);
+  CHECK(s.blocked());CHECK(suggestionFocus(8,2));CHECK_FALSE(s.timed());
+  CHECK(std::string(batchText(3,0))=="No move. Try 1/8");
+  batchTap(13,0);CHECK(commits==0);CHECK(batchOpen);
+  batchTap(8,1);CHECK(s.timed()==StepMask(0x4444));
+  CHECK(std::string(batchText(3,0))=="4 of 8 late  +62.5 ms");
+  CHECK(std::string(batchText(9,2))=="+03 +62.5");
+  auto swung=hear();
+  batchTap(7,1);CHECK(suggestionFocus(4,0));CHECK_FALSE(suggestionFocus(8,1));
+  auto dry=hear();
+  for (int i=0;i<16;i+=2) {
+    auto& hit=swung.phrase.rows[i];
+    CHECK(hit.swing==(i%4 ? 159:0));CHECK(hit.timing==0);
+    CHECK(hit.dynamics.micros==0);CHECK_FALSE(hit.dynamics.wideTiming);
+    CHECK(dry.phrase.rows[i].swing==0);CHECK(dry.phrase.rows[i].note==hit.note);
+  }
+  batchTap(7,1);batchTap(7,0);CHECK(originalBatch());
+  batchTap(7,0);batchTap(0,0);rhythmControl(8).set(1);batchTap(3,2);
+  CHECK(suggestionFocus(8,1));CHECK(s.suggestedDivision()==16);
+  CHECK(s.timed()==StepMask(0x8888));
+  batchTap(8,2);CHECK(s.timed()==StepMask(0xaaaa));
+  batchTap(14,2);CHECK(commits==0);CHECK(evolveFill::blank(ph.rows[1]));
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing uses discrete controls, separates the two clocks and updates ms") {
+  pattern(16);batchTap(3,2);
+  auto& s=batch.suggestion;
+  CHECK(std::string(batchText(3,0))=="Try Swing 1/16");
+  batchTap(4,1);rhythmControl(6).set(32);
+  for(int c:{1,2}) {
+    batchTap(8,c);
+    int last=-1,distinct=0;
+    for(int v=0;v<=100;++v) {
+      rhythmControl(6).set(v);
+      const int n=s.groove.ticks();
+      if(last!=n) {++distinct;CHECK(n==last+1);last=n;}
+      CHECK(s.groove.intensity()==(c==1 ? n*25:n*50));
+      CHECK(s.groove.micros()==31250*n);
+      CHECK(bool(s.timed())==(n>0));
+    }
+    CHECK(distinct==(c==1 ? 5:3));
+  }
+  batchTap(8,1);
+  batchTap(6,0);batchTap(4,1);batchTap(4,2); // 23%
+  CHECK(std::string(batchText(3,0))=="23 %  >  25 %");batchTap(7,2);
+  CHECK(std::string(batchText(6,0))=="Amount 25%  1 tick");
+  CHECK(hear().phrase.rows[2].swing==154);
+  batchTap(8,2);CHECK(s.groove.intensity()==100);CHECK(hear().phrase.rows[1].swing==67);
+  batchTap(4,2);CHECK(hear().phrase.rows[2].dynamics.micros==-6400);
+  batchTap(8,1);CHECK(s.groove.intensity()==25);
+  for(int w:{320,360,540}) {
+    bool drag=false;
+    CHECK(adjustSuggestion(6,w/2,w-18,w,false,drag));
+    CHECK(s.groove.ticks()==4);
+    CHECK(adjustSuggestion(6,w/2,18,w,true,drag));
+    CHECK_FALSE(s.timed());CHECK(hear().phrase.rows[2].swing==0);
+  }
+  rhythmControl(6).set(50);
+  p.tickRate=64;REQUIRE(refreshPatternClock());
+  CHECK(std::string(batchText(3,0))=="8 of 16 late  +31.25 ms");
+  CHECK(hear().phrase.rows[2].swing==159);
+  CHECK_FALSE(refreshPatternClock());
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing protects existing steps, X, Accent and a partial selection") {
+  writeNote(ph.rows[2],48,0);ph.rows[2].timing=-1;ph.rows[2].volume=100;
+  ph.rows[6].swing=161;
+  const auto original=ph;
+  batch.range(1,13);pattern(16);
+  batchTap(3,1);batchTap(4,1);batchTap(0,0);
+  batchTap(3,2);batchTap(8,1);batchTap(5,1);
+  batchTap(11,2); // X11
+  auto& s=batch.suggestion;
+  CHECK(s.timed()==StepMask(0x888));
+  auto draft=hear();
+  for(int i:{0,2,6,10,14,15})
+    CHECK(!std::memcmp(&draft.phrase.rows[i],&original.rows[i],sizeof(PhraseRow)));
+  batchTap(8,0);batchTap(7,1);
+  const auto flat=hear();
+  CHECK(flat.phrase.rows[3].volume==100);
+  CHECK(flat.phrase.rows[3].swing==159);
+  batchTap(7,1);batchTap(0,0);batchTap(3,2);
+  batchTap(13,0);CHECK(commits==1);CHECK_FALSE(batchOpen);
+  CHECK(!std::memcmp(ph.rows,draft.phrase.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing catches inherited swing at open and again before commit") {
+  p.grooveSettings.global=158;pattern();batchTap(3,2);batchTap(8,1);
+  auto& s=batch.suggestion;
+  CHECK(s.blocked());CHECK(std::string(batchText(3,0))=="Song swing active");
+  CHECK(hear().phrase.rows[2].swing==0);
+  batchTap(13,0);CHECK(commits==0);
+  p.grooveSettings.track[0]=50;REQUIRE(refreshPatternClock());
+  CHECK_FALSE(s.blocked());CHECK(hear().phrase.rows[2].swing==159);
+  p.grooveSettings.track[0]=62;batchTap(13,0);
+  CHECK(commits==0);CHECK(s.blocked());
+  CHECK(std::string(batchText(3,0))=="Track swing active");
+  batchTap(4,0);batchTap(13,0);
+  CHECK(commits==1);CHECK(ph.rows[2].swing==0);
+  CHECK(p.grooveSettings.track[0]==62);CHECK(p.grooveSettings.global==158);
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing handles unswingable downbeats and a collision over the bar") {
+  pattern(4);batchTap(3,2);batchTap(8,1);
+  CHECK(std::string(batchText(3,0))=="No steps move");
+  CHECK(batch.suggestion.suggestedDivision()==0);
+  batchTap(14,2);
+  writeNote(ph.rows[0],48,0);ph.rows[0].dynamics.micros=-140000;ph.rows[0].dynamics.wideTiming=1;
+  pattern(16);batchTap(3,2);batchTap(8,1);
+  CHECK(batch.suggestion.groove.collision);
+  CHECK(batch.suggestion.tailFrom==16);CHECK(batch.suggestion.tailTo==1);
+  batchTap(13,0);CHECK(commits==0);
+  rhythmControl(6).set(25);
+  CHECK_FALSE(batch.suggestion.groove.collision);
+  batchTap(13,0);CHECK(commits==1);CHECK(ph.rows[15].swing==154);
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing guide keeps the player's first hat and isolates the offbeat accents") {
+  writeNote(ph.rows[0],48,0);ph.rows[0].volume=100;
+  const auto own=ph.rows[0];
+  pattern();batchTap(3,2);batchTap(8,1);
+  auto& s=batch.suggestion;
+  CHECK(std::string(batchText(3,0))=="4 of 7 late  +62.5 ms");
+  batchTap(0,0);rhythmControl(4).set(16);batchTap(3,2);
+  CHECK(suggestionFocus(8,1));CHECK(s.timed()==StepMask(0xcccc));
+  batchTap(4,0);CHECK(std::string(batchText(3,0))=="Try Swing 1/16");
+  batchTap(8,2);CHECK(std::string(batchText(3,0))=="8 of 15 late  +31.25 ms");
+  batchTap(8,0);batchTap(4,2);batchTap(0,0);
+  batchTap(3,2);batchTap(8,1);batchTap(5,1);
+  CHECK(s.timed()==StepMask(0x8888));
+  const auto h=hear();
+  CHECK(!std::memcmp(&h.phrase.rows[0],&own,sizeof(PhraseRow)));
+  for(int i=1;i<16;++i) {
+    CHECK(h.phrase.rows[i].swing==(i%4==3 ? 159:0));
+    CHECK(h.phrase.rows[i].volume==(i%4==2 ? 100:50));
+  }
+}
 }
 }

@@ -394,7 +394,7 @@ struct Surface {
       if (patternPad==PatternPad::amount) return r>=4 && r<=7 ? 3:r>=9 && r<=12 ? 4:1;
       if (patternPad!=PatternPad::none) return (r>=4 && r<=7) || (r>=9 && r<=12) ? 4:1;
       if (r==3 && (suggestView==SuggestView::pattern || suggestView==SuggestView::euclidean)) return 3;
-      if (suggestView==SuggestView::groove && (r==4 || r==5)) return r==4 ? 3:2;
+      if (suggestView==SuggestView::groove && (r==4 || r==5 || r==8)) return r==5 ? 2:3;
       if (suggestView==SuggestView::accent && (r==4 || r==5)) return 3;
       if (suggestView==SuggestView::pattern && (r==4 || r==5)) return 2;
       if (suggestView==SuggestView::euclidean && r==6) return 3;

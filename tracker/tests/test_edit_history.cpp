@@ -1608,7 +1608,9 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern Groove undoes and redoes accents, new 
   writeNote(ph.rows[0],48,0);ph.rows[0].timing=-1;
   auto original=ph;
   RhythmSuggestions s;s.begin(p,ph,0xffff,0,0,true);s.style=s.Euclidean;s.hits=8;
-  s.accent.mode=PatternAccent::Beat;s.groove.mode=PatternGroove::Late;
+  s.accent.mode=PatternAccent::Beat;
+  SUBCASE("fine offset") { s.groove.mode=PatternGroove::Late; }
+  SUBCASE("swing ratio") { s.groove.mode=PatternGroove::Swing8; }
   s.groove.softOnly=true;s.groove.scan(p,ph,0);
   s.groove.status=s.clockStatus(p,nullptr);s.toggleRest(6);
   {
@@ -1618,7 +1620,8 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern Groove undoes and redoes accents, new 
   }
   const auto after=ph;
   CHECK(ph.rows[0].timing==-1);CHECK(ph.rows[2].volume==50);
-  CHECK(ph.rows[2].dynamics.micros==10000);CHECK(evolveFill::blank(ph.rows[6]));
+  CHECK(ph.rows[2].dynamics.micros==(s.groove.swing() ? 0:10000));
+  CHECK(ph.rows[2].swing==(s.groove.swing() ? 159:0));CHECK(evolveFill::blank(ph.rows[6]));
   REQUIRE(editHistoryUndo());CHECK_FALSE(editHistoryCanUndo());
   CHECK(!std::memcmp(original.rows,ph.rows,sizeof(ph.rows)));
   REQUIRE(editHistoryRedo());CHECK(!std::memcmp(after.rows,ph.rows,sizeof(ph.rows)));

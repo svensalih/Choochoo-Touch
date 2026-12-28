@@ -7513,3 +7513,45 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern Groove respects inherited volume protection
   CHECK(std::abs(attacks[1]-(3000+500+80))<=2);
   CHECK(std::abs(attacks[7]-(21000+500))<=2);
 }
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Swing plays both divisions live and saves only the applied native ratios") {
+  using namespace touch;
+  auto& ph=p.phrases[0];p.instruments[0].chip.sample.frameCount=32;
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& edit=b.suggestion;
+  edit.begin(p,ph,b.mask,0,0,true);edit.style=edit.Euclidean;edit.hits=16;
+  edit.accent.scan(p,0,0,0,0);edit.accent.mode=PatternAccent::Beat;
+  auto& g=edit.groove;
+  g.scan(p,ph,0);g.status=edit.clockStatus(p,nullptr);
+  REQUIRE(g.status==PatternGroove::Ready);
+  edit.rebuild();begin();ticks(96);
+  auto play=[&]() {
+    edit.checkTails();
+    RhythmPreview draft(p,0,0,b,!edit.added());
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    ticks(96,117);
+    return evolveOnsets(ticks(96,117));
+  };
+  auto dry=play();REQUIRE(dry.size()==16);
+  g.mode=PatternGroove::Swing8;
+  auto eighths=play();REQUIRE(eighths.size()==16);
+  g.mode=PatternGroove::Swing16;
+  auto sixteenths=play();REQUIRE(sixteenths.size()==16);
+  for (int i=0;i<16;++i) {
+    CHECK(eighths[i]-dry[i]==(i%4>=2 ? 500:0));
+    CHECK(sixteenths[i]-dry[i]==(i%2 ? 250:0));
+  }
+  g.bypass=true;CHECK(play()==dry);
+  edit.hearDraft();CHECK(play()==sixteenths);
+  REQUIRE(edit.apply(ph.rows,16));REQUIRE(chipnomadQueueProjectRefresh(s.get()));ticks(96);
+  CHECK(evolveOnsets(ticks(96))==sixteenths);
+  const char* file="build/tests/pattern49.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  EvolveRig loaded;
+  REQUIRE(projectLoad(&loaded.p,file)==0);std::remove(file);
+  for(int i=0;i<16;++i) {
+    const auto& row=loaded.p.phrases[0].rows[i];
+    CHECK(row.swing==(i%2 ? 59:0));CHECK(row.volume==(i%4 ? 50:100));
+    CHECK(row.timing==0);CHECK(row.dynamics.micros==0);
+  }
+}

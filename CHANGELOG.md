@@ -1,3 +1,10 @@
+## 0.3.0 Preview 49 · Swing i Autofill
+
+- **Phrase → Autofill → Pattern → Groove** erbjuder Swing 1/8 och Swing 1/16 på en vald figur eller i Euclidean. Straight föreslår en delning. När en delning missar alla mål kan du välja den andra med ett tryck.
+- Amount visar hörbara lägen i ticks och fördröjningen visas i ms vid projektets tempo. Ändra genom att dra eller skriva. Båda delningarna minns sin styrka medan förslaget är öppet.
+- All new och Soft only styr vilka av de nya slagen som får swing. Straight A/B låter dig höra samma rytm utan tillägget. Apply sparar befintliga fält för swing, nivåer och noter i ett enda ångersteg. Skydd för spår- och projektswing, reserverade pauser och tidskrockar.
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-49) · [Telefonprov](docs/AMBR-Preview-49-Testlista.html) · [Begränsningar](KNOWN_ISSUES.md#pattern-49)
+
 ## 0.3.0 Preview 48 · Groove och Timing i Autofill
 
 - **Phrase → Autofill → Pattern** visar Groove bredvid Accent när du har valt en figur. Straight behåller grundrytmen. Laid Back och Ahead ger upp till 20 ms senare eller tidigare anslag. Dra Amount eller tryck för att skriva ett procentvärde.

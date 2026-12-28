@@ -11,14 +11,26 @@ static RhythmReference readReference(int ref) {
   map.scan(chipnomadState->project,batchSong,batchTrack,batchBar,batchPhrase,ref,loop);
   return map;
 }
+static void scanPatternClock(Project& p,const Phrase& ph) {
+  auto& s=batch.suggestion;
+  RhythmReference::Cursor next{batchSong,batchTrack,batchBar,15};
+  s.groove.scan(p,ph,batchTrack);
+  const bool follows=!s.groove.irregular && batchPhrase>=0 && next.id(p)==batchPhrase &&
+      next.advance(p,ph,loop);
+  s.wrapTails=follows && next.id(p)==batchPhrase;
+  if (follows && !s.wrapTails) s.groove.successor(p,p.phrases[next.id(p)],batchTrack);
+}
 // Use the UI playback snapshot. If transport changes the available timing
 // while auditioning, preview the figure without an additional offset until timing is safe again.
 static bool refreshPatternClock() {
   auto& s=batch.suggestion;
   if (!suggestMenu || !s.fixed) return false;
   const auto* live=chipnomadGetPlaybackStatus(chipnomadState);
-  const auto reason=s.clockStatus(chipnomadState->project,live->transportPlaying ? &live->tracks[batchTrack]:nullptr);
-  if (s.groove.status==reason) return false;
+  auto& p=chipnomadState->project;
+  const auto reason=s.clockStatus(p,live->transportPlaying ? &live->tracks[batchTrack]:nullptr);
+  const bool changed=s.groove.changed(p,batchTrack);
+  if (!changed && s.groove.status==reason) return false;
+  if (changed) scanPatternClock(p,::touch::readPhrase(p,batchPhrase));
   s.groove.status=reason;
   s.checkTails();
   touchInvalidate();
@@ -78,12 +90,7 @@ static void openSuggestions(bool fixed) {
   // Check a possible cut at the bar line only on a known repeat.
   if (fixed) {
     s.accent.scan(p,batchPhrase,batchSong,batchTrack,batchBar);
-    RhythmReference::Cursor next{batchSong,batchTrack,batchBar,15};
-    s.groove.scan(p,ph,batchTrack);
-    const bool follows=!s.groove.irregular && batchPhrase>=0 && next.id(p)==batchPhrase &&
-        next.advance(p,ph,loop);
-    s.wrapTails=follows && next.id(p)==batchPhrase;
-    if (follows && !s.wrapTails) s.groove.successor(p,p.phrases[next.id(p)],batchTrack);
+    scanPatternClock(p,ph);
   }
   patternPad=PatternPad::none;
   suggestionPage=s.start/16;
@@ -109,6 +116,8 @@ static bool suggestionFocus(int r,int c) {
   if (patternPad==PatternPad::amount) return false;
   if (suggestView==SuggestView::groove) {
     if (r==7) return c ? s.groove.bypass:s.compare;
+    if (r==8) return c && !s.compare && !s.groove.bypass &&
+        s.groove.mode==(c==1 ? PatternGroove::Swing8:PatternGroove::Swing16);
     if (r==5) return s.groove.mode!=PatternGroove::Straight && c==int(s.groove.softOnly);
     return r==4 && !s.compare && c==(s.groove.bypass ? 0:int(s.groove.mode));
   }
@@ -141,25 +150,44 @@ static const char* grooveText(const RhythmSuggestions& s,int r,int c) {
   if (r==3) {
     if (s.compare) return "Hearing original";
     if (!s.added()) return "No new hits";
+    if ((straight || g.swing()) && g.inherited!=PatternGroove::NoSwing) return g.inheritedLabel();
     if (g.bypass) return "Hearing Straight";
     if (g.status!=PatternGroove::Ready) return g.reason();
-    if (straight || !g.amount) return "No added timing";
+    if (straight) {
+      const int division=s.suggestedDivision();
+      return division ? number("Try Swing 1/%d",division):"No added timing";
+    }
+    if (!g.intensity()) return "No added timing";
     if (g.collision) return "Hits cross. Use less";
-    if (!s.timed()) return "No soft hits";
+    if (!s.candidates()) return "No soft hits";
+    if (g.swing()) {
+      if (!s.timed()) {
+        const int division=s.suggestedDivision();
+        return division ? number("No move. Try 1/%d",division):"No steps move";
+      }
+      snprintf(text,sizeof(text),"%d of %d late  +%.4g ms",__builtin_popcount(s.timed().bits[0]),
+          s.addedCount(),g.micros()/1000.);
+      return text;
+    }
     snprintf(text,sizeof(text),"%d of %d %s  %+.1f ms",__builtin_popcount(s.timed().bits[0]),
         s.addedCount(),g.mode==PatternGroove::Early ? "early":"late",g.micros()/1000.);
     return text;
   }
   if (r==4) return !c ? "Straight":c==1 ? "Laid Back":"Ahead";
   if (r==5) {
-    if (straight) return "";
+    if (straight) return !c ? "+ New  * Yours":"X Rest";
     return !c ? "All new":g.softOnly || s.softHits() ? "Soft only":"";
   }
+  if (r==6 && g.swing()) {
+    snprintf(text,sizeof(text),"Amount %d%%  %d tick%s",g.intensity(),g.ticks(),g.ticks()==1 ? "":"s");
+    return text;
+  }
   if (r==6) return straight ? "":number("Amount  %d %%",g.amount);
+  if (r==7 && c && !g.bypass && s.blocked()) return "";
   if (r==7 && c) return g.bypass ? "Hear groove":g.micros() ? "Straight A/B":"";
   if (r==8) {
-    if (!straight && !s.softHits() && !s.compare) return "Accent >  Set soft hits";
-    return "+ New   * Yours   X Rest";
+    if (!c) return s.compare ? "":"Accent >";
+    return c==1 ? "Swing 1/8":"Swing 1/16";
   }
   if (r>=9 && r<=12) {
     const int i=suggestionRow(r,c);
@@ -193,6 +221,11 @@ static const char* suggestionText(int r,int c) {
   }
   if (patternPad==PatternPad::amount) {
     if (!r) return "< Back   Amount";
+    if (r==3 && suggestView==SuggestView::groove && s.groove.swing()) {
+      if (patternAmountInput<0) return s.groove.mode==PatternGroove::Swing8 ? "0  25  50  75  100 %":"0  50  100 %";
+      snprintf(buf,sizeof(buf),"%d %%  >  %d %%",patternAmountInput,s.groove.snap(patternAmountInput));
+      return buf;
+    }
     if (r==3) return patternAmountInput<0 ? "0 to 100 %":number("%d %%",patternAmountInput);
     if (r>=4 && r<=6) return number("%d",1+(r-4)*3+c);
     if (r==7) return !c ? "Erase":c==1 ? "0":"Set";
@@ -209,8 +242,10 @@ static const char* suggestionText(int r,int c) {
     if (r==13) return "";
   }
   if (r==13 && s.comparing()) return "";
-  if (r==13 && s.blocked())
-    return suggestView==SuggestView::groove ? "Hearing Straight":"Check Groove >";
+  if (r==13 && s.blocked()) {
+    if (suggestView!=SuggestView::groove) return "Check Groove >";
+    return s.groove.swing() && s.groove.inherited!=PatternGroove::NoSwing ? "Use Straight":"Hearing Straight";
+  }
   if (suggestView==SuggestView::groove) {
     if (auto* text=grooveText(s,r,c)) return text;
   }
@@ -442,9 +477,12 @@ static void suggestionTap(int r,int c) {
       return;
     } else if (r==7) {
       if (!c) { s.compare=!s.compare;g.bypass=false; }
-      else if (g.micros()) { g.bypass=!g.bypass;s.compare=false; }
+      else if (g.micros() && !s.blocked()) { g.bypass=!g.bypass;s.compare=false; }
       else return;
-    } else if (r==8 && g.mode!=PatternGroove::Straight && !s.softHits() && !s.compare) {
+    } else if (r==8 && c) {
+      g.mode=c==1 ? PatternGroove::Swing8:PatternGroove::Swing16;
+      s.hearDraft();
+    } else if (r==8 && !s.compare) {
       suggestView=SuggestView::accent;
       g.bypass=false;
     } else return;

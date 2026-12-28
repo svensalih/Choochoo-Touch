@@ -34,9 +34,20 @@ struct RhythmSuggestions {
     active.bypass=false;
     return StepMask(active.render(target(style).bits[0],shift,added().bits[0],sounds[sound].level).soft);
   }
+  StepMask candidates() const { return groove.softOnly ? softHits():added(); }
+  // A hint only. Shift, X and changes in Accent must never switch divisions.
+  int suggestedDivision() const {
+    const auto mask=candidates();
+    const auto a=PatternGroove::affected(PatternGroove::Swing8,mask);
+    const auto b=PatternGroove::affected(PatternGroove::Swing16,mask);
+    if (!a && !b) return 0;
+    return __builtin_popcount(a.bits[0])>__builtin_popcount(b.bits[0]) ? 8:16;
+  }
   StepMask timed() const {
     if (!fixed || !groove.active() || groove.status!=PatternGroove::Ready || !added()) return {};
-    return groove.softOnly ? softHits():added();
+    if (!groove.swing()) return candidates();
+    if (groove.inherited!=PatternGroove::NoSwing) return {};
+    return PatternGroove::affected(groove.mode,candidates());
   }
   bool blocked() const {
     return fixed && groove.active() && added() && (groove.collision || !timed());
@@ -340,8 +351,11 @@ struct RhythmSuggestions {
       row.note=hit.note;row.instrument=hit.instrument;row.setLevel(mix.level(i,hit.level));
       if (hit.slice>=0) row.fx[0]={fxSLI,uint8_t(hit.slice)};
       if (shifted.has(i)) {
-        row.dynamics.micros=groove.micros();
-        row.dynamics.wideTiming=1;
+        if (groove.swing()) row.swing=groove.ratio();
+        else {
+          row.dynamics.micros=groove.micros();
+          row.dynamics.wideTiming=1;
+        }
       }
     }
     return true;

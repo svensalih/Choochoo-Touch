@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 49 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 49</span></header>
+<h1>Swing i Autofill</h1>
+<p>Prova <strong>01–04</strong> först. Lyssna på om avståndet mellan slagen växlar mellan långt och kort. Kicken ska hålla stadig puls.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen och öppna APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 48. Öppna <strong>AMBR 0.3.0-preview49</strong> och välj arbetsmapp. Använd ett nytt projekt eller en kopia.</p>
+<p>Låt två spår loopa på samma rad i Song med olika fraser om 16 steg. Välj 80 BPM, Cycle av, inga andra effekter på rytmen och korta engångsljud utan Stretch eller Loop på instrumentet.</p>
+<p>Lägg en kick på 01, 05, 09 och 13 på T1. Lägg en kort hi-hat på <strong>01</strong> på T2 med Volume 100. Lämna övriga steg på T2 tomma. Prova på låg volym.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta rätt delning</b>I Phrase på T2 drar du över radnumren. Släpp och välj <strong>All → Autofill → Pattern → Euclidean</strong>. Tryck på Hits och välj 8. Behåll Grid 1/16 och Shift 0. Tryck Play. Öppna <strong>Groove &gt;</strong>.<span>Straight är valt. Du ser Try Swing 1/8. *01 är din egen hi-hat. Sju nya slag har ett plus och förskjutning 0.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Hör åttondelarna svänga</b>Tryck <strong>Swing 1/8</strong> under jämförelsen. Behåll Amount 50 %. Växla mellan Straight A/B och Hear groove medan det spelar.<span>Steg 03, 07, 11 och 15 kommer 62,5 ms senare. På 05, 09 och 13 möts hi-hat och kick. Du hör samma sju nya slag under jämförelsen.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Prova reglaget</b>Dra Amount mellan ändlägena. Tryck på reglaget, skriv 23 och välj Set. Prova sedan 100 % och återgå till 50 %.<span>Fem lägen från 0 till 100 %. 23 avrundas till 25 % som ger ett tick. Vid 100 % hörs 125 ms fördröjning. Lyssna efter klick, dubbla eller uteblivna slag.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Välj en delning som missar</b>Välj <strong>Swing 1/16</strong> med Hits 8. Prova Original och Hear new. Gå tillbaka till Swing 1/8.<span>Med 1/16 visas No move. Try 1/8. T2 spelar jämna åttondelar. Original lämnar bara 01 på T2. Ingen swing sparas av misstag. När du själv väljer 1/8 hörs svänget igen.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Byt till sextondelar</b>Gå tillbaka via rubriken upptill. Sätt Hits till 16. Öppna Groove igen. Kontrollera valet, tryck sedan Straight och välj <strong>Swing 1/16</strong>.<span>Först ligger ditt val 1/8 kvar. Straight föreslår 1/16. Med 1/16 och 50 % kommer 02, 04, 06 och så vidare till 16 cirka 31,25 ms senare. Reglaget har tre lägen.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Låt starka slag ligga kvar</b>Tryck <strong>Accent &gt;</strong>, välj <strong>Offbeat</strong> och Amount 50 %. Gå tillbaka via rubriken. I Groove väljer du Swing 1/8, Amount 50 %, och jämför All new med <strong>Soft only</strong>.<span>Med All new flyttas åtta slag. Med Soft only ska 03, 07, 11 och 15 ligga kvar. Bara 04, 08, 12 och 16 försenas. Tryck Cancel och kontrollera att bara 01 finns på T2.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Spara och ångra</b>Upprepa prov 01 och 02. Tryck på +07 så att det blir X07. Välj <strong>Apply +6</strong>, sedan Menu → Undo och Redo.<span>Efter Apply ligger sex nya slag i Phrase. 07 är tomt. Ett Undo lämnar enbart 01. Redo återställer noterna och swing tillsammans.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Öppna och byt tempo</b>Spara projektkopian och öppna den på nytt. Spela vid 80 BPM och byt till 160. Jämför med 80 igen.<span>Du hör fortfarande samma sväng i förhållande till pulsen. Fördröjningen på 03 halveras från cirka 62,5 till 31,25 ms när tempot fördubblas. 07 förblir tomt.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Kontrollera ärvd swing</b>Använd en ny fras med bara hi-hat på 01. Dra över radnumren och välj <strong>Swing</strong> direkt i markeringsmenyn. Byt Selection till Track, välj 1/8 och 59 %, tryck Apply. Upprepa prov 01 och välj Swing 1/8 i Groove.<span>Track swing active visas. Välj Straight i Groove för att behålla spårets swing och lägga in tonerna. Kontrollera att svänget bara hörs en gång.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain före redigering om du vill ändra bara en av dem.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview49.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

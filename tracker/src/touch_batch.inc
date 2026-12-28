@@ -245,6 +245,8 @@ struct RhythmControl {
       swingEdited=true;
       if (v==49) v=0; // one position below 50% clears this override
     }
+    auto& groove=batch.suggestion.groove;
+    if (suggestMenu && groove.swing() && field==&groove.control()) v=groove.snap(v);
     if (field==&batch.driftAmount && *field!=v) batch.driftAlternate=-1;
     if (field==&batch.evolveTiming && *field!=v) batch.timingAlternate=-1;
     const bool changed=*field!=v;
@@ -312,7 +314,7 @@ static RhythmControl rhythmControl(int r) {
     if (patternPad!=PatternPad::none) return {};
     auto& s=batch.suggestion;
     if (suggestView==SuggestView::groove) {
-      if (r==6 && s.groove.mode!=PatternGroove::Straight) return {&s.groove.amount,0,100};
+      if (r==6 && s.groove.mode!=PatternGroove::Straight) return {&s.groove.control(),0,100};
       return {};
     }
     if (suggestView==SuggestView::accent) {

@@ -1,3 +1,30 @@
+<a id="pattern-49"></a>
+
+# AMBR 0.3.0 Preview 49 · Swing i Autofill
+
+Packa upp **AMBR-0.3.0-Preview-49.zip** och öppna APK-filen på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj arbetsmapp i AMBR och öppna en projektkopia. Testpaketet `se.svensalih.choochootouch.touch030p49` installeras bredvid Preview 48 och har versionskod 134, mål-API 36 och en tillfällig testsignatur.
+
+Arbetsflödet **AMBR APK** använder artefaktnamnet **AMBR-0.3.0-preview49-arm64** vid ett bygge i GitHub Actions. Separata testbyggen får olika nycklar. Behåll samma APK per enhet och säkerhetskopiera egna projekt och samplingar före eventuell avinstallation.
+
+För nytt lokalt bygge, använd källkoden för Preview 49 och initiera `chipnomad_lib/external/clap`. Använd JDK 17, Android SDK 36, Build Tools 35.0.0, NDK 27.2.12479018 och SDL 2.32.10 enligt [.github/workflows/android.yml](.github/workflows/android.yml). Sätt ANDROID_HOME och använd följande kommandon från projektroten på Linux med plats i delat minne.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d /dev/shm/ambr49.XXXXXXXX)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p49.apk" AMBR-0.3.0-Preview-49.apk
+zip -9 AMBR-0.3.0-Preview-49.zip AMBR-0.3.0-Preview-49.apk
+```
+
+Kontrollsummor för den lokala ZIP-filen och APK:n i den. Om du bygger själv får du andra kontrollsummor.
+
+- APK SHA-256 `cbf714c24444d6d5228e7101eb438421f833aaff28246b36eae6e175e48d4fb0`
+- ZIP SHA-256 `fa01c1c45507bf8c80b2e07168ff4c4910787516b54d7dd117a96808a36411e0`
+
+[Telefonprov](docs/AMBR-Preview-49-Testlista.html) · [Verifiering](TESTING.md#pattern-49)
+
 <a id="pattern-48"></a>
 
 # AMBR 0.3.0 Preview 48 · Groove och Timing i Pattern

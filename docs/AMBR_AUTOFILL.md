@@ -1,3 +1,31 @@
+<a id="pattern-49"></a>
+
+# Preview 49 · Låt hi-haten svänga
+
+**Börja med åtta jämna slag och välj Swing 1/8.** Lyssna på hur vartannat mellanrum blir längre och vartannat kortare. Kicken på ett annat spår kan fortsätta markera samma puls.
+
+1. Ställ in 80 BPM. Använd två olika fraser om 16 steg på samma rad i Song, med Cycle av. Lägg en kick på T1 på steg 01, 05, 09 och 13. Lägg en kort hi-hat på T2 på 01 med Volume 100. Låt det loopa.
+2. I Phrase på T2 drar du över radnumren och släpper. Välj **All → Autofill → Pattern → Euclidean**. Välj Hits 8, Grid 1/16 och Shift 0. Tryck Play och öppna **Groove >**.
+3. Straight visar *Try Swing 1/8*. Tryck på **Swing 1/8** till höger om Accent. Vid Amount 50 % kommer fyra av de sju nya slagen 62,5 ms senare. På 05, 09 och 13 möts kicken och hi-haten som tidigare. Din egen 01 ligger kvar.
+4. Växla mellan **Straight A/B** och **Hear groove**. Du hör samma slag och styrkor med eller utan ny swing. **Original** spelar bara din ursprungliga fras på T2. Tryck Hear new för att återgå.
+5. Dra Amount, eller tryck och skriv ett värde. Set använder det närmaste steget som visas. På varje ny not står stegnummer och ungefär hur många ms som tillkommer. Tryck på +07 för att lämna en paus med X. Tryck igen för att ta tillbaka slaget.
+6. **Apply** sparar alla tillägg tillsammans. **Menu → Undo** ångrar dem. **Cancel** före Apply lämnar frasen som den var.
+
+| Val | Vilka steg kan komma senare? | Amount | Fördröjning vid 80 BPM |
+| --- | --- | --- | --- |
+| Swing 1/8 | 03–04, 07–08, 11–12, 15–16 | 0, 25, 50, 75, 100 % | 0, 31,25, 62,5, 93,75 eller 125 ms |
+| Swing 1/16 | 02, 04, 06, 08, 10, 12, 14, 16 | 0, 50, 100 % | 0, 31,25 eller 62,5 ms |
+
+**Om inget händer.** De åtta jämna slagen ligger på udda steg. Swing 1/16 träffar inget av dem. *No move. Try 1/8* tipsar om en fungerande delning. Med Hits 16 kan du höra båda. *No steps move* betyder att båda delningarna missar. Välj Straight, ändra Hits eller flytta rytmen med Shift. Förslaget ändras med rytmen, men ditt val av delning ligger kvar.
+
+**Flytta bara svaga slag.** Prova Hits 16. I Groove, välj **Accent > → Offbeat** och låt Accent Amount stå på 50 %. Tryck på rubriken upptill för att gå tillbaka. Välj Groove, Swing 1/8 och **Soft only**. Nu behåller 03, 07, 11 och 15 sin betoning och sin tid. Bara de svagare slagen på 04, 08, 12 och 16 försenas. Med **All new** försenas samtliga åtta nya slag som träffas av delningen. Befintliga noter är skyddade i båda lägena.
+
+**Redigera efteråt.** För att se sparad swing, börja markeringen på ett flyttat steg och välj **Swing → Selection** i markeringsmenyn. Det värdet är andelen av ett slagpar. Amount 50 % i Autofill motsvarar 59 % där. Timing i Step Editor visar separat finjustering och kan vara noll. Vid dubbelt tempo halveras fördröjningen i ms. Laid Back och Ahead behåller däremot sina ms-värden.
+
+**Track swing active** eller **Song swing active** betyder att spåret redan följer en swinginställning. Välj Straight för att lägga in nya slag med den befintliga svängen. Vill du styra svänget här, kontrollera först Track och Global i den vanliga Swing-menyn. Tänk på att en ändring där kan höras även på andra fraser.
+
+[Avprickningsbar testlista](AMBR-Preview-49-Testlista.html) · [Begränsningar](../KNOWN_ISSUES.md#pattern-49)
+
 <a id="pattern-48"></a>
 
 # Preview 48 · Lägg hi-haten framför eller bakom pulsen

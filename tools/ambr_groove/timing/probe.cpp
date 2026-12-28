@@ -98,13 +98,14 @@ struct Rig {
     timing(p,x,plan,mode,amount,soft,seed,&p.phrases[1]);
     // Cross-check the shipped subset against the independent study model.
     // Use the editor's draft for the actual onset and persistence tests.
-    if (mode==Straight || mode==Late || mode==Early) {
+    if (mode==Straight || mode==Late || mode==Early || mode==Swing8 || mode==Swing16) {
       auto edit=plan;
       auto& g=edit.groove;
       g.scan(p,ph,0);
       g.status=edit.clockStatus(p,nullptr);
-      g.mode=mode==Late ? g.Late:mode==Early ? g.Early:g.Straight;
-      g.amount=amount;g.softOnly=soft;
+      g.mode=mode==Late ? g.Late:mode==Early ? g.Early:
+          mode==Swing8 ? g.Swing8:mode==Swing16 ? g.Swing16:g.Straight;
+      g.control()=amount;g.softOnly=soft;
       edit.checkTails();
       auto actual=ph;
       assert(edit.apply(actual.rows,16,true));

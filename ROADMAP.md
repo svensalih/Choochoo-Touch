@@ -1,6 +1,13 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 48 · Separat testbygge
+Android · 0.3.0 Preview 49 · Separat testbygge
+
+## Preview 49 · Swing i Autofill
+
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-49) · [Testlista](docs/AMBR-Preview-49-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-49) · [Tester](TESTING.md#pattern-49) · [APK](BUILD.md#pattern-49)
+- Pattern och Euclidean kan lägga swing på nya slag i åttondelar eller sextondelar. Straight föreslår en delning när det finns slag att flytta. Användaren väljer själv. Soft only kopplar urvalet till Accent.
+- Nästa utvärdering på telefon gäller om förslaget går att förstå, hur de olika lägena känns med korta ljud, om ärvd swing är tydlig och hur längre chops låter över taktstrecket. Telefonprovet för Preview 48 är också uppskjutet.
+- Efter utvärdering kan vi jämföra ett statiskt Human-förslag med befintliga Humanize och sedan bedöma Follow. Inget av dessa steg är påbörjat i appens Autofill.
 
 ## Preview 48 · Groove på nya slag
 
