@@ -161,7 +161,9 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
-enum class SuggestView { local, pick, linked, pattern };
+enum class SuggestView { local, pick, linked, pattern, euclidean };
+enum class PatternPad { none, hits, shift };
+inline PatternPad patternPad=PatternPad::none;
 inline SuggestView suggestView=SuggestView::local;
 inline bool suggestMenu=false,humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
 // Stable control IDs used by the batch editor. Only the screen rows move.
@@ -389,8 +391,9 @@ struct Surface {
     if (mode==Page::batch && suggestMenu) {
       if (r==14) return 3;
       if (suggestView==SuggestView::pick) return 1;
-      if (suggestView==SuggestView::pattern)
-        return r==4 || r==5 ? 2:r>=9 && r<=12 ? 4:1;
+      if (patternPad!=PatternPad::none) return (r>=4 && r<=7) || (r>=9 && r<=12) ? 4:1;
+      if (suggestView==SuggestView::pattern && (r==4 || r==5)) return 2;
+      if (suggestView==SuggestView::euclidean && r==6) return 3;
       if (r==4 && suggestView==SuggestView::linked) return 3;
       return r==7 ? 2:r>=9 && r<=12 ? 4:1;
     }

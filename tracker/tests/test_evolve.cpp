@@ -7167,7 +7167,7 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern checks every pair of written hits and prote
     Plan s;s.begin(p,ph,0xffff,0,0,true);
     for (int x=0;x<16;++x) if (x!=a && x!=b) {
       s.toggleRest(x);
-      for (int style=Plan::Offbeat;style<Plan::Total;++style) {
+      for (int style=Plan::Offbeat;style<Plan::Euclidean;++style) {
         s.style=style;
         const unsigned allowed=expected[style-Plan::Offbeat]&~own&~(1u<<x);
         REQUIRE(s.added()==StepMask(allowed));++trials;
@@ -7258,5 +7258,84 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern saves ordinary editable steps without Evolv
   loaded.rows[0].note=55;
   CHECK(loaded.rows[4].note==48);
   std::remove(file);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Pattern rotates before applying disjoint selections, rests and protected steps") {
+  using Plan=touch::RhythmSuggestions;
+  auto& ph=p.phrases[0];
+  hit(0,0,false);ph.rows[3].fx[0]={fxPAN,18};ph.rows[7].noteEQ.hz[0]=100;
+  ph.evolve.velocity=50;ph.evolve.select(10,true);
+  ph.evolve.select(9,true);ph.evolve.protect(9,true);
+  Plan plan;plan.begin(p,ph,0xffdb,0,0,true);plan.toggleRest(6);
+  const unsigned writable=0xffdbu&~(1u|8u|64u|128u|512u|1024u);
+  const unsigned expected[]={0x4444,0x1010,0x1041,0x1451,0x5249};
+  for (int shift=-8;shift<=8;shift++) {
+    plan.shift=shift;
+    for (int n:{4,8,16}) for (int k=1;k<=n;k++) {
+      plan.grid=n;plan.hits=k;plan.rebuild();plan.style=Plan::Euclidean;
+      unsigned mask=0;
+      for (int i=0;i<k;++i) mask|=1u<<((((i*n+k-1)/k)*(16/n)+shift+16)%16);
+      REQUIRE(plan.target(plan.style)==StepMask(mask));
+      REQUIRE(plan.added()==StepMask(mask&writable));
+    }
+    for (int f=0;f<5;++f) {
+      plan.style=Plan::Offbeat+f;
+      const int pos=(shift+16)%16;
+      const unsigned mask=(expected[f]<<pos)|(expected[f]>>(16-pos));
+      REQUIRE(plan.added()==StepMask(mask&writable));
+    }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern estimates retriggers for new hits, existing notes and the actual chop") {
+  auto& ph=p.phrases[0];
+  auto& sample=p.instruments[0].chip.sample;
+  sample.sampleRate=900; // 720 frames, 800 ms at source rate. One step = 187.5 ms.
+  touch::RhythmSuggestions plan;
+  plan.begin(p,ph,0xffff,0,0,true);plan.style=plan.Euclidean;plan.rebuild();
+  CHECK_FALSE(plan.tailRisk);
+  plan.grid=8;plan.rebuild();
+  REQUIRE(plan.tailRisk);CHECK(plan.tailFrom==13);CHECK(plan.tailTo==1);
+  plan.wrapTails=false;plan.checkTails();CHECK_FALSE(plan.tailRisk);
+  plan.wrapTails=true;plan.toggleRest(0);CHECK_FALSE(plan.tailRisk);
+  hit(0,3,false);
+  plan.begin(p,ph,0x0001,0,0,true);plan.style=plan.Tresillo;plan.rebuild();
+  REQUIRE(plan.tailRisk);CHECK(plan.tailFrom==1);CHECK(plan.tailTo==4);
+  sampleSliceInitEven(&sample,sliceModeEqual,4);
+  ph.rows[3].fx[0]={fxSLI,4};
+  plan.begin(p,ph,0xffff,0,0,true);plan.style=plan.Tresillo;plan.rebuild();
+  REQUIRE(plan.sounds[0].slice==4);
+  CHECK_FALSE(plan.tailRisk);
+  plan.compare=true;plan.checkTails();CHECK_FALSE(plan.tailRisk);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern hears shifted Euclidean hits during playback and commits the same loop") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0,false);
+  auto& ph=p.phrases[0];
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& plan=b.suggestion;
+  plan.begin(p,ph,b.mask,0,0,true);
+  begin();
+  auto original=ticks(96);
+  auto render=[&]() {
+    RhythmPreview draft(p,0,0,b,!plan.added());
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    return ticks(96,117);
+  };
+  plan.style=plan.Euclidean;plan.grid=8;plan.shift=1;plan.toggleRest(6);
+  auto shifted=render();
+  auto times=evolveOnsets(shifted);
+  REQUIRE(times.size()==4);
+  CHECK(times[0]/1500==0);CHECK(times[1]/1500==1);
+  CHECK(times[2]/1500==7);CHECK(times[3]/1500==13);
+  plan.compare=true;CHECK(render()==original);
+  plan.compare=false;CHECK(render()==shifted);
+  REQUIRE(plan.apply(ph.rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(ticks(96)==shifted);
 }
 }

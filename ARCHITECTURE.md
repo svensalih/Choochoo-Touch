@@ -1,3 +1,13 @@
+<a id="pattern-46"></a>
+
+## Preview 46 · Placering före urval
+
+- I `tracker/src/touch_suggest.h` bygger `RhythmSuggestions::target` en hel takt från de fem namngivna figurerna eller från `evolveFill::Euclid::pulse(grid, hits, 0, i)`. Ett träffat läge i blir nollbaserat steg `(i × (16 / grid) + shift + 16) % 16`. De namngivna figurernas positioner har redan sextondelsupplösning. Ändlägena −8 och +8 sammanfaller.
+- `rebuild` begränsar målen till markerade, skrivbara steg och undantar X efter rotation. De låga 16 bitarna räcker eftersom Pattern avvisar alla andra längder. Original döljer tilläggen via `added()`. Räkning, förhandslyssning och Apply läser samma förslag. Befintliga kontroller för delade fraser, ändringshistorik och giltiga destinationer gäller även här.
+- `touch_suggest.inc` återställer vald namngiven figur och dess Shift när man lämnar Euclidean via Patterns. Direktval och dragning använder samma `RhythmControl`. Siffervalet låser steg och Apply. Manuellt Autofill, Suggest rhythm och Evolve behåller sina egna inställningar.
+- Vid öppning beräknar `nominalSteps` tiden för skrivna slag och valbara ljud från chop, spelfönster, källans frekvens och projektets tickfrekvens. `checkTails` söker nästa anslag och varnar för första möjliga överlapp där minst ett slag är nytt. Pattern följer en känd direkt upprepning via `RhythmReference::Cursor`. Vid hopp eller ändrad puls i frasen utelämnas taktskarven.
+- Allt beräknas på redigeringstråden. Inga nya projektfält, bakgrundsjobb, beroenden eller ändringar i ljudmotorn. En bekräftad fras behöver inga sparade generatorvärden.
+
 <a id="pattern-45"></a>
 
 ## Preview 45 · Fasta rytmmönster i en takt

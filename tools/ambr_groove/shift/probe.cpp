@@ -69,6 +69,11 @@ int main(int argc,char**) {
       std::set<Grid> unique;
       for(int s=0;s<16;s++) {
         Grid target=shifted(base,s);
+        Plan app=draft(all,0,0);
+        app.fixed=true;app.style=Plan::Euclidean;
+        app.grid=n;app.hits=k;app.shift=s>8?s-16:s;
+        app.rebuild();
+        assert(mask(app.added())==target);
         if(vectors) std::printf("%d %d %d %u\n",n,k,s,target);
         assert(count(target)==k && shifted(target,-s)==base && shifted(base,s-16)==target);
         if (!(s%(16/n))) {
@@ -83,6 +88,9 @@ int main(int argc,char**) {
           if(x==a || x==b) continue;
           Grid own=(1u<<a)|(1u<<b), rest=1u<<x;
           Grid plus=added(target,all,own,rest);
+          app.available=StepMask(all^own);app.excluded=StepMask(rest);
+          app.rebuild();
+          assert(mask(app.added())==plus);
           assert(!(plus&(own|rest)) && (plus|own)==((target&~rest)|own));
           assert(!added(target,all,own|plus,rest));
           ++placements;
@@ -90,6 +98,9 @@ int main(int argc,char**) {
         for(int from=0;from<16;from++) for(int to=from;to<16;to++) {
           Grid selected=((2u<<to)-1)^((1u<<from)-1);
           Grid result=added(target,selected,0,0);
+          app.available=StepMask(selected);app.excluded={};
+          app.rebuild();
+          assert(mask(app.added())==result);
           for(int i=0;i<16;i++)
             assert(bool(result>>i&1)==(i>=from && i<=to && bool(base>>((16+i-s)%16)&1)));
           ++partial;
@@ -113,7 +124,7 @@ int main(int argc,char**) {
     Grid own=(1u<<a)|(1u<<b), rest=1u<<x;
     Plan p=draft(all,own,0);
     p.fixed=true;p.toggleRest(x);
-    for(int f=0;f<Plan::Total-Plan::Offbeat;f++) {
+    for(int f=0;f<Plan::Euclidean-Plan::Offbeat;f++) {
       p.style=Plan::Offbeat+f;
       assert(mask(p.added())==added(figure(f),all,own,rest));++compared;
     }
@@ -132,7 +143,7 @@ int main(int argc,char**) {
   assert(!seen.count(figure(4)));
   std::printf("Preview 45 masks checked %d. Tresillo exact of 1680: fixed %d, slot shift %d, step shift %d\n",
               compared,exact,slotOnly,withShift);
-  for(int f=0;f<Plan::Total-Plan::Offbeat;f++) {
+  for(int f=0;f<Plan::Euclidean-Plan::Offbeat;f++) {
     std::set<Grid> rotations;
     for(int s=0;s<16;s++) rotations.insert(shifted(figure(f),s));
     std::printf("%s: %zu distinct rotations, Euclidean equivalent %s\n",Plan::figures[f].name,
@@ -145,8 +156,12 @@ int main(int argc,char**) {
   // Nominal windows only. No claim about actual voice release or CPU performance.
   Plan tail=draft(all,0,0);tail.fixed=true;tail.style=Plan::Tresillo;tail.rebuild();
   assert(!tail.tailRisk && mask(tail.added())==euclid(8,3));
-  std::printf("Empty + Tresillo: current Tail risk %d. At 80 BPM, 800 ms vs loop gap %.1f ms at 1/8, %.1f ms at 1/16\n",
+  tail.sounds[0].tail=800/187.5;
+  tail.checkTails();
+  assert(tail.tailRisk && tail.tailFrom==13 && tail.tailTo==1);
+  std::printf("Empty + Tresillo with 800 ms: Preview 46 Tail risk %d. At 80 BPM, 800 ms vs loop gap %.1f ms at 1/8, %.1f ms at 1/16\n",
     int(tail.tailRisk),gap(euclid(8,3))*187.5,gap(euclid(16,3))*187.5);
+  tail.sounds[0].tail=1;
   tail.tails[12]=800/187.5;tail.available=StepMask(all^(1u<<12));tail.rebuild();
   assert(tail.tailRisk);
   std::puts("Existing row 13 at 800 ms into new 01: current Tail risk yes");

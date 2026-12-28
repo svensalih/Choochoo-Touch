@@ -1,3 +1,12 @@
+<a id="pattern-46"></a>
+
+## Preview 46 · Shift och Euclidean
+
+- Pattern kräver 16 steg med Cycle av eller 16. På andra längder finns Suggest rhythm. Grid delar en takt i raka fjärdedelar, åttondelar eller sextondelar. Vid vissa antal slag blir placeringen identisk. Shift ±8 ger samma rotation.
+- Tail risk uppskattar speltid vid källans samplingsfrekvens med sex ticks per steg. Pitch, envelope, tempoändringar, timing, loopar och effekter kan ändra den hörbara längden. Pattern varnar över taktgränsen bara när samma fras väntas igen. Den första möjliga kollisionen visas.
+- X gäller under pågående redigering. Apply skriver de nya noterna. En delad fras påverkas på alla sina platser. På tom Chain-plats skapas frasen först vid Apply och Play saknas i utkastet.
+- Testnyckeln är tillfällig. Välj ett bygge per telefon. Installationen, läsbarheten och ljudet på fysisk telefon återstår att kontrollera.
+
 <a id="pattern-45"></a>
 
 ## Preview 45 · Pattern

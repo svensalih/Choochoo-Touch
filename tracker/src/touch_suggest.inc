@@ -1,6 +1,8 @@
 // Suggest is an optional subpage of Autofill. Back returns to the exact
 // manual settings without leaving a preview in the mixer.
 static int suggestionPage;
+static int namedStyle,namedShift;
+static constexpr int patternGrids[]={4,8,16};
 static RhythmReference referenceChoices[PROJECT_MAX_TRACKS];
 static int referenceCount;
 static bool sharedSource,irregularSource;
@@ -53,6 +55,15 @@ static void openSuggestions(bool fixed) {
     screenMessage(MESSAGE_TIME,s.start>=s.end ? "Select steps inside Cycle":"No free steps in selection");
     return;
   }
+  // Check a possible cut at the bar line only on a known repeat.
+  if (fixed) {
+    RhythmReference::Cursor next{batchSong,batchTrack,batchBar,15};
+    s.wrapTails=batchPhrase>=0 && next.id(p)==batchPhrase &&
+        next.advance(p,ph,loop) && next.id(p)==batchPhrase;
+    for (int i=0;i<16;++i)
+      if (RhythmReference::changesGrid(ph.rows[i])) s.wrapTails=false;
+  }
+  patternPad=PatternPad::none;
   suggestionPage=s.start/16;
   suggestionRevision=editHistoryRevision();
   batch.op=BatchOp::suggest;
@@ -61,6 +72,34 @@ static void openSuggestions(bool fixed) {
   rhythmDirty=batchPhrase>=0;
 }
 static int suggestionRow(int r,int c) { return suggestionPage*16+(r-9)*4+c; }
+// Sixteen signed choices plus a separate zero, or one choice per grid slot.
+// Keep the lower four rows visible and lock editing there until a number is chosen.
+static int padValue(int r,int c) {
+  const int index=(r-4)*4+c;
+  return patternPad==PatternPad::hits ? index+1:r==8 ? 0:index<8 ? index-8:index-7;
+}
+static bool suggestionFocus(int r,int c) {
+  const auto& s=batch.suggestion;
+  if (suggestView==SuggestView::pick)
+    return r>=3 && r<3+referenceCount && referenceChoices[r-3].track==s.reference.track;
+  if (r>=9 && r<=12) return s.added().has(suggestionRow(r,c));
+  if (patternPad!=PatternPad::none) {
+    if (r<4 || r>8) return false;
+    return patternPad==PatternPad::hits ? r<8 && s.hits==padValue(r,c):s.shift==padValue(r,c);
+  }
+  if (r==7) return !c && (s.style<0 || s.compare);
+  if (suggestView==SuggestView::euclidean) return r==6 && s.grid==patternGrids[c];
+  return r>=4 && r<=6 && !s.compare && s.style==suggestionStyle(r,c);
+}
+static bool adjustSuggestion(int r,int startX,int x,int w,bool finish,bool& dragging) {
+  auto control=rhythmControl(r);
+  if (!control.field) return false;
+  if (batch.suggestion.fixed && !dragging && std::abs(x-startX)<std::max(6,w/40)) return false;
+  dragging=!finish;
+  const auto rail=waveArea(w);
+  control.set(control.at(std::clamp(x-rail.left,0,rail.width-1),rail.width),finish);
+  return true;
+}
 static const char* suggestionText(int r,int c) {
   const auto& s=batch.suggestion;
   static char buf[64];
@@ -78,20 +117,32 @@ static const char* suggestionText(int r,int c) {
     if (r==12 && s.linked()) return "No reference";
     return "";
   }
+  if (patternPad!=PatternPad::none) {
+    const bool hits=patternPad==PatternPad::hits;
+    if (!r) return hits ? "< Back     Choose hits":"< Back    Shift steps";
+    if (r>=4 && r<=7) {
+      const auto v=padValue(r,c);
+      if (hits && v>s.grid) return "";
+      return number(hits ? "%d":"%+d",v);
+    }
+    if (r==8) return hits ? number("Grid  1/%d",s.grid):"0";
+    if (r==13) return "";
+  }
+  if (!r && suggestView==SuggestView::euclidean) return "< Autofill  Euclidean";
   if (!r) return s.fixed ? "< Autofill   Pattern":"< Autofill";
   if (r==1) {
+    if (s.tailRisk) {
+      snprintf(buf,sizeof(buf),"%sTail risk  %02d > %02d",batch.evolveShared?"Shared  ":"",s.tailFrom,s.tailTo);
+      return buf;
+    }
     if (batchPhrase<0) return "New Phrase after Apply";
-    snprintf(buf,sizeof(buf),"T%d Ph%d%s%s",batchTrack+1,batchPhrase,
-             batch.evolveShared?" Shared":"",s.tailRisk?" Tail risk":"");
+    snprintf(buf,sizeof(buf),"T%d Ph%d%s",batchTrack+1,batchPhrase,batch.evolveShared?" Shared":"");
     return buf;
   }
   if (r==2) {
     const auto& src=s.sounds[s.sound];
     const auto& p=chipnomadState->project;
-    PhraseRow row{};
-    row.note=src.note;row.instrument=src.instrument;
-    for (auto& fx:row.fx) fx={FX_ID_EMPTY,0};
-    if (src.slice>=0) row.fx[0]={fxSLI,uint8_t(src.slice)};
+    auto row=src.asRow();
     FillStep hit{};
     stepSound(hit,p,row,batchPhrase<0?0:fillTranspose(p),nullptr);
     snprintf(buf,sizeof(buf),"I%02d  %s  Vol %d%s",src.instrument,hit.sound,src.level,s.soundCount>1?" >":"");
@@ -100,10 +151,11 @@ static const char* suggestionText(int r,int c) {
   if (r==3) {
     if (s.fixed) {
       if (s.style<RhythmSuggestions::Offbeat || s.style>=RhythmSuggestions::Total) return "Choose a pattern";
-      const auto& figure=RhythmSuggestions::figures[s.style-RhythmSuggestions::Offbeat];
+      if (s.compare) return "Hearing original";
+      const auto target=s.target(s.style);
       int total=0,matched=0,extra=0;
       for (int i=0;i<16;++i) if (batch.mask.has(i)) {
-        if (figure.contains(i)) {
+        if (target.has(i)) {
           ++total;
           if (s.written.has(i) || s.added().has(i)) ++matched;
         } else if (s.written.has(i)) ++extra;
@@ -119,6 +171,13 @@ static const char* suggestionText(int r,int c) {
     return buf;
   }
   if (r>=4 && r<=6) {
+    if (suggestView==SuggestView::euclidean) {
+      if (r==4) {
+        snprintf(buf,sizeof(buf),"Hits   %d of %d",s.hits,s.grid);
+        return buf;
+      }
+      return r==5 ? "Grid":number("1/%d",patternGrids[c]);
+    }
     if (s.fixed) return RhythmSuggestions::figures[suggestionStyle(r,c)-RhythmSuggestions::Offbeat].name;
     if (s.linked()) {
       if (r==4) {
@@ -131,14 +190,18 @@ static const char* suggestionText(int r,int c) {
     return s.has(r-4) ? names[r-4]:"";
   }
   if (r==7) {
-    if (!c) return "Original";
-    if (s.fixed) return "";
+    if (!c) return s.compare ? "Hear new":"Original";
+    if (s.fixed) return suggestView==SuggestView::euclidean ? "< Patterns":"Euclidean >";
     if (!s.linked()) return "Use track >";
     snprintf(buf,sizeof(buf),"T%d %.6s >",s.reference.track+1,referenceName(s.reference));
     return buf;
   }
   if (r==8) {
-    if (s.fixed) return "+ New  * Yours  X Rest";
+    if (s.fixed) {
+      if (s.style<0) return "+ New  * Yours  X Rest";
+      if (!s.shift) return "Shift   0 steps";
+      return number(std::abs(s.shift)==1 ? "Shift   %+d step":"Shift   %+d steps",s.shift);
+    }
     if (s.start/16==(s.end-1)/16) {
       if (s.linked()) return number("| T%d   ~ Mixed   X Rest",s.reference.track+1);
       return "+ New   Tap for rest";
@@ -161,6 +224,7 @@ static const char* suggestionText(int r,int c) {
   }
   if (r==13) {
     if (!s.added()) {
+      if (s.compare) return "";
       if (s.fixed && s.style>=0) return "No new hits";
       if (!s.relative()) return "";
       return s.style==RhythmSuggestions::With ? "No free hits":"No free gaps";
@@ -181,6 +245,30 @@ static void suggestionTap(int r,int c) {
     rhythmDirty=batchPhrase>=0;
     return;
   }
+  if (patternPad!=PatternPad::none) {
+    const bool hits=patternPad==PatternPad::hits;
+    if (r==0) { patternPad=PatternPad::none;return; }
+    if (r<4 || r>(hits ? 7:8)) return;
+    const int value=padValue(r,c);
+    if (hits && value>s.grid) return;
+    patternPad=PatternPad::none;
+    s.compare=false;
+    rhythmControl(hits ? 4:8).set(value);
+    s.checkTails();
+    return;
+  }
+  if (s.fixed && r==7 && c==1) {
+    if (suggestView==SuggestView::pattern) {
+      namedStyle=s.style;namedShift=s.shift;
+      suggestView=SuggestView::euclidean;
+      s.style=RhythmSuggestions::Euclidean;s.shift=0;
+    } else {
+      suggestView=SuggestView::pattern;
+      s.style=namedStyle;s.shift=namedShift;
+    }
+    s.compare=false;s.rebuild();rhythmDirty=batchPhrase>=0;
+    return;
+  }
   if (!s.fixed && r==7 && c==1) { chooseReference();return; }
   if (!r) {
     suggestMenu=false;
@@ -190,17 +278,36 @@ static void suggestionTap(int r,int c) {
     return;
   }
   if (r==8) {
-    if (s.fixed) return;
+    if (s.fixed) {
+      if (s.style>=0) patternPad=PatternPad::shift;
+      return;
+    }
     suggestionPage=suggestionPage<(s.end-1)/16 ? suggestionPage+1:s.start/16;
     return;
   }
   if (r==2 && s.soundCount>1) s.sound=(s.sound+1)%s.soundCount;
+  else if (suggestView==SuggestView::euclidean && r>=4 && r<=6) {
+    if (r==4) { patternPad=PatternPad::hits;return; }
+    if (r!=6) return;
+    const int grid=patternGrids[c];
+    if (s.hits>grid) {
+      screenMessage(MESSAGE_TIME,number("Lower Hits to %d",grid));return;
+    }
+    const auto previous=s.target(s.style);
+    const bool changed=s.grid!=grid;
+    s.grid=grid;s.compare=false;s.rebuild();
+    if (changed && s.target(s.style)==previous) screenMessage(MESSAGE_TIME,"Same rhythm. Try 3 hits");
+  }
   else if (r>=4 && r<=6) {
     int style=suggestionStyle(r,c);
     if (style<RhythmSuggestions::Between && !s.has(style)) return;
-    s.style=style;
+    if (s.fixed && s.style!=style) { s.shift=0;s.rebuild(); }
+    s.style=style;s.compare=false;
   }
-  else if (r==7) s.style=-1;
+  else if (r==7) {
+    if (s.fixed && s.style>=0) s.compare=!s.compare;
+    else s.style=-1;
+  }
   else if (r>=9 && r<=12 && s.available.has(suggestionRow(r,c))) s.toggleRest(suggestionRow(r,c));
   else if (s.fixed && r>=9 && r<=12) {
     const int step=suggestionRow(r,c);

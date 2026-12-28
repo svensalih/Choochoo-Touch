@@ -1,3 +1,17 @@
+<a id="pattern-46"></a>
+
+# Preview 46 · Shift, Grid och Euclidean i Pattern
+
+[Telefonprov](docs/AMBR-Preview-46-Testlista.html) · [Spelguide](docs/AMBR_AUTOFILL.md#pattern-46) · [Bygge](BUILD.md#pattern-46) · [Begränsningar](KNOWN_ISSUES.md#pattern-46)
+
+- **1 888 av 1 888 testfall godkända** på Linux med 144 127 515 kontroller. Inga fall hoppades över. Separat byggkatalog med `make -C tracker -f Makefile.test -j3 all` och `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Stretch och Beads klarade minnesproven.
+- Riktad körning `--test-case="Pattern *,Suggest rhythm*,Reference rhythm*"` gav 32 godkända fall med 45 167 kontroller. Sex nya fall provar alla förskjutningar, skydd, urval med luckor, ljudets spelfönster, förändring i en spelande loop och redigering via den simulerade pekytan.
+- `sh tools/ambr_groove/shift/run.sh` jämför nu även den faktiska förslagskoden med referensberäkningen. Alla 448 val stämde, inklusive 752 640 kombinationer med två egna slag och X samt 60 928 delmarkeringar. För 800 ms på en upprepad takt vid 80 BPM gav tre slag på 1/8 varning 13 → 01. På 1/16 uteblev varningen. Även `patterns/run.sh` och `reference/run.sh` i samma verktygskatalog godkända.
+- I renderat ljud gav 1/8 med tre slag, Shift +1, eget 01 och X07 anslag på 01, 02, 08 och 14. Original och återgång fungerade under uppspelning. Den provade takten efter Apply var identisk med förhandslyssningen.
+- Simulerade pekytor vid 320, 360 och 540 × 800. Direktval, dragning, skydd mot oavsiktlig Apply, delad fras, känd och okänd taktskarv testade. Åtta kontroller i `bash scripts/test-touch-input.sh` och fyra Java-prov för ProjectReplace, WavTap, AudioImport och AudioExtract godkända.
+- Offline i Chromium testades rytmprovet med 448 jämförelser samt checklistans nio rutor, anteckningar och återläsning. Inget vågrätt spill i listan på 320, 360, 390, 430 och 768 CSS-pixlar.
+- Lokal Android ARM64-APK byggd. Paket, versionskod 131, startaktivitet, signatur v2/v3 och 16 KiB-justering verifierade. ZIP-integritet och identisk uppackad APK godkända. Ingen emulator, fysisk installation eller subjektiv lyssning genomförd.
+
 <a id="shift-46"></a>
 
 ## Förstudie inför Preview 46 · Shift, Grid och Euclidean

@@ -1,3 +1,31 @@
+<a id="pattern-46"></a>
+
+# Preview 46 · Flytta rytmen mot kicken
+
+Använd två olika 16-stegsfraser på samma rad i Song, med Cycle av. Lägg en kick på T1 på 01, 05, 09 och 13. Lägg ett kort ljud på T2 på 01 och lämna resten tomt. Låt fraserna loopa.
+
+1. Öppna **Phrase** på T2. Dra över några radnummer, släpp och välj **All → Autofill → Pattern → Euclidean**. Tryck Play. **Hits** anger hur många slag förslaget siktar på i hela takten.
+2. Börja med **3**. Byt **Grid** medan låten spelar och lyssna på det sista slaget mot kicken. Grid påverkar bara förslaget.
+3. Välj **1/8**. Dra **Shift** vågrätt eller tryck på värdet och välj **+1**. Varje steg motsvarar en rad i Phrase. Plus flyttar senare och minus tidigare. Ett slag som går förbi 16 fortsätter på 01.
+4. Jämför **Original** och **Hear new**. **Cancel** lämnar frasen orörd. **Apply +3** skriver tre vanliga noter som du kan flytta eller ångra tillsammans. På en delad fras gäller ändringen överallt där den används.
+
+| Grid | Shift | Tre mål | Mot kicken |
+| --- | --- | --- | --- |
+| 1/16 | 0 | 01, 07, 12 | Det sista slaget kommer strax före den fjärde kicken. |
+| 1/8 | 0 | 01, 07, 13 | Det sista slaget träffar kicken. |
+| 1/4 | 0 | 01, 09, 13 | Alla tre träffar kickar. |
+| 1/8 | +1 | 02, 08, 14 | De tre nya slagen ligger en rad senare. Ditt 01 är kvar. |
+
+**Egna slag och pauser.** En stjärna är ett eget slag. Tryck på ett plus för att skydda en paus med X. Tryck på X igen för att frigöra den. Mönstret räknas från 01 även om du bara markerar 06–16. Vid 1/8 och Shift 0 ger det mål på 07 och 13 i markeringen. Skydda 07 så återstår 13. Med Shift +1 över hela takten och ditt eget 01 ser du *3 of 3, 1 extra*. X på 07 ligger kvar.
+
+**Samma rytm på flera Grid.** Fyra slag ger 01, 05, 09 och 13 vid Shift 0 på alla tre rutnäten. Prova tre för att höra skillnaden. För nio slag behövs 1/16. Appen ber dig sänka Hits om ett valt rutnät har för få platser.
+
+**Fasta figurer.** Välj Patterns och tryck exempelvis på Tresillo. Shift fungerar även här. En ny figur börjar på 0. Du kan gå in i Euclidean och sedan tillbaka via Patterns till den föregående figuren med dess förskjutning.
+
+**Tail risk 13 > 01** betyder att 01 kan kapa ljudet från 13 när takten börjar om. Lyssna på övergången. Du kan behålla effekten, skydda en paus eller prova ett annat Grid.
+
+[Avkryssningsbar testlista](AMBR-Preview-46-Testlista.html) · [Förstudie och mätningar](AMBR_PATTERN_SHIFT.md)
+
 # Preview 45 · Välj en rytm med Pattern
 
 Prova med en kick på varje fjärdedel. På nästa spår räcker ett kort ljud för att höra hur olika placeringar ändrar rytmen.

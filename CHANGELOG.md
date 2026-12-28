@@ -1,3 +1,10 @@
+## 0.3.0 Preview 46 · Shift, Grid och Euclidean
+
+- **Phrase → Autofill → Pattern** har fått Shift för de fem fasta figurerna och ett nytt Euclidean-läge. Dra på Hits eller Shift, eller tryck för att välja ett tal. Grid erbjuder 1/4, 1/8 och 1/16.
+- Växla mellan Original och Hear new. Apply skriver tilläggen som vanliga noter i ett ångrasteg. Egna slag, skyddade steg och pauser med X ligger kvar under jämförelsen.
+- **Tail risk** visar vilket slag som kan kapa ett ljud, även mellan två nya slag. Vid känd upprepning tar Pattern med övergången till nästa takt. Projektformat och ljudmotor är oförändrade.
+- [Guide](docs/AMBR_AUTOFILL.md#pattern-46) · [Testlista](docs/AMBR-Preview-46-Testlista.html) · [Begränsningar](KNOWN_ISSUES.md#pattern-46)
+
 ## Förstudie inför Preview 46 · Shift, Grid och Euclidean
 
 - [Jämförelse med Preview 45](docs/AMBR_PATTERN_SHIFT.md) och [fristående rytmprov](tools/ambr_groove/shift/try.html) för egna ljud. Kontrollerar exakt stegplacering, skyddade pauser, delmarkering, växling mot Original och avstånd över taktgränsen. Dokumenterar en begränsning i Tail risk. Androidappen, ljudmotorn och projektformatet är oförändrade.

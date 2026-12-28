@@ -6,29 +6,48 @@ namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
 // the original selection. No random decisions, pointers or work in playback.
 struct RhythmSuggestions {
-  enum Style { Even, Push, Answer, Between, With, Offbeat, Backbeat, Tresillo, Cinquillo, DoubleTresillo, Total };
+  enum Style { Even, Push, Answer, Between, With, Offbeat, Backbeat, Tresillo, Cinquillo, DoubleTresillo, Euclidean, Total };
   // One-based steps, always anchored at the start of the bar. A selection
   // restricts where we can write, never where the pattern starts.
   struct Figure {
     const char* name;
     int rows[6];
-    bool contains(int step) const {
-      for (int row:rows) if (row && row==step+1) return true;
-      return false;
-    }
   };
   static constexpr Figure figures[]={
     {"Offbeat",{3,7,11,15}}, {"Backbeat",{5,13}},
     {"Tresillo",{1,7,13}}, {"Cinquillo",{1,5,7,11,13}},
     {"Double tresillo",{1,4,7,10,13,15}}
   };
-  static_assert(sizeof(figures)/sizeof(*figures)==Total-Offbeat);
+  static_assert(sizeof(figures)/sizeof(*figures)==Euclidean-Offbeat);
   static bool supportsPatterns(const Phrase& ph) {
     return ph.steps()==16 && (!ph.cycle || ph.cycle==16);
   }
-  bool fixed=false;
+  bool fixed=false,compare=false;
+  int shift=0,grid=16,hits=3;
+  // Grid defines the available pulse positions before rotation. Shift is
+  // always in Phrase steps, even on a quarter-note grid.
+  StepMask target(int figure) const {
+    StepMask out;
+    auto mark=[&](int i) { out|=StepMask::single((i+shift+16)%16); };
+    if (figure==Euclidean) {
+      if ((grid!=4 && grid!=8 && grid!=16) || hits<1 || hits>grid) return {};
+      for (int i=0;i<grid;++i)
+        if (evolveFill::Euclid::pulse(grid,hits,0,i)) mark(i*(16/grid));
+    } else if (figure>=Offbeat && figure<Euclidean) {
+      for (int r:figures[figure-Offbeat].rows) if (r) mark(r-1);
+    }
+    return out;
+  }
   struct Sound {
     int note=-1,instrument=-1,level=100,slice=-1;
+    float tail=1;
+    PhraseRow asRow() const {
+      PhraseRow row{};
+      row.note=note;row.instrument=instrument;
+      for (auto& fx:row.fx) fx={FX_ID_EMPTY,0};
+      if (slice>=0) row.fx[0]={fxSLI,uint8_t(slice)};
+      return row;
+    }
     bool operator==(const Sound& b) const {
       return note==b.note && instrument==b.instrument && level==b.level && slice==b.slice;
     }
@@ -76,19 +95,34 @@ struct RhythmSuggestions {
     }
     remember(v);
   }
-  // Nominal length at the source rate. This warns about a possible retrigger,
-  // not a measurement of DSP, pitch, envelopes, or the next Chain occurrence.
+  // Approximate straight steps at the source rate. Pitch, envelopes and
+  // row effects can change what is actually audible. Cache outside drags.
+  static float nominalSteps(const Project& p,const PhraseRow& row,int transpose) {
+    if (row.note>=p.pitchTable.length || !RhythmReference::playable(p,row.instrument)) return 1;
+    const auto& inst=p.instruments[row.instrument];
+    if (inst.type!=InstrumentType::Sample || !inst.chip.sample.sampleRate) return 1;
+    const auto& sample=inst.chip.sample;
+    const int slices=sampleActsAsSliced(&sample) ? sampleDecodeSliceCount(sample.slice):0;
+    const int chop=slices ? sampleMotion::originalIndex(sample,inst,row,p.pitchTable.length,transpose):0;
+    const auto w=samplePlaybackWindow(sample,sample.start,sample.end,slices,chop);
+    return w.last>w.first ? std::max(1.f,(w.last-w.first)*p.tickRate/(6.f*sample.sampleRate)):1;
+  }
   float tails[PHRASE_STEPS]{};
-  bool tailRisk=false;
+  bool tailRisk=false,wrapTails=true;
+  int tailFrom=0,tailTo=0;
   void checkTails() {
     tailRisk=false;
     const auto add=added();
     if (!add) return;
-    for (int i=0;i<limit;++i) if (tails[i]>1) {
-      for (int d=1;d<limit && d<tails[i];++d) {
+    for (int i=0;i<limit;++i) {
+      const bool proposed=add.has(i);
+      const float length=proposed ? sounds[sound].tail:tails[i];
+      for (int d=1;d<=limit && d<length && (wrapTails || i+d<limit);++d) {
         const int next=(i+d)%limit;
-        if (tails[next]>0) break;
-        if (add.has(next)) { tailRisk=true;return; }
+        if (!tails[next] && !add.has(next)) continue;
+        if (!proposed && !add.has(next)) break;
+        tailFrom=i+1;tailTo=next+1;tailRisk=true;
+        return;
       }
     }
   }
@@ -115,20 +149,8 @@ struct RhythmSuggestions {
       const auto& r=ph.rows[i];
       if (r.note!=EMPTY_VALUE_8)
         inherited=r.instrument==EMPTY_VALUE_8 || r.volume==EMPTY_VALUE_16;
-      if (r.note!=EMPTY_VALUE_8 && !r.dynamics.rest) {
-        tails[i]=1;
-        if (r.note<p.pitchTable.length && RhythmReference::playable(p,r.instrument)) {
-          const auto& inst=p.instruments[r.instrument];
-          if (inst.type==InstrumentType::Sample && inst.chip.sample.sampleRate) {
-            const auto& sample=inst.chip.sample;
-            int slices=sampleActsAsSliced(&sample) ? sampleDecodeSliceCount(sample.slice):0;
-            int chop=slices ? sampleMotion::originalIndex(sample,inst,r,p.pitchTable.length,transpose):0;
-            const auto w=samplePlaybackWindow(sample,sample.start,sample.end,slices,chop);
-            if (w.last>w.first)
-              tails[i]=std::max(1.f,(w.last-w.first)*p.tickRate/(6.f*sample.sampleRate));
-          }
-        }
-      }
+      if (r.note!=EMPTY_VALUE_8 && !r.dynamics.rest)
+        tails[i]=nominalSteps(p,r,transpose);
       if (!selection.has(i)) continue;
       start=i;end=std::max(end,i+1);
       if (r.note<p.pitchTable.length && !r.dynamics.rest && r.volume)
@@ -145,13 +167,15 @@ struct RhythmSuggestions {
       const bool sliced=inst.type==InstrumentType::Sample && sampleActsAsSliced(&inst.chip.sample);
       remember({sliced ? 0:sampleRoot(p.pitchTable),current,100});
     }
+    for (int i=0;i<soundCount;++i)
+      sounds[i].tail=nominalSteps(p,sounds[i].asRow(),transpose);
     amount=std::min(capacity,std::max(1,(end-start+3)/4-own/2));
     rebuild();
   }
 
   bool freeAt(int i) const { return available.has(i) && !excluded.has(i); }
   bool has(int s) const { return s>=0 && s<Total && bool(patterns[s]); }
-  StepMask added() const { return has(style) ? patterns[style]:StepMask{}; }
+  StepMask added() const { return !compare && has(style) ? patterns[style]:StepMask{}; }
   // Match a rotation of the existing Euclid generator to fixed hits first.
   // Missing beats due to protected steps are filled from the largest gaps.
   StepMask evenTarget(int hits) const {
@@ -175,9 +199,8 @@ struct RhythmSuggestions {
     if (fixed) {
       // Intersect, never refill a missing hit elsewhere. Keep a pattern
       // selected even if all its positions are protected or already played.
-      for (int s=Offbeat;s<Total;++s)
-        for (int r:figures[s-Offbeat].rows)
-          if (r && freeAt(r-1)) patterns[s]|=StepMask::single(r-1);
+      const auto free=available.bits[0] & ~excluded.bits[0];
+      for (int s=Offbeat;s<Total;++s) patterns[s]=StepMask(target(s).bits[0] & free);
       checkTails();
       return;
     }

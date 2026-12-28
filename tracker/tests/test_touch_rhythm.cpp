@@ -3967,3 +3967,102 @@ TEST_CASE_FIXTURE(ExistingEditor,"Pattern refuses a different cycle or phrase le
 }
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern Euclidean compares, locks rests and applies one exact preview") {
+  phraseClear(&ph);writeNote(ph.rows[0],48,0);
+  batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(11,1);
+  CHECK(std::string(batchText(7,1))=="Euclidean >");
+  batchTap(7,1);
+  REQUIRE(suggestView==SuggestView::euclidean);
+  auto& s=batch.suggestion;
+  CHECK(suggestionFocus(6,2));
+  CHECK(s.added()==StepMask(0x0840));
+  batchTap(6,0);CHECK(s.added()==StepMask(0x1100));
+  batchTap(6,1);CHECK(s.added()==StepMask(0x1040));
+  batchTap(10,2);CHECK(std::string(batchText(10,2))=="X07");
+  batchTap(8,0);
+  REQUIRE(patternPad==PatternPad::shift);
+  CHECK(suggestionFocus(8,0));
+  CHECK(std::string(batchText(6,0))=="+1");
+  batchTap(13,0);CHECK(commits==0); // never apply while the picker is up
+  batchTap(6,0);
+  CHECK(s.shift==1);CHECK(s.added()==StepMask(0x2082));
+  CHECK(std::string(batchText(3,0))=="3 of 3   1 extra");
+  CHECK(std::string(batchText(13,0))=="Apply +3");
+  auto preview=hear();
+  batchTap(7,0);CHECK(originalBatch());
+  auto original=hear();CHECK(!std::memcmp(original.phrase.rows,ph.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==0);
+  batchTap(7,0);
+  CHECK(s.shift==1);CHECK(s.grid==8);CHECK(s.excluded.has(6));
+  auto resumed=hear();
+  CHECK(!std::memcmp(resumed.phrase.rows,preview.phrase.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==1);
+  CHECK(!std::memcmp(ph.rows,preview.phrase.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern touch targets, numeric choices and drags agree at both edges") {
+  phraseClear(&ph);batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(11,1);
+  auto& s=batch.suggestion;
+  batchTap(5,0);
+  bool dragging=false;
+  CHECK_FALSE(adjustSuggestion(8,120,121,360,true,dragging));
+  CHECK(adjustSuggestion(8,120,340,360,false,dragging));
+  CHECK(s.shift==8);CHECK(dragging);
+  CHECK(adjustSuggestion(8,120,20,360,true,dragging));
+  CHECK(s.shift==-8);CHECK_FALSE(dragging);
+  batchTap(8,0);batchTap(5,3);CHECK(s.shift==-1);
+  CHECK(s.added()==StepMask(0x8820));
+  batchTap(7,1);CHECK(s.shift==0);
+  for (int w:{320,360,540}) {
+    Surface panel{w,800,Page::batch};
+    for (int tap:{0,4,8}) {
+      if (tap) batchTap(tap,0);
+      for (int r=0;r<15;r++) for (int c=0;c<panel.columnsAt(r);++c) {
+        auto rect=panel.bounds(r,c);
+        CHECK(rect.right-rect.left>=48);
+        CHECK(rect.bottom-rect.top>=48);
+        CHECK(panel.hit((rect.left+rect.right)/2,(rect.top+rect.bottom)/2)==100+8*r+c);
+        CHECK(batchText(r,c)!=nullptr);
+        suggestionFocus(r,c);
+      }
+      if (tap) batchTap(0,0);
+      CHECK(patternPad==PatternPad::none);
+    }
+  }
+  batchTap(4,0);batchTap(6,0);CHECK(s.hits==9);
+  batchTap(6,1);CHECK(lastEditorMessage=="Lower Hits to 8");
+  CHECK(s.grid==16);CHECK(s.hits==9);
+  batchTap(4,0);batchTap(4,3);
+  batchTap(6,0);CHECK(s.grid==4);CHECK(s.hits==4);
+  CHECK(lastEditorMessage=="Same rhythm. Try 3 hits");
+  batchTap(4,0);CHECK(std::string(batchText(5,0)).empty());
+  batchTap(5,0);CHECK(patternPad==PatternPad::hits);
+  batchTap(4,2);CHECK(s.hits==3);
+  CHECK(adjustSuggestion(4,80,20,360,false,dragging));CHECK(s.hits==1);
+  CHECK(adjustSuggestion(4,80,340,360,true,dragging));CHECK(s.hits==4);
+  batchTap(7,1);CHECK(s.style==s.Tresillo);CHECK(s.shift==-1);
+  batchTap(8,0);batchTap(8,0);CHECK(s.shift==0);
+  batchTap(8,0);batchTap(6,1);batchTap(4,1);
+  CHECK(s.style==s.Backbeat);CHECK(s.shift==0);
+  batchTap(14,2);CHECK(commits==0);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern shows wrap risk only for a repeated bar and keeps Shared visible") {
+  phraseClear(&ph);p.tickRate=32;p.instruments[0].chip.sample.sampleRate=10240;
+  p.song[0][0]=0;chainClear(&p.chains[0]);p.chains[0].rows[0].phrase=0;
+  loop=true;
+  auto go=[&]() {
+    batch.range(0,15);batch.evolveShared=true;openBatch(int(BatchOp::fill));
+    batchTap(11,1);batchTap(7,1);batchTap(6,1);
+  };
+  go();
+  CHECK(std::string(batchText(1,0))=="Shared  Tail risk  13 > 01");
+  batchTap(7,0);CHECK_FALSE(batch.suggestion.tailRisk);
+  batchTap(14,2);p.chains[0].rows[1].phrase=1;go();
+  CHECK_FALSE(batch.suggestion.tailRisk);
+}
+}
+}

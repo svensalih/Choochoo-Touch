@@ -294,7 +294,10 @@ struct RhythmControl {
       if (finish) layoutEvolve();
     }
     if (humanMenu) choices.adjust(batch);
-    if (suggestMenu && changed) batch.suggestion.rebuild();
+    if (suggestMenu && changed) {
+      batch.suggestion.compare=false;
+      batch.suggestion.rebuild();
+    }
     rhythmDirty=!suggestMenu || batchPhrase>=0;
     touchInvalidate();
   }
@@ -306,6 +309,10 @@ static int driftReference(int end) {
 }
 static RhythmControl rhythmControl(int r) {
   if (suggestMenu) {
+    if (patternPad!=PatternPad::none) return {};
+    auto& s=batch.suggestion;
+    if (s.fixed && s.style>=RhythmSuggestions::Offbeat && r==8) return {&s.shift,-8,8};
+    if (suggestView==SuggestView::euclidean && r==4) return {&s.hits,1,s.grid};
     if (suggestView!=SuggestView::pick && !batch.suggestion.fixed && r==3 && batch.suggestion.capacity>1)
       return {&batch.suggestion.amount,1,batch.suggestion.capacity};
     return {};
@@ -1132,7 +1139,7 @@ static bool adjustEvolve(int physical,int startX,int x,int w,int h,bool finish,b
 }
 static void batchTap(int r,int c) {
   if (!validBatch() || (!r && !eqMenu && !suggestMenu) || (r==14 && c==2)) { cancelBatch(); return; }
-  if (suggestMenu && r<13) { suggestionTap(r,c);return; }
+  if (suggestMenu && (r<13 || (r==13 && patternPad!=PatternPad::none))) { suggestionTap(r,c);return; }
   if (suggestMenu && r==13) {
     if (suggestView==SuggestView::pick || originalBatch()) return;
     if (!sameSuggestionSource()) {

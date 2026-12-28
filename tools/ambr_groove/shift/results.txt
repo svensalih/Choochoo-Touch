@@ -17,5 +17,5 @@ Tresillo: 16 distinct rotations, Euclidean equivalent yes
 Cinquillo: 16 distinct rotations, Euclidean equivalent yes
 Double tresillo: 16 distinct rotations, Euclidean equivalent no
 Own 01, X07: Even +2 1,6,12, E(3,8) 1,13
-Empty + Tresillo: current Tail risk 0. At 80 BPM, 800 ms vs loop gap 750.0 ms at 1/8, 937.5 ms at 1/16
+Empty + Tresillo with 800 ms: Preview 46 Tail risk 1. At 80 BPM, 800 ms vs loop gap 750.0 ms at 1/8, 937.5 ms at 1/16
 Existing row 13 at 800 ms into new 01: current Tail risk yes

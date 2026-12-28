@@ -640,16 +640,8 @@ bool focus(int r,int c) {
   if (v==Page::sampler && beatChopOpen && r>=10 && !tempoPad(v,r)) return chop.beatFocus(r,c);
   if (v==Page::arrange) return !r ? c==int(arrangement.phrase):
     arrangement.selected>=0 && arrangement.idAt(r)==arrangement.selected;
-  if (v==Page::batch && suggestMenu) {
-    const auto& s=batch.suggestion;
-    if (suggestView==SuggestView::pick)
-      return (r>=3 && r<3+referenceCount && referenceChoices[r-3].track==s.reference.track) ||
-             (r==14 && !c && selected(30));
-    if (r>=4 && r<=6) return s.style==suggestionStyle(r,c);
-
-    if (r>=9 && r<=12) return s.added().has(suggestionRow(r,c));
-    return (r==7 && !c && s.style<0) || (r==14 && !c && selected(30));
-  }
+  if (v==Page::batch && suggestMenu)
+    return r==14 ? (!c && selected(30)):suggestionFocus(r,c);
   if (v==Page::batch && evolveMenu) {
     const int id=evolvePanel.action(r);
     if (evolvePanel.listedStep(r)>=0) return evolvePanel.listedStep(r)==evolvePanel.stepsSelected;
@@ -1220,14 +1212,8 @@ bool adjust(int id,int startX,int x,int y,int w,int h,bool finish) {
     if (value!=chop.level) chop.detect(chipnomadState->project.instruments[cInstrument].chip.sample,value);
     return true;
   }
-  if (v==Page::batch && suggestMenu) {
-    if ((id-100)/8!=3) return false;
-    auto control=rhythmControl(3);
-    if (!control.field) return false;
-    const auto rail=waveArea(w);
-    control.set(control.at(std::clamp(x-rail.left,0,rail.width-1),rail.width),finish);
-    return true;
-  }
+  if (v==Page::batch && suggestMenu)
+    return (id-100)%8==0 && adjustSuggestion((id-100)/8,startX,x,w,finish,rhythmDragging);
   if (v==Page::batch && eqMenu) return adjustEQ(id,x,y,w,h,finish);
   if (v==Page::batch && evolveMenu)
     return (id-100)%8==0 && adjustEvolve((id-100)/8,startX,x,w,h,finish,rhythmDragging);
