@@ -4066,3 +4066,105 @@ TEST_CASE_FIXTURE(ExistingEditor,"Pattern shows wrap risk only for a repeated ba
 }
 }
 }
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern Accent compares Flat and Original separately, with one commit") {
+  phraseClear(&ph);batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(11,1);
+  batchTap(3,1);CHECK(suggestView==SuggestView::pattern);
+  batchTap(7,1);rhythmControl(4).set(8);
+  REQUIRE(std::string(batchText(3,1))=="Accent >");
+  batchTap(3,1);
+  REQUIRE(suggestView==SuggestView::accent);
+  auto& s=batch.suggestion;
+  CHECK(s.accent.mode==PatternAccent::Flat);CHECK(!rhythmControl(6).field);
+  batchTap(4,1);
+  auto beat=hear();
+  CHECK(s.levels().soft==0x4444);CHECK(s.accent.amount==50);
+  CHECK(std::string(batchText(3,0))=="4 strong   4 soft");
+  CHECK(std::string(batchText(9,2))=="+03 50");
+  for(int i=0;i<16;i+=2) CHECK(beat.phrase.rows[i].volume==(i%4 ? 50:100));
+  batchTap(7,1);CHECK(s.accent.bypass);CHECK(!originalBatch());
+  auto flat=hear();
+  for(int i=0;i<16;i+=2) CHECK(flat.phrase.rows[i].volume==100);
+  CHECK(std::string(batchText(13,0)).empty());
+  batchTap(13,0);CHECK(commits==0);CHECK(batchOpen);
+  batchTap(7,0);CHECK(originalBatch());CHECK(!s.accent.bypass);
+  auto original=hear();CHECK(!std::memcmp(original.phrase.rows,ph.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==0);
+  batchTap(7,0);auto repeat=hear();
+  CHECK(!std::memcmp(beat.phrase.rows,repeat.phrase.rows,sizeof(ph.rows)));
+  batchTap(4,2);CHECK(s.levels().soft==0x1111);
+  auto offbeat=hear();
+  CHECK(offbeat.phrase.rows[0].volume==50);
+  batchTap(0,0);CHECK(suggestView==SuggestView::euclidean);
+  CHECK(s.hits==8);CHECK(std::string(batchText(3,1))=="Accent *");
+  batchTap(13,0);CHECK(commits==1);CHECK_FALSE(batchOpen);
+  CHECK(!std::memcmp(ph.rows,offbeat.phrase.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern Accent touch slider, exact input, no contrast and cancellation") {
+  phraseClear(&ph);batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(11,1);
+  batchTap(5,1);batchTap(3,1);batchTap(5,0);
+  auto& s=batch.suggestion;
+  CHECK(s.levels().soft==0x410);
+  for(int width:{320,360,540}) {
+    Surface panel{width,800,Page::batch};
+    for(bool pad:{false,true}) {
+      if (pad) batchTap(6,0);
+      CHECK(panel.columnsAt(4)==3);CHECK(panel.columnsAt(9)==4);
+      for(int r=0;r<15;++r) for(int c=0;c<panel.columnsAt(r);++c) {
+        auto b=panel.bounds(r,c);
+        CHECK(b.right-b.left>=48);CHECK(b.bottom-b.top>=48);
+        CHECK(panel.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+8*r+c);
+        CHECK(batchText(r,c)!=nullptr);suggestionFocus(r,c);
+      }
+      if (pad) { batchTap(13,0);CHECK(commits==0);batchTap(0,0); }
+    }
+    bool dragging=false;
+    CHECK_FALSE(adjustSuggestion(6,120,121,width,true,dragging));
+    CHECK(adjustSuggestion(6,120,width-16,width,false,dragging));
+    CHECK(s.accent.amount==100);CHECK(s.levels().low==25);
+    CHECK(adjustSuggestion(6,120,16,width,true,dragging));
+    CHECK(s.accent.amount==0);CHECK(s.levels().soft==0);
+  }
+  batchTap(6,0);REQUIRE(patternPad==PatternPad::amount);
+  batchTap(6,0);batchTap(5,1);CHECK(std::string(batchText(3,0))=="75 %");
+  batchTap(7,0);batchTap(5,1);batchTap(7,2);
+  CHECK(patternPad==PatternPad::none);CHECK(s.accent.amount==75);CHECK(s.levels().low==35);
+  batchTap(6,0);batchTap(4,0);batchTap(7,1);batchTap(7,1);batchTap(7,2);
+  CHECK(s.accent.amount==100);CHECK(s.levels().low==25);
+  batchTap(0,0);CHECK(suggestView==SuggestView::pattern);
+  batchTap(4,0);batchTap(3,1);batchTap(4,1);
+  CHECK(std::string(batchText(3,0))=="No contrast");
+  CHECK(hear().phrase.rows[2].volume==100);
+  batchTap(14,2);CHECK(commits==0);CHECK(!batchOpen);
+  CHECK(evolveFill::blank(ph.rows[2]));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern Accent preserves Chop 128, X and original levels when shuffling") {
+  phraseClear(&ph);writeNote(ph.rows[0],48,0);ph.rows[0].volume=73;
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  ph.rows[0].fx[1]={fxSLI,128};
+  batch.range(0,15);openBatch(int(BatchOp::fill));batchTap(11,1);batchTap(7,1);
+  rhythmControl(4).set(8);batchTap(3,1);batchTap(5,1);
+  auto& s=batch.suggestion;
+  CHECK(hear().phrase.rows[2].volume==37);
+  batchTap(9,0);CHECK(lastEditorMessage=="Your hit stays");
+  batchTap(10,2);CHECK(s.excluded.has(6));CHECK(s.levels().soft==0x4514);
+  batchTap(5,2);const auto old=s.levels().soft;
+  batchTap(8,0);const auto changed=s.levels().soft;
+  CHECK(changed);CHECK(old!=changed);
+  const auto draft=hear();
+  batchTap(7,1);batchTap(7,1);CHECK(changed==s.levels().soft);
+  batchTap(0,0);CHECK(s.excluded.has(6));batchTap(3,1);CHECK(changed==s.levels().soft);
+  CHECK(!std::memcmp(&draft.phrase.rows[0],&ph.rows[0],sizeof(PhraseRow)));
+  for(int i=2;i<16;i+=2) {
+    auto& row=draft.phrase.rows[i];
+    if(i==6) { CHECK(evolveFill::blank(row));continue; }
+    CHECK(row.fx[0].command==fxSLI);CHECK(row.fx[0].value==128);
+    CHECK(row.volume==((changed&(1<<i)) ? 37:73));
+  }
+  batchTap(13,0);CHECK(commits==1);
+  CHECK(!std::memcmp(draft.phrase.rows,ph.rows,sizeof(ph.rows)));
+}
+}

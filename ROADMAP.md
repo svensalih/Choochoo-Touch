@@ -1,13 +1,13 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 46 · Separat testbygge
+Android · 0.3.0 Preview 47 · Separat testbygge
 
-## Inför Preview 47 · Accent och dynamik i Autofill
+## Preview 47 · Accent och dynamik i Autofill
 
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-47) · [Testlista](docs/AMBR-Preview-47-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-47) · [Tester](TESTING.md#pattern-47) · [APK](BUILD.md#pattern-47)
+- Pattern erbjuder Flat, Beat, Offbeat, 3+3+2, Spread och Random. Amount styr dynamiken på nya slag. Flat A/B och Original ger två jämförelser innan placering och volymer sparas tillsammans.
+- Nästa utvärdering på telefon gäller hur lätt det är att hitta Accent, höra skillnad under spelning, växla tillbaka och läsa nivåerna. Prova gärna med både en kort hi-hat och ett mjukare chop. Kontrollera övergången till en not med ärvd volym.
 - [Förstudie](docs/AMBR_AUTOFILL_ACCENT.md) · [Fristående lyssningsprov med egna ljud](tools/ambr_groove/accent/try.html) · [Mätningar](TESTING.md#accent-47)
-- Förslag för Pattern på 16 steg. Flat behåller dagens nivåer. Beat, Offbeat, 3+3+2, Spread och Random ger de nya slagen olika tyngd med ett gemensamt Amount. Befintliga noter ska ligga kvar.
-- Nästa beslut gäller vilka betoningar som känns användbara med egna ljud. Jämför först med Flat vid 25, 50 och 75 %. Prova också Spread med sju slag och Shift +1.
-- Före integration behöver vi skydda efterföljande noter som ärver volym, även när frasen återanvänds. Verifiera sedan förhandslyssning, Apply, Cancel, ångring och sparning. Androidändringen inväntar klartecken.
 
 ## Preview 46 · Flytta rytmen i Pattern
 

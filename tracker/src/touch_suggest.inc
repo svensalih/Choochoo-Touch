@@ -1,7 +1,7 @@
 // Suggest is an optional subpage of Autofill. Back returns to the exact
 // manual settings without leaving a preview in the mixer.
 static int suggestionPage;
-static int namedStyle,namedShift;
+static int namedStyle,namedShift,accentInput;
 static constexpr int patternGrids[]={4,8,16};
 static RhythmReference referenceChoices[PROJECT_MAX_TRACKS];
 static int referenceCount;
@@ -13,6 +13,12 @@ static RhythmReference readReference(int ref) {
 }
 static bool sameSuggestionSource() {
   const auto& s=batch.suggestion;
+  if (s.fixed && s.accent.mode!=PatternAccent::Flat) {
+    auto check=s.accent;
+    check.scan(chipnomadState->project,batchPhrase,batchSong,batchTrack,batchBar);
+    return check.render(s.target(s.style).bits[0],s.shift,s.added().bits[0],s.sounds[s.sound].level).soft==
+           s.levels().soft;
+  }
   return !s.relative() || readReference(s.reference.track)==s.reference;
 }
 static void chooseReference() {
@@ -57,6 +63,7 @@ static void openSuggestions(bool fixed) {
   }
   // Check a possible cut at the bar line only on a known repeat.
   if (fixed) {
+    s.accent.scan(p,batchPhrase,batchSong,batchTrack,batchBar);
     RhythmReference::Cursor next{batchSong,batchTrack,batchBar,15};
     s.wrapTails=batchPhrase>=0 && next.id(p)==batchPhrase &&
         next.advance(p,ph,loop) && next.id(p)==batchPhrase;
@@ -83,6 +90,11 @@ static bool suggestionFocus(int r,int c) {
   if (suggestView==SuggestView::pick)
     return r>=3 && r<3+referenceCount && referenceChoices[r-3].track==s.reference.track;
   if (r>=9 && r<=12) return s.added().has(suggestionRow(r,c));
+  if (patternPad==PatternPad::amount) return false;
+  if (suggestView==SuggestView::accent) {
+    if (r==7) return c ? s.accent.bypass:s.compare;
+    return (r==4 || r==5) && !s.compare && !s.accent.bypass && int(s.accent.mode)==(r-4)*3+c;
+  }
   if (patternPad!=PatternPad::none) {
     if (r<4 || r>8) return false;
     return patternPad==PatternPad::hits ? r<8 && s.hits==padValue(r,c):s.shift==padValue(r,c);
@@ -117,7 +129,13 @@ static const char* suggestionText(int r,int c) {
     if (r==12 && s.linked()) return "No reference";
     return "";
   }
-  if (patternPad!=PatternPad::none) {
+  if (patternPad==PatternPad::amount) {
+    if (!r) return "< Back   Amount";
+    if (r==3) return accentInput<0 ? "0 to 100 %":number("%d %%",accentInput);
+    if (r>=4 && r<=6) return number("%d",1+(r-4)*3+c);
+    if (r==7) return !c ? "Erase":c==1 ? "0":"Set";
+    if (r==8 || r==13) return "";
+  } else if (patternPad!=PatternPad::none) {
     const bool hits=patternPad==PatternPad::hits;
     if (!r) return hits ? "< Back     Choose hits":"< Back    Shift steps";
     if (r>=4 && r<=7) {
@@ -127,6 +145,42 @@ static const char* suggestionText(int r,int c) {
     }
     if (r==8) return hits ? number("Grid  1/%d",s.grid):"0";
     if (r==13) return "";
+  }
+  if (suggestView==SuggestView::accent) {
+    const auto& a=s.accent;
+    const auto mix=s.levels();
+    if (!r) return s.style==s.Euclidean ? "< Euclidean   Accent":"< Pattern   Accent";
+    if (r==3) {
+      if (s.compare) return "Hearing original";
+      if (!s.added()) return "No new hits";
+      if (a.bypass) return "Hearing Flat";
+      if (a.mode==PatternAccent::Flat) return "New hits only";
+      if (!mix.soft) return "No contrast";
+      const int soft=__builtin_popcount(mix.soft);
+      snprintf(buf,sizeof(buf),"%d strong   %d soft",s.addedCount()-soft,soft);
+      return buf;
+    }
+    if (r==4 || r==5) return PatternAccent::names[(r-4)*3+c];
+    if (r==6) {
+      if (a.mode==PatternAccent::Flat) return number("All at %d",s.sounds[s.sound].level);
+      snprintf(buf,sizeof(buf),"Amount %d%%  %d / %d",a.amount,s.sounds[s.sound].level,mix.low);
+      return buf;
+    }
+    if (r==7 && c) return a.bypass ? "Hear accent":a.mode==PatternAccent::Flat ? "":"Flat A/B";
+    if (r==8) {
+      const bool random=a.mode==PatternAccent::Random;
+      if (mix.kept && a.variableEnd && a.protectEnd) return random ? "Shuffle   Cycle guard":"Cycle protects levels";
+      if (mix.kept) return number(random ? "Shuffle   Keep %02d":"Keep %02d for next hit",__builtin_ctz(mix.kept)+1);
+      return random ? "Shuffle":"+ New  * Yours  X Rest";
+    }
+    if (r>=9 && r<=12) {
+      const int i=suggestionRow(r,c);
+      if (s.added().has(i)) {
+        snprintf(buf,sizeof(buf),"+%02d %d",i+1,mix.level(i,s.sounds[s.sound].level));
+        return buf;
+      }
+    }
+    if (r==13 && a.bypass) return "";
   }
   if (!r && suggestView==SuggestView::euclidean) return "< Autofill  Euclidean";
   if (!r) return s.fixed ? "< Autofill   Pattern":"< Autofill";
@@ -150,6 +204,7 @@ static const char* suggestionText(int r,int c) {
   }
   if (r==3) {
     if (s.fixed) {
+      if (c) return s.style<0 ? "":s.accent.mode==PatternAccent::Flat ? "Accent >":"Accent *";
       if (s.style<RhythmSuggestions::Offbeat || s.style>=RhythmSuggestions::Total) return "Choose a pattern";
       if (s.compare) return "Hearing original";
       const auto target=s.target(s.style);
@@ -235,6 +290,14 @@ static const char* suggestionText(int r,int c) {
   return "";
 }
 
+static void explainPatternStep(int step) {
+  const auto& s=batch.suggestion;
+  const auto& ph=::touch::readPhrase(chipnomadState->project,batchPhrase);
+  screenMessage(MESSAGE_TIME,!batch.mask.has(step) ? "Outside selection":
+      s.written.has(step) ? "Your hit stays":
+      evolveFill::blank(ph.rows[step]) ? "Protected step":blockedStep(ph.rows[step]));
+}
+
 static void suggestionTap(int r,int c) {
   auto& s=batch.suggestion;
   if (suggestView==SuggestView::pick) {
@@ -243,6 +306,23 @@ static void suggestionTap(int r,int c) {
     else if (r) return;
     suggestView=s.linked() ? SuggestView::linked:SuggestView::local;
     rhythmDirty=batchPhrase>=0;
+    return;
+  }
+  if (patternPad==PatternPad::amount) {
+    if (!r) { patternPad=PatternPad::none;return; }
+    if (r<4 || r>7) return;
+    if (r==7 && c==0) { accentInput=accentInput<10 ? -1:accentInput/10;return; }
+    if (r==7 && c==2) {
+      if (accentInput<0) return;
+      patternPad=PatternPad::none;
+      s.compare=s.accent.bypass=false;
+      rhythmControl(6).set(accentInput);
+      s.checkTails();
+      return;
+    }
+    const int value=std::max(0,accentInput)*10+(r==7 ? 0:1+(r-4)*3+c);
+    if (value<=100) accentInput=value;
+    else screenMessage(MESSAGE_TIME,"Maximum 100 %");
     return;
   }
   if (patternPad!=PatternPad::none) {
@@ -255,6 +335,46 @@ static void suggestionTap(int r,int c) {
     s.compare=false;
     rhythmControl(hits ? 4:8).set(value);
     s.checkTails();
+    return;
+  }
+  if (r==2 || (r>=9 && r<=12)) {
+    if (r==2 && s.soundCount>1) s.sound=(s.sound+1)%s.soundCount;
+    else if (r>=9 && s.available.has(suggestionRow(r,c))) s.toggleRest(suggestionRow(r,c));
+    else {
+      if (s.fixed && r>=9) explainPatternStep(suggestionRow(r,c));
+      return;
+    }
+    s.checkTails();
+    rhythmDirty=batchPhrase>=0;
+    return;
+  }
+  if (s.fixed && r==3 && c==1 && s.style>=s.Offbeat && suggestView!=SuggestView::accent) {
+    suggestView=SuggestView::accent;
+    return;
+  }
+  if (suggestView==SuggestView::accent) {
+    auto& a=s.accent;
+    if (!r) {
+      suggestView=s.style==s.Euclidean ? SuggestView::euclidean:SuggestView::pattern;
+      if (!a.bypass) return;
+      a.bypass=false;
+    } else if (r==4 || r==5) {
+      a.mode=PatternAccent::Mode((r-4)*3+c);
+      s.compare=a.bypass=false;
+    } else if (r==6) {
+      if (a.mode!=PatternAccent::Flat) { accentInput=-1;patternPad=PatternPad::amount; }
+      return;
+    } else if (r==7) {
+      if (!c) { s.compare=!s.compare;a.bypass=false; }
+      else if (a.mode!=PatternAccent::Flat) { a.bypass=!a.bypass;s.compare=false; }
+      else return;
+    } else if (r==8) {
+      if (a.mode!=PatternAccent::Random) return;
+      s.compare=a.bypass=false;
+      if (!s.shuffleAccent()) screenMessage(MESSAGE_TIME,"No other contrast");
+    } else return;
+    s.checkTails();
+    rhythmDirty=batchPhrase>=0;
     return;
   }
   if (s.fixed && r==7 && c==1) {
@@ -285,8 +405,7 @@ static void suggestionTap(int r,int c) {
     suggestionPage=suggestionPage<(s.end-1)/16 ? suggestionPage+1:s.start/16;
     return;
   }
-  if (r==2 && s.soundCount>1) s.sound=(s.sound+1)%s.soundCount;
-  else if (suggestView==SuggestView::euclidean && r>=4 && r<=6) {
+  if (suggestView==SuggestView::euclidean && r>=4 && r<=6) {
     if (r==4) { patternPad=PatternPad::hits;return; }
     if (r!=6) return;
     const int grid=patternGrids[c];
@@ -307,15 +426,6 @@ static void suggestionTap(int r,int c) {
   else if (r==7) {
     if (s.fixed && s.style>=0) s.compare=!s.compare;
     else s.style=-1;
-  }
-  else if (r>=9 && r<=12 && s.available.has(suggestionRow(r,c))) s.toggleRest(suggestionRow(r,c));
-  else if (s.fixed && r>=9 && r<=12) {
-    const int step=suggestionRow(r,c);
-    const auto& ph=::touch::readPhrase(chipnomadState->project,batchPhrase);
-    screenMessage(MESSAGE_TIME,!batch.mask.has(step) ? "Outside selection":
-        s.written.has(step) ? "Your hit stays":
-        evolveFill::blank(ph.rows[step]) ? "Protected step":blockedStep(ph.rows[step]));
-    return;
   }
   else return;
   s.checkTails();

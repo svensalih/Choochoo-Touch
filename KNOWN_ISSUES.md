@@ -1,3 +1,12 @@
+<a id="pattern-47"></a>
+
+## Preview 47 · Accent
+
+- Pattern använder 16 steg med Cycle av eller 16. Förhandslyssning kräver en redan skapad fras. Ändringar av en delad fras hörs på alla platser där den används.
+- Om en vald figur saknar både betonade och svaga nya slag samtidigt visas No contrast. Vid låg grundnivå kan avrundning ge samma resultat. Shuffle lämnar fördelningen kvar om inget nytt förslag med kontrast hittas inom 64 försök.
+- Skyddet för ärvd volym avser dämpning jämfört med Flat vid kända övergångar i Song och Chain. Vid Cycle Continue 16 och osäker slutposition kan hela förslaget få jämna nivåer. Manuella hopp, liveköer, effektstyrd uppspelning och senare omarrangering kan ge andra följder. Kontrollera särskilt nästa not om Volume är tomt.
+- Testbyggen har tillfälliga signaturer. Behåll tidigare installation och säkerhetskopiera egna projekt. Installation och musikaliska lyssningsprov på fysisk telefon återstår.
+
 <a id="pattern-46"></a>
 
 ## Preview 46 · Shift och Euclidean

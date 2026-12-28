@@ -1574,3 +1574,26 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern all additions undo and redo together w
   CHECK(!std::memcmp(after.rows,ph.rows,sizeof(ph.rows)));
   CHECK(evolveFill::blank(ph.rows[6]));
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Pattern Accent undoes both dynamics and placement in one edit") {
+  auto& ph=project().phrases[0];
+  phraseClear(&ph);engine(0,InstrumentType::AY1);
+  touch::writeNote(ph.rows[0],48,0);ph.rows[0].volume=73;
+  const auto original=ph;
+  touch::RhythmSuggestions plan;
+  plan.begin(project(),ph,0xffff,0,0,true);
+  plan.style=plan.Euclidean;plan.hits=8;plan.accent.mode=touch::PatternAccent::Beat;
+  plan.toggleRest(6);
+  {
+    EditHistoryScope edit("Phrase selection");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    REQUIRE(plan.apply(ph.rows,16));
+  }
+  CHECK(ph.rows[2].volume==37);CHECK(ph.rows[4].volume==73);
+  CHECK(evolveFill::blank(ph.rows[6]));
+  const auto result=ph;
+  REQUIRE(editHistoryUndo());CHECK_FALSE(editHistoryCanUndo());
+  CHECK(!std::memcmp(original.rows,ph.rows,sizeof(ph.rows)));
+  REQUIRE(editHistoryRedo());
+  CHECK(!std::memcmp(result.rows,ph.rows,sizeof(ph.rows)));
+}

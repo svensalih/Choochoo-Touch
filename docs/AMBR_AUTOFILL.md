@@ -1,3 +1,31 @@
+<a id="pattern-47"></a>
+
+# Preview 47 · Ge nya slag olika tyngd
+
+Låt en 16-stegsfras med en kort hi-hat på 01 loopa. Välj ett ljud med Volume 100 och lämna resten tomt. Stäng av Cycle eller välj 16. Du kan låta en kick i ett annat spår markera 01, 05, 09 och 13.
+
+1. I **Phrase**, dra över radnumren, släpp och välj **All → Autofill → Pattern**. Välj en figur eller tryck **Euclidean** och sätt Hits till 8 med Grid 1/16.
+2. Tryck **Play**. Öppna **Accent** till höger om antalet slag. Flat är förvalt. Prova Beat och Offbeat medan det spelar. Nya slag visar plus, stegnummer och volym. *01 är din egen not och behåller sin nivå.
+3. Dra **Amount** vågrätt eller tryck, skriv ett tal från 0 till 100 och välj **Set**. Vid 50 % går svaga slag från 100 till 50. Vid 75 % hamnar de på 35. De betonade behåller sin ursprungliga nivå.
+4. **Flat A/B** låter dig höra samma tillägg med jämna nivåer. **Hear accent** återställer dynamiken. **Original** spelar den tidigare frasen utan tilläggen. **Hear new** återgår till förslaget. Apply är dolt under jämförelse.
+5. Tryck på ett nytt slag för att lämna en paus med X. Tryck på X igen för att frigöra det. Rubriken tar dig tillbaka till samma figur med dina val kvar. `Accent *` visar att du har valt ett accentläge.
+6. **Apply** lägger in de nya noterna med vanliga Volume-värden. Redigera dem direkt i Phrase. Undo och Redo gäller hela ändringen. **Cancel** lämnar originalet orört.
+
+| Läge | Betoning |
+| --- | --- |
+| Flat | Alla nya slag får ljudets grundnivå. |
+| Beat | På 01, 05, 09, 13 där det finns nya slag. |
+| Offbeat | På 03, 07, 11, 15 mellan pulsslagen. |
+| 3+3+2 | På 01, 07 och 13 i takten. |
+| Spread | Fördelar betoningarna jämnt över figurens slag. De följer med vid Shift. |
+| Random | Slumpar lika många positioner som Spread. Fördelningen upprepas tills du byter med Shuffle eller ändrar figuren. |
+
+**Prova Shift +1 med åtta jämna slag.** Spread betonar nu 02, 08 och 14. Fasta 3+3+2 missar hela figuren. Då visas *No contrast* och nivåerna förblir jämna. Låga grundnivåer, egna slag och skyddade steg kan också göra att alla tillägg får samma nivå.
+
+**Keep 15 for next hit** betyder att steg 15 fått behålla grundnivån eftersom nästa slag kan ärva volymen. Kontrollera också *Shared* om frasen används på flera platser. På en helt ny Chain-plats skapas frasen först vid Apply. Använd en befintlig fras om du vill provlyssna direkt.
+
+[Avprickningsbar testlista](AMBR-Preview-47-Testlista.html) · [Begränsningar](../KNOWN_ISSUES.md#pattern-47)
+
 <a id="pattern-46"></a>
 
 # Preview 46 · Flytta rytmen mot kicken

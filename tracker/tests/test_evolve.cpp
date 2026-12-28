@@ -7339,3 +7339,107 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern hears shifted Euclidean hits during playbac
   CHECK(ticks(96)==shifted);
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Accent on a running loop changes gain only and saves ordinary levels") {
+  using namespace touch;
+  auto& ph=p.phrases[0];
+  p.instruments[0].chip.sample.frameCount=32;
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& plan=b.suggestion;
+  plan.begin(p,ph,b.mask,0,0,true);
+  plan.style=plan.Euclidean;plan.hits=8;plan.rebuild();plan.accent.scan(p,0,0,0,0);
+  begin();ticks(96);
+  auto render=[&]() {
+    RhythmPreview draft(p,0,0,b,!plan.added());
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    return ticks(96,117);
+  };
+  auto flat=render();plan.accent.mode=PatternAccent::Beat;
+  auto beat=render();
+  REQUIRE(evolveOnsets(flat).size()==8);
+  CHECK(evolveOnsets(flat)==evolveOnsets(beat));
+  auto peak=[](const std::vector<float>& audio,int hit) {
+    float out=0;
+    for(int i=hit*6000;i<(hit+1)*6000;++i) out=std::max(out,std::abs(audio[i]));
+    return out;
+  };
+  for(int i=0;i<8;++i) {
+    REQUIRE(peak(flat,i)>0);
+    CHECK(peak(beat,i)/peak(flat,i)==doctest::Approx(i%2 ? .5:1).epsilon(.02));
+  }
+  plan.accent.mode=PatternAccent::Offbeat;
+  auto other=render();
+  CHECK(evolveOnsets(other)==evolveOnsets(flat));
+  for (int i=0;i<8;++i) CHECK(peak(other,i)==doctest::Approx(peak(beat,i^1)).epsilon(.02));
+  plan.accent.bypass=true;CHECK(render()==flat);
+  plan.accent.bypass=false;CHECK(render()==other);
+  REQUIRE(plan.apply(ph.rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));CHECK(ticks(96)==other);
+  const char* file="build/tests/pattern47.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  EvolveRig loaded;
+  REQUIRE(projectLoad(&loaded.p,file)==0);std::remove(file);
+  CHECK_FALSE(loaded.p.phrases[0].evolve.enabled());
+  for(int i=0;i<16;++i) {
+    const auto& row=loaded.p.phrases[0].rows[i];
+    if (i%2) CHECK(evolveFill::blank(row));
+    else { CHECK(row.volume==(i%4 ? 100:50));CHECK_FALSE(row.hasTrim()); }
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Accent protects the next attack in rendered audio across a Chain boundary") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  auto& ph=p.phrases[0];
+  p.chains[0].rows[1].phrase=2;
+  phraseClear(&p.phrases[2]);hit(2,0,false);
+  auto& next=p.phrases[2].rows[0];next.volume=EMPTY_VALUE_16;
+  const auto saved=next;
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& plan=b.suggestion;
+  plan.begin(p,ph,b.mask,0,0,true);plan.style=plan.Euclidean;plan.hits=8;plan.rebuild();
+  plan.accent.scan(p,0,0,0,0);
+  begin();ticks(192);
+  auto render=[&]() {
+    RhythmPreview draft(p,0,0,b);
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    return ticks(192);
+  };
+  auto flat=render();plan.accent.mode=PatternAccent::Beat;
+  CHECK(plan.levels().kept==(1u<<14));
+  CHECK(plan.levels().soft==0x0444);
+  auto beat=render();
+  REQUIRE(evolveOnsets(flat).size()==9);CHECK(evolveOnsets(flat)==evolveOnsets(beat));
+  CHECK(flat!=beat);
+  CHECK(std::equal(beat.begin()+48000,beat.end(),flat.begin()+48000));
+  REQUIRE(plan.apply(ph.rows,16));
+  CHECK(ph.rows[14].volume==100);
+  CHECK(!std::memcmp(&saved,&next,sizeof(next)));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));CHECK(ticks(192)==beat);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Accent scans other uses and protects the last actual addition after X") {
+  using namespace touch;
+  auto& ph=p.phrases[0];
+  RhythmSuggestions plan;
+  plan.begin(p,ph,0xffff,0,0,true);plan.style=plan.Euclidean;plan.hits=8;
+  plan.accent.mode=PatternAccent::Beat;plan.rebuild();
+  p.song[2][1]=2;p.song[3][1]=3;
+  chainClear(&p.chains[2]);chainClear(&p.chains[3]);
+  p.chains[2].rows[0].phrase=0;p.chains[3].rows[0].phrase=3;
+  phraseClear(&p.phrases[3]);hit(3,3,false);
+  auto& next=p.phrases[3].rows[3];next.volume=EMPTY_VALUE_16;
+  plan.accent.scan(p,0,0,0,0);
+  CHECK(plan.levels().kept==(1u<<14));
+  plan.toggleRest(14);CHECK(plan.levels().kept==0);
+  plan.toggleRest(12);CHECK(plan.levels().kept==(1u<<10));
+  next.volume=73;plan.accent.scan(p,0,0,0,0);
+  CHECK(plan.levels().kept==0);CHECK(plan.levels().soft==0x444);
+  next.volume=EMPTY_VALUE_16;ph.cycle=16;ph.continueCycle=true;
+  plan.accent.scan(p,0,0,0,0);CHECK(plan.levels().soft==0);
+  ph.continueCycle=false;
+  p.song[2][1]=3;p.song[3][1]=2;
+  plan.accent.scan(p,0,0,0,0);CHECK(plan.levels().kept==(1u<<10));
+}
+}

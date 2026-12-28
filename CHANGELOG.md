@@ -1,3 +1,10 @@
+## 0.3.0 Preview 47 · Accent och dynamik i Autofill
+
+- I **Phrase → Autofill → Pattern** visas Accent efter val av figur. Välj Flat, Beat, Offbeat, 3+3+2, Spread eller Random. Dra Amount eller skriv värdet. Shuffle ger en annan fördelning där det finns utrymme för den.
+- Jämför samma rytm med jämna nivåer via Flat A/B eller hör frasen före redigering via Original. Apply sparar nivåer och placeringar i ett ångrasteg. Egna noter och X skyddas.
+- När en följande not kan ärva en sänkning behåller det berörda slaget sin grundnivå. Kontrollen omfattar även fraser som återanvänds i Song. Projektformat och ljudmotor är oförändrade.
+- [Guide](docs/AMBR_AUTOFILL.md#pattern-47) · [Telefonprov](docs/AMBR-Preview-47-Testlista.html) · [Begränsningar](KNOWN_ISSUES.md#pattern-47)
+
 ## Förstudie inför Preview 47 · Accent och dynamik i Autofill
 
 - [Förstudien](docs/AMBR_AUTOFILL_ACCENT.md) jämför nio sätt att fördela betoningar, inklusive Flat. [Lyssningsprovet](tools/ambr_groove/accent/try.html) körs lokalt i webbläsaren med egna ljud.

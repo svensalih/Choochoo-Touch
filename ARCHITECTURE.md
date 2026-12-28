@@ -1,3 +1,13 @@
+<a id="pattern-47"></a>
+
+## Preview 47 · Accent på nya slag i Pattern
+
+- `tracker/src/touch_pattern_accent.h` håller läge, mängd, lokalt slumpfrö och information om volymarv i redigerarens utkast. `RhythmSuggestions::levels` kombinerar figur, Shift, faktiska tillägg och ljudets grundnivå. Original ger inga tillägg. Flat A/B åsidosätter bara dämpningen. Båda jämförelserna blockerar Apply.
+- Beat, Offbeat och 3+3+2 använder `EvolveAccent::marked`. Spread och Random räknar målen i ordning före Shift och väljer en tredjedel avrundad uppåt. Spread använder `evolveFill::Euclid::pulse`. Random blandar ordningsnumren med ett lokalt frö, 47 vid öppning. Shuffle prövar högst 64 nya frön för en annan hörbar fördelning. Egna slag, markering och X begränsar skrivningen efter fördelningen.
+- Dämpat värde är `max(1, round(base × 10^(-0.006 × amount)))` vid positiv nivå. Med enbart starka eller svaga nya slag, eller om avrundningen jämnar ut skillnaden, behålls grundnivån. Varje ändring utgår från samma källa.
+- `scan` granskar frasens befintliga rader och följande steg vid normala övergångar i Song och Chain, inklusive loop och delade förekomster. Efter 65 536 lästa efterföljande steg väljs försiktigt skydd. `render` går bakåt genom de 16 positionerna, så att X och Shift kan ändra vilken not som måste behålla grundnivån. Skyddet gäller skillnaden mot Flat. Vid Apply kontrolleras att fördelningen fortfarande är säker.
+- Samma `RhythmSuggestions::apply` används för förhandslyssning på en kopia och för `writeBatch`. Befintlig revisionskontroll och historikgräns gäller. Inga nya datafält på disk, beroenden eller beräkningar i ljudtråden. Manuell Autofill, Suggest rhythm och Evolve behåller sina tidigare reglage.
+
 <a id="pattern-46"></a>
 
 ## Preview 46 · Placering före urval

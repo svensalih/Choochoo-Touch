@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 47 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 47</span></header>
+<h1>Accent i Autofill</h1>
+<p>Prova <strong>01–04</strong> först. Samma hi-hat ska nu kunna följa kicken eller svara mellan slagen. Alla nya noter ska ligga kvar på samma steg.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen. Öppna APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 46. Öppna <strong>AMBR 0.3.0-preview47</strong> och välj arbetsmapp. Använd ett nytt projekt eller en kopia.</p>
+<p>Låt två spår loopa på samma rad i Song med olika fraser om 16 steg. Välj 80 BPM, Cycle av och inga andra effekter på rytmen.</p>
+<p>På T1 lägger du en kick på 01, 05, 09 och 13. På T2 lägger du en kort hi-hat på <strong>01</strong> med Volume 100. Lämna resten av T2 tomt. Lyssna på låg volym.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta Accent</b>I Phrase på T2 drar du över några radnummer. Släpp och välj <strong>All → Autofill → Pattern → Euclidean</strong>. Tryck på Hits och välj 8. Behåll Grid 1/16 och Shift 0. Tryck Play och sedan <strong>Accent &gt;</strong> till höger om antalet slag.<span>Flat är valt. Hi-haten går jämnt. *01 är din egen not. Sju nya slag har ett plus och nivå 100.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Med och mellan kickarna</b>Välj <strong>Beat</strong> med Amount 50 %. Lyssna två varv. Välj sedan <strong>Offbeat</strong>.<span>Beat ger 100 på 05, 09, 13 och 50 på 03, 07, 11, 15. Offbeat byter nivå på de nya slagen. Ditt eget 01 behåller 100. Kicken och tempot är oförändrade.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Två jämförelser</b>Tryck <strong>Flat A/B</strong>, sedan <strong>Hear accent</strong>. Tryck <strong>Original</strong> och sedan <strong>Hear new</strong>.<span>Flat jämnar ut den föreslagna hi-haten. Original lämnar bara ditt 01 på T2. I båda jämförelserna är Apply dolt. Din betoning återkommer när du växlar tillbaka.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Dra och skriv</b>Välj Beat. Dra Amount från 0 till 100 %. Tryck på Amount, skriv 75 och tryck <strong>Set</strong>. Välj sedan 50 på samma sätt.<span>Vid 0 är alla nivåer lika. Vid 100 blir de svagare slagen 25. Vid 75 blir de 35 och vid 50 blir de 50. Lyssna efter avbrott eller knaster.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Flytta betoningen</b>Välj <strong>3+3+2</strong> och sedan <strong>Spread</strong>. Tryck på rubriken upptill för att gå tillbaka till Euclidean. Sätt Shift till +1 och öppna Accent igen. Jämför samma två lägen.<span>Vid Shift 0 betonar båda 07 och 13 bland de nya slagen. Vid +1 följer Spread med till 02, 08 och 14. Fasta 3+3+2 visar No contrast. 01 ligger kvar.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Behåll en variation</b>Välj <strong>Random</strong>. Lyssna tre varv. Tryck <strong>Shuffle</strong>, lyssna igen och välj sedan Cancel.<span>Nivåerna upprepas likadant tills du ber om en ny variant. Cancel lämnar bara din ursprungliga hi-hat på T2.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Skydda och ångra</b>Gör om 01. Välj Beat, 50 %. Tryck på +07 så att det blir X07. Tryck <strong>Apply +6</strong>. Välj Menu → Undo och därefter Redo.<span>Sex slag tillkommer. 07 är tomt och 01 oförändrat. En Undo tar bort hela tillägget. Redo återställer både noter och volymer.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Spara och öppna</b>Spara projektkopian, öppna den och gå till T2. Redigera Volume på 03.<span>03 hade 50 och 05 hade 100. Du kan ändra dem var för sig. 07 är fortfarande tomt.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Kontrollera övergången</b>Om du har en fras där den första noten har tomt Volume, lägg den efter en ny fras likadan som i förberedelsen. Öppna Accent i den första frasen enligt 01, välj Beat och jämför med Flat A/B. Låt båda fraserna spela.<span>15 får behålla 100 så att den följande noten ärver samma nivå i båda lägena. Leta efter Keep 15. Saknar du en sådan fras kan du lämna detta prov till senare.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain före redigering om du vill ändra bara en av dem.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview47.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

@@ -161,8 +161,8 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
-enum class SuggestView { local, pick, linked, pattern, euclidean };
-enum class PatternPad { none, hits, shift };
+enum class SuggestView { local, pick, linked, pattern, euclidean, accent };
+enum class PatternPad { none, hits, shift, amount };
 inline PatternPad patternPad=PatternPad::none;
 inline SuggestView suggestView=SuggestView::local;
 inline bool suggestMenu=false,humanMenu=false,driftMenu=false,evolveMenu=false,followMenu=false;
@@ -391,7 +391,10 @@ struct Surface {
     if (mode==Page::batch && suggestMenu) {
       if (r==14) return 3;
       if (suggestView==SuggestView::pick) return 1;
+      if (patternPad==PatternPad::amount) return r>=4 && r<=7 ? 3:r>=9 && r<=12 ? 4:1;
       if (patternPad!=PatternPad::none) return (r>=4 && r<=7) || (r>=9 && r<=12) ? 4:1;
+      if (r==3 && (suggestView==SuggestView::pattern || suggestView==SuggestView::euclidean)) return 2;
+      if (suggestView==SuggestView::accent && (r==4 || r==5)) return 3;
       if (suggestView==SuggestView::pattern && (r==4 || r==5)) return 2;
       if (suggestView==SuggestView::euclidean && r==6) return 3;
       if (r==4 && suggestView==SuggestView::linked) return 3;
@@ -480,7 +483,10 @@ struct Surface {
     return r == 2 ? 1 : mode == Page::sampler ? 1 : 2;
   }
   int x(int r,int c) const {
-    if (mode==Page::batch && suggestMenu) return width*c/columnsAt(r);
+    if (mode==Page::batch && suggestMenu) {
+      if (r==3 && c==1 && columnsAt(r)==2) return width*3/5;
+      return width*c/columnsAt(r);
+    }
     if (mode==Page::batch && evolveMenu) {
       const int id=evolvePanel.action(r);
       if (id==EvolvePanel::Progress && evolvePanel.stepsLink && c==1) return width*7/10;

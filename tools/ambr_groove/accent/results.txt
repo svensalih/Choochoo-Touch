@@ -32,5 +32,5 @@ Amount  50: 100 -> 50, 73 -> 37, 40 -> 20, 44100 Hz -6.02 dB, 48000 Hz -6.02 dB
 Amount  75: 100 -> 35, 73 -> 26, 40 -> 14, 44100 Hz -9.12 dB, 48000 Hz -9.12 dB
 Amount 100: 100 -> 25, 73 -> 18, 40 -> 10, 44100 Hz -12.04 dB, 48000 Hz -12.04 dB
 127 levels x 101 amounts: no boost or silence, monotonic. Differences from rounded full Evolve gain: 0
-Two phrases: Pattern last level 100 -> 50. Existing reference helper flags inherited next note, permits explicit 73.
+Two phrases: Preview 47 protects step 15 before inherited level, allows attenuation before explicit 73.
 Private copies: original, retry, stale destination, partial selection, X, timing, FX, EQ, Evolve, inheritance, chop 128 OK

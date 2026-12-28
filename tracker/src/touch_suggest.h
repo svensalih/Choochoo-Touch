@@ -1,6 +1,5 @@
 #pragma once
-#include "touch_reference.h"
-#include "phrase_evolve.h"
+#include "touch_pattern_accent.h"
 
 namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
@@ -24,6 +23,22 @@ struct RhythmSuggestions {
   }
   bool fixed=false,compare=false;
   int shift=0,grid=16,hits=3;
+  PatternAccent accent;
+  PatternAccent::Result levels() const {
+    if (!fixed || !soundCount) return {};
+    return accent.render(target(style).bits[0],shift,added().bits[0],sounds[sound].level);
+  }
+  bool shuffleAccent() {
+    const auto before=levels().soft;
+    const auto saved=accent.seed;
+    for (int n=0;n<64;++n) {
+      accent.seed=PatternAccent::next(accent.seed);
+      const auto after=levels().soft;
+      if (after && after!=before) return true;
+    }
+    accent.seed=saved;
+    return false;
+  }
   // Grid defines the available pulse positions before rotation. Shift is
   // always in Phrase steps, even on a quarter-note grid.
   StepMask target(int figure) const {
@@ -278,9 +293,10 @@ struct RhythmSuggestions {
       if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]) ||
           (relative() && !reference.allows(i,style==With)))) return false;
     const auto& hit=sounds[sound];
+    const auto mix=levels();
     for (int i=start;i<end;i++) if (add.has(i)) {
       auto& row=rows[i];
-      row.note=hit.note;row.instrument=hit.instrument;row.setLevel(hit.level);
+      row.note=hit.note;row.instrument=hit.instrument;row.setLevel(mix.level(i,hit.level));
       if (hit.slice>=0) row.fx[0]={fxSLI,uint8_t(hit.slice)};
     }
     return true;

@@ -1,5 +1,4 @@
-// Pre-study only. Exercise the existing Pattern editor and sample voice.
-// The candidate accent stage below runs on a private copy after Pattern.apply.
+// Compare Preview 47 with the independent pre-study model on private copies.
 #include "touch_suggest.h"
 #include "playback.h"
 #include <cassert>
@@ -153,7 +152,13 @@ void boundary(Project& p) {
   assert(Ref::inheritsNext(p,{0,0},false));
   next.volume=73;
   assert(!Ref::inheritsNext(p,{0,0},false));
-  puts("Two phrases: Pattern last level 100 -> 50. Existing reference helper flags inherited next note, permits explicit 73.");
+  s.accent.mode=touch::PatternAccent::Beat;
+  s.accent.scan(p,0,0,0,0);
+  assert(s.levels().soft==weak);
+  next.volume=EMPTY_VALUE_16;
+  s.accent.scan(p,0,0,0,0);
+  assert(s.levels().kept==bit(14) && s.levels().soft==(weak^bit(14)));
+  puts("Two phrases: Preview 47 protects step 15 before inherited level, allows attenuation before explicit 73.");
 }
 int main(int argc,char** argv) {
   assert(argc==2);
@@ -186,6 +191,17 @@ int main(int argc,char** argv) {
         for (int i=0;i<16;++i) if (add&bit(i)) assert(copy.rows[i].volume==100);
         fprintf(vectors,"%d %d %d %d %d %u %u",scene,style-Plan::Offbeat,grid,k,by,target,add);
         stats[scene].add(target,by,own,add,vectors);
+        for (int m=0;m<touch::PatternAccent::Count;++m) {
+          s.accent.mode=touch::PatternAccent::Mode(m);
+          auto preview=ph;
+          const auto weak=attenuated(Mode(m),target,by,47,own,add);
+          assert(s.levels().soft==weak && s.apply(preview.rows,16)==bool(add));
+          for (int i=0;i<16;++i) {
+            if (add&bit(i)) assert(preview.rows[i].volume==(weak&bit(i) ? 50:100));
+            else assert(!std::memcmp(&preview.rows[i],&ph.rows[i],sizeof(PhraseRow)));
+          }
+        }
+        s.accent.mode=touch::PatternAccent::Flat;
         if (!scene && count(target)>=3) {
           for (int i=0;i<16;++i) if (target&bit(i)) {
             const Mask rest=target^bit(i);
@@ -220,6 +236,7 @@ int main(int argc,char** argv) {
     EvolveAccent a;a.include(e.velocityMode,0);a.include(e.velocityMode,2);
     for(int v=1;v<=PHRASE_VOLUME_MAX;++v) {
       const auto w=weakLevel(v,amount);
+      assert(touch::PatternAccent::lower(v,amount)==w);
       assert(w>0 && w<=v && (!amount || w<=weakLevel(v,amount-1)));
       diffs+=w!=std::max(1,int(std::lround(v*a.gainAt(e,2,1.f))));
     }

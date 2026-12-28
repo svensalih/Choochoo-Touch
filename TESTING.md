@@ -1,3 +1,17 @@
+<a id="pattern-47"></a>
+
+# Preview 47 · Accent och dynamik i Pattern
+
+[Telefonprov](docs/AMBR-Preview-47-Testlista.html) · [Spelguide](docs/AMBR_AUTOFILL.md#pattern-47) · [Bygge](BUILD.md#pattern-47) · [Begränsningar](KNOWN_ISSUES.md#pattern-47)
+
+- **1 895 av 1 895 testfall godkända** på Linux med 144 130 611 kontroller. Inga fall hoppades över i den konfigurerade sviten. Separat byggkatalog i delat minne, `make -C tracker -f Makefile.test -j3 all` och `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Stretch och Beads klarade minnesproven.
+- Riktad körning med `--test-case="Pattern *,Suggest rhythm*,Reference rhythm*"` gav 39 godkända fall och 48 263 kontroller. Sju nya fall omfattar bland annat simulerade pekytor vid 320, 360 och 540 × 800, sifferinmatning och dragning, jämförelselyssning, skydd för befintligt Chop 128 och X, Shuffle, Cancel, ångring, Redo samt sparning och återöppning.
+- I renderat ljud från två takter hade Beat och Flat samma anslagstider. Steg 15 behöll nivå 100 när nästa fras började med ärvd volym. Hela andra takten var identisk i de två renderingarna. I ett annat prov halverade Amount 50 % toppnivån på avsedda nya slag under spelning. Offbeat bytte vilka slag som dämpades. En loop efter Apply var identisk med förhandslyssningen.
+- `sh tools/ambr_groove/accent/run.sh` jämför appens sex lägen med förstudien i 1 584 fall, sammanlagt 9 504 fördelningar, och kontrollerar 12 827 kombinationer av nivå och mängd. Även tidigare prov i `patterns`, `reference` och `shift` godkända. I [ursprungsstudien](#accent-47) beskrivs risken som nu provats över frasgränsen.
+- `bash scripts/test-touch-input.sh` och Java-kontrollerna för ProjectReplace, WavTap, AudioImport och AudioExtract godkända. Checklistans nio rutor, anteckningar, omladdning och fem skärmbredder kontrollerade i Chromium offline.
+- **Lokalt Androidbygge godkänt** med NDK 27.2.12479018, SDK 36 och JDK 17. Kontrollerat ARM64, version 132, startaktivitet, APK-signatur v2/v3, zipalign 16 KiB, ZIP- och APK-innehåll samt SHA-256. Tillfällig testnyckel.
+- **Återstår på telefon.** Installation, verklig pekprecision, upplevd dynamik med egna samplingar, latens och längre användning. Ingen Androidemulator eller fysisk enhet har använts.
+
 <a id="accent-47"></a>
 
 # Inför Preview 47 · Förstudie av Accent och dynamik i Autofill
