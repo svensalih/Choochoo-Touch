@@ -2,6 +2,14 @@
 
 Android · 0.3.0 Preview 41 · Separat testbygge
 
+## Inför Preview 42 · Förstudie av Connect
+
+[Förstudie](docs/AMBR_CONNECT_42.md) · [Tekniskt förslag](ARCHITECTURE.md#connect-42) · [Protokoll](TESTING.md#connect-42)
+
+- Jämför Near och Connect på en egen stämd sampling. Prova först A2 till C3 och sedan A2 till E3. Bedöm om riktningen hjälper vid större hopp och om Near räcker när samma ton upprepas.
+- Förslag efter klartecken är ett frivilligt val i Fill → Scale som använder nästa skrivna ton för ett enda planerat extraslag mellan två toner. Behåll Near som standard och visa orsaken till tonvalet i Steps.
+- Besluta om flera extratoner och kombinationer med Pitch och Mutation separat. Appen är kvar på Preview 41. Tidigare telefonprov kvarstår.
+
 ## Preview 41 · Accent i Evolve
 
 - Implementerat som val under Velocity. Beat, Offbeat och 3+3+2 delar mängd, Duration och Recovery. Egna slag och Fill använder stegets position. Steps visar effekten på slaget.

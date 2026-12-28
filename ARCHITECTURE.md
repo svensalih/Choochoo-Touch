@@ -1,3 +1,15 @@
+<a id="connect-42"></a>
+
+## Inför Preview 42 · Connect i Fill → Scale
+
+[Fristående försök](tools/ambr_connect/probe.cpp) med Preview 41. Inga ändringar i spelaren.
+
+- `Plan::prepareFor` behåller källor och rytm. `ScalePlan::build` filtrerar luckor och väljer tillåtna intervall per spår. Försöket går sedan igenom den spelbara delen av frasen en gång på en kopia av Near. Det behöver endast föregående källa, en möjlig extrarad och ett antal. Ingen sökning vid anslag behövs.
+- Två fullständiga, spelbara rader inom ett sammanhängande urval måste använda samma stämda instrument. Titta aldrig förbi kommandon, avbrott i markeringen eller slutet på Cycle. Koppla aldrig sista raden till nästa fras eller första raden. Vid exakt ett planerat extraslag mellan raderna utvärderas tonerna med `sampleBaseCents`, spårets transponering, kvantisering, Root Note och aktuell `fillKey`. Räkna vid högsta planerade täthet så att uppbyggnad och återgång har samma val. Nytt antal extraslag kan ge annan bedömning.
+- Om de båda avrundade tonerna finns i skalan och en skalton ryms emellan, välj första skalsteget mot målet. Byt plats på två befintliga val endast om rätt intervall inklusive finstämning finns i listan. Near löser redan återgång till samma ton. Vid intilliggande toner eller otydligt mål används Near oförändrat. Om Scale saknar kandidater skapas inget nytt slag. Relative, Wide, Existing, Mutation, aktiv Evolve Pitch och andra oktavstorlekar än 12 lämnas som de är.
+- Förslaget för appen är ett tredje val bredvid Near och Wide i den befintliga Scale-vyn. Relative är i dag en oberoende omkopplare. Förklara när Connect inte kan användas, utan att förlora användarens andra val. Visa källa, mål och skäl i `touch_fill_steps.inc` även med Accent. Använd samma tonplan för Steps, uppspelning, Freeze, Print och Save as Phrase.
+- `scaleWide` och `scaleRelative` läses som flaggor i `project_io.cpp`. Ett nytt läge behöver versionsstyrd läsning och skrivning, med CCT 45 som möjlighet om numret är ledigt. Behåll den gamla serialiseringen utan Connect. Prova även Undo, Cancel, delade fraser med olika transponering och återladdning innan formatet fastställs.
+
 <a id="accent-live-41"></a>
 
 ## Preview 41 · Accent i Velocity

@@ -1,3 +1,8 @@
+## Inför 0.3.0 Preview 42 · Connect, förstudie
+
+- [Jämförelse med Near](docs/AMBR_CONNECT_42.md) och fristående prov för grannrörelse, genomgångstoner och större melodiska hopp. Webbdemot kan spela tre anslag från en egen ljudfil.
+- Inga ändringar i appen, ljudmotorn, paketet eller projektformatet.
+
 ## 0.3.0 Preview 41 · Accent i Evolve
 
 - **Velocity → Accent** med Beat, Offbeat och 3+3+2. De betonade stegen behåller sin nivå. Övriga kan dämpas med upp till 12 dB. Duration och Recovery styr när kontrasten växer och avtar. No contrast förklarar när alla slag hör till samma grupp.

@@ -1,3 +1,14 @@
+<a id="connect-42"></a>
+
+## Inför Preview 42 · Fristående Connect-prov
+
+Kör `bash tools/ambr_connect/run.sh` med en C++17-kompilator. Ange en utdatakatalog som argument för att även generera och kontrollera HTML och PDF med Pandoc, Python, PyMuPDF, Playwright och Chromium. Rapporten använder stilen från Accent-studien.
+
+- [Resultat](tools/ambr_connect/results.txt) för åtta toner i naturlig a-moll, alla 64 ordnade par och två startvärden. Första och sista tonen ligger på steg 01 och 05. Tonen på 03 ändrades i 12 av 24 fall med en enda mellanliggande skalton och 30 av 60 med större hopp. Vid samma eller intilliggande toner blev alla 44 oförändrade.
+- 576 kombinationer med och utan spårkvantisering, fyra transponeringar, tre finstämningar, fyra intervall, tre rytmval och två startvärden. 16 steg × 193 tidpunkter per kombination. Oförändrade aktiva steg, instrument och nivåer med Ghost och Accent. Tonvalet för det simulerade frysta ögonblicket stämde. Separata kontroller av 18 avgränsningar, sista raden, Custom och snävt intervall.
+- HTML jämfördes med C++ för alla 128 tonval. Kontroller vid 320, 390, 591 och 1 024 pixlars bredd. Felaktig fil, tyst WAV, båda lägenas uppspelningshastighet och avbrott vid tonbyte provades utan nätanrop. Tre PDF-sidor kontrollerades.
+- Ingen APK eller Android-körning i förstudien. Kontroll av tonplan och schemaläggning ersätter inte lyssning. Samtidiga effekter, reell ljudlast, tidsordning vid kraftig Microtiming, sparning och Print behöver provas när en appversion finns.
+
 <a id="accent-live-41"></a>
 
 # Preview 41 · Accent i Evolve

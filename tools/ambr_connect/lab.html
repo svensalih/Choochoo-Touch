@@ -1,0 +1,34 @@
+<section class="lab" id="lab" aria-labelledby="heading">
+  <div class="cap">A MINOR · 01 / 03 / 05</div>
+  <h2 id="heading">Välj två egna toner</h2>
+  <div class="pair">
+    <label>Steg 01<select id="left"></select></label>
+    <label>Steg 05<select id="right"></select></label>
+  </div>
+  <label>Första valet i Near
+    <select id="seed">
+      <option value="1">Nedåt</option>
+      <option value="0">Uppåt</option>
+    </select>
+  </label>
+  <svg viewBox="0 0 300 154" role="img" aria-labelledby="legend">
+    <path d="M37 18 H263 M37 77 H263 M37 136 H263 M37 18 V136 M150 18 V136 M263 18 V136" fill="none" stroke="#674a29"/>
+    <path id="guided" fill="none" stroke="#ffb54d" stroke-width="4"/>
+    <path id="base" fill="none" stroke="#fff1d7" stroke-width="2" stroke-dasharray="5 5"/>
+    <g fill="#ffd28b"><circle id="a" cx="37" r="5"/><circle id="b" cx="263" r="5"/>
+      <circle id="c" cx="150" r="6"/></g>
+    <rect id="d" x="146" width="8" height="8" fill="#15110b" stroke="#fff1d7" stroke-width="2"/>
+  </svg>
+  <div id="legend" aria-live="polite">
+    <div><span>□ Near</span> <output id="n"></output></div>
+    <div><span>● Connect</span> <output id="g"></output></div>
+    <p id="reason"></p>
+  </div>
+  <details>
+    <summary>Lyssna med en egen sampling</summary>
+    <p>Välj ett kort ljud med tydlig ton, helst en enkel baston i A2. Programmet tolkar ljudet som A2 oavsett verklig stämning. Varje prov spelar tre korta anslag. Ljudet stannar i din webbläsare.</p>
+    <label id="sound">Välj ljudfil<input type="file" id="file" accept="audio/*"></label>
+    <p id="message" role="status">Ingen fil vald.</p>
+    <div class="pair"><button id="near" disabled>Spela Near</button><button id="connect" disabled>Spela Connect</button></div>
+  </details>
+</section>
