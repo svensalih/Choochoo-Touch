@@ -1,3 +1,7 @@
+## Förstudie inför Preview 45 · Rytmmönster
+
+- [Musikteoretisk jämförelse](docs/AMBR_RHYTHM_PATTERNS.md) med nio fristående lyssningsprov för egna ljud. Kontrollerar vad Even redan kan, hur notvärde och rotation påverkar placering och hur skrivna slag och skyddade pauser begränsar en mall. Appen, projektformatet och Preview 44 är oförändrade.
+
 ## 0.3.0 Preview 44 · Between och With
 
 - Välj **Use track** i Phrase → Autofill → Suggest rhythm för att använda ett annat spårs skrivna rytm. **Between** fyller luckor och **With** förstärker befintliga slag på referensspåret med valt ljud på målspåret.

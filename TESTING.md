@@ -1,3 +1,15 @@
+<a id="rhythm-patterns"></a>
+
+## Förstudie inför Preview 45 · Mönster och rytm
+
+[Studie](docs/AMBR_RHYTHM_PATTERNS.md) · [Lyssningsprov](tools/ambr_groove/patterns/listen.html) · [Förväntade resultat](tools/ambr_groove/patterns/results.txt)
+
+- `sh tools/ambr_groove/patterns/run.sh` godkänt med g++ C++17 på Preview 44, `709f2994`. Even jämfördes med appens egen Euclid-funktion på 8 256 tomma sammanhängande markeringar med olika längd och antal slag. 707 264 rotationer kontrollerades. Dagens AccentGroups markerade 01, 07 och 13.
+- Fristående modell av fasta målplatser med två skrivna slag och en spärrad plats på 16 steg. Sex mönster × 1 680 fall. Egna steg kvar, X tomt och samma resultat vid andra tillämpningen. Modellen mäter tillåtna placeringar. Den skriver inte till projekt.
+- `python3 tools/ambr_groove/patterns/check.py` godkänt i Chromium med Playwright offline. HTML-innehållet kontrollerades på 320, 360, 390, 430 och 768 CSS-pixlar. Nio A/B-par, båda valen, anslagsrutor, lång filtext, trasig fil, tyst läge, två tysta WAV-filer och stopp. I prov 01 kontrollerades schemalagda Web Audio-anrop för 01, 07, 12 följt av 01, 07, 13 med stabil referens vid byte av varv.
+- Befintligt referensprov med `sh tools/ambr_groove/reference/run.sh` godkänt igen. 1 820 fall per metod för Between och With samt 16 384 längdpar.
+- Kvar att bedöma med egna ljud är musikalisk nytta, timing ut till högtalare, Androids filöppning, pekgester och ljudsvansar. Ingen ändring av Androidkod, APK eller projektformat. Inget nytt emulator- eller telefonprov.
+
 <a id="reference-44"></a>
 
 # Preview 44 · Between och With

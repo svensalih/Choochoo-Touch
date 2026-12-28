@@ -2,6 +2,13 @@
 
 Android · 0.3.0 Preview 44 · Separat testbygge
 
+## Inför Preview 45 · Musikteoretisk förstudie av rytmmönster
+
+- [Studie och källor](docs/AMBR_RHYTHM_PATTERNS.md) · [Fristående jämförelse med egna ljud](tools/ambr_groove/patterns/listen.html) · [Mätningar](TESTING.md#rhythm-patterns)
+- Even täcker redan den euklidiska grundfördelningen i en tom markering. Prova först 01, 03 och 06 i lyssningsprovet. Jämför prov 09 med skyddade pauser i Preview 44. Utvärdera spårval, delade fraser och ljudsvansar på telefon.
+- Förslag efter nytt klartecken, en enda ingång via Autofill → Pattern för Offbeat, Backbeat, Tresillo, Cinquillo och Double tresillo i en 16-stegsfras. Behåll Suggest rhythm och skriv bara på tillåtna målplatser. Prioritera eventuella problem med kapade samplingar före fler mönster.
+- Därefter kan eget notvärde, rotation, tvåtaktsfigurer, referensspår och Dynamics prövas. Groove, stilar och extraktion av timing kräver egna utvärderingar. Inget versionsbyte eller beslut om införande ännu.
+
 ## Preview 44 · Between och With i Phrase
 
 - [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-44-Testlista.html) · [Teknik](ARCHITECTURE.md#reference-44) · [Testresultat](TESTING.md#reference-44) · [APK](BUILD.md#reference-44)

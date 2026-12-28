@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR · Jämför rytmer</title>
+<style>
+:root{color-scheme:dark;--base:#15110b;--panel:#30251a;--line:#99662e;--text:#ffb54d;--focus:#ffd28b;--quiet:#d9b685}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;width:min(100%,42rem);padding:1rem clamp(.8rem,3vw,2rem) 2rem;color:var(--text);background:var(--base);font:17px/1.46 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:.55rem}
+strong,button,select,output,.digits{font:600 1rem/1.3 ui-monospace,monospace}
+strong{font-size:1.35rem;letter-spacing:.1em}small,p,footer{color:var(--quiet)}p{margin:.65rem 0} h1{font-size:clamp(1.37rem,5vw,1.9rem);color:var(--focus);line-height:1.14;margin:1.1rem 0 .45rem}
+button,select,.file{display:block;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:0;padding:.6rem;min-height:48px;cursor:pointer;touch-action:manipulation;width:100%;text-align:left}
+:focus-visible,.file:focus-within{outline:2px solid #fff;outline-offset:3px}
+select{margin:.8rem 0;width:100%;font-size:1rem}
+button[aria-pressed=true]{color:var(--base);background:var(--focus);border-color:var(--focus)}
+.choice{margin:.5rem 0;padding:.55rem .65rem}
+.digits{display:block;font-size:.95rem;margin-top:.32rem}
+.grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;margin-top:.38rem}
+.grid span{height:1.1rem;border:1px solid currentColor;opacity:.27}
+.grid span:nth-child(4n+1){border-left-width:3px}
+.grid span:nth-child(4n):not(:nth-child(16n)){margin-right:3px}
+.grid .hit,.grid .weak{background:currentColor;opacity:1}.grid .weak{height:.46rem;align-self:end}
+.grid .now{box-shadow:0 3px currentColor;opacity:1}
+.file{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+#run{flex:1;text-align:center}.row{margin-top:.7rem}.speed{display:flex;align-items:center;gap:.65rem;flex:2}
+input[type=range]{width:100%;min-width:3.5rem;height:46px;accent-color:var(--text)}
+output{white-space:nowrap}#message{font-size:.94rem;margin:.5rem 0;min-height:1.4rem}
+details{border-top:1px solid var(--line);margin-top:.75rem}
+summary{padding:.75rem 0;min-height:48px;cursor:pointer}footer{margin-top:1rem;font-size:.87rem}
+</style>
+<header><strong>AMBR</strong><small>Rytmprov · Förstudie</small></header>
+<main>
+<h1>Samma ljud, annan rytm</h1>
+<p>Välj ett kort eget ljud och jämför A och B. Börja gärna med en stängd hi-hat.</p>
+<label class="file"><input id="audio" type="file" accept="audio/*" aria-label="Välj eget ljud"><span id="fileName">Välj eget ljud…</span></label>
+<div class="row"><button id="run">Spela</button><label class="speed"><input type="range" min="60" max="140" id="tempo" value="80" aria-label="Tempo i BPM"><output for="tempo" id="bpm">80 BPM</output></label></div>
+<p id="message" role="status">Utan ljudfil får du en tyst genomgång.</p>
+<select aria-label="Jämförelse" id="test"></select>
+<button class="choice" id="a" aria-pressed="true"></button>
+<button class="choice" id="b" aria-pressed="false"></button>
+<p id="hint"></p>
+<small>En ruta är en sextondel. Fyra rutor är ett pulsslag. Ny rad betyder ny takt. Siffrorna räknas från 01.</small>
+<details><summary>Lägg till ett eget ljud för pulsen</summary>
+<label class="file"><input id="beat" type="file" accept="audio/*" aria-label="Välj pulsljud"><span id="beatName">Välj exempelvis en kick…</span></label>
+<p>Pulsen ligger på 01, 05, 09 och 13 i varje takt. Den ligger kvar när du jämför.</p>
+<button id="remove">Ta bort pulsljud</button>
+</details>
+<details><summary>Så fungerar provet</summary>
+<p>Växla mellan A och B under uppspelning. Val och tempo byts vid nästa varv. Byter du jämförelse börjar det nya provet om direkt.</p>
+<p>Ljudet stannar i webbläsaren. Välj korta, egna ljud med tydlig start, helst WAV. Du hör högst de första 160 millisekunderna med en kort uttoning. Inga ljud eller svar sparas.</p>
+<p>Detta är ett fristående lyssningsprov. Det visar fasta exempel, utan Swing, Drift eller Evolve. Du kan anteckna A, B eller ingen skillnad för varje prov.</p>
+</details>
+</main><footer>AMBR Pocket Tracker <span>Underlag &nbsp; Preview 44</span></footer>
+<script>
+'use strict';
+const data={"Tresillo":[16,[1,7,12],[1,7,13]],"Cinquillo":[16,[1,5,8,11,14],[1,5,7,11,13]],"Double":[16,[1,4,7,9,12,15],[1,4,7,10,13,15]],"Offbeat":[16,[1,5,9,13],[3,7,11,15]],"Backbeat":[16,[1,9],[5,13]],"Four":[16,[1,5,9,13],[1,5,9,13]],"Son32":[32,[1,8,14,21,27],[1,7,13,21,25]],"Son23":[32,[1,8,14,21,27],[5,9,17,23,29]],"Rumba32":[32,[1,8,14,21,27],[1,7,15,21,25]]};
+const cases=[
+ ['01 · Tre slag','Even · 16 steg','Tresillo · 8 åttondelar',data.Tresillo,'Lyssna på det sista slaget. I B landar det precis på fjärde pulsslaget. I A kommer det en sextondel före.'],
+ ['02 · Fem slag','Even · 16 steg','Cinquillo',data.Cinquillo,'B flyttar två anslag ett steg tidigare. Testa om det passar bättre med en markerad puls.'],
+ ['03 · Sex slag','3 + 3 + 2 två gånger','3 + 3 + 3 + 3 + 2 + 2',data.Double,'I B dröjer det fjärde slaget till steg 10. De två kortaste avstånden kommer sist.'],
+ ['04 · Mot pulsen','På pulsen','Offbeat',data.Offbeat,'Prova med ett pulsljud. I A spelar båda samtidigt, i B svarar det valda ljudet mitt emellan.'],
+ ['05 · Virvel','Puls 1 och 3','Backbeat · 2 och 4',data.Backbeat,'Prova med en virvel. Om du saknar en hörbar referens kan A och B låta likadana efter några varv.'],
+ ['06 · Betona','Åtta lika starka','Betona 3 + 3 + 2',[16,[1,3,5,7,9,11,13,15],data.Tresillo[2]],'Här finns åtta slag i båda fallen. De låga staplarna i B är 9 dB svagare. Lyssna på om du hör tre grupper utan att några slag försvinner.'],
+ ['07 · Två takter','Son clave · 3–2','Son clave · 2–3',[32,data.Son32[2],data.Son23[2]],'Samma två sidor byter plats. Prova att räkna in en egen tvåtaktsfras. Utan en sådan referens är skillnaden bara var loopen börjar.'],
+ ['08 · Flytta tredje slaget','Son clave · 3–2','Rumba clave · 3–2',[32,data.Son32[2],data.Rumba32[2]],'I den här rumba-varianten går det tredje slaget från 13 till 15. Jämför hur det leder över till andra takten.'],
+ ['09 · Skyddad paus','Even · behåll antalet','Tresillo · håll 07 tyst',[16,[1,6,12],[1,13]],'Steg 01 är ditt eget. Du har spärrat 07 i båda fallen. A hittar plats för två nya slag. B använder bara de delar av mönstret som ryms.']
+];
+const el=id=>document.getElementById(id);
+const test=el('test'), controls=[el('a'),el('b')];
+cases.forEach((v,i)=>test.add(new Option(v[0],String(i))));
+let ctx, running=false, pick=0, live=0, tempo=80, step=0, when=0, timer, epoch=0;
+const audio=[null,null], readers=[0,0], playing=new Set(), marks=new Set();
+function grid(index,side){
+ const [length,first,second]=cases[index][3],accent=index===5&&side===1;
+ return Array.from({length},(_,i)=>accent&&first.includes(i+1)?(second.includes(i+1)?1:Math.pow(10,-9/20)):
+  (side===0?first:second).includes(i+1)?1:0);
+}
+function index(){return test.selectedIndex}
+function draw(){
+ const item=cases[index()];
+ controls.forEach((button,j)=>{
+  const levels=grid(index(),j);
+  button.textContent=(j?'B   ':'A   ')+item[1+j];
+  const chart=document.createElement('span');chart.className='grid';chart.setAttribute('aria-hidden','true');
+  levels.forEach(v=>{const cell=document.createElement('span');cell.className=v===1?'hit':v?'weak':'';chart.append(cell)});
+  const label=document.createElement('span');label.className='digits';
+  label.textContent=(index()===5&&j?'Betoning  ':'')+item[3][1+j].map(v=>String(v).padStart(2,'0')).join(' · ');
+  button.append(chart,label);
+ });
+ el('hint').textContent=item[4];
+ statusLine();
+}
+function statusLine(){
+ controls.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===pick)));
+ const queued=running&&(live!==pick||tempo!==+el('tempo').value);
+ const mode=!audio[0]?(audio[1]?'Endast pulsen. ':'Tyst prov. '):'';
+ el('message').textContent=mode+(queued?'Byte vid nästa varv.':running?'Spelar '+(live?'B':'A')+'.':'Välj A eller B och tryck på Spela.');
+ el('run').textContent=running?'Stopp':'Spela';
+}
+function sound(buffer,volume,t){
+ if(!buffer||!volume)return;
+ const node=ctx.createBufferSource(),gain=ctx.createGain(),len=Math.min(.16,buffer.duration);
+ node.buffer=buffer;node.connect(gain);gain.connect(ctx.destination);
+ gain.gain.setValueAtTime(.42*volume,t);gain.gain.setValueAtTime(.42*volume,t+len*.85);
+ gain.gain.linearRampToValueAtTime(0,t+len);
+ playing.add(node);node.onended=()=>{playing.delete(node);node.disconnect();gain.disconnect()};
+ node.start(t,0,len);
+}
+function schedule(){
+ if(!running)return;
+ if(when<ctx.currentTime-.15){when=ctx.currentTime+.04;step=0}
+ while(when<ctx.currentTime+.08){
+  if(!step){live=pick;tempo=+el('tempo').value;statusLine()}
+  const levels=grid(index(),live),i=step;
+  sound(audio[0],levels[i],when);
+  if(i%4===0)sound(audio[1],1,when);
+  const mark=setTimeout(()=>{
+   marks.delete(mark);
+   controls.forEach(b=>{b.querySelector('.now')?.classList.remove('now');b.querySelector('.grid').children[i].classList.add('now')});
+  },Math.max(0,1000*(when-ctx.currentTime)));
+  marks.add(mark);step=(step+1)%levels.length;when+=15/tempo;
+ }
+}
+function stop(){
+ ++epoch;running=false;clearInterval(timer);
+ for(const id of marks)clearTimeout(id);marks.clear();
+ for(const node of playing)node.stop();playing.clear();
+ document.querySelectorAll('.now').forEach(cell=>cell.classList.remove('now'));statusLine();
+}
+async function start(){
+ const id=++epoch;
+ try{
+  ctx??=new AudioContext();await ctx.resume();if(id!==epoch)return;
+  step=0;when=ctx.currentTime+.045;running=true;schedule();timer=setInterval(schedule,22);
+ }catch(e){stop();el('message').textContent='Öppna filen i en webbläsare med ljudstöd.'}
+}
+controls.forEach((b,j)=>b.onclick=()=>{pick=j;statusLine()});
+el('run').onclick=()=>running?stop():start();
+test.onchange=()=>{const was=running;stop();pick=0;draw();if(was)start()};
+el('tempo').oninput=e=>{el('bpm').textContent=e.target.value+' BPM';statusLine()};
+['audio','beat'].forEach((key,j)=>{
+ const field=el(key),title=el(j?'beatName':'fileName'),initial=title.textContent;
+ field.onchange=async()=>{
+  const file=field.files[0];if(!file)return;
+  const revision=++readers[j];stop();audio[j]=null;title.textContent=initial;
+  try{
+   if(file.size>8000000)throw Error();
+   ctx??=new AudioContext();const result=await ctx.decodeAudioData(await file.arrayBuffer());
+   if(revision!==readers[j])return;
+   if(result.duration>12||!result.length)throw Error();
+   audio[j]=result;title.textContent=(j?'Puls · ':'Ljud · ')+file.name;statusLine();
+  }catch(e){if(revision===readers[j])el('message').textContent='Prova en kort WAV-fil, högst 12 s och 8 MB.'}
+  field.value='';
+ };
+ if(j)el('remove').onclick=()=>{++readers[1];stop();audio[1]=null;title.textContent=initial;statusLine()};
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+draw();
+</script>
+</html>
