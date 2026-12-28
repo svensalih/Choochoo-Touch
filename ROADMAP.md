@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 42 · Separat testbygge
 
+## Förstudie efter Preview 42 · Groove i Phrase
+
+- [Studie och protokoll](docs/AMBR_GROOVE_STUDY.md) · [Teknik](ARCHITECTURE.md#groove-study) · [Kontroller](TESTING.md#groove-study)
+- Lyssna blint på fem metoder med egna korta ljud. Jämför grund 1 och 2 med samma tempo och ljud. Avgör om en relation till ett referensspår sparar arbete jämfört med en oberoende rytm.
+- Förslag efter utvärdering och godkännande. Börja med Suggest i befintliga Autofill, använd bara lediga steg, låt användaren välja ett spår och lyssna på unika förslag. Utvärdera lång utklingning och delade fraser innan automatisk timing, dynamik eller analys av ljud läggs till. Inget versionsbyte.
+
 ## Preview 42 · Connect i Evolve
 
 - Implementerat som ett val under Fill → Scale. Near förblir standard. Steps visar vilka två steg som hänger ihop, hur tonen valdes och varför Near ibland används.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR · Groove med dina ljud</title>
+<style>
+:root{color-scheme:dark;--amber:#ffb54d;--light:#ffd28b;--base:#15110b;--panel:#30251a;--edge:#91632d;--paper:#f8e6cc;--mono:ui-monospace,"Liberation Mono",monospace}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:20px clamp(12px,4vw,36px) 48px;background:var(--base);color:var(--paper);font:1rem/1.48 system-ui,sans-serif}
+h1,h2,h3,b,strong{color:var(--light)}h1,h2,h3,p{margin:0 0 .58em}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;letter-spacing:-.03em}h2{font-size:1.3rem;line-height:1.22;margin-top:1.1em}
+a{color:var(--amber);text-underline-offset:.2em}
+.eyebrow,.name,button,summary,.readout,.filename,.beat{font-family:var(--mono)}
+.eyebrow{letter-spacing:.1em;color:var(--amber);font-size:.84rem;margin-bottom:12px}
+button,.upload,summary{min-height:49px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:2px;touch-action:manipulation;cursor:pointer;font-size:1rem;background:var(--panel);color:var(--light);border:1px solid transparent;padding:8px 4px;line-height:1.24}
+button[aria-pressed=true],.primary:not(:disabled){background:var(--light);color:var(--base);font-weight:bold}
+button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,summary:focus-visible,.upload:focus-within,a:focus-visible{outline:2px solid white;outline-offset:1px}
+.pair,.five,.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0}
+.five{grid-template-columns:repeat(5,minmax(0,1fr));margin:6px 0}
+.five button{font-size:1.25rem;min-height:55px;position:relative}
+.five button.done:after{content:"✓";position:absolute;right:4px;top:3px;font-size:.75rem}
+.upload{position:relative;display:block;padding:11px 6px;overflow:hidden;text-align:left;border-bottom:1px solid var(--edge)}
+.upload input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.name{font-weight:bold}.filename{display:block;color:var(--paper);font-size:.89rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
+summary{list-style:none;background:transparent;justify-content:space-between;padding:8px 0;text-align:left}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:1.3rem}details[open] summary:after{content:"−"}
+details{border-block:1px solid var(--edge);margin:12px 0}
+details+details{border-top:0}
+.readout{font-size:.95rem;color:var(--light)}.sub{font-size:.94rem;color:#decbad}
+#status{min-height:2.9em;margin:8px 0 2px}.name{font-size:1rem}
+#beats,.mini{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:8px 0}
+.beat{height:8px;background:#574025}.beat:nth-child(4n+1){background:#956938}.beat.now{background:var(--light);outline:1px solid var(--amber)}
+#results{border-top:2px solid var(--edge);padding-top:10px;margin-top:18px}
+.item{border-bottom:1px solid #73502d;padding:10px 0}
+.item.picked{background:var(--panel);padding-inline:7px}
+.mini span{background:#402f1d;text-align:center;font-family:var(--mono);color:var(--light);padding-block:3px}
+.mini span:nth-child(4n+1){border-left:1px solid var(--edge)}
+.mini span.lock{background:var(--light);color:var(--base)}
+.mini span.add{background:#744711;color:white;font-weight:bold}
+small{font-size:.87rem}
+#history{white-space:pre-line;overflow-wrap:anywhere}
+article{margin-top:32px;border-top:1px solid var(--edge);padding-top:6px}
+li{margin:6px 0}ol,ul{padding-left:22px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #674827;vertical-align:top}
+table{width:100%;border-collapse:collapse;font-size:.96rem;margin:14px 0}code{color:var(--light)}
+hr{border:none;border-bottom:1px solid var(--edge);margin:20px 0}
+[hidden]{display:none!important}
+@media(max-width:365px){button,.name,summary,.readout{font-size:.91rem}.mini{gap:1px}.five{gap:3px}}
+@media print{
+  @page{size:A4;margin:18mm 18mm 18mm}
+  :root{color-scheme:light;--base:white;--paper:#21190e;--light:#592f00;--amber:#63370c;--edge:#c79553}
+  body{max-width:none;padding:0;font:11.5pt/1.46 system-ui,sans-serif}
+  #listen,article>hr{display:none}article{padding:0;border:0;margin:0}article>h2{break-before:page;border-top:2px solid #c78d42;padding-top:14px;margin:0 0 12pt;font-size:20pt}
+  article>h2:first-of-type{break-before:auto}h3{margin-top:16pt;font-size:13.5pt}
+  article:before{content:"AMBR    /    GROOVE     +     FÖRSTUDIE     /     PREVIEW 42";display:block;font:10pt var(--mono);color:#754716;margin-bottom:12pt}
+  p{margin-bottom:9pt}ul,ol{margin:8pt 0 10pt}a{text-decoration:underline}th,td{font-size:10.5pt;border-color:#c5ab8e;padding:5pt}th{background:#f7ecdb}tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main id="listen">
+<div class="eyebrow">AMBR &nbsp; / &nbsp; GROOVE &nbsp; · &nbsp; LYSSNINGSPROV</div>
+<h1>Vilken rytm vill du behålla?</h1>
+<p>Välj två korta ljud. T1 spelar fyra slag. På T2 ligger dina slag på <b>03</b> och <b>11</b> kvar. Fyra nya slag byter plats mellan alternativen.</p>
+<div class="pair">
+<label class="upload"><span class="name">T1 · Grund</span><span id="f0" class="filename">Välj t.ex. kick</span><input type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg" aria-label="Välj kort ljud till T1"></label>
+<label class="upload"><span class="name">T2 · Förslag</span><span id="f1" class="filename">Välj t.ex. hat</span><input type="file" accept="audio/*,.wav,.m4a,.mp3,.ogg" aria-label="Välj kort ljud till T2"></label>
+</div>
+<details id="settings"><summary><span id="setting"></span></summary>
+<p class="sub">Varje ändring börjar en ny jämförelse. Välj mellan två grundrytmer, hur T2 ska förhålla sig till T1 och tempo.</p>
+<div class="pair" id="ref"><button>Grund 1</button><button>Grund 2</button></div>
+<div class="pair" id="rel"><button>Complement</button><button>Follow</button></div>
+<div class="pair" id="tempo"><button>80 BPM</button><button>110 BPM</button></div>
+</details>
+<div class="five" id="variants" role="group" aria-label="Anonymt rytmval"></div>
+<div id="beats" aria-hidden="true"></div>
+<div class="pair"><button id="play" class="primary" disabled>Spela</button><button id="original" aria-pressed="false">Original</button></div>
+<div class="readout" id="status" role="status">Välj båda ljuden för att lyssna.</div>
+<p class="sub">Tryck på en bokstav för att byta vid nästa takt. ✓ betyder att hela takten har spelats. Original låter dig höra enbart grunden och dina två egna slag.</p>
+<div class="pair"><button id="vote" disabled>Behåll A</button><button id="tie" disabled>Ingen favorit</button></div>
+<div class="pair"><button id="reveal">Visa metoder</button><button id="again">Ny omgång</button></div>
+<div id="results" hidden></div>
+<details><summary>Dina val och testvillkor</summary>
+<p id="history">Du har inga registrerade val ännu.</p>
+<p>Jämför alla alternativen först. Välj sedan vilket du skulle behålla i en låt, eller välj Ingen favorit. Visa metoder avslöjar direkt och avslutar blindprovet utan att rösta.</p>
+<p>Ljuden läses lokalt och skickas ingenstans. Välj korta slag som börjar direkt, helst WAV. Max 8 MB per ljud. Varje slag får samma förstärkning och spelas i högst 92 % av en sextondel med kort uttoning. Inga effekter, ingen swing och ingen automatisk nivåjustering.</p>
+<p>Varje omgång blandar bokstäverna. Rytmerna är fasta så att du kan upprepa experimentet. Byt grund eller ljud för att pröva om ditt val håller. Resultat sparas bara tills du stänger sidan. Provet ingår inte i APK:n.</p>
+</details>
+<a href="#study">Läs förstudien och se resultaten ↓</a>
+</main>
+<article id="study">__REPORT__</article>
+<script>__MODEL__</script>
+<script>__PLAYER__</script>
+</body></html>

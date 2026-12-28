@@ -1,3 +1,12 @@
+<a id="groove-study"></a>
+
+## Groove i Phrase · Förslag efter Preview 42
+
+- [Experimentets metod och gränser](docs/AMBR_GROOVE_STUDY.md). Lyssningsprovet använder en 16-stegsmodell, helt fristående från editorn. Provets vikter är hypoteser. De får inte styra ljudtråden. Inget CCT-fält har tillkommit.
+- En framtida Suggest kan bygga en lista med radändringar utifrån ett stabilt original, urval, valda instrument och en enda vald referens. Kontrollera `evolveFill::blank`, pauser, källgränser, uttrycklig SLI och om en efterföljande ton ärver instrument eller volym. Skydda även toner vars svans skulle kapas. Om sammanhang saknas används endast oberoende alternativ. Visa aldrig samma resultat två gånger.
+- Referensen bör avse samma tid i arrangemanget, med hänsyn till Song, Chain, varierande fraslängder och `Phrase::sourceStep`. Begränsa analysfönstret. En återanvänd källrad kan möta olika anslag. Undvik att skapa dolda länkar när spår eller urval ändras. Skilj en statisk redigering från löpande Interaction, Evolve, Drift och de befintliga GRV/GGR-kommandona.
+- `Batch::rhythm()` inkluderar inte dagens Autofill. En framtida förhandslyssning behöver ett eget utkast på redigeringssidan. Hantera referensbyten, sena ljudhändelser och avbrott. Bekräfta samma ändringslista först efter kontroll av radidentitet och original, inom en enda historikåtgärd enligt `writeBatch` i `screen_phrase.cpp`. Behåll befintlig hantering för delade referenser och Make unique. Skriv inte ärvd Swing till radens timing. Vanlig Autofill ska behålla sitt nuvarande beteende.
+
 <a id="connect-live-42"></a>
 
 ## Preview 42 · Tonval i Connect

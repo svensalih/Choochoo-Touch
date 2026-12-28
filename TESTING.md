@@ -1,3 +1,13 @@
+<a id="groove-study"></a>
+
+## Förstudie av Groove efter Preview 42
+
+- [Studie och manuellt lyssningsprotokoll](docs/AMBR_GROOVE_STUDY.md) · [Referensresultat](tools/ambr_groove/results.txt). Linux, Preview 42 med commit `9d36d214`. Kör `bash tools/ambr_groove/run.sh` från roten med g++ för C++17 och Node. Jämför utfallet med referensfilen.
+- Godkänt i det isolerade kodprovet. Swing, prioritetsordning, Cycle 5 Continue, befintlig Full hit, 12 fall av upptagna steg och avbruten källsökning. Modellen jämför 1 820 grunder och 1 001 placeringar, testar 16 384 spärrmasker och 2 048 slumptalsstarter. Dessa tester mäter placering och skydd, ingen musikalisk preferens.
+- Generera fristående HTML och PDF med `python3 -B tools/ambr_groove/report.py /tmp/ambr-groove-report` med Pandoc, Playwright, Chromium och PyMuPDF. Kör från en tillfällig katalog med absolut sökväg till skriptet och `--inspect` för bildkontroller. `--quick` hoppar över ljudschemat. `--lab-only` bygger enbart provsidan utan artikel.
+- Godkänt i Chromium med tysta WAV-buffertar. Fem bredder från 320 till 900 CSS-pixlar, två grunder, båda relationerna, fem anonyma alternativ och original med 56 kontrollerade startanrop vid 110 BPM. Röst, avslöjande och ny omgång provade. Kontroll av webbläsarens schemalagda tider, ingen mätning av faktisk ljudutgång.
+- Återstår. Personlig lyssning med egna ljud, fysisk Androidtelefon, emulator och verkligt projekt. Vid eventuell appimplementation krävs tester av hela uppspelningskedjan, flertaktsförlopp, spår som tappar fas, tysta eller avstängda spår, rot- och chopval, långa svansar, ärvda parametrar, Undo, Cancel, sparning, stabilitet och belastning. Ingen appändring eller ny APK ingår.
+
 <a id="connect-live-42"></a>
 
 # Preview 42 · Connect

@@ -1,3 +1,8 @@
+## Förstudie efter Preview 42 · Groove
+
+- [Groove i Phrase](docs/AMBR_GROOVE_STUDY.md) med sju förebilder, forskningsunderlag, beräkningar och ett fristående blindprov för två av användarens egna ljud. Försöket jämför placering med bibehållna slag, tempo och nivå.
+- Koden i `tools/ambr_groove` används enbart i studien. Androidappen, ljudmotorn, projekten och paketversionen är oförändrade.
+
 ## 0.3.0 Preview 42 · Connect i Fill → Scale
 
 - Valet **Connect** kan leda en extraton uppåt eller nedåt mot nästa skrivna ton på samma instrument. En enda mellanliggande skalton ger **Pass to** och ett större avstånd ger **Toward**. Near är fortfarande standard.

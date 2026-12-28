@@ -1,0 +1,20 @@
+Swing 16th, 6 ticks, 50..75: 4 distinct offsets. 58 gives 1 tick(s).
+80 BPM, inherited 31.250 ms, copied as timing too 62.500 ms
+100 BPM, inherited 25.000 ms, copied as timing too 50.000 ms
+120 BPM, inherited 20.833 ms, copied as timing too 41.667 ms
+Row > track > project, row vs clock phase, tick clamp: OK
+Cycle 5 Continue, 5 x 16: first row sounds 16 times, 4 on quarter beats
+Full hit can overwrite. Empty guard excludes 12 occupied cases. Row 128 reachable.
+Source inheritance stops at FX and selection gaps: OK
+16 steps, fixed 03/11, +4: 1001 placements x 1820 reference patterns
+Added hits coinciding with reference, out of 7280: independent=1820 complement=239 follow=4333
+Fixed coincidences unaffected=910 (of 3640)
+Placement changes from independent: complement=1149 follow=1451
+Complement changes after shifting reference by one step=1648; rounds with duplicates=671
+First 32 vs all: different complement=1 follow=197, worse overlap count complement=1 follow=197
+Blocked masks: 4 additions fit=15914; skipped for lack of space=470
+T1 1,7,9,12 Complement extra=5,8,13,15
+T1 1,7,9,12 Follow extra=1,7,9,14
+T1 1,5,10,15 Complement extra=6,9,14,16
+T1 1,5,10,15 Follow extra=1,5,8,15
+Random: 2048 seeds legal
