@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 45 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 45</span></header>
+<h1>Pattern i Autofill</h1>
+<p>Prova först <strong>01–04</strong>. Med en egen kick och ett kort ljud kan du jämföra fem rytmer innan du sparar något.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen och installera APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 44. Öppna <strong>AMBR 0.3.0-preview45</strong>. Välj arbetsmapp och börja i en ny låt eller en kopia via Save As.</p>
+<p>Välj två olika fraser på samma rad i Song. Båda ska ha 16 steg. Stäng av Cycle, Swing, Drift och Evolve i provet. Aktivera Loop.</p>
+<p>Lägg en kick på <strong>T1</strong> på 01, 05, 09 och 13. Lägg ett eget kort ljud på <strong>T2</strong> på 01. Lämna resten av T2 tomt. Spela hela låten.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta Pattern</b>I Phrase på T2 drar du över några radnummer längst till vänster. Släpp och välj <strong>All → Autofill → Pattern</strong>.<span>Original är valt. Du ser *01 för ditt eget ljud. Det finns inga nya slag ännu.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Växla medan det spelar</b>Tryck på <strong>Tresillo</strong>. Lyssna två varv. Tryck på <strong>Cinquillo</strong> och sedan Original.<span>Tresillo lägger till +07 och +13. Cinquillo ger +05, +07, +11 och +13. Original ger bara *01 igen. Kicken fortsätter utan omstart.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Prova de andra tre</b>Växla mellan <strong>Offbeat</strong>, <strong>Backbeat</strong> och <strong>Double tresillo</strong>. Se var plustecknen hamnar.<span>Offbeat ger 03, 07, 11, 15. Backbeat ger 05 och 13. Double tresillo ger 04, 07, 10, 13, 15. Ditt ljud på 01 ligger kvar även när det är ett extra slag utanför mönstret.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Skydda en paus</b>Välj Tresillo. Tryck på <strong>+07</strong>. Byt till Cinquillo och tillbaka till Tresillo.<span>X07 är tyst på T2. Ingen annan rad ersätter slaget. Du ser 2 of 3 och Apply +1. Tryck på X07 igen för att låta förslaget återkomma.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Avbryt och jämför</b>Tryck på Cancel. Öppna Autofill igen, välj <strong>Suggest rhythm</strong> och prova Use track → T1. Avbryt.<span>T2 har fortfarande bara 01. Even och jämförelserna med T1 går fortfarande att använda.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Spara och ångra</b>Välj hela T2 igen. Välj Pattern → Tresillo → <strong>Apply +2</strong>. Prova Menu → Undo och därefter Redo. Spara med Save As, öppna kopian igen.<span>07 och 13 försvinner tillsammans och kommer tillbaka tillsammans. Efter öppning finns 01, 07 och 13 som vanliga redigerbara noter.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Markera från 06</b>Gå till en separat 16-stegsfras med ett eget ljud på 09. Markera bara 06–16. Välj Autofill → Pattern → Tresillo.<span>Bara 07 och 13 föreslås. 09 ligger kvar, och 06 blir ingen ny etta. Avbryt med Cancel.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Samplingsprov</b>Prova ett kort chop på 01 i en separat fras och jämför samma mönster med en längre sampling. Om flera ljud finns, tryck på ljudraden för att välja.<span>Rätt chop hörs på tilläggen. Lyssna särskilt på om en lång sampling kapas. Anteckna om Tail risk syns.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Kontrollera gränser</b>Prova Pattern med en annan fraslängd, sedan med en 16-stegsfras och Cycle 5. Prova även Suggest rhythm.<span>Pattern förklarar begränsningen utan att ändra frasen. Suggest rhythm går fortfarande att öppna om ljud och lediga steg finns.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain först om du vill ha en egen variant. I en helt ny fras går Play att använda i Pattern efter att frasen skapats med Apply.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview45.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

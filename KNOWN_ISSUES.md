@@ -1,3 +1,12 @@
+<a id="pattern-45"></a>
+
+## Preview 45 · Pattern
+
+- Kräver 16 steg och hela frasen spelbar, med Cycle av eller 16. Använd Suggest rhythm på andra längder. Pattern använder en fast placering i frasen. En delmarkering begränsar vilka steg som får ändras.
+- **X** gäller bara den pågående jämförelsen. Egna extra noter behålls och spärrade mål hoppas över. Räkningen visar steg i markeringen. Swing, Drift och Evolve kan påverka vad du faktiskt hör.
+- **Shared** betyder att samma fras används på fler ställen. Använd Make unique i Chain för en lokal variant. På en tom plats i Chain går det att skriva med Apply, men Play för jämförelsen kräver att frasen redan finns.
+- En lång sampling kan kapas när nästa slag spelas på samma spår. Tail risk är en uppskattning. Lyssning, pekgester och installation på telefon återstår. Olika testnycklar för samma paket kan hindra uppdatering mellan lokalt bygge och Actions.
+
 ## Preview 44 · Referensspår
 
 - Between och With utgår från skrivna steg under den valda frasens första genomspelning från aktuell Song-rad. Uppspelning startad på annan rad, nästa varv med Continue, ändrad hastighet, Swing, Drift, Evolve, Tables, mute och effekter kan ge en annan hörbar relation. En not på samma steg behöver inte börja i samma millisekund.

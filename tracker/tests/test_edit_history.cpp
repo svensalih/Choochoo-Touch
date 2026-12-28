@@ -1551,3 +1551,26 @@ TEST_CASE_FIXTURE(HistoryFixture,"Reference rhythm undoes and redoes a complete 
   for(int i:{64,127}) CHECK(ph.rows[i].instrument==0);
   CHECK(!std::memcmp(p.phrases[1].rows,source.rows,sizeof(source.rows)));
 }
+
+TEST_CASE_FIXTURE(HistoryFixture,"Pattern all additions undo and redo together while preserving earlier notes") {
+  auto& ph=project().phrases[0];
+  phraseClear(&ph);engine(0,InstrumentType::AY1);
+  touch::writeNote(ph.rows[0],48,0);
+  auto before=ph;
+  touch::RhythmSuggestions s;
+  s.begin(project(),ph,0xffff,0,0,true);s.style=s.Cinquillo;
+  s.toggleRest(6);
+  {
+    EditHistoryScope edit("Phrase selection");
+    REQUIRE(editHistoryCapture(EditObject::phrase,0));
+    REQUIRE(s.apply(ph.rows,16));
+  }
+  auto after=ph;
+  CHECK(s.addedCount()==3);
+  REQUIRE(editHistoryUndo());
+  CHECK(!std::memcmp(before.rows,ph.rows,sizeof(ph.rows)));
+  CHECK_FALSE(editHistoryCanUndo());
+  REQUIRE(editHistoryRedo());
+  CHECK(!std::memcmp(after.rows,ph.rows,sizeof(ph.rows)));
+  CHECK(evolveFill::blank(ph.rows[6]));
+}

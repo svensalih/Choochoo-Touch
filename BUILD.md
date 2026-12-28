@@ -1,3 +1,32 @@
+<a id="pattern-45"></a>
+
+# AMBR 0.3.0 Preview 45 · Pattern i Autofill
+
+Packa upp **AMBR-0.3.0-Preview-45.zip** och öppna **AMBR-0.3.0-Preview-45.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj arbetsmapp i AMBR 0.3.0-preview45. Behåll Preview 44 och använd **Save As** för en egen kopia när du provar ett befintligt projekt.
+
+Testpaket `se.svensalih.choochootouch.touch030p45`, versionskod 130 och mål-API 36. Den lokala APK:n är signerad med en tillfällig testnyckel. Byggen med andra testnycklar kan inte installeras ovanpå samma paket. Säkerhetskopiera egna projekt och samplingar före en eventuell avinstallation.
+
+**Återställ från källkod.** Packa upp den separata filen `AMBR-Preview45-Android-Source.zip` i en tom katalog. Kontrollera att även den dolda katalogen `.tmp/SDL2-2.32.10/SDL2` följer med. Arkivet innehåller även CLAP under `chipnomad_lib/external/clap`. Vid utcheckning direkt från Git behöver du hämta CLAP och SDL enligt arbetsflödet. Ableton Link och Asio används inte för Android. Git-historik, SDK, NDK, JDK, personliga projekt och signeringsnycklar ingår inte i källkodsarkivet.
+
+Kontrollera att `javac -version` visar JDK 17 och att både `java` och `javac` finns i PATH.
+
+Lokalt bygge med NDK 27.2.12479018, Android SDK 36, Build Tools 35.0.0, JDK 17 och SDL 2.32.10. Följ förberedelserna i [.github/workflows/android.yml](.github/workflows/android.yml). Sätt `ANDROID_HOME` till SDK-katalogen. Följande variant lägger tillfälliga objekt och paketering i RAM på Linux. Flytta den färdiga APK:n till beständig lagring före omstart.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d /dev/shm/ambr45.XXXXXXXX)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p45.apk" AMBR-0.3.0-Preview-45.apk
+zip -9 AMBR-0.3.0-Preview-45.zip AMBR-0.3.0-Preview-45.apk
+```
+
+Utan `AMBR_BUILD_DIR` använder skriptet den ordinarie katalogen `tracker/build`. Arbetsflödet kallar artefakten `AMBR-0.3.0-preview45-arm64`. Följande kontrollsummor gäller det lokala, testsignerade bygget.
+
+- APK SHA-256 `1dfbdaa23ddef6b96876c21f75cc4968c9384514a43f757da4f454a469755d7a`
+- ZIP SHA-256 `25222657884e15fc827b10d3f32fa49984c7c100adbe729f8af469927fe4c799`
+
 <a id="reference-44"></a>
 
 # AMBR 0.3.0 Preview 44 · Between och With

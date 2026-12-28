@@ -36,7 +36,8 @@ static void touchInvalidate() {}
 static void appPublishProjectEdit() { ++refreshes; }
 static void transport(int) {}
 static constexpr int MESSAGE_TIME=0;
-static void screenMessage(int,const char*) {}
+static std::string lastEditorMessage;
+static void screenMessage(int,const char* text) { lastEditorMessage=text ? text:""; }
 static void showSavedPhrase(int) { ++commits; appPublishProjectEdit(); }
 static const char* number(const char* fmt,int n) {
   static char text[64];
@@ -3855,6 +3856,114 @@ TEST_CASE_FIXTURE(ReferenceEditor,"Reference rhythm checks a changed source agai
   batchTap(13,0);
   CHECK(commits==0);CHECK_FALSE(batchOpen);
   CHECK(!std::memcmp(ph.rows,before.rows,sizeof(ph.rows)));
+}
+}
+}
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern opens on Original and auditions all five bar shapes without accumulating") {
+  phraseClear(&ph); batch.range(0,15);
+  openBatch(int(BatchOp::fill));
+  CHECK(std::string(batchText(11,1))=="Pattern >");
+  batchTap(11,1);
+  REQUIRE(suggestMenu);
+  REQUIRE(suggestView==SuggestView::pattern);
+  CHECK_FALSE(rhythmControl(3).field);
+  CHECK(originalBatch());
+  for (int w:{320,360,540}) {
+    Surface panel{w,800,Page::batch};
+    for (int r=0;r<15;r++) for (int c=0;c<panel.columnsAt(r);++c) {
+      auto rect=panel.bounds(r,c);
+      CHECK(rect.right-rect.left>=48);
+      CHECK(rect.bottom-rect.top>=48);
+      CHECK(panel.hit((rect.left+rect.right)/2,(rect.top+rect.bottom)/2)==100+8*r+c);
+    }
+  }
+  auto before=ph;
+  auto audition=[&](int row,int col,const char* name,std::initializer_list<int> targets) {
+    CHECK(std::string(batchText(row,col))==name);
+    batchTap(row,col);
+    StepMask expected;
+    for (int pos:targets) expected|=StepMask::single(pos-1);
+    CHECK(batch.suggestion.added()==expected);
+    auto draft=hear();
+    for (int i=0;i<16;++i) {
+      CHECK((draft.phrase.rows[i].note==48)==expected.has(i));
+      if (expected.has(i)) CHECK(draft.phrase.rows[i].volume==100);
+    }
+    CHECK(!std::memcmp(before.rows,ph.rows,sizeof(ph.rows)));
+  };
+  audition(4,0,"Offbeat",{3,7,11,15});
+  audition(4,1,"Backbeat",{5,13});
+  audition(5,0,"Tresillo",{1,7,13});
+  audition(5,1,"Cinquillo",{1,5,7,11,13});
+  audition(6,0,"Double tresillo",{1,4,7,10,13,15});
+  batchTap(7,0); CHECK(originalBatch());
+  auto original=hear();
+  CHECK(!std::memcmp(original.phrase.rows,before.rows,sizeof(before.rows)));
+  batchTap(13,0); CHECK(commits==0);
+  batchTap(5,0); auto draft=hear(); batchTap(13,0);
+  CHECK(commits==1);CHECK_FALSE(batchOpen);CHECK_FALSE(suggestMenu);
+  CHECK(!std::memcmp(draft.phrase.rows,ph.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern keeps the downbeat fixed, shows extras and preserves X across choices") {
+  phraseClear(&ph);writeNote(ph.rows[8],48,0);
+  batch.range(5,15);
+  batch.evolveShared=true;
+  openBatch(int(BatchOp::fill));batchTap(11,1);batchTap(5,0);
+  CHECK(std::string(batchText(9,0)).empty());
+  batchTap(9,0); CHECK(lastEditorMessage=="Outside selection");
+  CHECK(std::string(batchText(3,0))=="2 of 2   1 extra");
+  CHECK(std::string(batchText(11,0))=="*09");
+  CHECK(std::string(batchText(13,0))=="Apply +2 to shared");
+  batchTap(10,2); // 07 is silent, 13 is still available.
+  CHECK(std::string(batchText(10,2))=="X07");
+  CHECK(std::string(batchText(3,0))=="1 of 2   1 extra");
+  CHECK(batch.suggestion.added()==StepMask::single(12));
+  batchTap(5,1);CHECK(std::string(batchText(10,2))=="X07");
+  batchTap(5,0);batchTap(12,0);
+  CHECK(std::string(batchText(13,0))=="No new hits");
+  CHECK(originalBatch());batchTap(13,0);CHECK(commits==0);
+  batchTap(10,2);
+  CHECK(batch.suggestion.added()==StepMask::single(6));
+  batchTap(11,0);CHECK(lastEditorMessage=="Your hit stays");
+  CHECK(batch.suggestion.added()==StepMask::single(6));
+  batchTap(14,2);CHECK(commits==0);
+  CHECK(evolveFill::blank(ph.rows[6]));
+  CHECK(ph.rows[8].note==48);
+}
+
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern protects chop identity, manual settings and stale edits") {
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  ph.rows[0].fx[1]={fxSLI,128};
+  batch.range(0,15);batch.fill=2;batch.interval=9;batch.pulses=4;
+  openBatch(int(BatchOp::fill));batchTap(11,1);batchTap(4,0);
+  REQUIRE(batch.suggestion.fixed);
+  CHECK(std::string(batchText(2,0)).find("Chop 128")!=std::string::npos);
+  auto draft=hear();
+  CHECK(draft.phrase.rows[2].fx[0].command==fxSLI);
+  CHECK(draft.phrase.rows[2].fx[0].value==128);
+  batchTap(2,0);CHECK(hear().phrase.rows[2].fx[0].command==FX_ID_EMPTY);
+  batchTap(0,0);CHECK_FALSE(suggestMenu);
+  CHECK(batch.interval==9);CHECK(batch.pulses==4);CHECK(batch.fill==2);
+  batchTap(10,1);CHECK_FALSE(batch.suggestion.fixed);CHECK(rhythmControl(3).field!=nullptr);
+  batchTap(0,0);batchTap(11,1);batchTap(4,0);
+  ++revision;batchTap(13,0);
+  CHECK_FALSE(batchOpen);CHECK(commits==0);
+  CHECK(evolveFill::blank(ph.rows[2]));
+}
+TEST_CASE_FIXTURE(ExistingEditor,"Pattern refuses a different cycle or phrase length without disabling Suggest") {
+  for (int n:{8,32,128,16}) {
+    ph.length=n;ph.cycle=n==16 ? 5:0;
+    batch.range(0,n-1);
+    openBatch(int(BatchOp::fill));batchTap(11,1);
+    CHECK_FALSE(suggestMenu);CHECK(batch.op==BatchOp::fill);
+    batchTap(10,1);CHECK(suggestMenu);CHECK_FALSE(batch.suggestion.fixed);
+    batchTap(14,2);CHECK_FALSE(batchOpen);
+  }
+  CHECK(commits==0);
 }
 }
 }

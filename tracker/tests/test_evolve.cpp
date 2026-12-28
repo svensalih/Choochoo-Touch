@@ -7154,3 +7154,109 @@ TEST_CASE_FIXTURE(EvolveRig,"Reference rhythm auditions With and Between live an
   CHECK(ticks(96)==preview);
 }
 }
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Pattern checks every pair of written hits and protected rest on a full bar") {
+  using Plan=touch::RhythmSuggestions;
+  auto& ph=p.phrases[0];
+  const unsigned expected[]={0x4444,0x1010,0x1041,0x1451,0x5249};
+  int trials=0;
+  for (int a=0;a<15;++a) for (int b=a+1;b<16;++b) {
+    phraseClear(&ph);hit(0,a,false);hit(0,b,false);
+    const unsigned own=(1u<<a)|(1u<<b);
+    Plan s;s.begin(p,ph,0xffff,0,0,true);
+    for (int x=0;x<16;++x) if (x!=a && x!=b) {
+      s.toggleRest(x);
+      for (int style=Plan::Offbeat;style<Plan::Total;++style) {
+        s.style=style;
+        const unsigned allowed=expected[style-Plan::Offbeat]&~own&~(1u<<x);
+        REQUIRE(s.added()==StepMask(allowed));++trials;
+      }
+      s.toggleRest(x);
+    }
+  }
+  CHECK(trials==8400);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern preserves timing FX EQ Evolve and validates every destination before writing") {
+  auto& ph=p.phrases[0];
+  ph.rows[0].timing=-1;ph.rows[3].fx[0]={fxPAN,18};
+  ph.rows[6].noteEQ.hz[0]=100;ph.evolve.select(9,true);ph.evolve.protect(9,true);
+  REQUIRE(ph.evolve.protectedHit(9));
+  ph.evolve.velocity=50;ph.evolve.select(10,true);
+  touch::RhythmSuggestions s;s.begin(p,ph,0xffff,0,0,true);
+  s.style=s.DoubleTresillo;
+  CHECK(s.added()==StepMask(0x5000));
+  s.style=s.Cinquillo;
+  CHECK_FALSE(s.added().has(10));
+  s.style=s.DoubleTresillo;
+  ph.rows[14].swing=55;
+  CHECK_FALSE(s.apply(ph.rows,16));
+  CHECK(evolveFill::blank(ph.rows[12]));
+  CHECK(ph.rows[14].swing==55);
+  ph.rows[14].swing=0;
+  CHECK_FALSE(s.apply(ph.rows,32));
+  auto before=ph;
+  REQUIRE(s.apply(ph.rows,16));
+  for (int i=0;i<16;++i) if(i!=12 && i!=14)
+    CHECK(!std::memcmp(&before.rows[i],&ph.rows[i],sizeof(PhraseRow)));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern preview switches on a running loop and commits identical audio") {
+  using namespace touch;
+  p.instruments[0].chip.sample.frameCount=32;
+  hit(0,0,false);hit(1,1,false);
+  auto& ph=p.phrases[0];
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& plan=b.suggestion;
+  plan.begin(p,ph,b.mask,0,0,true);
+  begin();
+  auto original=ticks(96);
+  CHECK(evolveOnsets(original).size()==2);
+  auto render=[&](int style) {
+    plan.style=style;
+    RhythmPreview draft(p,0,0,b,style<0);
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    return ticks(96,117);
+  };
+  auto first=render(plan.Tresillo);
+  auto times=evolveOnsets(first);
+  REQUIRE(times.size()==4);
+  CHECK(times[2]/1500==6);CHECK(times[3]/1500==12);
+  CHECK(evolveOnsets(render(plan.Offbeat)).size()==6);
+  CHECK(render(-1)==original);
+  CHECK(render(plan.Tresillo)==first);
+  CHECK(evolveFill::blank(ph.rows[6]));
+  REQUIRE(plan.apply(ph.rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  CHECK(ticks(96)==first);
+}
+}
+
+namespace {
+TEST_CASE_FIXTURE(EvolveRig,"Pattern saves ordinary editable steps without Evolve or a link to the source") {
+  auto& ph=p.phrases[0];
+  hit(0,0,false);ph.rows[0].volume=73;
+  touch::RhythmSuggestions plan;
+  plan.begin(p,ph,0xffff,0,0,true);
+  plan.style=plan.Cinquillo;
+  plan.toggleRest(6);
+  REQUIRE(plan.apply(ph.rows,16));
+  const char* file="build/tests/pattern45.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,file)==0);
+  auto& loaded=other.p.phrases[0];
+  CHECK_FALSE(loaded.evolve.enabled());
+  for (int i=0;i<16;++i) {
+    if (i==0 || i==4 || i==10 || i==12) {
+      CHECK(loaded.rows[i].note==48);
+      CHECK(loaded.rows[i].instrument==0);
+      CHECK(loaded.rows[i].volume==73);
+    } else CHECK(evolveFill::blank(loaded.rows[i]));
+  }
+  loaded.rows[0].note=55;
+  CHECK(loaded.rows[4].note==48);
+  std::remove(file);
+}
+}

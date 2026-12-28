@@ -1,3 +1,12 @@
+<a id="pattern-45"></a>
+
+## Preview 45 · Fasta rytmmönster i en takt
+
+- `RhythmSuggestions::figures` i `tracker/src/touch_suggest.h` anger fem fasta listor med steg, numrerade från 01. Pattern kräver 16 steg och Cycle av eller 16. Markeringen begränsar skrivytan. Den förskjuter aldrig mönstrets etta.
+- `begin` använder samma ljudval och kontroll av lediga rader som Suggest rhythm. `rebuild` går igenom högst 30 platser och tar med mål som är lediga, markerade och saknar X. Ett spärrat slag lämnar en lucka. Even använder fortsatt en egen beräkning med valfritt antal slag.
+- `touch_batch.inc` öppnar Pattern under Autofill. `touch_suggest.inc` börjar på Original, visar antalet träffar i markeringen och redovisar extra skrivna slag separat. Mönster, ljudval och X gäller under jämförelsen. Ändringar av förhandslyssningen går genom befintlig RhythmPreview.
+- Apply kontrollerar redigeringens giltighet och alla mål före skrivning. Nya rader får not, instrument, nivå och eventuell Slice i en gemensam ångra-åtgärd. Varken ljudtråd, Evolve eller CCT får något nytt tillstånd för mönster.
+
 <a id="reference-44"></a>
 
 ## Preview 44 · En referens för Autofill

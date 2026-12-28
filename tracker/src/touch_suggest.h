@@ -6,7 +6,27 @@ namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
 // the original selection. No random decisions, pointers or work in playback.
 struct RhythmSuggestions {
-  enum Style { Even, Push, Answer, Between, With, Total };
+  enum Style { Even, Push, Answer, Between, With, Offbeat, Backbeat, Tresillo, Cinquillo, DoubleTresillo, Total };
+  // One-based steps, always anchored at the start of the bar. A selection
+  // restricts where we can write, never where the pattern starts.
+  struct Figure {
+    const char* name;
+    int rows[6];
+    bool contains(int step) const {
+      for (int row:rows) if (row && row==step+1) return true;
+      return false;
+    }
+  };
+  static constexpr Figure figures[]={
+    {"Offbeat",{3,7,11,15}}, {"Backbeat",{5,13}},
+    {"Tresillo",{1,7,13}}, {"Cinquillo",{1,5,7,11,13}},
+    {"Double tresillo",{1,4,7,10,13,15}}
+  };
+  static_assert(sizeof(figures)/sizeof(*figures)==Total-Offbeat);
+  static bool supportsPatterns(const Phrase& ph) {
+    return ph.steps()==16 && (!ph.cycle || ph.cycle==16);
+  }
+  bool fixed=false;
   struct Sound {
     int note=-1,instrument=-1,level=100,slice=-1;
     bool operator==(const Sound& b) const {
@@ -72,8 +92,13 @@ struct RhythmSuggestions {
       }
     }
   }
-  void begin(const Project& p,const Phrase& ph,StepMask selection,int current,int transpose=0) {
+  void begin(const Project& p,const Phrase& ph,StepMask selection,int current,int transpose=0,bool barPatterns=false) {
     *this={};
+    fixed=barPatterns;
+    if (fixed) {
+      style=-1; // Hear the original until a figure is chosen.
+      if (!supportsPatterns(ph)) return;
+    }
     limit=ph.cycle ? std::min(int(ph.cycle),ph.steps()):ph.steps();
     start=limit;
     // Do not insert before a note that would inherit a different level or
@@ -147,12 +172,21 @@ struct RhythmSuggestions {
     for (auto& m:patterns) m={};
     tailRisk=false;
     if (!capacity || !soundCount) return;
+    if (fixed) {
+      // Intersect, never refill a missing hit elsewhere. Keep a pattern
+      // selected even if all its positions are protected or already played.
+      for (int s=Offbeat;s<Total;++s)
+        for (int r:figures[s-Offbeat].rows)
+          if (r && freeAt(r-1)) patterns[s]|=StepMask::single(r-1);
+      checkTails();
+      return;
+    }
     amount=std::clamp(amount,1,capacity);
     const int n=end-start;
     int hits=amount;
     for (int i=start;i<end;++i) hits+=written.has(i);
     const auto target=evenTarget(hits);
-    for (int s=0;s<(linked() ? Total:Between);s++) {
+    for (int s=0;s<(linked() ? Offbeat:Between);s++) {
       int distance[PHRASE_STEPS]{};
       for (int i=start;i<end;++i) distance[i]=n;
       auto occupy=[&](int pos) {
@@ -216,7 +250,7 @@ struct RhythmSuggestions {
   }
   bool apply(PhraseRow* rows,int steps) const {
     auto add=added();
-    if (!add || !soundCount || steps<limit) return false;
+    if (!add || !soundCount || steps<limit || (fixed && steps!=16)) return false;
     for (int i=start;i<end;i++)
       if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]) ||
           (relative() && !reference.allows(i,style==With)))) return false;

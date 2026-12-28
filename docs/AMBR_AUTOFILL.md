@@ -1,3 +1,29 @@
+# Preview 45 · Välj en rytm med Pattern
+
+Prova med en kick på varje fjärdedel. På nästa spår räcker ett kort ljud för att höra hur olika placeringar ändrar rytmen.
+
+1. Använd två olika fraser på samma rad i Song. Välj 16 steg och stäng av Cycle. Lägg en kick på **T1** på 01, 05, 09 och 13. Lägg ett eget kort chop eller en hi-hat på **T2** på 01.
+2. Öppna **Phrase** på T2. Dra över några **radnummer** längst till vänster, släpp och välj **All → Autofill → Pattern**. Pattern finns under Suggest rhythm. Du börjar på **Original**.
+3. Tryck på **Play** och välj **Tresillo**. Ditt slag på 01 ligger kvar. Lyssna efter 07 mellan två kickar och 13 tillsammans med fjärde kicken. Växla till **Cinquillo** och sedan tillbaka till **Original**. Om ljudraden visar en pil kan du trycka på den för att byta ljud för de nya slagen.
+4. Välj Tresillo igen. Tryck på **+07** för att skydda pausen. **X07** stannar kvar även om du byter mönster. Du ser **2 of 3** eftersom 01 och 13 är med. **Apply +1** skriver enbart 13. Tryck på X07 igen för att få båda förslagen tillbaka.
+5. **Cancel** lämnar frasen orörd. **Apply +2** skriver 07 och 13 som vanliga noter. **Menu → Undo** ångrar tilläggen tillsammans. Spara projektet som vanligt.
+
+| Mönster | Mål i hela frasen | Lyssna efter |
+| --- | --- | --- |
+| Offbeat | 03, 07, 11, 15 | Slag mitt emellan kickarna |
+| Backbeat | 05, 13 | Markering av andra och fjärde pulsen |
+| Tresillo | 01, 07, 13 | Tre anslag med avstånden 3 + 3 + 2 åttondelar |
+| Cinquillo | 01, 05, 07, 11, 13 | Två tätare svar i samma takt |
+| Double tresillo | 01, 04, 07, 10, 13, 15 | Fyra avstånd på tre sextondelar och två på två |
+
+**Så läser du rutorna.** `*` är ett eget slag, `+` är ett förslag, `X` är en skyddad paus och `-` är en spärrad plats. Tryck på en spärrad plats för information. **Extra** räknar egna slag vid sidan av mönstret. Exempelvis finns 01 kvar även om du väljer Offbeat.
+
+**Markera en del.** Välj 06–16 och gå direkt till Autofill utan All. Tresillo föreslår 07 och 13 om de är lediga. Steg 01 ligger utanför markeringen. Inget slag flyttas för att fylla en lucka.
+
+**När passar andra val?** Pattern kräver 16 steg med Cycle av eller 16. Välj **Suggest rhythm → Even** för att själv bestämma antal slag och fördela dem jämnt. Välj **Use track** där för att följa ett annat spår. Om du ser Shared kan du först göra frasen självständig med **Make unique** i Chain.
+
+[Öppna testlistan för Preview 45](AMBR-Preview-45-Testlista.html) · [Bakgrund och källor](AMBR_RHYTHM_PATTERNS.md)
+
 # Preview 44 · Låt ett annat spår styra placeringen
 
 En kick ligger på T1. Du vill höra två varianter av en hi-hat på T2. I den ena fyller hi-haten luckorna i kicken. I den andra förstärker den kicken.

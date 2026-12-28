@@ -1,3 +1,18 @@
+<a id="pattern-45"></a>
+
+# Preview 45 · Pattern i Autofill
+
+[Avkryssningsbar telefonlista](docs/AMBR-Preview-45-Testlista.html) · [Guide](docs/AMBR_AUTOFILL.md) · [Bygge](BUILD.md#pattern-45)
+
+- **1 882 av 1 882 testfall godkända** på Linux med 144 124 193 kontroller, inga överhoppade fall. `make -C tracker -f Makefile.test -j3 all` kördes med separat byggkatalog och flaggorna `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT` i en kompletterande makefil. Stretch och Beads klarade livslängdsproven.
+- Lokalt ARM64-bygge för Android 8 eller senare. Paketnamn, version, startaktivitet, menytexter, APK-signatur v2/v3 och `zipalign -c -P 16 4` verifierade. ZIP-arkivet klarade integritetsprovet och den uppackade APK:n var byteidentisk med bygget.
+- Riktad körning med `--test-case="Pattern *,Suggest rhythm*,Reference rhythm*"` gav 26 godkända fall och 41 845 kontroller. Nio nya testfall omfattar bland annat alla 8 400 kombinationer av två egna slag, en spärrad plats och fem mönster. Exakta mål jämfördes med oberoende förväntade steg.
+- Kontrollerat med simulerad pekyta på 320, 360 och 540 × 800. Delmarkering 06–16 behöll taktstarten. Även eget slag, X vid byte, utanför markering, Chop 128, skydd för FX, timing, EQ och Evolve, inaktuellt utkast, Cancel, Undo/Redo samt sparning och återläsning i CCT kontrollerades. Pattern avvisade 8, 32 och 128 steg samt Cycle 5 på 16 steg. Suggest rhythm förblev tillgängligt.
+- Renderingen med två spår växlade Tresillo, Offbeat och Original i samma uppspelning. Efter Apply var ljuddata för den provade takten identiska med förhandslyssningen. `sh tools/ambr_groove/patterns/run.sh` och `sh tools/ambr_groove/reference/run.sh` godkända, inklusive 8 256 jämförelser av Even med Euclid och 1 820 referenser per läge för Between och With.
+- Vid första samkörningen hade en pågående kompilering läst den äldre utformningen av `RhythmSuggestions`. Det gav avvikande värden och SIGFPE i `test_touch_batch.cpp`. Omkompilering av bara den filen med oförändrad källkod räckte för att alla elva berörda testfall skulle gå igenom. Sviten byggdes därefter om separat från en tom byggkatalog.
+- Åtta kontroller genom `bash scripts/test-touch-input.sh` och fyra Java-prov för ProjectReplace, WavTap, AudioImport och AudioExtract godkända. Testlistan kontrollerades offline i Chromium på 320, 360, 390, 430 och 768 CSS-pixlar. Alla nio rutor, anteckningar och omladdning provades.
+- Ingen emulator, fysisk Androidtelefon eller musikalisk lyssningsbedömning. Prova främst 01–04 på telefon, sedan Undo, projektkopia och hur längre samplingar klingar ut.
+
 <a id="rhythm-patterns"></a>
 
 ## Förstudie inför Preview 45 · Mönster och rytm

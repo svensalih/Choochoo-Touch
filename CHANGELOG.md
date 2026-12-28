@@ -1,3 +1,9 @@
+## 0.3.0 Preview 45 · Pattern i Autofill
+
+- Markera steg i Phrase och välj **Autofill → Pattern**. Växla mellan Offbeat, Backbeat, Tresillo, Cinquillo, Double tresillo och Original under uppspelning.
+- I en 16-stegsfras räknas mönstret alltid från steg 01. Egna slag ligger kvar. X skyddar en paus även när du byter mönster. Antalet nya slag syns före Apply och tilläggen ångras tillsammans.
+- **Suggest rhythm** behåller Even, Push, Answer, Between och With. Projektformat och ljudmotor är oförändrade. [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-45-Testlista.html)
+
 ## Förstudie inför Preview 45 · Rytmmönster
 
 - [Musikteoretisk jämförelse](docs/AMBR_RHYTHM_PATTERNS.md) med nio fristående lyssningsprov för egna ljud. Kontrollerar vad Even redan kan, hur notvärde och rotation påverkar placering och hur skrivna slag och skyddade pauser begränsar en mall. Appen, projektformatet och Preview 44 är oförändrade.

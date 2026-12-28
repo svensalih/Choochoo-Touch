@@ -306,7 +306,7 @@ static int driftReference(int end) {
 }
 static RhythmControl rhythmControl(int r) {
   if (suggestMenu) {
-    if (suggestView!=SuggestView::pick && r==3 && batch.suggestion.capacity>1)
+    if (suggestView!=SuggestView::pick && !batch.suggestion.fixed && r==3 && batch.suggestion.capacity>1)
       return {&batch.suggestion.amount,1,batch.suggestion.capacity};
     return {};
   }
@@ -1019,6 +1019,7 @@ static const char* batchText(int r,int c) {
   }
   if (batch.op==BatchOp::fill) {
     if (r==10) return c==1 ? "Suggest rhythm >":"";
+    if (r==11) return c==1 ? "Pattern >":"";
     const char* values[]={"Full hit","Note","Instrument","Volume","Timing","FX 1","FX 2","FX 3"};
     if (r==2) text=values[batch.fill];
     if (r==3) text=number("Every %d steps",batch.interval);
@@ -1140,7 +1141,7 @@ static void batchTap(int r,int c) {
       return;
     }
   }
-  if (batch.op==BatchOp::fill && r==10 && c==1) { openSuggestions();return; }
+  if (batch.op==BatchOp::fill && (r==10 || r==11) && c==1) { openSuggestions(r==11);return; }
   if (r!=13) confirmGrooveStop=false;
   if (r==14) { stopBeatPreview(); transport(c); return; }
   if (eqMenu && !(r==13 && c==2)) { eqTap(r,c); return; }
