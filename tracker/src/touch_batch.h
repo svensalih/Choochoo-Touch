@@ -56,11 +56,11 @@ struct Batch {
   int mutationHits=0,mutationSpeed=1,mutationReturn=2; // log2 bars, 25% steps
   StepMask fillRange,fillSources;
   evolveFill::Plan fillPlan,repeatPlan;
-  bool fillScale=false,scaleWide=false,scaleRelative=false;
+  bool fillScale=false,scaleWide=false,scaleRelative=false,scaleConnect=false;
   uint8_t scaleRange=5;
   evolveFill::ScalePlan scalePlan;
   bool scaling() const { return filling() && fillScale; }
-  bool canMutate() const { return fillExisting || fillScale; }
+  bool canMutate() const { return fillExisting || (fillScale && !scaleConnect); }
   void prepareFill(Project& p,const Phrase& ph) {
     repeatPlan.prepare(p,ph,fillRange,fillExtra,fillRhythm());
     fillPlan=repeatPlan;
@@ -168,6 +168,7 @@ struct Batch {
     scaleRange=fillScale ? e.fill.scaleRange:5;
     scaleWide=fillScale && e.fill.scaleWide;
     scaleRelative=fillScale && e.fill.scaleRelative;
+    scaleConnect=fillScale && e.fill.scaleConnect;
     mutationHits=canMutate() ? e.fill.mutation:0;
     mutationSpeed=mutationHits ? (e.fill.every==8 ? 3:e.fill.every==4 ? 2:e.fill.every==2 ? 1:0):1;
     mutationReturn=mutationHits ? e.fill.returnPercent/25:2;
@@ -298,6 +299,7 @@ struct Batch {
         e.fill.scaleRange=scaleRange;
         e.fill.scaleWide=scaleWide;
         e.fill.scaleRelative=scaleRelative;
+        e.fill.scaleConnect=scaleConnect;
       }
       if (fillExtra && canMutate() && mutationHits) {
         e.fill.mutation=uint8_t(std::min(mutationHits,fillExtra));

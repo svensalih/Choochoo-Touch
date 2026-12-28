@@ -1,4 +1,31 @@
-# Evolve i AMBR 0.3.0 Preview 41
+# Evolve i AMBR 0.3.0 Preview 42
+
+<a id="connect-live-42"></a>
+
+## Connect · låt en extraton leda mot nästa skrivna ton
+
+Använd **Connect** för ett stämt ljud med en tydlig ton. Near väljer utifrån den förra tonen. Connect tar även hänsyn till nästa ton i markeringen. Fill och Euclid väljer fortfarande stegen.
+
+### Prova med en baston
+
+1. Ladda en kort sampling av A2. Ange **Root Note A2** i Instr om ljudet faktiskt är A2. Använd neutral stämning, Speed 100 %, ingen loop, stretch, Table eller rad-FX. Välj ett spår utan transponering.
+2. Skriv **C4 på 01**, **D#4 på 05**, **C4 på 09** och **G4 på 13** med samma instrument och Volume 100 i en 16-stegsfras. C4 spelar filen i originaltonhöjd. Med ljudet ovan hörs A2, C3, A2 och E3. Låt hela frasen gå runt.
+3. Öppna **Phrase → Menu → Evolve → + Parameter → + Activity → Fill**. Välj **+4 hits**, **Ghost Off**, **Current**, **Duration 1 Bar** och **Recovery Off**. Har du redan Fill, tryck på namnet för att visa inställningarna.
+4. Välj **Scale**. På tonartsraden väljer du **This Phrase → A → Minor**. Gå tillbaka med **< Scale**. Välj **±5** och **Connect**. Lyssna från andra varvet. Växla mellan Near och Connect under uppspelning. Ibland väljer de samma ton.
+5. Tryck **Steps >** vid förloppsraden. Tryck på ett extraslag för att se varför just den tonen valdes. **01>05** betyder att steg 01 ger ljudet och steg 05 är målet. Dina egna noter ligger kvar. **Apply** sparar valet. **Cancel** tar tillbaka det du hade när du öppnade Evolve.
+
+| Steg | Vad du ser i exemplet | Vad som händer |
+|---|---|---|
+| 03 | B2 · Pass to C3 | B2 är den enda skaltonen mellan A2 och C3. |
+| 07 | B2 · Pass to A2 | Från C3 går du ned genom B2 till A2. |
+| 11 | B2 · Toward E3 | Första skalsteget går mot E3. Det finns fler toner på vägen. |
+| 15 | Near: no target | Inget skrivet mål före frasens slut. Connect gissar inte vilken fras som följer. |
+
+Mellan två lika toner anger **Neighbour** att Near redan ger en grannton. Vid intilliggande toner, flera planerade extraslag i samma mellanrum, instrumentbyte, avbruten markering, Cycle-gräns eller aktiv Evolve Pitch används Near. Vid **Near: many hits** kan du sänka Fill eller markera en kortare del. Hela planens längd vid full täthet avgör valet även under uppbyggnad och återgång.
+
+**Mutation** måste vara av för att välja Connect. Välj Near eller Wide för att använda Mutation igen. **Relative** och Connect ersätter varandra. Välj Relative för chops. Saknas en giltig skala, känd grundton eller tillåten extraton kan Scale lämna steget tyst. **Freeze** låser läget. **Print to Phrase** skriver det spelade intervallet på steget tillsammans med källnoten.
+
+Spara en kopia med **Save As**. Projekt som använder Connect kräver CCT 45. [Testlista för telefon](AMBR-Preview-42-Testlista.html)
 
 <a id="accent-live-41"></a>
 

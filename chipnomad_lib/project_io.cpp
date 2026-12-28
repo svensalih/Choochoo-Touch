@@ -1135,7 +1135,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 44.0") == 0) {
+    if (strcmp(version, " 45.0") == 0) {
+      projectFileVersion = 45;
+    } else if (strcmp(version, " 44.0") == 0) {
       projectFileVersion = 44;
     } else if (strcmp(version, " 43.0") == 0) {
       projectFileVersion = 43;
@@ -1700,6 +1702,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasAccent=false,hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
     bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false,hasRhythm=false;
+    bool hasConnect=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
       if (*s!=' ') return false;
       ++s;
@@ -1804,14 +1807,18 @@ static int projectLoadInternal(FILE* file, Project* project) {
                 fill.existing=source==1;
                 if (source==2) {
                   uint32_t span=0;
+                  uint8_t motion=0;
                   if (!readUnsigned(tail,span) || span>12 || !FillSettings::validRange(int(span)) ||
-                      !readField(tail,1,fill.scaleWide) || !readField(tail,1,fill.scaleRelative)) break;
+                      !readField(tail,projectFileVersion>=45 ? 2:1,motion) ||
+                      !readField(tail,1,fill.scaleRelative) || (motion==2 && fill.scaleRelative)) break;
                   fill.scaleRange=uint8_t(span);
+                  fill.scaleWide=motion==1;
+                  fill.scaleConnect=motion==2;
                 }
               }
               if (projectFileVersion>=41 && (fill.existing || fill.scaleRange)) {
                 uint32_t hits=0,sendBack=0;
-                if (!readUnsigned(tail,hits) || hits>count) break;
+                if (!readUnsigned(tail,hits) || hits>count || (hits && fill.scaleConnect)) break;
                 if (hits) {
                   if (!readField(tail,8,fill.every) || !fill.every || (fill.every&(fill.every-1)) ||
                       !readUnsigned(tail,sendBack) || sendBack>100 || sendBack%25) break;
@@ -1956,6 +1963,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       hasFill|=settings.filling();
       hasRhythm|=settings.filling() && settings.fill.rhythm;
       hasScale|=settings.filling() && settings.fill.scaleRange;
+      hasConnect|=settings.filling() && settings.fill.scaleConnect;
       hasExisting|=settings.filling() && settings.fill.existing;
       hasMutation|=settings.filling() && settings.fill.existing && settings.fill.mutation;
       hasActivity38|=settings.needsActivity38();
@@ -1980,6 +1988,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
         (projectFileVersion==41 && !hasMutation) || (projectFileVersion==42 && !hasScale) ||
         (projectFileVersion==43 && !hasRhythm) ||
         (projectFileVersion==44 && !hasAccent) ||
+        (projectFileVersion==45 && !hasConnect) ||
         (projectFileVersion==34 && !hasPitchMode && p.grooveSettings.pitchKey==EvolveKey{}) ||
         (line && !strncmp(line,"## AMBR key",11)) ||
         (line && !strncmp(line,"## AMBR evolve",14))) {
@@ -2822,8 +2831,11 @@ static int projectSaveInternal(FILE* file, Project* project) {
       else if (ph.evolve.fill.existing && format<40) format=40;
       else if (format<39) format=39;
     }
-  for (const auto& ph:project->phrases)
-    if (ph.evolve.accent() && ph.evolve.any()) { format=44; break; }
+  for (const auto& ph:project->phrases) {
+    const auto& e=ph.evolve;
+    if (e.filling() && e.fill.scaleRange && e.fill.scaleConnect && e.any()) { format=45; break; }
+    if (e.accent() && e.any()) format=44;
+  }
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);
@@ -2987,7 +2999,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
             fprintf(file," %u",unsigned(uint32_t(f.range.bits[j/2]>>(32*(j%2)))));
           if (format>=40) fprintf(file," %u",f.scaleRange ? 2u:unsigned(f.existing));
           if (format>=42 && f.scaleRange)
-            fprintf(file," %u %u %u",unsigned(f.scaleRange),unsigned(f.scaleWide),unsigned(f.scaleRelative));
+            fprintf(file," %u %u %u",unsigned(f.scaleRange),f.scaleConnect ? 2u:unsigned(f.scaleWide),unsigned(f.scaleRelative));
           if (format>=41 && (f.existing || f.scaleRange)) {
             fprintf(file," %u",unsigned(f.mutation));
             if (f.mutation) fprintf(file," %u %u",unsigned(f.every),unsigned(f.returnPercent));

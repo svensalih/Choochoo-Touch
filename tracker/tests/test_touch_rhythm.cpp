@@ -2991,6 +2991,45 @@ TEST_CASE_FIXTURE(ExistingEditor,"Scale Fill chooses a phrase key without enabli
   CHECK(!ph.evolve.ownKey);
   CHECK(p.grooveSettings.pitchKey.scale==EvolveKey::Major);
 }
+TEST_CASE_FIXTURE(ExistingEditor,"Connect in Scale shows both anchors and explains Near without changing written notes") {
+  p.instruments[0].chip.sample.rootMidi=45;
+  ph.rows[4].note=51;ph.rows[8].note=48;ph.rows[12].note=55;
+  p.grooveSettings.pitchKey={9,EvolveKey::Minor,0};
+  open();fill();tap(E::FillSource,2);
+  REQUIRE(evolvePanel.columns(evolvePanel.rowFor(E::ScaleMotion))==4);
+  CHECK(std::string(activityText(E::ScaleMotion,3))=="Connect");
+  tap(E::ScaleMotion,3);
+  CHECK(activityFocus(E::ScaleMotion,3));
+  CHECK_FALSE(activityFocus(E::ScaleMotion,0));
+  CHECK(hear().phrase.evolve.fill.scaleConnect);
+  CHECK_FALSE(ph.evolve.enabled());
+  CHECK(evolvePanel.rowFor(E::Mutation)<0);
+  tap(E::Progress,1);
+  REQUIRE(evolvePanel.stepsOpen);
+  CHECK(std::string(fillSteps[2].sound)=="B2");
+  CHECK(std::string(fillSteps[2].from)=="01>05");
+  CHECK(std::string(fillSteps[2].why).find("Pass to C3")!=std::string::npos);
+  CHECK(std::string(fillSteps[6].why).find("Pass to A2")!=std::string::npos);
+  CHECK(std::string(fillSteps[10].why).find("Toward E3")!=std::string::npos);
+  CHECK(std::string(fillSteps[14].why).find("Near: no target")!=std::string::npos);
+  tap(E::StepsBack);tap(E::Apply);
+  REQUIRE(ph.evolve.fill.scaleConnect);
+  CHECK(evolveFill::blank(ph.rows[2]));
+  open();details();tap(E::FillSource,2);
+  CHECK(activityFocus(E::ScaleMotion,3));
+  tap(E::ScaleMotion,2);
+  CHECK(hear().phrase.evolve.fill.scaleRelative);
+  CHECK_FALSE(batch.scaleConnect);
+  tap(E::ScaleMotion,3);
+  CHECK_FALSE(hear().phrase.evolve.fill.scaleRelative);
+  tap(E::ScaleMotion,0);tap(E::Mutation);tap(E::MutationBack);
+  tap(E::ScaleMotion,3);
+  CHECK_FALSE(batch.scaleConnect);
+  CHECK(hear().phrase.evolve.fill.mutation==1);
+  tap(E::Transport,2);
+  CHECK(ph.evolve.fill.scaleConnect);
+  CHECK_FALSE(ph.evolve.fill.mutation);
+}
 TEST_CASE_FIXTURE(ExistingEditor,"Scale Fill Relative keeps the control surface reachable from one explicit chop") {
   auto& a=p.instruments[0].chip.sample;
   a.slice=sampleEncodeSlice(sliceModeEqual,128);

@@ -103,6 +103,28 @@ static const char* mutationProgress() {
 }
 
 static constexpr int scaleRanges[]={2,5,7,12};
+static const char* linkText(evolveFill::ScalePlan::Link link) {
+  using S=evolveFill::ScalePlan;
+  switch (link) {
+    case S::Pass: return "Pass to";
+    case S::Toward: return "Toward";
+    case S::Neighbour: return "Neighbour";
+    case S::Adjacent: return "Near: adjacent";
+    case S::OtherInstrument: return "Near: other instr";
+    case S::Dense: return "Near: many hits";
+    case S::OffScale: return "Near: off scale";
+    case S::Limit: return "Near: range";
+    case S::MovingPitch: return "Near: Pitch on";
+    case S::Tuning: return "Near: tuning";
+    default: return "Near: no target";
+  }
+}
+
+static bool linkedStep(evolveFill::ScalePlan::Link link) {
+  using S=evolveFill::ScalePlan;
+  return link==S::Pass || link==S::Toward || link==S::Neighbour;
+}
+
 static const char* scaleStatus() {
   if (batch.evolveBypass) return "Scale bypassed";
   const auto& plan=batch.scalePlan;
@@ -127,7 +149,14 @@ static const char* scaleStatus() {
     const int base=100*p.instruments[r.instrument].chip.sample.rootMidi+
         sampleBaseCents(p,r,ctx.transpose,ctx.root,ctx.mask);
     const int midi=(base+cents)/100;
-    snprintf(buf,sizeof(buf),"%02d  %s%d   %+d ct",i+1,pitchNote((midi%12+12)%12),int(std::floor(midi/12.))-1,cents);
+    const auto name=pitchNote((midi%12+12)%12);
+    const int octave=int(std::floor(midi/12.))-1;
+    if (batch.scaleConnect) {
+      const auto link=plan.slots[i].link;
+      if (linkedStep(link))
+        snprintf(buf,sizeof(buf),"%02d %s%d  %s %02d",i+1,name,octave,linkText(link),batch.repeatPlan.afterRun(i)+1);
+      else snprintf(buf,sizeof(buf),"%02d %s%d  %s",i+1,name,octave,linkText(link));
+    } else snprintf(buf,sizeof(buf),"%02d  %s%d   %+d ct",i+1,name,octave,cents);
   }
   return buf;
 }
@@ -150,7 +179,7 @@ static bool activityFocus(int id,int c) {
   if (id==E::ActivityDirection) return c==(batch.filling() ? 2:int(batch.buildActivity));
   if (id==E::FillSource) return c==(batch.fillScale ? 2:int(batch.fillExisting));
   if (id==E::ScaleRange) return batch.scaleRange==scaleRanges[c];
-  if (id==E::ScaleMotion) return c==2 ? batch.scaleRelative:c==int(batch.scaleWide);
+  if (id==E::ScaleMotion) return c==2 ? batch.scaleRelative:c==(batch.scaleConnect ? 3:int(batch.scaleWide));
   if (id==E::Mutation) return batch.mutationHits!=0;
   if (id==E::Ghost) return c ? batch.euclid:batch.ghostNotes;
   if (id==E::RhythmMode) return c==int(batch.euclid);
@@ -166,7 +195,7 @@ static const char* activityText(int id,int c) {
   if (id==E::FillSource) return c==3 ? "Remove":c==2 ? "Scale":c ? "Existing":"Repeat";
   if (id==E::ScaleBack) return "< Fill   Ghost Notes";
   if (id==E::ScaleRange) return number("+/-%d",scaleRanges[c]);
-  if (id==E::ScaleMotion) return c==2 ? "Relative":c ? "Wide":"Near";
+  if (id==E::ScaleMotion) return c==3 ? "Connect":c==2 ? "Relative":c ? "Wide":"Near";
   if (id==E::Mutation) return batch.mutationHits ? "Mutation  On  >":"Mutation  Off";
   if (id==E::MutationBack) return c ? "Turn off":"< Mutation";
   if (id==E::MutationAmount) {
@@ -305,13 +334,22 @@ static void activityTap(int id,int c) {
     panel.mutationOpen=false;
     batch.fillExisting=c==1;
     panel.scaleOpen=batch.fillScale=c==2;
+    if (!batch.fillScale) batch.scaleConnect=false;
   } else if (id==E::ScaleBack) {
     panel.scaleOpen=false;
     return;
   } else if (id==E::ScaleRange) batch.scaleRange=scaleRanges[c];
   else if (id==E::ScaleMotion) {
+    if (c==3 && batch.mutationHits) {
+      screenMessage(MESSAGE_TIME,"Turn off Mutation first");
+      return;
+    }
+    batch.scaleConnect=c==3;
     if (c==2) batch.scaleRelative=!batch.scaleRelative;
-    else batch.scaleWide=c==1;
+    else {
+      batch.scaleWide=c==1;
+      if (batch.scaleConnect) batch.scaleRelative=false;
+    }
   } else if (id==E::Ghost) batch.ghostNotes=!batch.ghostNotes;
   else if (id==E::ActivityModes) batch.activityMode=uint8_t(EvolveSettings::RestRandom+c);
   else if (id==E::ProtectDone) {

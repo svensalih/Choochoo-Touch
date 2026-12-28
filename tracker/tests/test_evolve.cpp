@@ -2,6 +2,7 @@
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "phrase_evolve.h"
+#include "phrase_print.h"
 #include "touch_evolve_save.h"
 #include "touch_evolve_view.h"
 #include "touch_batch.h"
@@ -5663,6 +5664,132 @@ void scalePattern(EvolveRig& x,bool held=true) {
   e.fill.scaleRange=5;e.fill.mutation=1;e.fill.every=2;e.fill.returnPercent=50;
   if (held) { e.frozen=1;e.frozenTick=384; }
 }
+void connectPattern(EvolveRig& rig,bool held=true) {
+  scalePattern(rig,held);
+  auto& ph=rig.p.phrases[0];
+  auto& e=ph.evolve;
+  e.seed=1;e.duration=0;
+  e.fill.mutation=e.fill.every=e.fill.returnPercent=0;
+  e.fill.scaleConnect=1;
+  ph.rows[4].note=51; // A2 -> C3 -> A2 -> E3 with A2 mapped to C4
+  ph.rows[12].note=55;
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Connect resolves passing notes both ways, larger leaps and a trailing Near") {
+  connectPattern(*this);
+  auto& ph=p.phrases[0];
+  auto& e=ph.evolve;
+  Phrase copy;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].dynamics.pitchCents==200);
+  CHECK(copy.rows[6].dynamics.pitchCents==-100);
+  CHECK(copy.rows[10].dynamics.pitchCents==200);
+  CHECK(evolveFill::blank(ph.rows[2]));
+  Phrase near;
+  e.fill.scaleConnect=0;
+  REQUIRE(renderFrozenPhrase(p,0,e,near));
+  CHECK(near.rows[2].dynamics.pitchCents==-200);
+  CHECK(copy.rows[14].dynamics.pitchCents==near.rows[14].dynamics.pitchCents);
+  for (int i=0;i<16;++i) {
+    CHECK(copy.rows[i].note==near.rows[i].note);
+    CHECK(copy.rows[i].volume==near.rows[i].volume);
+    CHECK(copy.rows[i].dynamics.gain==near.rows[i].dynamics.gain);
+  }
+  e.fill.scaleConnect=1;
+  p.instruments[0].chip.sample.fineTune=-23;
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].dynamics.pitchCents==223);
+  CHECK(copy.rows[6].dynamics.pitchCents==-77);
+  e.ownKey=1;e.pitchKey={9,EvolveKey::Custom,11};
+  REQUIRE(renderFrozenPhrase(p,0,e,copy));
+  CHECK(copy.rows[2].dynamics.pitchCents==123);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Connect live preview changes pitch on the next loop and Cancel restores Near") {
+  connectPattern(*this);
+  auto& ph=p.phrases[0];
+  ph.evolve.fill.scaleConnect=0;
+  p.chains[1].rows[0].phrase=0;
+  p.chains[1].rows[0].transpose=7;
+  begin();ticks(12);
+  float audio[128]{};
+  REQUIRE(chipnomadRender(s.get(),audio,64)==64);
+  auto check=[&](int t,int semitones) {
+    CHECK(s->sampleVoices[t][0]->playbackFrame()==doctest::Approx(64*std::exp2(semitones/12.)));
+  };
+  check(0,-2);check(1,5);
+  auto draft=ph;
+  draft.evolve.fill.scaleConnect=1;
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft,p.grooveSettings));
+  ticks(96,117);check(0,2);check(1,8);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(96);check(0,-2);check(1,5);
+  CHECK_FALSE(ph.evolve.fill.scaleConnect);
+}
+
+TEST_CASE("Connect Print with Euclid, Ghost and Accent reproduces the live signal") {
+  EvolveRig live,copy;
+  connectPattern(live,false);
+  auto& e=live.p.phrases[0].evolve;
+  e.fill.rhythm=FillSettings::Auto;
+  e.velocity=100;e.velocityMode=EvolveSettings::AccentBeat;
+  live.begin();
+  auto& capture=*chipnomadPhrasePrint(live.s.get());
+  REQUIRE(capture.request(0,0,0,2));
+  const auto pcm=live.ticks(192,117);
+  live.ticks(4);
+  connectPattern(copy,false);
+  auto& out=copy.p.phrases[0];
+  REQUIRE(capture.read(out));
+  CHECK_FALSE(out.evolve.enabled());
+  CHECK(out.steps()==32);
+  CHECK(out.rows[18].dynamics.pitchCents==200);
+  CHECK(out.rows[22].dynamics.pitchCents==-100);
+  CHECK(out.rows[18].trim()==doctest::Approx(.25*.2511886).epsilon(.0002));
+  copy.begin();
+  CHECK(pcm==copy.ticks(192,512));
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Connect CCT 45 preserves other modes, rejects incompatible flags and downgrades") {
+  EvolveRig other;
+  connectPattern(*this);
+  auto& e=p.phrases[0].evolve;
+  e.fill.rhythm=FillSettings::Auto;
+  e.velocity=65;e.velocityMode=EvolveSettings::AccentBeat;
+  p.phrases[1]=p.phrases[0];
+  auto& second=p.phrases[1].evolve.fill;
+  second.scaleConnect=0;second.scaleWide=1;second.scaleRelative=1;
+  second.mutation=1;second.every=2;
+  const char* path="build/tests/connect45.cct";
+  auto save=[&] {
+    REQUIRE(projectSave(&p,path)==0);
+    REQUIRE(projectLoad(&other.p,path)==0);
+    CHECK(other.p.phrases[0].evolve.fill==e.fill);
+    CHECK(other.p.phrases[1].evolve.fill==second);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  const auto text=save();
+  REQUIRE(text.find("Module 45.0")!=std::string::npos);
+  const std::string fields=" 65535 0 0 0 2 5 2 0 0 1 ";
+  const auto pos=text.find(fields);
+  REQUIRE(pos!=std::string::npos);
+  for (const char* value:{"2 5 0 0 0 1","2 5 3 0 0 1","2 5 2 1 0 1","2 5 2 0 1 1 25 1"}) {
+    auto bad=text;
+    bad.replace(pos+13,11,value);
+    std::ofstream(path,std::ios::binary)<<bad;
+    CHECK(projectLoad(&other.p,path)!=0);
+    CHECK(other.p.phrases[0].evolve.fill==e.fill);
+  }
+  auto old=text;
+  old.replace(old.find("45.0"),4,"44.0");
+  std::ofstream(path,std::ios::binary)<<old;
+  CHECK(projectLoad(&other.p,path)!=0);
+  e.fill.scaleConnect=0;
+  CHECK(save().find("Module 44.0")!=std::string::npos);
+  std::remove(path);
+}
+
 TEST_CASE_FIXTURE(EvolveRig,"Scale Fill uses the actual sample root independently of Pitch and protects originals") {
   scalePattern(*this);
   auto& ph=p.phrases[0];auto& e=ph.evolve;
@@ -5883,7 +6010,6 @@ TEST_CASE("Scale Fill live WAV and separate track exports match frozen copies an
 }
 }
 
-#include "phrase_print.h"
 
 TEST_CASE("Print captures a changing phrase once per grid without affecting playback") {
   for (int bars:{1,2,4,8}) {

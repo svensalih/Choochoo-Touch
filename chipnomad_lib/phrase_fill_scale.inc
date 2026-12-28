@@ -17,9 +17,12 @@ struct ScaleContext {
 
 struct ScalePlan {
   EvolveAccent accent;
+  enum Link : uint8_t { None, Pass, Toward, Neighbour, Adjacent, NoTarget,
+                        OtherInstrument, Dense, OffScale, Limit, MovingPitch, Tuning };
   struct Slot {
     int16_t cents[4];
     uint8_t count,rank,order;
+    Link link;
   };
   Slot slots[PHRASE_STEPS]{};
   int phrase=-1,count=0,eligible=0,unknown=0,sliced=0;
@@ -40,6 +43,55 @@ struct ScalePlan {
     for (int d=0;d<2;++d) for (int a=0;a<2;++a)
       if (used[a]>d) result.cents[result.count++]=side[a][d];
     return result;
+  }
+
+  // Resolve each run once at peak density. The plan's written mask stops at
+  // selection holes, partial rows and Cycle. Never look into the next phrase.
+  void connect(const Project& p,const Phrase& ph,const EvolveSettings& e,
+               const Plan& plan,EvolveKey key,uint16_t mask) {
+    const auto inScale=[mask](int note){ return mask & (1u<<((note%12+12)%12)); };
+    for (int i=0;i<ph.steps();) {
+      if (!plan.from[i]) { ++i; continue; }
+      const int left=plan.from[i]-1,right=plan.afterRun(i);
+      Slot* pick=nullptr;
+      int hits=0;
+      for (;i<right;++i) {
+        auto& slot=slots[i];
+        if (!slot.rank || slot.rank>e.fill.extra) continue;
+        slot.link=Dense;
+        pick=&slot;
+        ++hits;
+      }
+      if (hits!=1) continue;
+      auto& reason=pick->link;
+      if (!plan.written.has(right)) { reason=NoTarget; continue; }
+      const auto& row=ph.rows[right];
+      if (row.instrument!=ph.rows[left].instrument) { reason=OtherInstrument; continue; }
+      if (e.pitchCents) { reason=MovingPitch; continue; }
+      if (p.pitchTable.octaveSize!=12) { reason=Tuning; continue; }
+      const auto& inst=p.instruments[row.instrument];
+      const int index=row.note+(inst.transposeEnabled ? context.transpose:0);
+      if (index<0 || index>=p.pitchTable.length) { reason=Limit; continue; }
+      auto base=[&](int j) {
+        return (int(inst.chip.sample.rootMidi)-key.root)*100+
+            sampleBaseCents(p,ph.rows[j],context.transpose,context.root,context.mask);
+      };
+      const int cents=base(left),a=std::lround(cents/100.),b=std::lround(base(right)/100.);
+      if (!inScale(a) || !inScale(b)) { reason=OffScale; continue; }
+      if (a==b) { reason=Neighbour; continue; }
+      const int sign=b>a ? 1:-1;
+      int first=a+sign;
+      while (first!=b && !inScale(first)) first+=sign;
+      if (first==b) { reason=Adjacent; continue; }
+      int next=first+sign;
+      while (next!=b && !inScale(next)) next+=sign;
+      reason=Limit;
+      for (int k=0;k<pick->count;++k) if (cents+pick->cents[k]==100*first) {
+        std::swap(pick->cents[0],pick->cents[k]);
+        reason=next==b ? Pass:Toward;
+        break;
+      }
+    }
   }
 
   void build(const Project& p,int id,const EvolveSettings& e,const Plan& plan,
@@ -83,6 +135,8 @@ struct ScalePlan {
     // Preserve Fill's priority order, skipping unusable gaps. Two linear
     // passes instead of re-ranking all empty steps on the audio thread.
     for (auto index:priority) if (index) slots[index-1].rank=uint8_t(++count);
+    if (f.scaleConnect && !f.scaleRelative && !f.scaleWide && !f.mutation && !f.existing)
+      connect(p,ph,e,plan,key,mask);
     if (e.accent()) accent.addFill(e,count,[&](int i){ return slots[i].rank; });
     for (auto& s:slots) if (s.count>1 && s.rank<=f.extra) s.order=uint8_t(eligible++);
   }

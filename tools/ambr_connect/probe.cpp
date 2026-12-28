@@ -80,6 +80,17 @@ struct Trial {
                p.grooveSettings.pitchKey);
     guided=near;
     connect(p,plan,guided,why);
+    // Cross-check the shipped path against the independent study above.
+    if (!e.bypass && !e.fill.scaleWide && !e.fill.scaleRelative && !e.fill.mutation) {
+      auto live=e;
+      live.fill.scaleConnect=1;
+      ScalePlan actual;
+      actual.build(p,0,live,plan,near.context,p.grooveSettings.pitchKey);
+      for (int i=0;i<ph.steps();++i) {
+        assert(actual.slots[i].rank==guided.slots[i].rank);
+        assert(actual.interval(live,i,96)==guided.interval(e,i,96));
+      }
+    }
   }
   int output(const Phrase& ph,bool useConnect,int i=2) const {
     PhraseRow r{};

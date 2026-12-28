@@ -1,14 +1,19 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 41 · Separat testbygge
+Android · 0.3.0 Preview 42 · Separat testbygge
+
+## Preview 42 · Connect i Evolve
+
+- Implementerat som ett val under Fill → Scale. Near förblir standard. Steps visar vilka två steg som hänger ihop, hur tonen valdes och varför Near ibland används.
+- [Prova på telefon](docs/AMBR-Preview-42-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#connect-live-42) · [Verifiering](TESTING.md#connect-live-42) · [Bygge](BUILD.md#connect-live-42)
+- Lyssna först på en stämd sampling med ett extraslag per mellanrum. Jämför både riktningar, större hopp, flera extraslag och praktisk läsbarhet. Prova sparning på en kopia. Ta sedan ställning till tätare förlopp och samspel med Mutation. Invänta utvärdering och nytt klartecken.
 
 ## Inför Preview 42 · Förstudie av Connect
 
 [Förstudie](docs/AMBR_CONNECT_42.md) · [Tekniskt förslag](ARCHITECTURE.md#connect-42) · [Protokoll](TESTING.md#connect-42)
 
 - Jämför Near och Connect på en egen stämd sampling. Prova först A2 till C3 och sedan A2 till E3. Bedöm om riktningen hjälper vid större hopp och om Near räcker när samma ton upprepas.
-- Förslag efter klartecken är ett frivilligt val i Fill → Scale som använder nästa skrivna ton för ett enda planerat extraslag mellan två toner. Behåll Near som standard och visa orsaken till tonvalet i Steps.
-- Besluta om flera extratoner och kombinationer med Pitch och Mutation separat. Appen är kvar på Preview 41. Tidigare telefonprov kvarstår.
+- Förstudien gjordes på Preview 41. Beslut om implementation kom efter studien. Tidigare telefonprov kvarstår.
 
 ## Preview 41 · Accent i Evolve
 

@@ -1,3 +1,15 @@
+<a id="connect-live-42"></a>
+
+# Preview 42 · Connect
+
+[Testlista](docs/AMBR-Preview-42-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#connect-live-42) · [Bygge](BUILD.md#connect-live-42)
+
+- Hela `make -C tracker -f Makefile.test -j4` med objekt i RAM, C++17, O1, utan felsökningssymboler och med 64 MiB stack. **1 857 testfall och 144 082 353 kontroller godkända**. Stretch och Beads klarade separata livslängdsprov.
+- Fem nya testfall för riktning, finstämning, lokala skalor, byte av tonval på två transponerade spår under uppspelning, Cancel, Apply, Steps, projektformat, ogiltiga värden samt utskrift av två takter. PCM från Print med Euclid, Ghost och Accent matchade liveuppspelningen med olika blockstorlekar. CCT 45 återlästes med två olika Scale-lägen. När den sista Connect-inställningen togs bort sparades exemplet med Accent i CCT 44.
+- `bash tools/ambr_connect/run.sh` jämför nu även den nya appberäkningen med förstudien vid aktiverbar Connect. Samma 128 jämförelser och 576 kontexter som nedan. Åtta lokala kontroller via `scripts/test-touch-input.sh` och fyra Java-prov för projektbyte, WAV-val, import och WAV-huvud godkändes.
+- ARM64-bygge, paketnamn, version, API, startaktivitet och Connect-texter i biblioteket kontrollerade. Efter ZIP-test och uppackning var APK:n identisk med originalet. Signatur v2 och v3 samt `zipalign -c -P 16 4` godkändes. Den fristående testlistan provades i Chromium med åtta kryssrutor, anteckningar, omladdning och ingen horisontell överrinning vid 320, 390, 591 och 1 024 bildpunkter.
+- Kvar på fysisk telefon är installation, kontroll av pekytorna, lyssning med egna ljud, fördröjning vid växling, filhantering och längre uppspelning. Ingen Androidtelefon eller emulator har använts för denna kontroll.
+
 <a id="connect-42"></a>
 
 ## Inför Preview 42 · Fristående Connect-prov

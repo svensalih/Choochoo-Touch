@@ -1,3 +1,10 @@
+## 0.3.0 Preview 42 · Connect i Fill → Scale
+
+- Valet **Connect** kan leda en extraton uppåt eller nedåt mot nästa skrivna ton på samma instrument. En enda mellanliggande skalton ger **Pass to** och ett större avstånd ger **Toward**. Near är fortfarande standard.
+- Steps visar källrad och målrad, förklarar när Near används och behåller nivåinformationen från Ghost och Accent. Tonvalet delas med uppspelning, frysta kopior och Print.
+- CCT 45 används för projekt med aktiv Connect. Tidigare lägen behåller sina format. Separat Android-testpaket med versionskod 127.
+- [Guide](docs/AMBR_EVOLVE.md#connect-live-42) · [Testlista](docs/AMBR-Preview-42-Testlista.html) · [APK](BUILD.md#connect-live-42)
+
 ## Inför 0.3.0 Preview 42 · Connect, förstudie
 
 - [Jämförelse med Near](docs/AMBR_CONNECT_42.md) och fristående prov för grannrörelse, genomgångstoner och större melodiska hopp. Webbdemot kan spela tre anslag från en egen ljudfil.

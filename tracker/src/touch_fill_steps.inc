@@ -96,7 +96,16 @@ static void openFillSteps() {
       const char* mode=e.fill.existing ? (src==plan.from[i] ? "Existing":"Mutation"):"Repeat";
       if (scaled) {
         const int cents=out.dynamics.pitchCents;
-        if (e.fill.scaleRelative) {
+        if (e.fill.scaleConnect) {
+          const auto link=scale.slots[i].link;
+          if (linkedStep(link)) {
+            const int target=plan.afterRun(i);
+            FillStep end{};
+            stepSound(end,p,ph.rows[target],shift,&scale.context);
+            snprintf(line.from,sizeof(line.from),"%02d>%02d",src,target+1);
+            snprintf(line.why,sizeof(line.why),"%02d %s  %s %s",i+1,line.sound,linkText(link),end.sound);
+          } else snprintf(line.why,sizeof(line.why),"%02d %s  %s",i+1,line.sound,linkText(link));
+        } else if (e.fill.scaleRelative) {
           snprintf(line.why,sizeof(line.why),"%02d  Relative  %+d ct",i+1,cents);
         } else {
           snprintf(line.why,sizeof(line.why),"%02d  %s from %02d  %+d ct",i+1,line.sound,src,cents);
@@ -111,7 +120,7 @@ static void openFillSteps() {
       }
       const int percent=e.fill.ghost ? (100*int(out.dynamics.gain)+32767)/65535:100;
       snprintf(line.detail,sizeof(line.detail),"%s %d/%d  %s%s %d%%",priority,rank,goal,
-               scaled ? (e.fill.scaleWide ? "Wide ":"Near "):"",e.fill.ghost ? "Ghost":"Level",percent);
+               scaled ? (e.fill.scaleConnect ? "":e.fill.scaleWide ? "Wide ":"Near "):"",e.fill.ghost ? "Ghost":"Level",percent);
       continue;
     }
     snprintf(line.from,sizeof(line.from),"%s",own ? "Own":"--");

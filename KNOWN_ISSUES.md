@@ -1,3 +1,9 @@
+## Preview 42 · Connect
+
+- Börja med Save As. Preview 41 kan inte öppna CCT 45. De separata testpaketen kan använda samma arbetsmapp om du väljer den. Installera en enda variant av Preview 42 eftersom lokala byggen och GitHub kan använda olika testcertifikat.
+- Ett enda planerat extraslag mellan två skrivna toner behövs för riktad rörelse. Flera extraslag, pågående Evolve Pitch och osäkra mål lämnar Near aktivt i mellanrummet. Connect håller sig inom markeringen och spelar aldrig mot ett antaget mål i nästa fras. Steps visar målet eller en fryst tidpunkt. Kraftig timingförskjutning kan ändra den hörbara ordningen.
+- Använd en stämd sampling. Relative för chops och Mutation kan användas med Near eller Wide. Bedöm klang, täta slag, gränssnitt och latens på en fysisk telefon.
+
 ## Preview 41 · Accent
 
 - Gör en kopia med Save As innan du sparar med Accent. Projekt i CCT 44 kräver Preview 41 eller senare. Installation, lyssning och fysisk pekskärm återstår att verifiera. Testsignaturen gäller det enskilda bygget.

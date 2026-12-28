@@ -219,8 +219,8 @@ struct EvolvePanel {
     case Progress: return stepsLink ? 2:1;
     case StepsPlay: return 2;
     case ProtectRange: return 3;
-    case ActivityDirection: case ScaleMotion: return 3;
-    case PrintBars: case FillSource: case ScaleRange: return 4;
+    case ActivityDirection: return 3;
+    case PrintBars: case FillSource: case ScaleRange: case ScaleMotion: return 4;
     case ProtectDone: case MutationBack: case Ghost: case RhythmMode: return 2;
     case ActivityModes: return 4;
     case -1: return 0;

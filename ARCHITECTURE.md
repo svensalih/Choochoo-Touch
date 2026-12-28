@@ -1,3 +1,12 @@
+<a id="connect-live-42"></a>
+
+## Preview 42 · Tonval i Connect
+
+- `Plan::prepare` sparar de användbara källraderna i samma fasta stegmask som används för Euclid. `ScalePlan::connect` går igenom sammanhängande luckor vid uppbyggnad av den spårspecifika tonplanen. Den hämtar målet direkt efter luckan och kontrollerar att det finns i masken och har samma instrument. Ett avbrott, ett kommando eller slutet på Cycle bryter sambandet.
+- Vid en enda planerad extraton byter Connect ordning på två redan tillåtna intervall om det första skalsteget mot målet går att nå. Källans finstämning, transponering och spårkvantisering ingår. Lika toner använder en grannton. Vid oklart mål eller aktiv Evolve Pitch behålls Near. Orsaken sparas i `Slot::link`. Inga nya dynamiska behållare eller sökningar per ljudram tillkommer. Planen byggs vid ny spårkontext eller ändring.
+- `touch_activity.inc` visar valet i befintlig Scale-rad. Relative och Connect ersätter varandra. Aktiv Mutation behöver stängas av före Connect. Steps använder samma plan och visar målet i From. Anslagsstyrka och rang påverkas inte.
+- Projektformat 45 använder värdet 2 i fältet som tidigare endast tog 0 för Near och 1 för Wide. Tidigare versioner läser fortfarande bara 0 eller 1. Läsaren kräver minst en aktiv Connect i format 45 och avvisar samtidig Relative eller Mutation i samma inställning. Utan aktiv Connect gäller tidigare formatval.
+
 <a id="connect-42"></a>
 
 ## Inför Preview 42 · Connect i Fill → Scale

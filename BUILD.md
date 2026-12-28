@@ -1,3 +1,30 @@
+<a id="connect-live-42"></a>
+
+# AMBR 0.3.0 Preview 42 · Connect
+
+Packa upp **AMBR-0.3.0-Preview-42.zip** och öppna **AMBR-0.3.0-Preview-42.apk** på en ARM64-telefon med Android 8 eller senare. Tillåt vid behov installation från filhanteraren. Öppna AMBR 0.3.0-preview42 och välj arbetsmapp. Behåll Preview 41. Använd **Save As** innan du provar Connect på äldre låtar. Preview 41 kan inte öppna CCT 45.
+
+Paket `se.svensalih.choochootouch.touch030p42`, kod 127, mål-API 36 och tillfällig testsignatur. Välj ett bygge för telefonen. Olika testcertifikat kan hindra direkt uppdatering av samma paket. Säkerhetskopiera egna projekt och samplingar innan en eventuell avinstallation.
+
+Lokalt bygge med NDK 27.2.12479018, Android SDK 36, Build Tools 35.0.0, JDK 17 och SDL 2.32.10. Följ förberedelserna i [.github/workflows/android.yml](.github/workflows/android.yml). Sätt `ANDROID_HOME` till SDK-katalogen. Följande variant lägger tillfälliga objekt och paketering i RAM på Linux. Flytta den färdiga APK:n till beständig lagring före omstart.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d /dev/shm/ambr42.XXXXXXXX)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p42.apk" AMBR-0.3.0-Preview-42.apk
+zip -9 AMBR-0.3.0-Preview-42.zip AMBR-0.3.0-Preview-42.apk
+```
+
+Utan `AMBR_BUILD_DIR` använder skriptet den ordinarie katalogen `tracker/build`. Arbetsflödet kallar artefakten `AMBR-0.3.0-preview42-arm64`. Följande kontrollsummor gäller det lokala, testsignerade bygget.
+
+- APK SHA-256 `d6e95a29fc746575eb4a7789a58613d9ff0e61c61fbf785d70c3109c0f0ccf93`
+- ZIP SHA-256 `5a80a4f6c6b9565711672c0470c005543edb605f15eaa1d52f1e525824298d29`
+
+[Guide](docs/AMBR_EVOLVE.md#connect-live-42) · [Telefonprov](docs/AMBR-Preview-42-Testlista.html) · [Automatiska prov](TESTING.md#connect-live-42)
+
 <a id="accent-live-41"></a>
 
 # AMBR 0.3.0 Preview 41 · Accent

@@ -268,7 +268,7 @@ struct RhythmControl {
         batch.fillMode=batch.fillExisting=batch.fillScale=false;
         batch.euclid=false;
         batch.rotation=-1;
-        batch.scaleRange=5;batch.scaleRelative=batch.scaleWide=false;
+        batch.scaleRange=5;batch.scaleRelative=batch.scaleWide=batch.scaleConnect=false;
         batch.fillExtra=batch.evolveActivity=batch.mutationHits=0;
         batch.mutationSpeed=1;
         batch.mutationReturn=2;
@@ -498,7 +498,7 @@ static void layoutEvolve() {
         panel.append(E::PitchKey);
         panel.append(E::ScaleRange);
         panel.append(E::ScaleMotion);
-        if (batch.mutationHits || batch.mutationCount()) panel.append(E::Mutation);
+        if (batch.canMutate() && (batch.mutationHits || batch.mutationCount())) panel.append(E::Mutation);
         return;
       }
       panel.append(E::ActivityDirection);

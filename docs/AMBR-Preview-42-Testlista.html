@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 42 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 42</span></header>
+<h1>Connect i Evolve</h1>
+<p>Prova först <strong>01–03</strong> med en egen baston. Du kan kryssa av direkt på telefonen. Spara alltid en kopia av din låt innan du provar det nya projektformatet.</p>
+<output id="count" aria-live="polite">0 av 8 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Bocka av det som fungerar.</small>
+<details open><summary>Installera och förbered</summary>
+<p>Packa upp ZIP-filen och öppna APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 41. Välj arbetsmapp i Preview 42. Öppna helst en ny låt. Använd <strong>Save As</strong> om du öppnar en befintlig låt.</p>
+<p>Välj ett kort ljud med tydlig ton. Exemplet utgår från en sampling av A2. Kontrollera Root Note i Instr. Använd neutral stämning, Speed 100 %, ingen loop, stretch, Table eller rad-FX. Välj ett spår utan transponering, Cycle eller Drift.</p>
+<p>Har du en annan grundton, välj den verkliga tonen och använd motsvarande molltonart. Då flyttas alla klingande tonnamn i exemplen lika mycket.</p></details>
+<label><input type="checkbox"><span><b>01 · Skriv fyra toner</b>Öppna en tom 16-stegsfras. Skriv C4 på 01, D#4 på 05, C4 på 09 och G4 på 13. Använd samma instrument och Volume 100 på alla fyra. Låt frasen upprepas.<span>Med en sampling av A2 hör du A2, C3, A2 och E3. C4 spelar filen i originaltonhöjd.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Lyssna på Connect</b>Öppna Phrase → Menu → Evolve → + Parameter → + Activity → Fill. Ställ in +4 hits, Ghost Off, Current, Duration 1 Bar och Recovery Off. Tryck Scale och välj This Phrase, A och Minor på tonartsraden. Gå tillbaka med &lt; Scale. Välj ±5 och Connect. Lyssna i minst två varv.<span>På andra varvet hörs ett extraslag mitt i varje mellanrum. Växla mellan Near och Connect utan att stoppa. De kan ibland välja samma ton.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Se vart tonen leder</b>Med Connect aktivt, tryck på Steps &gt; vid förloppsraden. Tryck på 03, sedan 07 och 11.<span>För A2 står det B2 på 03 mellan 01 och 05. Pass to C3 visar målet. På 07 går B2 tillbaka mot A2. På 11 visas Toward E3. På 15 saknas ett mål och Near behålls.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Fler extraslag</b>Gå tillbaka från Steps. Öka Fill till +12 hits i samma fras och granska 03 i Steps igen. Sänk sedan till +4.<span>Vid flera extraslag per mellanrum visas Near: many hits. Vid +4 återkommer Pass to. Inga av dina fyra skrivna toner ändras.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Spara och avbryt</b>Tryck Apply. Öppna Evolve och Fill igen, välj Scale och byt till Wide. Avbryt med Cancel. Spara låten med eget namn och öppna den på nytt i Preview 42.<span>Connect är valt igen efter Cancel och efter återöppning. De skrivna noterna är kvar. Projekt med Connect kräver CCT 45.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Prova rytm och dynamik</b>Välj Fill → Rhythm → Euclid, Rotation Auto. Prova Ghost och lägg till Velocity → Accent → Beat med 50 %. Öppna Steps igen.<span>Lyssna efter skillnaden i styrka. Se att Steps visar både tonval och nivå när Accent används. Slå av Ghost om extratonen blir för svag.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Frys och kopiera</b>När du hör en variation du gillar, tryck Freeze och Apply. Öppna Evolve igen och välj Save as Phrase (copy).<span>Kopian låter som det frysta läget. Originalfrasen finns kvar. Tonförflyttningen kan ligga på steget även om notrutan visar källnoten.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Skriv två takter</b>Gå till den ursprungliga frasen och stäng av Freeze. Använd Duration 1 Bar och Recovery 1 Bar. Välj Print to Phrase → 2 Bars. Vänta och välj Use new Phrase.<span>Kopian har 32 steg, med uppbyggnad och återgång. Evolve är av på kopian. Kontrollera att den spelas som du hörde den och att originalet är kvar.</span></span></label>
+<h2>Anteckningar</h2>
+<textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea>
+<footer>Alla exemplen använder dina egna ljud. Target visar första fulla läget. Frozen visar den frysta tidpunkten. Ingen av dem är en logg över vad som nyss hördes.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview42.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>
