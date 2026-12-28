@@ -2,6 +2,12 @@
 
 Android · 0.3.0 Preview 43 · Separat testbygge
 
+## Inför Preview 44 · Förstudie av referensspår i Autofill
+
+- [Underlag och förslag](docs/AMBR_AUTOFILL_REFERENCE_STUDY.md) · [Tekniska kontroller](TESTING.md#autofill-reference) · [Fristående prov](tools/ambr_groove/reference/).
+- Jämför Between i luckor och With på samma steg som ett annat spår. Pröva färre tillägg när platser redan är upptagna. Undersök delade fraser och källrader som växlar mellan träff och lucka med Cycle.
+- Senaste appversion är Preview 43. Invänta godkännande före appändring.
+
 ## Preview 43 · Rytmförslag i Phrase
 
 - [Guide](docs/AMBR_AUTOFILL.md) · [Testlista](docs/AMBR-Preview-43-Testlista.html) · [Teknik](ARCHITECTURE.md#suggest-43) · [Testresultat](TESTING.md#suggest-43) · [APK](BUILD.md#suggest-43)

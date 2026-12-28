@@ -1,0 +1,12 @@
+Chains: 8/16 offset, Cycle 5 Continue and Reset, loop off and next Song row OK
+Patterns: 8/16 offset, Cycle 5 Continue and Reset, loop off and next Song row OK
+Reference start row would be wrong in 15739/16384 length pairs if reset at target boundary
+16 steps, fixed 03/11, +4, all 1820 four-hit T1 patterns
+Soft model, new hits on T1: Between 239/7280, With 4333/7280
+Strict model, new hits on T1: Between 0/7280, With 6370/6370
+With capacity: 4 in 1001, 3 in 728, 2 in 91. Below request: 819
+T1 1,7,9,12 between adds 5,8,13,15
+T1 1,7,9,12 with adds 1,7,9,12
+T1 1,5,10,15 between adds 7,9,13,16
+T1 1,5,10,15 with adds 1,5,10,15
+Protected steps, limits and prefix stability: 163840 checks OK

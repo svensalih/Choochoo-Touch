@@ -1,3 +1,7 @@
+## Förstudie inför Preview 44 · Between och With
+
+- Fristående jämförelse med två egna ljud, redigerbara spår, skyddade pauser och valbart antal nya slag. [Förstudien](docs/AMBR_AUTOFILL_REFERENCE_STUDY.md) dokumenterar resultat och begränsningar. Preview 43 och projektformatet är oförändrade.
+
 ## 0.3.0 Preview 43 · Autofill i Phrase
 
 - Nytt val **Suggest rhythm** i Autofill. **Even** sprider slag, **Push** föreslår upptakter och **Answer** svarar på ett rytmiskt motiv i markeringen.

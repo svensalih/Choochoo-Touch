@@ -1,3 +1,14 @@
+<a id="autofill-reference"></a>
+
+## Inför Preview 44 · Fristående försök med referensspår
+
+[Förstudie](docs/AMBR_AUTOFILL_REFERENCE_STUDY.md) · [Förväntade resultat](tools/ambr_groove/reference/results.txt)
+
+- Kör `bash tools/ambr_groove/reference/run.sh` från roten med g++ för C++17 och Node. Provet använder uppspelningskod från Preview 43 i en separat process. Det läser inga användarprojekt. Båda lägena för Chain och Pattern, en övergång i Song, avslutad loop, 8 mot 16 steg, Cycle 5 med och utan Continue samt 16 384 längdpar godkända.
+- Jämför 1 820 referenser med förra modellen. Strikt Between gav noll sammanfallande tillägg och With gav 6 370 av 6 370 på rätt steg. Ytterligare 163 840 fall kontrollerar skydd och antal samt att en ökning behåller redan föreslagna slag.
+- Skapa HTML-filen med `python3 -B tools/ambr_groove/reference/demo.py /tmp/ambr-reference`. Lägg till `--check` med Playwright och Chromium installerade. Offlineprov godkänt vid 320, 360, 390, 430 och 768 CSS-pixlar. Två tysta WAV-filer, ogiltig WAV, schemalagda anslag, ändring under uppspelning, tempobyte, egna slag, pauser, tom referens, Original och återställning kontrollerade. Provet mäter inga högtalare.
+- Manuell kontroll med egna ljud. Välj With, ta bort 01 på T1 och kontrollera att T2 behåller 03 och 11. Skydda 07 på T2. Bara 09 och 12 ska tillkomma. Jämför med Between och Original och lyssna efter avklippta svansar. Ingen Androidversion har byggts eller provats för den här förstudien.
+
 <a id="suggest-43"></a>
 
 # Preview 43 · Autofill
