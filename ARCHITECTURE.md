@@ -1,3 +1,13 @@
+<a id="pattern-50"></a>
+
+## Preview 50 · Human i Groove
+
+- `touch_pattern_human.h` håller val och förslagsnummer i redigeraren. Gemensamma `stepDraw` använder samma beräkning som tidigare Humanize. Två separata par av slumptal per fysiskt steg ger en fördelning med fler små avvikelser. Förslagets frö är 50 plus antalet steg framåt med Shuffle, minus stegen bakåt med Previous. Nya grupper av toner numrerar aldrig om de andra stegen.
+- `RhythmSuggestions::changes` använder `added()` eller `softHits()` oberoende av Grooves urval. `PatternAccent::protectedLevels` används för både starka och svaga tillägg samt Flat. Nivån utgår från värdet efter Accent. Maximal ändring avrundas nedåt från nivån × 16 × Amount / 10 000. Gränsen mitt mellan stark och svag behåller kontrasten. Apply kontrollerar arvet på nytt.
+- Tidstillägget är högst 120 mikrosekunder per procentenhet. `newOffset` kombinerar de individuella tiderna med Groove för att kontrollera bägge ändarna av varje lucka, inklusive känd efterföljande fras. Vid krock lämnas nya tidsvärden och Human utanför förhandslyssningen och Apply spärras. För tidsrelativ swing skrivs endast kvoten i `row.swing`. Fin timing lagras separat i `dynamics.micros` med `wideTiming`.
+- `touch_suggest.inc` delar jämförelseraden i tre fält och återanvänder rutnät, sifferinmatning, reglage och transport. `PatternHuman` är separat från markeringens `HumanChoices`. `app.cpp` bevakar klockan även när bara Human är aktiv. Utkast och bekräftelse går genom samma beräkning i `RhythmSuggestions::apply`. Inga tillägg på ljudtråden eller ändringar av projektformatet.
+- [Verifiering](TESTING.md#pattern-50) · [Guide](docs/AMBR_AUTOFILL.md#pattern-50)
+
 <a id="pattern-49"></a>
 
 ## Preview 49 · Swing med befintlig uppspelningsklocka

@@ -1,5 +1,5 @@
 // Feasibility study, not part of the application. Use only a scratch directory.
-// Preview 49 provides the real pattern, accents, seeded draws, player and CCT I/O.
+// Retain the study model as an independent reference for Preview 50.
 #include "chipnomad_lib.h"
 #include "project_utils.h"
 #include "touch_batch.h"
@@ -100,6 +100,23 @@ struct Rig {
       if(m==Selected) b.mask=plan.softHits();
       b.apply(out.rows,p.pitchTable.length,16);
     } else if (m!=Dry) assert(vary(out,plan,rnd,amount,soft,m==Centered));
+    if (m==Centered) {
+      // Use the production implementation on the exact same inputs.
+      auto editor=plan;
+      editor.human.open(soft);
+      editor.human.amount=amount;
+      editor.human.take=rnd.seed-50u;
+      editor.checkTails();
+      auto actual=original;
+      if (editor.groove.collision) {
+        assert(!editor.apply(actual.rows,16));
+        assert(!memcmp(actual.rows,original.rows,sizeof(actual.rows)));
+      } else {
+        assert(editor.apply(actual.rows,16));
+        assert(!memcmp(actual.rows,out.rows,sizeof(actual.rows)));
+        return actual;
+      }
+    }
     return out;
   }
   void start() {

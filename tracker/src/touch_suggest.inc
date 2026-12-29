@@ -34,14 +34,16 @@ static bool refreshPatternClock() {
   s.groove.status=reason;
   s.checkTails();
   touchInvalidate();
-  if (s.groove.active()) rhythmDirty=batchPhrase>=0;
-  return s.groove.active();
+  if (s.needsClock()) rhythmDirty=batchPhrase>=0;
+  return s.needsClock();
 }
 static bool sameSuggestionSource() {
   const auto& s=batch.suggestion;
-  if (s.fixed && s.accent.mode!=PatternAccent::Flat) {
+  if (s.fixed && (s.accent.mode!=PatternAccent::Flat || s.humanActive())) {
     auto check=s.accent;
     check.scan(chipnomadState->project,batchPhrase,batchSong,batchTrack,batchBar);
+    const uint16_t added=s.added().bits[0];
+    if (s.humanActive() && check.protectedLevels(added)!=s.accent.protectedLevels(added)) return false;
     return check.render(s.target(s.style).bits[0],s.shift,s.added().bits[0],s.sounds[s.sound].level).soft==
            s.levels().soft;
   }
@@ -114,8 +116,12 @@ static bool suggestionFocus(int r,int c) {
     return r>=3 && r<3+referenceCount && referenceChoices[r-3].track==s.reference.track;
   if (r>=9 && r<=12) return s.added().has(suggestionRow(r,c));
   if (patternPad==PatternPad::amount) return false;
+  if (suggestView==SuggestView::human) {
+    if (r==7) return c ? s.human.bypass:s.compare;
+    return r==4 && c==int(s.human.softOnly);
+  }
   if (suggestView==SuggestView::groove) {
-    if (r==7) return c ? s.groove.bypass:s.compare;
+    if (r==7) return c==2 ? s.humanActive() && !s.compare:c ? s.groove.bypass:s.compare;
     if (r==8) return c && !s.compare && !s.groove.bypass &&
         s.groove.mode==(c==1 ? PatternGroove::Swing8:PatternGroove::Swing16);
     if (r==5) return s.groove.mode!=PatternGroove::Straight && c==int(s.groove.softOnly);
@@ -142,6 +148,45 @@ static bool adjustSuggestion(int r,int startX,int x,int w,bool finish,bool& drag
   control.set(control.at(std::clamp(x-rail.left,0,rail.width-1),rail.width),finish);
   return true;
 }
+static const char* humanText(const RhythmSuggestions& s,int r,int c) {
+  const auto& h=s.human;
+  static char text[64];
+  if (!r) return "< Groove     Human";
+  if (r==3) {
+    if (s.compare) return "Hearing original";
+    if (!s.added()) return "No new hits";
+    if (h.bypass) return "Hearing Human off";
+    if (s.grooveMissing()) return "Check Groove";
+    if (!h.amount) return "Human off";
+    if (s.groove.status!=PatternGroove::Ready) return s.groove.reason();
+    if (s.groove.collision) return "Hits cross. Use less";
+    if (!s.humanHits()) return "No soft hits";
+    const auto edit=s.changes();
+    if (edit.keep.bits[0]&edit.human.bits[0]) return "Inherited level kept";
+    snprintf(text,sizeof(text),"%d of %d hits   Take %u",__builtin_popcount(edit.human.bits[0]),
+             s.addedCount(),unsigned(h.take+1));
+    return text;
+  }
+  if (r==4) return !c ? "All new":h.softOnly || s.softHits() ? "Soft only":"";
+  if (r==5) {
+    if (!h.amount) return "Raise Amount to hear";
+    snprintf(text,sizeof(text),"+/-%.4g ms  +/-%.4g%%",h.amount*.12,h.amount*.16);
+    return text;
+  }
+  if (r==6) return number("Amount  %d %%",h.amount);
+  if (r==7 && c) return h.bypass ? "Hear Human":h.amount ? "Human A/B":"";
+  if (r==8) return !h.amount ? "":c ? "Shuffle":h.take ? "Previous":"";
+  if (r>=9 && r<=12) {
+    const int i=suggestionRow(r,c);
+    if (s.added().has(i)) {
+      const auto edit=s.audibleChanges();
+      if (edit.human.has(i)) snprintf(text,sizeof(text),"+%02d %+.1f",i+1,h.micros(i)/1000.);
+      else snprintf(text,sizeof(text),"+%02d 0",i+1);
+      return text;
+    }
+  }
+  return nullptr;
+}
 static const char* grooveText(const RhythmSuggestions& s,int r,int c) {
   const auto& g=s.groove;
   const bool straight=g.mode==PatternGroove::Straight;
@@ -152,7 +197,10 @@ static const char* grooveText(const RhythmSuggestions& s,int r,int c) {
     if (!s.added()) return "No new hits";
     if ((straight || g.swing()) && g.inherited!=PatternGroove::NoSwing) return g.inheritedLabel();
     if (g.bypass) return "Hearing Straight";
+    if (g.collision && s.humanActive()) return "Hits cross. Use less";
     if (g.status!=PatternGroove::Ready) return g.reason();
+    if (s.humanMissing()) return "No soft hits in Human";
+    if (straight && s.humanActive()) return number("Human  %d %%",s.human.amount);
     if (straight) {
       const int division=s.suggestedDivision();
       return division ? number("Try Swing 1/%d",division):"No added timing";
@@ -183,7 +231,9 @@ static const char* grooveText(const RhythmSuggestions& s,int r,int c) {
     return text;
   }
   if (r==6) return straight ? "":number("Amount  %d %%",g.amount);
+  if (r==7 && c==2) return s.human.amount ? "Human *":"Human >";
   if (r==7 && c && !g.bypass && s.blocked()) return "";
+  if (r==7 && c && s.human.amount) return g.bypass ? "Hear all":"Groove A/B";
   if (r==7 && c) return g.bypass ? "Hear groove":g.micros() ? "Straight A/B":"";
   if (r==8) {
     if (!c) return s.compare ? "":"Accent >";
@@ -192,10 +242,8 @@ static const char* grooveText(const RhythmSuggestions& s,int r,int c) {
   if (r>=9 && r<=12) {
     const int i=suggestionRow(r,c);
     if (s.added().has(i)) {
-      if (!g.collision && s.timed().has(i)) {
-        const int places=g.micros()%1000 ? 1:0;
-        snprintf(text,sizeof(text),"+%02d %+.*f",i+1,places,g.micros()/1000.);
-      }
+      const int us=s.newOffset(i,s.audibleChanges());
+      if (us) snprintf(text,sizeof(text),"+%02d %+.*f",i+1,us%1000 ? 1:0,us/1000.);
       else snprintf(text,sizeof(text),"+%02d 0",i+1);
       return text;
     }
@@ -243,11 +291,16 @@ static const char* suggestionText(int r,int c) {
   }
   if (r==13 && s.comparing()) return "";
   if (r==13 && s.blocked()) {
+    if (s.humanActive() && !s.grooveMissing())
+      return suggestView!=SuggestView::human ? "Check Human >":
+          s.groove.collision ? "Hearing Straight":"Human off";
     if (suggestView!=SuggestView::groove) return "Check Groove >";
     return s.groove.swing() && s.groove.inherited!=PatternGroove::NoSwing ? "Use Straight":"Hearing Straight";
   }
   if (suggestView==SuggestView::groove) {
     if (auto* text=grooveText(s,r,c)) return text;
+  } else if (suggestView==SuggestView::human) {
+    if (auto* text=humanText(s,r,c)) return text;
   }
   if (suggestView==SuggestView::accent) {
     const auto& a=s.accent;
@@ -279,7 +332,7 @@ static const char* suggestionText(int r,int c) {
     if (r>=9 && r<=12) {
       const int i=suggestionRow(r,c);
       if (s.added().has(i)) {
-        snprintf(buf,sizeof(buf),"+%02d %d",i+1,mix.level(i,s.sounds[s.sound].level));
+        snprintf(buf,sizeof(buf),"+%02d %d",i+1,s.hitLevel(i,s.audibleChanges()));
         return buf;
       }
     }
@@ -306,7 +359,7 @@ static const char* suggestionText(int r,int c) {
   }
   if (r==3) {
     if (s.fixed) {
-      if (c==2) return s.style<0 ? "":s.groove.micros() ? "Groove *":"Groove >";
+      if (c==2) return s.style<0 ? "":(s.groove.micros() || s.human.amount) ? "Groove *":"Groove >";
       if (c) return s.style<0 ? "":s.accent.mode==PatternAccent::Flat ? "Accent >":"Accent *";
       if (s.style<RhythmSuggestions::Offbeat || s.style>=RhythmSuggestions::Total) return "Choose";
       if (s.compare) return "Original";
@@ -459,6 +512,33 @@ static void suggestionTap(int r,int c) {
     suggestView=c==1 ? SuggestView::accent:SuggestView::groove;
     return;
   }
+  if (suggestView==SuggestView::human) {
+    auto& h=s.human;
+    if (!r) {
+      suggestView=SuggestView::groove;
+      if (!h.bypass && !s.compare) return;
+      s.hearDraft();
+    } else if (r==4) {
+      if (c && !s.softHits() && !h.softOnly) return;
+      h.softOnly=c!=0;
+      s.hearDraft();
+    } else if (r==6) {
+      patternAmountInput=-1;patternPad=PatternPad::amount;
+      return;
+    } else if (r==7) {
+      if (!c) { s.compare=!s.compare;h.bypass=false; }
+      else if (h.amount) { h.bypass=!h.bypass;s.compare=false; }
+      else return;
+    } else if (r==8 && h.amount) {
+      if (c) ++h.take;
+      else if (h.take) --h.take;
+      else return;
+      s.hearDraft();
+    } else return;
+    s.checkTails();
+    rhythmDirty=batchPhrase>=0;
+    return;
+  }
   if (suggestView==SuggestView::groove) {
     auto& g=s.groove;
     if (!r) {
@@ -477,7 +557,11 @@ static void suggestionTap(int r,int c) {
       return;
     } else if (r==7) {
       if (!c) { s.compare=!s.compare;g.bypass=false; }
-      else if (g.micros() && !s.blocked()) { g.bypass=!g.bypass;s.compare=false; }
+      else if (c==2) {
+        s.hearDraft();
+        s.human.open(bool(s.softHits()));
+        suggestView=SuggestView::human;
+      } else if ((g.micros() || s.human.amount) && !s.blocked()) { g.bypass=!g.bypass;s.compare=false; }
       else return;
     } else if (r==8 && c) {
       g.mode=c==1 ? PatternGroove::Swing8:PatternGroove::Swing16;

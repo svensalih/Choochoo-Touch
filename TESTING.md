@@ -1,3 +1,17 @@
+<a id="pattern-50"></a>
+
+# Preview 50 · Human i Autofill
+
+[Telefonprov](docs/AMBR-Preview-50-Testlista.html) · [Spelguide](docs/AMBR_AUTOFILL.md#pattern-50) · [Bygge](BUILD.md#pattern-50) · [Begränsningar](KNOWN_ISSUES.md#pattern-50)
+
+- **1 919 av 1 919 fall godkända** på Linux med 144 141 384 kontroller och inga överhoppade fall. `make -C tracker -f Makefile.test -j3 all` i separat katalog med `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Även Stretch och Beads klarade minnesproven.
+- **67 riktade fall godkända**, 71 957 kontroller med `--test-case='Pattern *,Suggest rhythm*,Reference rhythm*,*Humanize*'`. Testat förvalt urval, 0 och 100 %, numerisk inmatning, ytor vid 320, 360 och 540 pixlars bredd, egna noter, delmarkering, X, oberoende urval för Groove och Human, Shuffle och Previous, Original och A/B, tappad kontrast, ändrad klocka, ärvd swing och volym, krock från 16 till 01 i loop och mot annan fras, chop 128 och gemensam Undo och Redo.
+- **Ljud och projekt.** I ett prov vid 8 kHz stämde de individuella tidsförskjutningarna ovanpå Swing 1/8 inom två ljudramar. Human A/B återgav ursprunglig swing. Efter Apply var anslagstiderna desamma som under förhandslyssningen. I ett återöppnat CCT-projekt stämde nivåer, fin timing och swing.
+- **Jämförelse med förstudien.** `sh tools/ambr_groove/human/run.sh --web` godkänt. Verktyget jämför nu appens faktiska redigering med studiemodellen innan 120 renderingar. Högst fyra ljudramars avvikelse vid 44,1 och 48 kHz. Provet för chop 128 kontrollerar metadata. En separat Chromium-kontroll utan nätverk jämförde 32 tids- och nivåpar mot C++ och provade 288 kombinationer. `timing/run.sh --web` och skripten i patterns, reference, shift och accent godkända.
+- **Androidrelaterade kontroller på datorn.** `bash scripts/test-touch-input.sh` samt ProjectReplace, WavTap, AudioImport och AudioExtract godkända. Avprickningslistans nio kryssrutor, anteckningar och omladdning provades i Chromium. Inga överskjutande rader vid fem bredder mellan 320 och 768 CSS-pixlar.
+- **Lokalt ARM64-bygge.** NDK 27.2.12479018, SDK 36 och JDK 17. Kontrollerat versionskod 135, paketnamn, startaktivitet, v2/v3-signering, 16 KiB zipalign, ZIP-innehåll och kontrollsummor. Tillfällig testnyckel.
+- **Återstår.** Ingen Androidemulator eller fysisk telefon har använts. Installation, pekkomfort, upplevd variation, klick och eventuella avbrott under längre redigering behöver provas med egna samplingar.
+
 <a id="human-50"></a>
 
 # Förstudie inför Preview 50 · Human i Autofill

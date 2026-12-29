@@ -1,3 +1,11 @@
+<a id="pattern-50"></a>
+
+## 0.3.0 Preview 50 · Human i Autofill
+
+- **Phrase → Autofill → Pattern → Groove → Human** varierar timing och anslagsstyrka individuellt på nya slag i Pattern och Euclidean. Första öppningen provar 50 %. All new eller Soft only, eget Amount, Shuffle och Previous. Original och Human A/B för jämförelse under uppspelning.
+- Groove visar den sammanlagda nya timingen och Accent visar de nya nivåerna. Skydd för ärvd volym, X, egna noter och krockar vid taktstrecket. Ett gemensamt ångersteg. Vanliga Humanize finns kvar.
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-50) · [Testlista](docs/AMBR-Preview-50-Testlista.html) · [Begränsningar](KNOWN_ISSUES.md#pattern-50)
+
 ## Förstudie inför Preview 50 · Human i Autofill
 
 - [Jämförelse med Humanize](docs/AMBR_AUTOFILL_HUMAN.md), [fristående prov med egna ljud](tools/ambr_groove/human/try.html) och [reproducerbara mätningar](TESTING.md#human-50). Provet varierar tid och nivå på nya slag medan Accent och Swing ligger kvar. Identifierat risker vid ärvd volym och mycket täta slag över taktstrecket.

@@ -1611,6 +1611,7 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern Groove undoes and redoes accents, new 
   s.accent.mode=PatternAccent::Beat;
   SUBCASE("fine offset") { s.groove.mode=PatternGroove::Late; }
   SUBCASE("swing ratio") { s.groove.mode=PatternGroove::Swing8; }
+  SUBCASE("human and swing") { s.groove.mode=PatternGroove::Swing8;s.human.open(true); }
   s.groove.softOnly=true;s.groove.scan(p,ph,0);
   s.groove.status=s.clockStatus(p,nullptr);s.toggleRest(6);
   {
@@ -1619,8 +1620,8 @@ TEST_CASE_FIXTURE(HistoryFixture,"Pattern Groove undoes and redoes accents, new 
     REQUIRE(s.apply(ph.rows,16));
   }
   const auto after=ph;
-  CHECK(ph.rows[0].timing==-1);CHECK(ph.rows[2].volume==50);
-  CHECK(ph.rows[2].dynamics.micros==(s.groove.swing() ? 0:10000));
+  CHECK(ph.rows[0].timing==-1);CHECK(ph.rows[2].volume==(s.humanActive() ? 48:50));
+  CHECK(ph.rows[2].dynamics.micros==(s.humanActive() ? -1062:s.groove.swing() ? 0:10000));
   CHECK(ph.rows[2].swing==(s.groove.swing() ? 159:0));CHECK(evolveFill::blank(ph.rows[6]));
   REQUIRE(editHistoryUndo());CHECK_FALSE(editHistoryCanUndo());
   CHECK(!std::memcmp(original.rows,ph.rows,sizeof(ph.rows)));

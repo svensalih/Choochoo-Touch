@@ -7555,3 +7555,43 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern Swing plays both divisions live and saves o
     CHECK(row.timing==0);CHECK(row.dynamics.micros==0);
   }
 }
+
+TEST_CASE_FIXTURE(EvolveRig,"Pattern Human varies individual attacks over live swing and roundtrips the same draft") {
+  using namespace touch;
+  auto& ph=p.phrases[0];p.instruments[0].chip.sample.frameCount=32;
+  Batch b;b.op=BatchOp::suggest;b.range(0,15);
+  auto& edit=b.suggestion;
+  edit.begin(p,ph,b.mask,0,0,true);edit.style=edit.Euclidean;edit.hits=8;
+  edit.accent.scan(p,0,0,0,0);edit.accent.mode=PatternAccent::Beat;
+  edit.groove.scan(p,ph,0);edit.groove.status=edit.clockStatus(p,nullptr);
+  edit.groove.mode=PatternGroove::Swing8;
+  edit.rebuild();begin();ticks(96);
+  auto play=[&]() {
+    edit.checkTails();
+    RhythmPreview draft(p,0,0,b,false);
+    REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,draft.phrase,draft.groove));
+    ticks(96,117);
+    return evolveOnsets(ticks(96,117));
+  };
+  const auto base=play();REQUIRE(base.size()==8);
+  edit.human.open(true);
+  const auto take=play();REQUIRE(take.size()==8);
+  for(int i=0;i<8;++i) {
+    const double frames=i%2 ? edit.human.micros(2*i)*.008:0.;
+    CHECK(std::abs((take[i]-base[i])-frames)<=2);
+  }
+  edit.human.bypass=true;CHECK(play()==base);
+  edit.hearDraft();CHECK(play()==take);
+  REQUIRE(edit.apply(ph.rows,16));
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));ticks(96);CHECK(evolveOnsets(ticks(96))==take);
+  const char* file="build/tests/pattern50.cct";
+  REQUIRE(projectSave(&p,file)==0);
+  EvolveRig loaded;
+  REQUIRE(projectLoad(&loaded.p,file)==0);std::remove(file);
+  for(int i=0;i<16;i+=2) {
+    const auto& row=loaded.p.phrases[0].rows[i];
+    CHECK(row.volume==ph.rows[i].volume);CHECK(row.swing==(i%4 ? 159:0));
+    CHECK(row.dynamics.micros==(i%4 ? edit.human.micros(i):0));
+    CHECK(row.dynamics.wideTiming==bool(i%4));
+  }
+}

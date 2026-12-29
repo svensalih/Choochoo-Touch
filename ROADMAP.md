@@ -1,13 +1,19 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 49 · Separat testbygge
+Android · 0.3.0 Preview 50 · Separat testbygge
+
+## Preview 50 · Human i Autofill
+
+- [Spelguide](docs/AMBR_AUTOFILL.md#pattern-50) · [Testlista](docs/AMBR-Preview-50-Testlista.html) · [Teknik](ARCHITECTURE.md#pattern-50) · [Tester](TESTING.md#pattern-50) · [APK](BUILD.md#pattern-50)
+- Human kan provas direkt i Groove på nya slag. Ett Amount styr variation av tid och nivå. Urvalet påverkar aldrig egna noter. Efter Apply är resultatet vanliga redigerbara steg.
+- Nästa beslut efter lyssning på telefon gäller om variationen känns lagom och om Groove och Human går att skilja åt. Testa särskilt prov 01–04, sedan kombinationen med Swing. Bedöm Follow separat efter återkoppling.
 
 ## Förstudie inför Preview 50 · Human i Autofill
 
 - [Studie och källor](docs/AMBR_AUTOFILL_HUMAN.md) · [Lyssna med egna ljud](tools/ambr_groove/human/try.html) · [Mätningar](TESTING.md#human-50)
-- **Förslag i väntan på beslut.** Låt Groove variera timing och nivå på nya slag före Apply med ett reglage, Soft only, Shuffle och jämförelse. Samma slag ska återkomma likadant varje varv. Behåll Humanize för manuell redigering av valfria rader.
-- **Före integration.** Lyssna på en egen hi-hat mot en kick vid 80 BPM. Jämför samma fyra slag i Humanize och Human. Skydda ärvd nivå och kontrollera den faktiska tiden för varje anslag även över en taktgräns. Bevara ett gemensamt ångersteg för Autofill. Följ upp Follow separat.
-- Appen är fortfarande Preview 49. Telefonproven för Groove och Swing återstår.
+- **Förslag som låg till grund för Preview 50.** Låt Groove variera timing och nivå på nya slag före Apply med ett reglage, Soft only, Shuffle och jämförelse. Samma slag ska återkomma likadant varje varv. Behåll Humanize för manuell redigering av valfria rader.
+- **Kontrollpunkter från förstudien.** Lyssna på en egen hi-hat mot en kick vid 80 BPM. Jämför samma fyra slag i Humanize och Human. Skydda ärvd nivå och kontrollera den faktiska tiden för varje anslag även över en taktgräns. Bevara ett gemensamt ångersteg för Autofill. Utvärdera Follow separat.
+- Förstudien utgick från Preview 49. Telefonproven för Groove och Swing återstår.
 
 ## Preview 49 · Swing i Autofill
 

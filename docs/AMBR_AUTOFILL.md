@@ -1,3 +1,38 @@
+<a id="pattern-50"></a>
+
+# Preview 50 · Human i Autofill
+
+**Låt kicken ligga still och variera de nya hi-hatslagen.** Human lägger till små individuella skillnader i tid och anslagsstyrka medan du provar rytmer. Samma förslag återkommer varje varv. Efter Apply kan du redigera varje not i Phrase.
+
+1. Använd en fras med 16 steg, Cycle av och 80 BPM. Låt en kick på T1 markera 01, 05, 09 och 13. På T2 lägger du en kort hi-hat på 01 med Volume 100. Använd olika fraser på spåren. Tryck Play.
+2. Dra över radnumren i Phrase på T2 och välj **All → Autofill → Pattern → Euclidean**. Sätt Hits till 8, Grid till 1/16 och Shift till 0. Du kan också välja en namngiven figur i Pattern.
+3. Välj **Accent → Beat** med Amount 50 %. Gå tillbaka med rubriken upptill. Öppna **Groove → Human** på raden med Original. Human är av tills du öppnar det. Vid första trycket får du Take 1 med Amount 50 %.
+4. **Soft only** väljer de nya slag som Accent har sänkt. I exemplet är det 03, 07, 11 och 15. Om det saknas svaga slag vid första trycket väljs **All new**. Din egen 01 är alltid skyddad. Tryck på ett nytt slag för att växla mellan paus X och ton.
+5. Dra **Amount** eller tryck, skriv procent och välj Set. Vid 0 % är Human av. Prova 100 % om variationen känns för liten. **Shuffle** ger ett nytt förslag. **Previous** går ett förslag bakåt med aktuellt Amount och urval. Det fungerar även flera gånger.
+6. **Apply** för in allt i Phrase. **Menu → Undo** ångrar hela ändringen inklusive nya toner. **Cancel** lämnar originalet orört.
+
+| Amount | Största tidsändring | Största nivåändring |
+| --- | ---: | ---: |
+| 0 % | 0 ms | 0 % |
+| 25 % | ±3 ms | ±4 % |
+| 50 % | ±6 ms | ±8 % |
+| 100 % | ±12 ms | ±16 % |
+
+Små avvikelser är vanligare än stora. På 50 % kommer 03 i första förslaget ungefär 1,1 ms tidigt och 07 cirka 4,3 ms sent. Nivåerna i exemplet på 03, 07, 11 och 15 blir 48, 48, 47 och 49. En svag not förblir svagare än en stark. Redan låga nivåer kan avrundas till samma värde.
+
+## Lyssna och jämför
+
+- **Human A/B** stänger tillfälligt av Human. Betoning och vald Groove är kvar. **Hear Human** återgår till förslaget.
+- **Original** spelar frasen före Autofill. **Hear new** tar tillbaka hela förslaget. Apply är dolt under jämförelsen.
+- Tryck på rubriken **< Groove** för att gå tillbaka med inställningarna kvar. **Groove A/B** tar bort både ny timing och Human under jämförelsen. **Hear all** tar tillbaka dem. Swing som redan finns på spåret eller projektet ligger kvar.
+- I Human visas endast det tillägg i ms som kommer från Human. I Groove visas summan av de nya förskjutningarna. Med Swing 1/8 på 50 % blir 03 i exemplet cirka +61,4 ms. I Accent ser du de nya nivåerna. En stjärna framför stegnumret betyder din egen not.
+
+**No soft hits** betyder att det valda mönstret saknar svaga mål. Välj All new, ändra Accent eller dra Amount till 0 %. Vid **Hits cross** behöver avståndet mellan slagen öka. Sänk Amount eller justera Groove. **Inherited level kept** betyder att ett senare slag ärver sin nivå. Human skyddar nivån som skickas vidare.
+
+**Humanize** finns kvar när du vill markera redan skrivna noter och styra timing, nivå och längd var för sig. För rörelse över flera upprepningar finns Drift och Evolve.
+
+[Avprickningsbar testlista](AMBR-Preview-50-Testlista.html) · [Begränsningar](../KNOWN_ISSUES.md#pattern-50) · [Förstudie](AMBR_AUTOFILL_HUMAN.md)
+
 <a id="pattern-49"></a>
 
 # Preview 49 · Låt hi-haten svänga

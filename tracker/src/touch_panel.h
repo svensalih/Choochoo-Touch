@@ -161,7 +161,7 @@ bool volumeContact(Contact event,int64_t finger,int x,int y,int width,int height
 bool directContact(Contact event,int64_t finger,int x,int y,int width,int height,unsigned now);
 void directCancel();
 void directTick(unsigned now);
-enum class SuggestView { local, pick, linked, pattern, euclidean, accent, groove };
+enum class SuggestView { local, pick, linked, pattern, euclidean, accent, groove, human };
 enum class PatternPad { none, hits, shift, amount };
 inline PatternPad patternPad=PatternPad::none;
 inline SuggestView suggestView=SuggestView::local;
@@ -394,7 +394,8 @@ struct Surface {
       if (patternPad==PatternPad::amount) return r>=4 && r<=7 ? 3:r>=9 && r<=12 ? 4:1;
       if (patternPad!=PatternPad::none) return (r>=4 && r<=7) || (r>=9 && r<=12) ? 4:1;
       if (r==3 && (suggestView==SuggestView::pattern || suggestView==SuggestView::euclidean)) return 3;
-      if (suggestView==SuggestView::groove && (r==4 || r==5 || r==8)) return r==5 ? 2:3;
+      if (suggestView==SuggestView::human && (r==4 || r==8)) return 2;
+      if (suggestView==SuggestView::groove && (r==4 || r==5 || r==7 || r==8)) return r==5 ? 2:3;
       if (suggestView==SuggestView::accent && (r==4 || r==5)) return 3;
       if (suggestView==SuggestView::pattern && (r==4 || r==5)) return 2;
       if (suggestView==SuggestView::euclidean && r==6) return 3;

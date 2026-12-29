@@ -313,6 +313,10 @@ static RhythmControl rhythmControl(int r) {
   if (suggestMenu) {
     if (patternPad!=PatternPad::none) return {};
     auto& s=batch.suggestion;
+    if (suggestView==SuggestView::human) {
+      if (r==6) return {&s.human.amount,0,100};
+      return {};
+    }
     if (suggestView==SuggestView::groove) {
       if (r==6 && s.groove.mode!=PatternGroove::Straight) return {&s.groove.control(),0,100};
       return {};
@@ -1153,7 +1157,8 @@ static void batchTap(int r,int c) {
   if (suggestMenu && r==13) {
     if (suggestView==SuggestView::pick || originalBatch() || batch.suggestion.comparing()) return;
     if (refreshPatternClock() || batch.suggestion.blocked()) {
-      suggestView=SuggestView::groove;
+      const auto& s=batch.suggestion;
+      suggestView=s.humanActive() && !s.grooveMissing() ? SuggestView::human:SuggestView::groove;
       return;
     }
     if (!sameSuggestionSource()) {

@@ -369,16 +369,8 @@ struct Batch {
   bool bypass=false,bypassOnly=false;
   InstrumentEQ eq{};
   uint32_t seed=1;
-  // Separate, reproducible draws by row and dimension. Changing timing must
-  // never reroll velocity, even if an earlier note has no OFF or is muted.
-  uint32_t draw(int row,int stream) const {
-    uint32_t x=seed+0x9e3779b9u*uint32_t(1+row*8+stream);
-    x=(x^(x>>16))*0x7feb352du;
-    x=(x^(x>>15))*0x846ca68bu;
-    return x^(x>>16);
-  }
   int between(int row,int stream,int low,int high) const {
-    return low+int((uint64_t(draw(row,stream))*unsigned(high-low+1))>>32);
+    return stepDraw(seed,row,stream,low,high);
   }
   bool rhythm() const {
     return op==BatchOp::suggest || op==BatchOp::timing || op==BatchOp::humanize || op==BatchOp::evolve || op==BatchOp::swing || op==BatchOp::drift;

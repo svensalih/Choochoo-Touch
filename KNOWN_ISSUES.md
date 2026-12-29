@@ -1,3 +1,12 @@
+<a id="pattern-50"></a>
+
+## Preview 50 · Human i Autofill
+
+- Använd Pattern eller Euclidean med 16 steg, Cycle av eller 16, en kompatibel engångssampling eller ett chop och sex ticks per steg. Förhandslyssning kräver en befintlig fras. Vissa Tables, tempoeffekter, Loop eller Stretch kan blockera funktionen. Amount 0 % tar bort Human ur förslaget.
+- Den visade gränsen gäller per slag. Vid svag Accent, små värden och ärvda nivåer kan variationen i styrka bli liten eller utebli. En tidig första not kan tidigast höras vid Play. Lyssna även över nästa taktstreck.
+- Tidskontrollen gäller den aktuella spårklockan och den kända övergången. Framtida tempoändringar, andra användningar av en delad fras, dynamiska effekter eller andra spårinställningar kan ändra utfallet. Tail risk är en uppskattning av om ett längre ljud kapas. Välj Make unique i Chain om bara en förekomst ska ändras.
+- Human är en statisk redigering. Förslagsnumret finns under redigeringen. Projektet sparar de färdiga noterna, nivåerna och tiderna. Separata testbyggen har olika signaturer. Installation, ljudkvalitet och pekkomfort på fysisk Androidtelefon återstår. [Telefonprov](docs/AMBR-Preview-50-Testlista.html)
+
 <a id="pattern-49"></a>
 
 ## Preview 49 · Swing i Autofill

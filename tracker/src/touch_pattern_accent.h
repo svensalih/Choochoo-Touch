@@ -123,6 +123,22 @@ struct PatternAccent {
         if (playbackResolvePhraseAt(&p,s,t,b)==id && unsafe(t,s,b)) { protectEnd=true;return; }
     }
   }
+  // Human varies strong and Flat hits too. Protect the last new level
+  // feeding an inherited note independently of the selected accent mode.
+  uint16_t protectedLevels(uint16_t added) const {
+    if (variableEnd && protectEnd) return added;
+    uint16_t keep=0;
+    bool protect=protectEnd;
+    for (int i=15;i>=0;--i) {
+      const unsigned bit=1u<<i;
+      if (added&bit) {
+        if (protect) keep|=bit;
+        protect=false;
+      } else if (inherits&bit) protect=true;
+      else if (reset&bit) protect=false;
+    }
+    return keep;
+  }
   Result render(uint16_t target,int shift,uint16_t added,int base) const {
     Result out{0,0,base};
     if (mode==Flat || bypass || !added || amount<=0) return out;
@@ -130,18 +146,9 @@ struct PatternAccent {
     if (!loud || loud==added) return out;
     const int low=lower(base,amount);
     if (low==base) return out;
-    bool protect=protectEnd;
-    for (int i=15;i>=0;--i) {
-      const unsigned bit=1u<<i;
-      if (added&bit) {
-        if (!(loud&bit)) {
-          if (protect || (variableEnd && protectEnd)) out.kept|=bit;
-          else out.soft|=bit;
-        }
-        protect=false;
-      } else if (inherits&bit) protect=true;
-      else if (reset&bit) protect=false;
-    }
+    const uint16_t weak=added&~loud;
+    out.kept=protectedLevels(added)&weak;
+    out.soft=weak&~out.kept;
     if (out.soft) out.low=low;
     return out;
   }

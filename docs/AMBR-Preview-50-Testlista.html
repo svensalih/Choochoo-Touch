@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 50 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 50</span></header>
+<h1>Human i Autofill</h1>
+<p>Börja med <strong>01–04</strong>. Lyssna på om hi-haten får liv samtidigt som kicken håller pulsen. Kryssa för varje prov som fungerar.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Skriv gärna vilka inställningar du vill behålla.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp ZIP-filen och installera APK:n på en ARM64-telefon med Android 8 eller senare. Behåll Preview 49. Öppna <strong>AMBR 0.3.0-preview50</strong>, välj arbetsmapp och använd ett nytt projekt eller en kopia.</p>
+<p>Använd två olika fraser på samma rad i Song. Ställ in 16 steg, 80 BPM och Cycle av. Välj korta engångsljud utan Loop, Stretch eller Tables. Undvik annan timing och Evolve under provet.</p>
+<p>T1 får en kick på 01, 05, 09 och 13. Lägg bara en kort hi-hat med Volume 100 på <strong>01 på T2</strong>. Låt båda spåren loopa. Börja på låg volym.</p></details>
+<label><input type="checkbox"><span><b>01 · Hitta Human</b>I Phrase på T2 drar du över radnumren. Släpp och välj <strong>All → Autofill → Pattern → Euclidean</strong>. Sätt Hits till 8, Grid 1/16 och Shift 0. Välj <strong>Accent → Beat</strong> på 50 %. Gå tillbaka med rubriken. Tryck Play och öppna <strong>Groove → Human</strong>.<span>Soft only och Amount 50 % är valda. Texten visar 4 of 7 hits. Din egen 01 har en stjärna. 03, 07, 11 och 15 får små individuella förskjutningar.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Hör variationen</b>Lyssna minst två varv. Växla mellan <strong>Human A/B</strong> och <strong>Hear Human</strong>. Dra Amount till 100 % om skillnaden känns liten. Välj sedan Original och Hear new.<span>Human A/B behåller mönster och betoning. Original lämnar din enda hi-hat på T2. Kicken fortsätter hela tiden. Inga oväntade klick eller avbrott.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Dra eller skriv</b>Dra Amount till 0 %. Tryck sedan på Amount, skriv 50 och välj Set.<span>Vid noll hörs rytmen utan Human. Vid 50 % visar 03 cirka −1,1 ms och 07 cirka +4,3 ms i första förslaget. Minustecknet betyder tidigare.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Hitta ett förslag</b>Välj <strong>Shuffle</strong> två gånger. Lyssna ett par varv. Tryck sedan Previous två gånger.<span>De svaga slagen varierar individuellt. Samma förslag låter likadant varje varv. Du kommer tillbaka till första förslaget. 01 ligger kvar.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Byt vilka slag som påverkas</b>Välj All new. Titta på 05, 09 och 13. Gå tillbaka till Soft only. Tryck på +07 för att reservera en paus. Tryck igen för att få tillbaka slaget.<span>All new påverkar även nya starka slag. 01 är skyddad. Vid X07 hörs inget slag där. Övriga slag behåller sina förskjutningar.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Kombinera med Swing</b>Gå till Groove via rubriken. Välj <strong>Swing 1/8</strong> på 50 %. Öppna Human igen. Jämför Human A/B och Hear Human. Gå tillbaka till Groove och prova Groove A/B och Hear all.<span>Human A/B behåller Swing. Groove A/B stänger tillfälligt av båda. Vid 80 BPM och första förslaget ser du cirka +61,4 ms på 03 i Groove.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Skydda urvalet</b>Med Soft only i Human går du tillbaka till Groove, sedan Accent och väljer Flat. Tryck Check Human. Välj All new och därefter Cancel.<span>Med Flat saknas svaga slag. No soft hits visas och Apply är spärrat tills du själv väljer fler mål eller sänker Amount till noll. Efter Cancel är bara 01 kvar på T2.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Spara och ångra</b>Gör om prov 01. Välj +07 så att det står X07. Tryck <strong>Apply +6</strong>. Öppna Menu → Undo och sedan Redo.<span>Sju hi-hats inklusive 01. 07 är tomt. Ett Undo tar bort alla sex nya slag. Redo återställer noter, timing och nivåer.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Öppna igen</b>Spara projektkopian. Öppna den på nytt och lyssna. Kontrollera 03 i Phrase och dess timing i Step Editor. Om du använder chops, upprepa gärna med ett kort chop.<span>Steg 03 har nivå 48 och ligger cirka 1,1 ms tidigt. 07 är fortfarande tomt. Chops ska behålla sina nummer. Anteckna hur det låter och om du vill använda Human igen.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain före redigering om du vill ändra bara en av dem.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview50.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

@@ -4477,3 +4477,181 @@ TEST_CASE_FIXTURE(PatternEditor,"Pattern Swing guide keeps the player's first ha
 }
 }
 }
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human adds the study take only to soft new hits and commits the audition") {
+  writeNote(ph.rows[0],48,0);ph.rows[0].volume=100;
+  const auto original=ph;
+  pattern();batchTap(3,1);batchTap(4,1);batchTap(0,0);
+  batchTap(3,2);batchTap(8,1);
+  REQUIRE(std::string(batchText(7,2))=="Human >");
+  auto base=hear();
+  batchTap(7,2);
+  auto& s=batch.suggestion;
+  REQUIRE(suggestView==SuggestView::human);CHECK(suggestionFocus(4,1));
+  CHECK(s.humanHits()==StepMask(0x4444));
+  CHECK(std::string(batchText(5,0))=="+/-6 ms  +/-8%");
+  CHECK(std::string(batchText(9,2))=="+03 -1.1");
+  CHECK(s.groove.softOnly==false);
+  auto first=hear();
+  int micros[]={0,-1062,0,4275,0,-4281,0,-1833};
+  int level[]={100,48,100,48,100,47,100,49};
+  for(int i=0;i<16;++i) {
+    const auto& row=first.phrase.rows[i];
+    if(i%2){CHECK(evolveFill::blank(row));continue;}
+    CHECK(row.volume==level[i/2]);CHECK(row.dynamics.micros==micros[i/2]);
+    CHECK(row.swing==(i%4 ? 159:0));CHECK(row.timing==0);
+  }
+  CHECK(!memcmp(&first.phrase.rows[0],&original.rows[0],sizeof(PhraseRow)));
+  batchTap(7,1);CHECK(suggestionFocus(7,1));
+  CHECK(!memcmp(base.phrase.rows,hear().phrase.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==0);
+  batchTap(7,0);CHECK(suggestionFocus(7,0));
+  CHECK(!memcmp(original.rows,hear().phrase.rows,sizeof(ph.rows)));
+  batchTap(7,0);batchTap(8,1);
+  CHECK(memcmp(first.phrase.rows,hear().phrase.rows,sizeof(ph.rows))!=0);
+  batchTap(8,0);
+  CHECK(!memcmp(first.phrase.rows,hear().phrase.rows,sizeof(ph.rows)));
+  batchTap(0,0);CHECK(suggestView==SuggestView::groove);
+  CHECK(std::string(batchText(9,2))=="+03 +61.4");
+  batchTap(7,1);
+  auto straight=hear();
+  CHECK(straight.phrase.rows[2].volume==50);CHECK(straight.phrase.rows[2].swing==0);
+  CHECK(straight.phrase.rows[2].dynamics.micros==0);
+  batchTap(7,1);batchTap(8,0);CHECK(std::string(batchText(9,2))=="+03 48");
+  CHECK(!memcmp(first.phrase.rows,hear().phrase.rows,sizeof(ph.rows)));
+  CHECK(!memcmp(original.rows,ph.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==1);CHECK_FALSE(batchOpen);
+  CHECK(!memcmp(first.phrase.rows,ph.rows,sizeof(ph.rows)));
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human touch, amount input and drag preserve the take and cancel cleanly") {
+  openBatch(int(BatchOp::fill));batchTap(11,1);batchTap(4,0);batchTap(3,2);
+  auto& s=batch.suggestion;
+  CHECK(s.human.amount==0);
+  for (int w:{320,360,540}) {
+    Surface panel{w,800,Page::batch};
+    CHECK(panel.columnsAt(7)==3);
+    const auto cell=panel.bounds(7,2);
+    CHECK(panel.hit((cell.left+cell.right)/2,(cell.top+cell.bottom)/2)==100+8*7+2);
+  }
+  batchTap(7,2);
+  CHECK(suggestionFocus(4,0));CHECK(s.humanHits()==s.added());
+  auto first=hear();
+  for(int w:{320,360,540}) {
+    Surface panel{w,800,Page::batch};
+    for(bool keyboard:{false,true}) {
+      if (keyboard) batchTap(6,0);
+      for(int r=0;r<15;r++) for(int c=0;c<panel.columnsAt(r);++c) {
+        const auto b=panel.bounds(r,c);
+        CHECK(b.right-b.left>=48);CHECK(b.bottom-b.top>=48);
+        CHECK(panel.hit((b.left+b.right)/2,(b.top+b.bottom)/2)==100+8*r+c);
+        CHECK(batchText(r,c)!=nullptr);suggestionFocus(r,c);
+      }
+      if (keyboard) {batchTap(13,0);CHECK(commits==0);batchTap(0,0);}
+    }
+    bool drag=false;
+    CHECK_FALSE(adjustSuggestion(6,w/2,w/2+1,w,true,drag));
+    CHECK(adjustSuggestion(6,w/2,w-18,w,false,drag));
+    CHECK(s.human.amount==100);CHECK(hear().phrase.rows[2].dynamics.micros==-2124);
+    CHECK(adjustSuggestion(6,w/2,18,w,true,drag));
+    CHECK(s.human.amount==0);CHECK(hear().phrase.rows[2].dynamics.micros==0);
+  }
+  batchTap(0,0);batchTap(7,2);CHECK(s.human.amount==0);
+  batchTap(6,0);batchTap(5,1);batchTap(7,1);batchTap(7,2); // 50
+  CHECK(!memcmp(first.phrase.rows,hear().phrase.rows,sizeof(ph.rows)));
+  batchTap(14,2);CHECK(commits==0);CHECK(evolveFill::blank(ph.rows[2]));
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human keeps independent scopes, rests and lost soft targets") {
+  softLate();batchTap(7,2);auto& s=batch.suggestion;
+  CHECK(hear().phrase.rows[2].dynamics.micros==8938);
+  batchTap(4,0);CHECK(s.groove.softOnly);CHECK_FALSE(s.human.softOnly);
+  auto all=hear();
+  CHECK(all.phrase.rows[4].dynamics.micros==s.human.micros(4));
+  batchTap(10,2);auto rest=hear();CHECK(evolveFill::blank(rest.phrase.rows[6]));
+  for(int i=0;i<16;++i) if(i!=6)
+    CHECK(!memcmp(&rest.phrase.rows[i],&all.phrase.rows[i],sizeof(PhraseRow)));
+  batchTap(4,1);batchTap(0,0);batchTap(4,0);batchTap(8,0);batchTap(4,0);
+  CHECK(s.humanMissing());CHECK(s.blocked());
+  CHECK(hear().phrase.rows[2].dynamics.micros==0);
+  CHECK(std::string(batchText(13,0))=="Check Human >");
+  batchTap(13,0);CHECK(commits==0);CHECK(suggestView==SuggestView::human);
+  CHECK(std::string(batchText(3,0))=="No soft hits");
+  batchTap(4,0);CHECK_FALSE(s.blocked());
+  batchTap(13,0);CHECK(commits==1);
+  CHECK(ph.rows[2].dynamics.micros==-1062);CHECK(evolveFill::blank(ph.rows[6]));
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human guards Flat inheritance even after X moves the last addition") {
+  p.chains[0].rows[1].phrase=1;phraseClear(&p.phrases[1]);
+  auto& next=p.phrases[1].rows[0];writeNote(next,48,0);next.volume=EMPTY_VALUE_16;
+  pattern();batchTap(3,2);batchTap(7,2);
+  auto& s=batch.suggestion;
+  CHECK(s.changes().keep==StepMask(0x4000));
+  CHECK(hear().phrase.rows[14].volume==100);
+  batchTap(12,2);CHECK(s.changes().keep==StepMask(0x1000));
+  for(int n=0;n<32;++n) {
+    batchTap(8,1);
+    auto h=hear();
+    CHECK(h.phrase.rows[12].volume==100);
+    CHECK(h.phrase.rows[12].dynamics.micros==s.human.micros(12));
+  }
+  next.volume=80;batchTap(13,0);CHECK(commits==0);CHECK_FALSE(batchOpen);
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human refuses crossed hits over a loop or into the next phrase") {
+  int dest=0;
+  SUBCASE("loop") {}
+  SUBCASE("next chain slot") { dest=1;p.chains[0].rows[1].phrase=1;phraseClear(&p.phrases[1]); }
+  auto& down=p.phrases[dest].rows[0];writeNote(down,48,0);down.volume=100;
+  down.dynamics.micros=-182000;down.dynamics.wideTiming=1;
+  pattern(16);batchTap(3,2);batchTap(7,2);
+  auto& s=batch.suggestion;
+  rhythmControl(6).set(100);
+  for(int i=0;i<256 && !s.blocked();++i) batchTap(8,1);
+  REQUIRE(s.groove.collision);CHECK(s.tailFrom==16);CHECK(s.tailTo==1);
+  CHECK(hear().phrase.rows[15].dynamics.micros==0);
+  batchTap(13,0);CHECK(commits==0);CHECK(batchOpen);
+  rhythmControl(6).set(25);CHECK_FALSE(s.blocked());
+  batchTap(13,0);CHECK(commits==1);
+  CHECK(ph.rows[15].dynamics.micros>0);CHECK(ph.rows[15].dynamics.micros<=3000);
+}
+
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human alone monitors clock changes and leaves track swing inherited") {
+  p.grooveSettings.track[0]=158;pattern();batchTap(3,2);batchTap(7,2);
+  auto& s=batch.suggestion;
+  CHECK(s.needsClock());CHECK_FALSE(s.groove.active());
+  auto first=hear();CHECK(first.phrase.rows[2].swing==0);
+  p.grooves[0].speed[0]=5;CHECK(refreshPatternClock());CHECK(s.blocked());
+  auto dry=hear();CHECK(dry.phrase.rows[2].dynamics.micros==0);CHECK(dry.phrase.rows[2].volume==100);
+  batchTap(13,0);CHECK(commits==0);
+  p.grooves[0].speed[0]=6;CHECK(refreshPatternClock());CHECK_FALSE(s.blocked());
+  CHECK(!memcmp(first.phrase.rows,hear().phrase.rows,sizeof(ph.rows)));
+  batchTap(13,0);CHECK(commits==1);CHECK(p.grooveSettings.track[0]==158);
+}
+}
+}
+
+namespace touch::rhythm_test {
+namespace {
+TEST_CASE_FIXTURE(PatternEditor,"Pattern Human on chop 128 respects a partial range and a missing swing target") {
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  REQUIRE(writeChop(ph.rows[0],127,0,p.pitchTable.length));
+  ph.rows[0].volume=73;ph.rows[0].timing=1;
+  batch.range(0,13);auto original=ph;
+  pattern();batchTap(9,2);batchTap(3,2);batchTap(8,2);batchTap(7,2);
+  CHECK(batch.suggestion.blocked());CHECK(std::string(batchText(3,0))=="Check Groove");
+  auto base=hear();
+  CHECK(base.phrase.rows[6].volume==73);CHECK(base.phrase.rows[6].dynamics.micros==0);
+  batchTap(13,0);CHECK(commits==0);CHECK(suggestView==SuggestView::groove);
+  batchTap(8,1);auto draft=hear();
+  for(int i:{0,2,14,15}) CHECK(!memcmp(&original.rows[i],&draft.phrase.rows[i],sizeof(PhraseRow)));
+  auto& r=draft.phrase.rows[6];
+  CHECK(r.fx[0].command==fxSLI);CHECK(r.fx[0].value==128);
+  CHECK(r.swing==159);CHECK(r.dynamics.micros==4275);
+  batchTap(13,0);CHECK(commits==1);CHECK(!memcmp(draft.phrase.rows,ph.rows,sizeof(ph.rows)));
+}
+}
+}

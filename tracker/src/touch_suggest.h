@@ -1,6 +1,7 @@
 #pragma once
 #include "touch_pattern_accent.h"
 #include "touch_pattern_groove.h"
+#include "touch_pattern_human.h"
 
 namespace touch {
 // Editor-side only. Generate placements once per gesture, always relative to
@@ -26,6 +27,7 @@ struct RhythmSuggestions {
   int shift=0,grid=16,hits=3;
   PatternAccent accent;
   PatternGroove groove;
+  PatternHuman human;
   // Flat A/B changes only the levels. Derive Soft only from the actual
   // protected accent pattern before the temporary comparison.
   StepMask softHits() const {
@@ -49,11 +51,50 @@ struct RhythmSuggestions {
     if (groove.inherited!=PatternGroove::NoSwing) return {};
     return PatternGroove::affected(groove.mode,candidates());
   }
-  bool blocked() const {
-    return fixed && groove.active() && added() && (groove.collision || !timed());
+  bool humanActive() const {
+    return fixed && human.amount>0 && !human.bypass && !groove.bypass;
   }
-  bool comparing() const { return compare || accent.bypass || groove.bypass; }
-  void hearDraft() { compare=accent.bypass=groove.bypass=false; }
+  bool needsClock() const { return groove.active() || humanActive(); }
+  StepMask humanHits() const {
+    if (!humanActive() || groove.status!=PatternGroove::Ready) return {};
+    return human.softOnly ? softHits():added();
+  }
+  bool grooveMissing() const { return fixed && groove.active() && added() && !timed(); }
+  bool humanMissing() const { return humanActive() && added() && !humanHits(); }
+  bool blocked() const {
+    return grooveMissing() || humanMissing() ||
+        (added() && needsClock() && groove.collision);
+  }
+  bool comparing() const { return compare || accent.bypass || groove.bypass || human.bypass; }
+  void hearDraft() { compare=accent.bypass=groove.bypass=human.bypass=false; }
+
+  // Use identical offsets for the guard, preview grid and committed pattern.
+  // Swing itself stays tempo-relative in row.swing.
+  struct Changes {
+    StepMask groove,human,keep;
+    PatternAccent::Result mix;
+  };
+  Changes changes() const {
+    Changes out{timed(),{},{},levels()};
+    if (!groove.active() || out.groove) out.human=humanHits();
+    if (out.human) out.keep=StepMask(accent.protectedLevels(added().bits[0]));
+    return out;
+  }
+  int hitLevel(int i,const Changes& edit) const {
+    const int base=sounds[sound].level;
+    const int level=edit.mix.level(i,base);
+    if (!edit.human.has(i) || edit.keep.has(i)) return level;
+    return human.level(i,level,base,edit.mix.soft ? edit.mix.low:base);
+  }
+  int newOffset(int i,const Changes& edit,bool includeSwing=true) const {
+    const bool shift=edit.groove.has(i) && (includeSwing || !groove.swing());
+    return (shift ? groove.micros():0)+(edit.human.has(i) ? human.micros(i):0);
+  }
+  Changes audibleChanges() const {
+    auto edit=changes();
+    if (groove.collision) edit.groove=edit.human={};
+    return edit;
+  }
   PatternAccent::Result levels() const {
     if (!fixed || !soundCount) return {};
     return accent.render(target(style).bits[0],shift,added().bits[0],sounds[sound].level);
@@ -162,9 +203,9 @@ struct RhythmSuggestions {
     tailRisk=groove.collision=false;
     const auto add=added();
     if (!add) return;
-    const auto moved=timed();
+    const auto edit=changes();
     auto offset=[&](int i) {
-      return !fixed ? 0.f:groove.baseUs[i]+(moved.has(i) ? groove.micros():0);
+      return !fixed ? 0.f:groove.baseUs[i]+newOffset(i,edit);
     };
     for (int i=0;i<limit;++i) {
       const bool proposed=add.has(i);
@@ -181,7 +222,7 @@ struct RhythmSuggestions {
         const int steps=outside ? limit-i+to:j-i;
         const float delta=(outside ? groove.nextUs:offset(to))-offset(i);
         const float gap=steps+(groove.stepUs>0 ? delta/groove.stepUs:0);
-        const bool conflict=gap<=0 && (moved.has(i) || (!outside && moved.has(to)));
+        const bool conflict=gap<=0 && (newOffset(i,edit) || (!outside && newOffset(to,edit)));
         if (conflict || (!tailRisk && gap<length)) {
           tailFrom=i+1;tailTo=to+1;tailRisk=true;
           if (conflict) { groove.collision=true;return; }
@@ -344,18 +385,15 @@ struct RhythmSuggestions {
       if (add.has(i) && (!freeAt(i) || !evolveFill::blank(rows[i]) ||
           (relative() && !reference.allows(i,style==With)))) return false;
     const auto& hit=sounds[sound];
-    const auto mix=levels();
-    const auto shifted=groove.collision ? StepMask{}:timed();
+    const auto edit=audibleChanges();
     for (int i=start;i<end;i++) if (add.has(i)) {
       auto& row=rows[i];
-      row.note=hit.note;row.instrument=hit.instrument;row.setLevel(mix.level(i,hit.level));
+      row.note=hit.note;row.instrument=hit.instrument;row.setLevel(hitLevel(i,edit));
       if (hit.slice>=0) row.fx[0]={fxSLI,uint8_t(hit.slice)};
-      if (shifted.has(i)) {
-        if (groove.swing()) row.swing=groove.ratio();
-        else {
-          row.dynamics.micros=groove.micros();
-          row.dynamics.wideTiming=1;
-        }
+      if (edit.groove.has(i) && groove.swing()) row.swing=groove.ratio();
+      if (edit.groove.has(i) || edit.human.has(i)) {
+        row.dynamics.micros=newOffset(i,edit,false);
+        row.dynamics.wideTiming=row.dynamics.micros!=0;
       }
     }
     return true;
