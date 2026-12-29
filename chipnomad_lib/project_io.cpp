@@ -705,6 +705,7 @@ static int projectLoadGrooves(FILE* file, Project* p) {
 }
 
 static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasPitch, bool& hasWideTiming) {
+  bool hasBeatShift=false;
   int idx;
   bool hasDynamics=false,hasSourceGain=false;
 
@@ -820,14 +821,16 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
           hasSourceGain|=sourceGain!=0;
           n+=int(digits);
         }
-        bool wide=false;
+        unsigned wide=0;
         if (projectFileVersion>=33) {
-          if (detail[n++]!=',' || (detail[n]!='0' && detail[n]!='1')) return 1;
-          wide=detail[n++]=='1';
+          if (detail[n++]!=',' || detail[n]<'0' || detail[n]>(projectFileVersion>=46 ? '2':'1')) return 1;
+          wide=detail[n++]-'0';
           if (wide && !us) return 1;
-          hasWideTiming|=wide;
+          hasWideTiming|=wide!=0;
+          hasBeatShift|=wide==StepDynamics::beatTiming;
         }
-        const int limit=wide ? StepDynamics::maxMicros:30000;
+        const int limit=wide==StepDynamics::beatTiming ? StepDynamics::oneBeat :
+                        wide ? StepDynamics::maxMicros:30000;
         if ((detail[n] && (detail+n!=timing || !step.timing)) ||
             us< -limit || us>limit || input>PHRASE_VOLUME_MAX || gain>65535 ||
             bool(input)!=bool(gain) || rest>1) return 1;
@@ -851,7 +854,7 @@ static int projectLoadPhrases(FILE* file, Project* p, bool& hasStart, bool& hasP
     }
   }
 
-  return (projectFileVersion==25 && !hasDynamics) || (projectFileVersion==31 && !hasSourceGain);
+  return (projectFileVersion==46 && !hasBeatShift) || (projectFileVersion==25 && !hasDynamics) || (projectFileVersion==31 && !hasSourceGain);
 }
 
 static int projectLoadInstruments(FILE* file, Project* p) {
@@ -1135,7 +1138,9 @@ static int projectLoadInternal(FILE* file, Project* project) {
 
   // Detect version
   if (strlen(version) > 0) {
-    if (strcmp(version, " 45.0") == 0) {
+    if (strcmp(version, " 46.0") == 0) {
+      projectFileVersion = 46;
+    } else if (strcmp(version, " 45.0") == 0) {
       projectFileVersion = 45;
     } else if (strcmp(version, " 44.0") == 0) {
       projectFileVersion = 44;
@@ -1701,6 +1706,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
   if (projectFileVersion>=20) {
     bool found=false,hasTiming=false,hasActivity=false,hasFollow=false,hasFreeze=false,hasMemory=false;
     bool hasAccent=false,hasVelocityMode=false,hasPitchMode=false,hasRange=false,hasTransient=false,hasBeat=false;
+    const bool stepBeats=projectFileVersion>=46; // A validated hit can be the only extension.
     bool hasActivity38=false,hasFill=false,hasExisting=false,hasMutation=false,hasScale=false,hasRhythm=false;
     bool hasConnect=false;
     auto readUnsigned=[](const char*& s,uint32_t& out) {
@@ -2003,7 +2009,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       const char* head=valid ? line+15:"";
       uint32_t count=0;
       valid=valid && readUnsigned(head,count) && !*head && count<=2u*PROJECT_MAX_PHRASES*PHRASE_STEPS &&
-            (count || hasRange || hasActivity38 || hasFill);
+            (count || hasRange || hasActivity38 || hasFill || stepBeats);
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
         line=peekLine(file);
@@ -2039,7 +2045,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       // rebuilt on Android when a sample becomes available again.
       uint32_t count=0;
       const char* data=line && !strncmp(line,"## AMBR banks ",14) ? line+13:"";
-      bool valid=(hasTransient || hasBeat || hasActivity38 || hasFill) && readUnsigned(data,count) && !*data &&
+      bool valid=(hasTransient || hasBeat || hasActivity38 || hasFill || stepBeats) && readUnsigned(data,count) && !*data &&
                  count<=PROJECT_MAX_INSTRUMENTS && (hasTransient || !count);
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
@@ -2074,7 +2080,7 @@ static int projectLoadInternal(FILE* file, Project* project) {
       // Sparse per-phrase mappings keep the file independent of PCM length.
       uint32_t count=0;
       const char* data=line && !strncmp(line,"## AMBR grids ",14) ? line+13:"";
-      bool valid=(hasBeat || hasActivity38 || hasFill) && readUnsigned(data,count) && !*data && (hasBeat || !count) &&
+      bool valid=(hasBeat || hasActivity38 || hasFill || stepBeats) && readUnsigned(data,count) && !*data && (hasBeat || !count) &&
                  count<=PROJECT_MAX_PHRASES*PROJECT_MAX_INSTRUMENTS;
       if (valid) consumeLine(file);
       for (uint32_t j=0;valid && j<count;++j) {
@@ -2802,7 +2808,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     return row.dynamics.held;
   };
   unsigned cutCount=0;
-  bool beat=false,transient=false,saveBank[PROJECT_MAX_INSTRUMENTS]{};
+  bool beatShift=false,beat=false,transient=false,saveBank[PROJECT_MAX_INSTRUMENTS]{};
   for (const auto& ph:project->phrases) {
     if (ph.evolve.range.active() && ph.evolve.any()) {
       format=35;
@@ -2815,8 +2821,12 @@ static int projectSaveInternal(FILE* file, Project* project) {
         }
       }
     }
-    for (int i=0;i<ph.steps();++i)
+    for (int i=0;i<ph.steps();++i) {
+      const auto& row=ph.rows[i];
+      beatShift|=row.note<project->pitchTable.length && row.dynamics.micros &&
+                 row.dynamics.wideTiming==StepDynamics::beatTiming;
       cutCount+=savedCut(ph,i,false).valid()+savedCut(ph,i,true).valid();
+    }
   }
   if (cutCount) format=35;
   if (transient) format=36;
@@ -2836,6 +2846,7 @@ static int projectSaveInternal(FILE* file, Project* project) {
     if (e.filling() && e.fill.scaleRange && e.fill.scaleConnect && e.any()) { format=45; break; }
     if (e.accent() && e.any()) format=44;
   }
+  if (beatShift) format=46;
   fprintf(file, "# ChooChooTracker Module %d.0\n\n", format);
 
   fprintf(file, "- Title: %s\n", project->title);

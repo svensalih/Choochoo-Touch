@@ -1,3 +1,15 @@
+<a id="step-51"></a>
+
+## Preview 51 · Redigera flera slag i följd
+
+- Step Editor håller en privat kopia av aktuell Phrase. Byte av rad ändrar urvalet. Vid ett tryck på en annan not kontrolleras eventuell numerisk inmatning mot det gamla urvalet först. En ny not skapas i utkastet via samma rutin som i vanliga Phrase. Direktlyssning körs när transporten är stoppad. Vid Done fångar touchCommitSteps hela ändringen i samma historikpost. Transport, pekgester och rendering delar samma radgränser. På korta skärmar tar redigeringen tillfälligt över flikarnas plats så att minst tre steg finns kvar.
+- CCT 46 ger det befintliga tidsfältet en tredje tolkning. wideTiming 0 och 1 behåller mikrosekunder. Med värde 2 motsvarar 2 000 000 enheter ett beat på 24 ticks. Det ger exakta tvåpotensbråk till 1/128 och decimal inmatning utan att öka storleken på en rad. timingUs räknar om till mikrosekunder vid aktiv klocka. Beat-värden ligger inom ±1 Beat. CCT 46 kräver minst ett sådant värde och tillåter tomma tilläggslistor när Evolve saknas. Andra projekt använder fortsatt minsta nödvändiga format.
+- RSN och DSN nyttjar befintliga effektplatser. Den sista förekomsten styr vid dubbla kommandon. Samma nivå behåller tidigare byte. Nya heltalsprocent kodas med avrundning uppåt före motorns heltalsdivision. Om en enda målrad saknar plats blockeras hela den nya sändningen. Dubbelt tryck tar bort motsvarande kommando och återställer arvet från spåret. Ett nollvärde är en uttrycklig tyst sändning.
+- Uppspelning av en ändrad sändning använder motorns befintliga mjuka övergång för pågående anslag på samma rad. Övriga noter använder ordinarie start. Tidskö och urval tillåter de två sändningarna, inklusive kombinationen med en giltig Slice. Inga nya ljudbuffertar eller effektinstanser behövs.
+- Evolve behåller utkast och aktiv detalj efter Apply. Jämförelsen använder frasens senast bekräftade tillstånd. app.cpp prioriterar den bekräftade versionen framför nästa förhandslyssning så att Freeze och Memory har rätt utgångspunkt för Cancel. Print to Phrase och Save as Phrase skapar fortfarande separata fraser.
+
+[Tester](TESTING.md#step-51) · [Begränsningar](KNOWN_ISSUES.md#step-51)
+
 <a id="pattern-50"></a>
 
 ## Preview 50 · Human i Groove

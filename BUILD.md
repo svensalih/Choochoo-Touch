@@ -1,3 +1,30 @@
+<a id="step-51"></a>
+
+# AMBR 0.3.0 Preview 51 · Step Editor och Evolve
+
+Packa upp **AMBR-0.3.0-Preview-51.zip** och öppna APK-filen på en ARM64-telefon med Android 8 eller senare. Tillåt installation från filhanteraren om Android frågar. Välj arbetsmapp i AMBR och öppna en projektkopia. Välj **Save As** innan du sparar nya timingvärden i Beats. Preview 50 kan inte läsa CCT 46. Testpaketet `se.svensalih.choochootouch.touch030p51` installeras bredvid Preview 50 och har versionskod 136, mål-API 36 och en tillfällig testsignatur.
+
+Arbetsflödet **AMBR APK** använder artefaktnamnet **AMBR-0.3.0-preview51-arm64** vid ett bygge i GitHub Actions. Separata testbyggen får olika nycklar. Behåll samma APK per enhet och säkerhetskopiera egna projekt och samplingar före eventuell avinstallation.
+
+För nytt lokalt bygge, använd källkoden för Preview 51 och initiera `chipnomad_lib/external/clap`. Använd JDK 17, Android SDK 36, Build Tools 35.0.0, NDK 27.2.12479018 och SDL 2.32.10 enligt [.github/workflows/android.yml](.github/workflows/android.yml). Sätt ANDROID_HOME och använd följande kommandon från projektroten på Linux med en separat byggkatalog.
+
+```sh
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+export AMBR_BUILD_DIR="$(mktemp -d)"
+export TMPDIR="$AMBR_BUILD_DIR"
+make -C tracker -f Makefile.android android BUILD_BASE="$AMBR_BUILD_DIR" COMMON_CFLAGS="-std=c++17 -Wall -Os -g0 -DTEST"
+bash scripts/touch-apk.sh
+cp "$AMBR_BUILD_DIR/se.svensalih.choochootouch.touch030p51.apk" AMBR-0.3.0-Preview-51.apk
+zip -9 AMBR-0.3.0-Preview-51.zip AMBR-0.3.0-Preview-51.apk
+```
+
+Kontrollsummor för den lokala ZIP-filen och APK:n i den. Om du bygger själv får du andra kontrollsummor.
+
+- APK SHA-256 `c21f1f3794a45f8b005002f5ac0f07b8a83f341dfe5ca71c3cd98840b7be220d`
+- ZIP SHA-256 `377785aef0f5aacdd9f8739c6a160c55d9f5d591b83d298ffafaf392c304cfd4`
+
+[Telefonprov](docs/AMBR-Preview-51-Testlista.html) · [Verifiering](TESTING.md#step-51)
+
 <a id="pattern-50"></a>
 
 # AMBR 0.3.0 Preview 50 · Human i Autofill

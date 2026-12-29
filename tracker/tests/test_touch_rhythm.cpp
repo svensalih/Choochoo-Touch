@@ -1187,7 +1187,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens w
   CHECK_FALSE(canSaveEvolvedPhrase());
   batchTap(12,0);
   batchTap(13,0);
-  REQUIRE_FALSE(batchOpen); REQUIRE(commits==1);
+  REQUIRE(batchOpen); REQUIRE(evolveMenu); REQUIRE(commits==1);
   REQUIRE(ph.evolve.startMs==22);
   CHECK(ph.evolve.frozenTick==192);
   CHECK(ph.evolve.selected(0));
@@ -1208,7 +1208,7 @@ TEST_CASE_FIXTURE(Editor,"Evolve Sample Start saves chop 128 alone and reopens w
   CHECK_FALSE(canSaveEvolvedPhrase());
   CHECK(std::string(batchText(13,0))=="Apply off");
   batchTap(13,0);
-  CHECK_FALSE(batchOpen); CHECK(commits==2);
+  CHECK(batchOpen); CHECK(evolveMenu); CHECK(commits==2);
   CHECK_FALSE(ph.evolve.enabled());
 }
 
@@ -3145,7 +3145,10 @@ TEST_CASE_FIXTURE(Editor,"Print to Phrase captures an uncommitted draft without 
 namespace touch::rhythm_test {
 static StepEditor steps;
 static EvolveMarks evolveMarks;
-static int stepField,stepTop;
+static int stepField,stepTop,stepPreviews;
+static int soundForTap(const PhraseRow& row) { return tapInstrument(chipnomadState->project,row,0,-1); }
+static bool touchTapNote(PhraseRow& row,int inst) { return writeTapNote(row,chipnomadState->project,inst,48); }
+static void auditionNote(const PhraseRow&,int) { ++stepPreviews; }
 static constexpr int MESSAGE_TIME_ERROR=1;
 static void touchSelectStep(int row,int) { step=row; }
 static bool touchCommitSteps(int id,const Phrase& preview) {
@@ -3170,9 +3173,9 @@ TEST_CASE_FIXTURE(Editor,"Step Editor keeps exact sub-tick offsets and changes s
   REQUIRE(beginSteps(StepMask::single(2),false));
   REQUIRE(steps.fine);
   steps.ticks=true;
-  CHECK(std::string(stepCell(9,2))=="~-0.40 t");
-  steps.ticks=false;
-  stepTap(9,2);
+  CHECK(std::string(stepCell(stepFirstRail,2))=="~-0.40 t");
+  steps.choose(StepEditor::Milliseconds);
+  stepTap(stepFirstRail,2);
   stepTap(9,0);
   REQUIRE(tools==Dock::stepPad);
   PlaybackTrackState slow{};
@@ -3182,9 +3185,9 @@ TEST_CASE_FIXTURE(Editor,"Step Editor keeps exact sub-tick offsets and changes s
   CHECK(tools==Dock::stepEdit);
   CHECK(steps.ticks);
   CHECK(std::string(stepCell(1,0)).find("timing inactive")!=std::string::npos);
-  CHECK(std::string(stepCell(9,2)).find("stored")!=std::string::npos);
+  CHECK(std::string(stepCell(stepFirstRail,2)).find("stored")!=std::string::npos);
   CHECK_FALSE(steps.changed(p));
-  stepTap(10,2);
+  stepTap(stepFirstRail+1,2);
   stepTap(9,1);
   refreshStepClock(nullptr);
   REQUIRE(steps.fine);
@@ -3234,9 +3237,9 @@ TEST_CASE_FIXTURE(Editor,"Step Editor keypad, labels, switch row, Cancel, Done a
   tools=Dock::closed;
   REQUIRE(beginSteps(StepMask::single(8),false));
   CHECK(tools==Dock::stepEdit);
-  CHECK(stepTop==3);
-  CHECK(std::string(stepCell(9,2))=="+0 ticks");
-  CHECK(stepTap(9,2));
+  CHECK(stepTop==5);
+  CHECK(std::string(stepCell(stepFirstRail,2))=="+0 ticks");
+  CHECK(stepTap(stepFirstRail,2));
   REQUIRE(tools==Dock::stepPad);
   stepTap(12,0);
   stepTap(10,2);
@@ -3248,21 +3251,21 @@ TEST_CASE_FIXTURE(Editor,"Step Editor keypad, labels, switch row, Cancel, Done a
   CHECK(tools==Dock::stepEdit);
   CHECK(noteShift(8)==-62500);
   CHECK(stepTap(3,0));
-  CHECK(step==3);
+  CHECK(step==5);
   CHECK(noteShift(8)==-62500);
-  stepTap(10,2);
+  stepTap(stepFirstRail+1,2);
   stepTap(10,0);
   stepTap(9,2);
   stepTap(13,1);
-  CHECK(visibleStep(3).volume==43);
-  CHECK(p.phrases[0].rows[3].volume==80);
+  CHECK(visibleStep(5).volume==43);
+  CHECK(p.phrases[0].rows[5].volume==80);
   CHECK(stepTap(13,0));
   CHECK(commits==0);
   CHECK(noteShift(8)==0);
   tools=Dock::selection;
   REQUIRE(beginSteps(5,true));
   Surface layout{360,800,Page::phrase,Dock::stepEdit};
-  auto rail=layout.bounds(10,1);
+  auto rail=layout.bounds(stepFirstRail+1,1);
   for (auto event:{Contact::down,Contact::up}) REQUIRE(stepContact(event,1,rail.right-1,rail.top+3,360,800,100));
   CHECK(stepThumb(1)==255);
   CHECK(visibleStep(0).volume==127);
@@ -4653,5 +4656,118 @@ TEST_CASE_FIXTURE(PatternEditor,"Pattern Human on chop 128 respects a partial ra
   CHECK(r.swing==159);CHECK(r.dynamics.micros==4275);
   batchTap(13,0);CHECK(commits==1);CHECK(!memcmp(draft.phrase.rows,ph.rows,sizeof(ph.rows)));
 }
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(Editor,"Step Editor Beat keypad follows the old note and one Done commits all rows") {
+  auto& p=chipnomadState->project;
+  p.tickRate=32;
+  getInstrumentFunctions(InstrumentType::Sample).init(&p.instruments[0]);
+  auto& sample=p.instruments[0].chip.sample;
+  sample.frameCount=720; sample.channels=1; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(720,sizeof(int16_t)));
+  auto& rows=p.phrases[0].rows;
+  rows[0].instrument=rows[1].instrument=0;
+  rows[2].note=EMPTY_VALUE_8; rows[2].volume=EMPTY_VALUE_16;
+  stepTop=stepPreviews=0;
+  REQUIRE(beginSteps(1,false));
+  CHECK(std::string(stepCell(7,2))=="0 Beat");
+  stepTap(7,2);
+  REQUIRE(tools==Dock::stepPad);
+  CHECK(std::string(stepCell(8,0))=="1/8");
+  stepTap(8,0); stepTap(12,0);
+  stepTap(4,1);
+  REQUIRE(tools==Dock::stepEdit);
+  CHECK(step==1); CHECK(noteShift(0)==-93750); CHECK(stepPreviews==1);
+  stepTap(11,2); stepTap(10,2); stepTap(12,1);
+  stepTap(3,0);
+  CHECK(step==0);
+  CHECK(std::string(stepCell(7,2))=="-1/8 Beat");
+  CHECK(std::string(stepCell(1,0)).find("Earlier")!=std::string::npos);
+  CHECK(std::string(stepCell(12,2))=="Track");
+  stepTap(5,0);
+  CHECK(visibleStep(2).note==EMPTY_VALUE_8);
+  stepTap(5,1);
+  CHECK(step==2); CHECK(visibleStep(2).note==48); CHECK(visibleStep(2).volume==100);
+  CHECK(stepPreviews==2);
+  stepTap(12,2); stepTap(9,0); stepTap(12,1); stepTap(9,0);
+  stepTap(3,1);
+  CHECK(tools==Dock::stepPad); CHECK(step==2);
+  stepTap(12,3); stepTap(3,1);
+  CHECK(step==0);
+  CHECK(commits==0);
+  CHECK(rows[0].dynamics.micros==0);
+  CHECK(rows[2].note==EMPTY_VALUE_8);
+  stepTap(13,2);
+  CHECK(commits==1); CHECK(rows[2].note==48);
+  CHECK(rows[1].fx[0].command==fxRSN);
+  CHECK(rows[1].fx[0].value*100/255==60);
+  CHECK(rows[2].fx[0].command==fxDSN);
+  CHECK(rows[2].fx[0].value*100/255==10);
+  CHECK(rows[0].dynamics.timingUs(64)==-46875);
+  REQUIRE(beginSteps(1,false));
+  auto label=[](int time) {
+    const auto b=Surface{360,800,Page::phrase,Dock::stepEdit}.bounds(7,0);
+    for (auto ev:{Contact::down,Contact::up}) REQUIRE(stepContact(ev,1,12,b.top+4,360,800,time));
+  };
+  label(1500);
+  CHECK(std::string(stepCell(7,2))=="-93.75 ms");
+  label(2000);
+  CHECK(std::string(stepCell(7,2))=="-3 ticks");
+  label(2500);
+  CHECK_FALSE(steps.changed(p));
+  label(3000); label(3050);
+  CHECK(std::string(stepCell(7,2))=="0 Beat");
+  stepTap(4,1);
+  steps.set(p,StepEditor::Delay,100);
+  stepTap(13,0);
+  CHECK(commits==1);
+  CHECK(rows[0].dynamics.timingUs(32)==-93750);
+  CHECK(StepEditor::slot(rows[1],StepEditor::Delay)==-1);
+}
+}
+
+namespace touch::rhythm_test {
+TEST_CASE_FIXTURE(EvolveEditor,"Evolve Apply to Phrase stays open through edits and Cancel returns to the last Apply") {
+  using E=EvolvePanel;
+  auto& ph=chipnomadState->project.phrases[0];
+  auto tap=[](int id,int column=0) {
+    REQUIRE(evolvePanel.rowFor(id)>=0);
+    evolveTap(evolvePanel.rowFor(id),column);
+  };
+  evolvePanel.detail=E::Velocity;
+  layoutEvolve();
+  const auto row=ph.rows[0];
+  rhythmControl(E::Velocity).set(58);
+  tap(E::Apply);
+  REQUIRE(batchOpen); REQUIRE(evolveMenu);
+  CHECK(evolvePanel.detail==E::Velocity);
+  CHECK(ph.evolve.velocity==58);
+  CHECK(commits==1); CHECK(appliedEvolve==0);
+  CHECK_FALSE(rhythmDirty);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Apply),0))=="Applied to Phrase 0");
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Transport),2))=="Done");
+  tap(E::Apply);
+  CHECK(commits==1);
+  rhythmControl(E::Velocity).set(72);
+  CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Transport),2))=="Cancel");
+  CHECK(hear().phrase.evolve.velocity==72);
+  CHECK(ph.evolve.velocity==58);
+  tap(E::Apply);
+  REQUIRE(evolveMenu); CHECK(ph.evolve.velocity==72); CHECK(commits==2);
+  SUBCASE("Done") {
+    CHECK(std::string(evolveCell(evolvePanel.rowFor(E::Transport),2))=="Done");
+  }
+  SUBCASE("Cancel a later draft") {
+    rhythmControl(E::Velocity).set(92);
+    CHECK(hear().phrase.evolve.velocity==92);
+  }
+  tap(E::Transport,2);
+  CHECK_FALSE(batchOpen); CHECK_FALSE(evolveMenu);
+  CHECK(ph.evolve.velocity==72);
+  CHECK(commits==2);
+  CHECK(appliedEvolve==0);
+  CHECK(!std::memcmp(&ph.rows[0],&row,sizeof(row)));
 }
 }

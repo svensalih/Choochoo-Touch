@@ -1,3 +1,13 @@
+<a id="step-51"></a>
+
+## Preview 51 · Timing, effekter och Evolve
+
+- **Spara först en kopia.** Ett projekt med en sparad förskjutning i Beats använder CCT 46. Preview 50 kan inte öppna den filen. Att enbart visa ett äldre tidsvärde i Beats ändrar inget i projektet. Ett nytt sidodrag i den vanliga Phrase-vyn använder fortsatt ms eller ticks.
+- Börja med ett engångsljud eller chop, eget instrument, tydlig nivå och sex ticks per steg. Annan hastighet, vissa Tables, ytterligare radkommandon, Loop eller Stretch kan begränsa timingen. En tidigarelagd not kan inte börja före Play. På samma spår kan ett sent slag sammanfalla med ett annat.
+- Varje egen sändning behöver en FX-plats på raden. FX full skyddar befintliga värden. Hörbarheten beror på effektreturen i Mixer. Äldre projekt med sändningar och samtidigt aktiv timing, Drift eller Evolve kan låta annorlunda eftersom de raderna nu kan delta i förskjutningen eller urvalet.
+- Evolve på en delad fras gäller alla länkar. Använd Make unique i Chain om du vill ändra en förekomst. Apply bekräftar ändringen i projektet. Spara även projektet till fil.
+- Separata testbyggen har olika signeringsnycklar. Installation, ljudkvalitet, uppspelning under pekgester och läsbarhet på fysisk telefon behöver provas. [Testlista](docs/AMBR-Preview-51-Testlista.html)
+
 <a id="pattern-50"></a>
 
 ## Preview 50 · Human i Autofill

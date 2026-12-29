@@ -314,11 +314,11 @@ class EvolveMemory {
   float timingMs(Project& p,int t,int id,int row,int lookahead) {
     const auto& ph=p.phrases[id];
     if (!ph.evolve.timing || ph.evolve.bypass || !ph.evolve.selected(row))
-      return noteTimingMs(ph.rows[row],0);
+      return noteTimingMs(ph.rows[row],0,p.tickRate);
     auto& group=groups[t];
     if (group.phrase!=id) group.prepare(p,id);
     const auto tick=ph.evolve.timingMode ? atAttack(t,id,0)+lookahead:atAttack(t,id,lookahead);
-    return combinedTimingMs(ph.rows[row],ph.evolve,evolveTimingMs(ph.evolve,group,row,tick,p.tickRate));
+    return combinedTimingMs(ph.rows[row],ph.evolve,evolveTimingMs(ph.evolve,group,row,tick,p.tickRate),p.tickRate);
   }
   bool rest(Project& p,int t,int id,int row,int lookahead) {
     auto& group=groups[t];
@@ -701,11 +701,32 @@ class AudioCommandQueue {
     int old=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (old>=0) rhythmSlots_[old].state.store(kFree,std::memory_order_release);
   }
-  void applyRhythm(Project& audio,const PlaybackState& playback) {
+  static int lastValue(const PhraseRow& row,FXId id) {
+    int value=-1;
+    for (const auto& fx:row.fx) if (fx.command==id) value=fx.value;
+    return value;
+  }
+  void applyRhythm(ChipNomadState* state) {
+    auto& audio=state->audioProject;
+    const auto& playback=state->playbackState;
     if (rhythmPublished_.load(std::memory_order_acquire)<0) return;
     int slot=rhythmPublished_.exchange(-1,std::memory_order_acq_rel);
     if (slot<0) return;
     auto& edit=rhythmSlots_[slot].value;
+    // Ramp only the held hit, just like Apply and Undo. A later hit uses
+    // the normal row path. Do not restart a voice or override another row.
+    for (int t=0;t<audio.tracksCount;++t) {
+      const auto& track=playback.tracks[t];
+      if (track.mode==PlaybackMode::none || track.mode==PlaybackMode::stopped ||
+          track.mode==PlaybackMode::phraseRow || soundingPhrase(audio,track,t)!=edit.index) continue;
+      const auto& before=audio.phrases[edit.index].rows[track.liveStep];
+      const auto& after=edit.phrase.rows[track.liveStep];
+      if (before.note!=after.note || before.instrument!=after.instrument) continue;
+      for (FXId id:{fxRSN,fxDSN}) {
+        const int value=lastValue(after,id);
+        if (value!=lastValue(before,id)) changeSend(state,t,id,value);
+      }
+    }
     evolve.memory.audition(edit.index,audio.phrases[edit.index],edit.phrase,playback);
     evolve.change(edit.index,audio.phrases[edit.index].evolve,edit.phrase.evolve,true);
     audio.phrases[edit.index]=edit.phrase;
@@ -834,13 +855,8 @@ class AudioCommandQueue {
       const auto& old=state->audioProject.phrases[ph].rows[track.liveStep];
       if (row.note!=old.note || row.instrument!=old.instrument) continue;
       for (FXId id : {fxRSN, fxDSN, fxSCF, fxSRS, fxSVL}) {
-        auto lastValue = [id](const PhraseRow& r) {
-          int value = -1;
-          for (auto cell : r.fx) if (cell.command==id) value=cell.value;
-          return value;
-        };
-        const int value=lastValue(row);
-        if (value==lastValue(old)) continue;
+        const int value=lastValue(row,id);
+        if (value==lastValue(old,id)) continue;
         if (id==fxRSN || id==fxDSN) changeSend(state,t,id,value);
         else changeSampleFX(state,t,id,value);
       }
@@ -3245,7 +3261,7 @@ static int advancePlaybackFrame(ChipNomadState* state, uint64_t dueMicros) {
   const int transportWasPlaying = playbackTransportIsPlaying(&state->playbackState);
   state->audioCommands->applyEQ();
   state->audioCommands->applyProject(state);
-  state->audioCommands->applyRhythm(state->audioProject,state->playbackState);
+  state->audioCommands->applyRhythm(state);
   state->playbackState.p = &state->audioProject;
   // Timed playback start: a queued start-at-time fires on the first
   // tick frame at or after its target host time. Uses the frame's

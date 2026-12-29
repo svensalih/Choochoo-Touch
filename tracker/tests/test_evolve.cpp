@@ -7595,3 +7595,138 @@ TEST_CASE_FIXTURE(EvolveRig,"Pattern Human varies individual attacks over live s
     CHECK(row.dynamics.wideTiming==bool(i%4));
   }
 }
+
+TEST_CASE("Step Editor Beat attacks scale with tempo even with two sends") {
+  using S=touch::StepEditor;
+  for (const int rate:{32,64}) for (const int sign:{-1,1}) for (const int block:{117,250}) {
+    EvolveRig rig;
+    auto& p=rig.p;
+    p.tickRate=rate;
+    p.reverbReturn=p.delayReturn=0; // isolate the dry onset
+    p.instruments[0].chip.sample.frameCount=32;
+    rig.hit(0,6,false);
+    S ed;
+    ed.begin(p,0,0,1,StepMask::single(6),0,false);
+    ed.choose(S::Beats);
+    ed.set(p,S::Timing,sign*S::beat/8);
+    ed.set(p,S::Reverb,68);
+    ed.set(p,S::Delay,35);
+    p.phrases[0]=ed.draft;
+    rig.begin();
+    const auto hits=evolveOnsets(rig.ticks(rate==32 ? 48:24,block));
+    REQUIRE(hits.size()==1);
+    CHECK(hits.front()==(36+sign*3)*8000/rate);
+    auto& note=rig.s->playbackState.tracks[0].note;
+    CHECK(note.fx[fxRSN].isOn);
+    CHECK(note.fx[fxDSN].isOn);
+    CHECK(note.fx[fxRSN].fxValue*100/255==68);
+    CHECK(note.fx[fxDSN].fxValue*100/255==35);
+  }
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor Beat CCT validates relative timing and leaves old absolute hits alone") {
+  using S=touch::StepEditor;
+  for (int i:{1,3,5}) hit(0,i,false);
+  auto& ph=p.phrases[0];
+  auto& old=ph.rows[1].dynamics;
+  old.wideTiming=1; old.micros=-12345;
+  S ed;
+  ed.begin(p,0,0,1,StepMask::single(3),0,false);
+  ed.choose(S::Beats);
+  ed.set(p,S::Timing,-S::beat/128);
+  ed.set(p,S::Reverb,81);
+  ed.set(p,S::Delay,0);
+  ed.select(p,StepMask::single(5),0);
+  ed.set(p,S::Timing,S::beat);
+  ph=ed.draft;
+  const char* path="build/tests/stepBeat51.cct";
+  auto save=[&]() {
+    REQUIRE(projectSave(&p,path)==0);
+    std::ifstream in(path,std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in),{});
+  };
+  auto text=save();
+  REQUIRE(text.find("Module 46.0")!=std::string::npos);
+  EvolveRig other;
+  REQUIRE(projectLoad(&other.p,path)==0);
+  auto& rows=other.p.phrases[0].rows;
+  CHECK(S::offset(rows[1],64)==-12345);
+  CHECK(S::offset(rows[3],32)==-5859);
+  CHECK(S::offset(rows[3],64)==-2930);
+  CHECK(S::offset(rows[5],64)==375000);
+  CHECK(S::slot(rows[3],S::Reverb)==0);
+  CHECK(S::slot(rows[3],S::Delay)==1);
+  CHECK(rows[3].fx[0].value*100/255==81);
+  CHECK(rows[3].fx[1].value==0);
+  // Feed plain project text to the parser, not an archive with a bad CRC.
+  const auto start=text.find("# ChooChooTracker Module");
+  const auto end=text.find("PK\x03\x04",start);
+  REQUIRE(start!=std::string::npos);
+  REQUIRE(end!=std::string::npos);
+  text=text.substr(start,end-start);
+  auto bad=text;
+  REQUIRE(bad.find("hit=2000000")!=std::string::npos);
+  bad.replace(bad.find("hit=2000000"),11,"hit=2000001");
+  std::ofstream(path,std::ios::binary)<<bad;
+  CHECK(projectLoad(&other.p,path)!=0);
+  CHECK(std::string(projectFileError)=="Invalid phrase data");
+  CHECK(S::offset(rows[5],64)==375000);
+  bad=text; bad.replace(bad.find("46.0"),4,"45.0");
+  std::ofstream(path,std::ios::binary)<<bad;
+  CHECK(projectLoad(&other.p,path)!=0);
+  ph.rows[3].dynamics={}; ph.rows[5].dynamics={};
+  CHECK(save().find("Module 33.0")!=std::string::npos);
+  CHECK(projectLoad(&other.p,path)==0);
+  std::remove(path);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor sends respect chops and never partly fill a selection") {
+  using S=touch::StepEditor;
+  sampleSliceInitEven(&p.instruments[0].chip.sample,sliceModeEqual,128);
+  hit(0,1,false); hit(0,3,false);
+  auto& rows=p.phrases[0].rows;
+  rows[1].fx[0]={fxSLI,127};
+  rows[1].fx[1]={fxDSN,37};
+  rows[1].fx[2]={fxRSN,180};
+  p.trackDelaySend[0]=44;
+  S ed; ed.begin(p,0,0,0,10,0,true);
+  REQUIRE(ed.fine);
+  CHECK(ed.mixed(S::Delay,32));
+  ed.set(p,S::Delay,14);
+  CHECK(ed.draft.rows[1].fx[1].value==37);
+  ed.set(p,S::Reverb,100);
+  CHECK(ed.draft.rows[1].fx[0].command==fxSLI);
+  CHECK(ed.draft.rows[1].fx[0].value==127);
+  CHECK(ed.draft.rows[1].fx[2].value==255);
+  for (int i=0;i<=100;++i) {
+    ed.set(p,S::Delay,i);
+    CHECK(ed.value(S::Delay,32)==i);
+  }
+  ed.inherit(S::Delay);
+  CHECK(ed.value(S::Delay,32)==44);
+  CHECK(S::slot(ed.draft.rows[1],S::Delay)==-1);
+  rows[1].fx[1]={fxVOL,42};
+  ed.begin(p,0,0,0,10,0,true);
+  REQUIRE(ed.full(S::Delay));
+  ed.set(p,S::Delay,63);
+  CHECK_FALSE(ed.changed(p));
+  CHECK(S::slot(ed.draft.rows[3],S::Delay)==-1);
+  CHECK(ed.draft.rows[1].fx[1].value==42);
+}
+
+TEST_CASE_FIXTURE(EvolveRig,"Step Editor held send changes on preview and returns on Cancel") {
+  using S=touch::StepEditor;
+  hit(0,0,false);
+  begin(); ticks(1);
+  auto& fx=s->playbackState.tracks[0].note.fx[fxRSN];
+  CHECK_FALSE(fx.isOn);
+  S ed; ed.begin(p,0,0,0,1,0,false);
+  ed.set(p,S::Reverb,95);
+  REQUIRE(chipnomadQueueRhythmPreview(s.get(),0,ed.draft,p.grooveSettings));
+  ticks(1);
+  CHECK(fx.isOn);
+  CHECK(fx.fxValue*100/255==95);
+  REQUIRE(chipnomadQueueProjectRefresh(s.get()));
+  ticks(1);
+  CHECK_FALSE(fx.isOn);
+}

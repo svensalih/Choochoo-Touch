@@ -1,3 +1,13 @@
+<a id="step-51"></a>
+
+## 0.3.0 Preview 51 · Step Editor och Evolve
+
+- Tryck på en annan not för att redigera vidare. En giltig siffra stannar på föregående not. Tryck på en tom notcell för att lägga till ett slag i samma utkast. Done och Undo omfattar hela redigeringen.
+- Timing i Beats på kompatibla samplingar och chops. Välj tidigare eller senare med reglaget eller ange ett värde från −1 till +1 Beat. Åtta snabbval. Tryck på Timing för att växla till ms och ticks.
+- Reverb och Delay per not använder mixerns sändningar och befintliga FX-platser. Ljudmotorn kan nu kombinera dessa effekter med exakt timing, Drift och Evolve på i övrigt kompatibla rader.
+- Apply to Phrase bekräftar inställningarna och lämnar dig kvar vid samma reglage i Evolve. Du kan fortsätta, välja Done eller avbryta senare justeringar med Cancel.
+- [Testlista](docs/AMBR-Preview-51-Testlista.html) · [Guide](docs/AMBR_EVOLVE.md#step-51) · [Projektkompatibilitet](KNOWN_ISSUES.md#step-51)
+
 <a id="pattern-50"></a>
 
 ## 0.3.0 Preview 50 · Human i Autofill

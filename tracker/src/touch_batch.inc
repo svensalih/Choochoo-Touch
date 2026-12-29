@@ -57,7 +57,8 @@ static void closePrint() {
 static void cancelBatch() {
   if (!batchOpen) return;
   closePrint();
-  appliedEvolve=-1;
+  // An Apply can still be waiting for its audio slot when Done or Cancel
+  // is tapped. The committed project is already the correct exit target.
   stopBeatPreview();
   if (eqMenu) { closeEQ(); eqMenu=false; }
   batchOpen=rhythmDirty=suggestMenu=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
@@ -1074,6 +1075,10 @@ static const char* batchText(int r,int c) {
 static const char* evolveCell(int physical,int c) {
   using E=EvolvePanel;
   const int id=evolvePanel.action(physical);
+  if (evolvePanel.applied && (id==E::Apply || (id==E::Transport && c==2)) && originalBatch()) {
+    if (id==E::Transport) return "Done";
+    return number(batch.evolveShared ? "Applied - shared Ph %d":"Applied to Phrase %d",batchPhrase);
+  }
   if (id>=E::StepsBack && id<=E::StepsPlay) return fillStepsText(id,c);
   if (id==E::Progress && evolvePanel.stepsLink && c) return "Steps >";
   if (id>=E::Print && id<=E::PrintStop) return printLabel(id,c);
@@ -1197,7 +1202,19 @@ static void batchTap(int r,int c) {
     if (!originalBatch() && !writeBatch(batch,batchInstrument)) {
       screenMessage(MESSAGE_TIME,"Cannot apply selection"); return;
     }
-    if (evolveMenu) appliedEvolve=batchPhrase;
+    if (evolveMenu) {
+      // Commit the current settings, not the navigation state. The project
+      // now serves as the baseline for the next gesture, including Cancel.
+      appliedEvolve=batchPhrase;
+      batch.evolveReplacing=batch.evolveBypass=false;
+      evolvePanel.applied=true;
+      rhythmDirty=false;
+      tools=Dock::closed;
+      appPublishProjectEdit();
+      layoutEvolve();
+      touchInvalidate();
+      return;
+    }
     if (eqMenu) { eqCloseAfterRefresh=true; eqMenu=false; }
     batchOpen=rhythmDirty=suggestMenu=humanMenu=evolveMenu=driftMenu=followMenu=batch.single=false;
     tools=Dock::closed;

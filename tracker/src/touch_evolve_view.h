@@ -56,11 +56,11 @@ struct EvolveMarks {
         for (int i=0;i<ph.steps();++i) {
           const auto& row=ph.rows[i];
           const int fine=group.timingPosition[i] ? int(std::lround(1000.*
-            combinedTimingMs(row,e,evolveTimingMs(e,group,i,ticks,p.tickRate)))):row.dynamics.micros;
+            combinedTimingMs(row,e,evolveTimingMs(e,group,i,ticks,p.tickRate),p.tickRate))):row.dynamics.timingUs(p.tickRate);
           if (fine!=fineUs[i]) { fineUs[i]=fine; motion=true; }
           if (group.position[i] && !required.has(i) && group.rests(e,i,ticks)) rest|=StepMask::single(i);
           else if (evolveMultiplier(e,group,i,ticks)<1.f ||
-                   fine!=row.dynamics.micros)
+                   fine!=row.dynamics.timingUs(p.tickRate))
             change|=StepMask::single(i);
           else if (group.memoryPosition[i] && (e.frozen ? e.heldLoad[i]:status.evolve[track].memoryLoad[i]))
             change|=StepMask::single(i);

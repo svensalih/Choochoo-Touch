@@ -31,7 +31,8 @@ int main() {
             assert(surface.hit(box.right-1,box.bottom-1)==100+8*r+c);
           }
         }
-        assert(visible==15-(touch::tracker(page) ? touch::foldedRows:0));
+        assert(visible==15-(touch::tracker(page) ? touch::foldedRows:0)+int(touch::compactSteps(page,dock)));
+        if (page==Page::phrase && touch::editingSteps(dock)) assert(touch::visibleRows(page,dock)>=3);
         if (touch::tracker(page)) assert(surface.y(4)-surface.y(3)>=46*density);
       }
   }
@@ -287,7 +288,7 @@ int main() {
     assert(selection.hit(l.width*5/8,selection.y(13))==100+13*8+2);
     assert(selection.hit(l.width-1,selection.y(13))==100+13*8+3);
     touch::Surface steps{l.width,l.height,Page::phrase,Dock::stepEdit};
-    for (int r=9;r<=12;++r) {
+    for (int r=touch::stepFirstRail;r<=12;++r) {
       auto rail=steps.bounds(r,1);
       assert(rail.left>0 && rail.right<l.width);
       assert(steps.hit(rail.left,rail.top)==100+8*r+1);

@@ -63,7 +63,7 @@ struct PatternGroove {
   float offset(const PhraseRow& row,int i,int inherited) const {
     const int swing=row.swing ? row.swing:inherited;
     const int ticks=std::clamp(int(row.timing)+swingTicks(swing,i,6),-5,5);
-    return ticks*(stepUs/6)+row.dynamics.micros;
+    return ticks*(stepUs/6)+row.dynamics.timingUs(stepUs>0 ? 6000000.f/stepUs:1.f);
   }
   static int effective(const Project& p,int track) {
     const auto& g=p.grooveSettings;

@@ -1,3 +1,17 @@
+<a id="step-51"></a>
+
+# Preview 51 · Step Editor och Evolve
+
+[Telefonprov](docs/AMBR-Preview-51-Testlista.html) · [Spelguide](docs/AMBR_EVOLVE.md#step-51) · [Bygge](BUILD.md#step-51) · [Begränsningar](KNOWN_ISSUES.md#step-51)
+
+- **Hela testsviten på Linux** omfattade 1 926 godkända fall och 144 142 171 kontroller utan överhoppade fall. Kör `make -C tracker -f Makefile.test -j3 all` i en separat byggkatalog med `-std=c++17 -Wall -g0 -O1 -DTEST -DTEST_PORTMASTER_INPUT`. Stretch och Beads klarade även minnesproven.
+- **Riktad körning** gav 36 godkända fall och 33 297 kontroller med `--test-case='*Step Editor*,*per-note send*,*Evolve Apply to Phrase*,Evolve Sample Start*,*Evolve editor commits*,Evolve Freeze Unfreeze*,Memory Apply*'`. Byte av not under sifferinmatning, ändring över flera rader, Cancel, Undo och Redo, chop, full FX-rad, noll och ärvd sändning ingick.
+- **Evolve** behöll samma detaljvy och originalnoter. Apply på 58 och därefter 72 gav två bekräftelser. Ett upprepat tryck på 58 lade inte till någon. Cancel efter förhandslyssning av 92 behöll 72. Done lämnade den senast bekräftade versionen kvar. Se även telefonprov 09.
+- **Ljud och filformat.** Vid 8 kHz hamnade ett slag flyttat ±1/8 Beat på rätt ljudram vid 80 och 160 BPM i två blockstorlekar med båda sändningarna aktiva. Returerna var neddragna i detta tidstest. Separat kontroll av sändningar under pågående ton och efter Cancel. CCT 46 sparades och återlästes. Äldre absoluta värden bevarades och felaktiga tidsvärden avvisades.
+- **Övriga kontroller på datorn.** `bash scripts/test-touch-input.sh`, ProjectReplace, WavTap, AudioImport, AudioExtract och webbens lagring godkända. I Chromium fungerade testlistans nio kryssrutor och anteckningar även efter omladdning. Ingen horisontell överrinning vid fem bredder från 320 till 768 CSS-pixlar.
+- **Lokalt Androidbygge** för ARM64 med NDK 27.2.12479018, SDK 36 och JDK 17. Kontrollerat paketnamn, versionskod 136, startaktivitet, signatur v2/v3, 16 KiB-justering, båda biblioteken, ZIP-innehåll och kontrollsummor.
+- **Återstår på telefon.** Ingen Androidemulator eller fysisk telefon har använts. Kontrollera hörbara returer, tajmingen vid tempobyte, pekytorna, snabba växlingar mellan noter samt upprepade Apply under uppspelning i Evolve. Använd en projektkopia.
+
 <a id="pattern-50"></a>
 
 # Preview 50 · Human i Autofill

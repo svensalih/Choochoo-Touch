@@ -1230,7 +1230,7 @@ static bool timedNote(const Project* p, const PhraseRow& row) {
     switch (cell.command) {
       case FX_ID_EMPTY: case fxOFF: case fxPAN: case fxTPN: case fxVOL: case fxSVL:
       case fxSCF: case fxSRS: case fxSPT: case fxSSP: case fxSLP:
-      case fxSST: case fxSEN: case fxSLI: case fxTBL: case fxTBX: break;
+      case fxRSN: case fxDSN: case fxSST: case fxSEN: case fxSLI: case fxTBL: case fxTBX: break;
       default: return false;
     }
   }
@@ -1261,7 +1261,7 @@ static bool driftSource(Project* p, const PlaybackTrackState& track, const Phras
 static bool driftRowFX(const Project* p,const PhraseRow& row,bool allowSlice) {
   bool selected=false;
   for (auto fx:row.fx) {
-    if (fx.command==FX_ID_EMPTY) continue;
+    if (fx.command==FX_ID_EMPTY || fx.command==fxRSN || fx.command==fxDSN) continue;
     if (!allowSlice || selected || fx.command!=fxSLI ||
         row.instrument>=PROJECT_MAX_INSTRUMENTS || row.note>=p->pitchTable.length) return false;
     const auto& inst=p->instruments[row.instrument];

@@ -1,4 +1,38 @@
-# Evolve i AMBR 0.3.0 Preview 42
+# Evolve i AMBR 0.3.0 Preview 51
+
+<a id="step-51"></a>
+
+## Byt slag och fortsätt arbeta
+
+Tryck på radnumret bredvid en not i **Phrase**. Dra i ett reglage, tryck på nästa not och fortsätt där. Vid stopp hör du noten när du trycker på den. Under uppspelning fortsätter låten. För att byta tyst kan du trycka på nästa radnummer. En tom notcell lägger till ett nytt slag med valt instrument när en ljudkälla finns. Ett tryck på ett tomt radnummer lägger aldrig till en not.
+
+Om siffervyn är öppen hamnar ett giltigt värde på den gamla noten när du byter. Back hoppar över inmatningen. Vid Check range behöver du rätta värdet eller välja Back. **Done** bekräftar alla redigerade rader tillsammans. **Cancel** lämnar originalet kvar. **Menu → Undo** ångrar hela den bekräftade redigeringen.
+
+### Timing i Beats
+
+Vid normal spårhastighet motsvarar ett beat fyra steg. Prova att flytta en hi-hat på 03 medan en kick håller pulsen på 01 och 05. Tryck på tidsvärdet och välj **1/8** följt av **Set**. Du hör nu hi-haten halvvägs från 03 mot 04. Välj 1/8 igen och tryck **+/-** före Set för att flytta den lika långt mot 02. Noten syns hela tiden på 03.
+
+| Timing | Vid 80 BPM | Vid 160 BPM |
+|---|---|---|
+| −1/16 Beat | 46,88 ms tidigare | 23,44 ms tidigare |
+| +1/8 Beat | 93,75 ms senare | 46,88 ms senare |
+| +1/4 Beat | 187,50 ms senare | 93,75 ms senare |
+
+Dra åt vänster för tidigare och åt höger för senare. Mitten är noll. För finjustering kan du skriva exempelvis `0.035` Beat. Ett nytt Beat-värde följer tempot. Ett sparat ms-värde ligger kvar i tid även när du visar det i Beats. Att bara byta visningsenhet ändrar inget. Använd Save As när du provar Beats i äldre projekt.
+
+### Reverb och Delay
+
+Ställ in rumsklang och eko i Mixer. I Step Editor styr du hur mycket av just det slaget som skickas till respektive effekt. **Track** använder spårets värde. **0 %** gör sändningen tyst på den valda noten även om andra slag har eko. Dubbeltryck på namnet Reverb eller Delay för att återgå till Track. När FX full visas måste du frigöra en effektplats i Phrase innan du kan lägga till sändningen.
+
+### Apply to Phrase stannar i Evolve
+
+Öppna **Phrase → Menu → Evolve** och justera en parameter. Tryck **Apply to Phrase**. När du ser **Applied** kan du fortsätta direkt med samma reglage. Vid delad fras, ny markering eller ändrad projekttonart visar knappen vad som berörs. Du kan trycka Apply flera gånger under uppspelning.
+
+- **Done** tar dig till Phrase när alla ändringar har bekräftats.
+- Om du gör en ny ändring visas **Cancel**. Då försvinner bara det som ändrats sedan senaste Apply. Före första Apply återgår du till hur frasen var när du öppnade Evolve.
+- För att behålla en viss tidpunkt använder du **Freeze → Apply**. För en egen kopia använder du **Save as Phrase** eller **Print to Phrase**. Ett vanligt Apply behåller Evolve-inställningarna i samma fras. Spara projektet med **Song → Save**.
+
+[Telefonprov för Preview 51](AMBR-Preview-51-Testlista.html)
 
 <a id="connect-live-42"></a>
 
@@ -115,20 +149,20 @@ Vid aktiv Evolve visar punkten den beräknade variationen. Tecknet ~ visar en p�
 ### Redigera med precision
 
 1. Tryck på radnumret bredvid en not. Starta Play. Dra på reglaget i mitten och lyssna på nästa slag. Tryck på värdet till höger för att ange siffror, följt av Set. Back tar dig ur siffervyn.
-2. **Timing** anger när slaget börjar. Tryck på ordet Timing för att växla mellan ms och ticks på kompatibla samplingar. Båda visar hela förskjutningen. Vid 80 BPM är 125 ms exakt 4 ticks. För 12,5 ms står det `~+0.40 t`. Tecknet ~ betyder ungefär. Att bara växla enhet bevarar precisionen. Vänta ett ögonblick före nästa tryck på Timing eftersom dubbeltryck nollställer värdet.
+2. **Timing** anger när slaget börjar. Tryck på ordet Timing för att växla mellan Beats, ms och ticks på kompatibla samplingar. Alla visar hela förskjutningen. Vid 80 BPM är 125 ms exakt 4 ticks. För 12,5 ms står det `~+0.40 t`. Tecknet ~ betyder ungefär. Att bara växla enhet bevarar precisionen. Vänta ett ögonblick före nästa tryck på Timing eftersom dubbeltryck nollställer värdet.
 3. **Velocity** ändrar samma värde som Volume i Phrase (0–127). **Pitch** finjusterar ljudet efter chopvalet. 100 ct är en halvton. **Start** hoppar fram i ljudet från det valda ljudområdets början. Det bevarar originalfilen och chopgränserna.
 4. Dubbeltryck på ett parameternamn för noll eller 100 för Velocity. Byt rad genom att trycka på ett annat radnummer. Done sparar alla ändringar tillsammans. Cancel kastar hela utkastet. Tools visas när det saknas obekräftade ändringar och leder till Copy, Paste, Delete step, Humanize och de äldre verktygen. Tomma rader öppnar dem direkt.
 5. För flera slag, dra över radnumren i Phrase och välj Edit. Mixed betyder att slagen har olika värden. Ett nytt värde ersätter just den parametern på alla kompatibla slag. En siffra vid ett parameternamn anger hur många slag som stöder den om urvalet är blandat. Pauser och Rest lämnas ifred. Ett enda Undo återställer hela redigeringen.
 
 ### Långa tider och andra spårhastigheter
 
-- Vid 80 BPM når reglaget ett helt beat åt vardera hållet, alltså ±750 ms. Mitten ger extra plats för ±100 ms. Vid höga tempon är gränsen minst 250 ms inom appens normala tempoområde. Tryck på siffran för att se intervallet vid aktuellt tempo.
+- Vid 80 BPM når ms-reglaget ett helt beat åt vardera hållet, alltså ±750 ms. Mitten ger extra plats för ±100 ms. Vid höga tempon är gränsen minst 250 ms inom appens normala tempoområde. Tryck på siffran för att se intervallet vid aktuellt tempo.
 - **Beyond playback limit** betyder att en sparad tid ligger utanför vad som ryms vid aktuellt tempo. Tiden ligger kvar när du tittar på den. Dra noten tillbaka i små steg eller ange en ny tid. Om du ångrar dig innan du släpper noten kan du dra tillbaka till startpunkten.
 - **Mixed** visas så länge de valda slagen skiljer sig i tid, även om båda skulle avrundas till samma hela tick. Ange ett nytt värde för att ge alla samma tid. Tryck Cancel för att återställa varje slag.
 - **Track timing: ticks only** betyder att spårets aktuella inställningar begränsar timing. I exempelvis ett groove med fem eller sju ticks per steg kan du skriva in hela ticks. **stored** visar en sparad tid som kan vara ohörbar här. Anger du ett nytt tickvärde ersätter du hela förskjutningen. **Speed: timing inactive** visas när ett hastighetskommando på spåret hindrar timing. Lyssna vid normal spårhastighet.
 - Hela ticks från −5 till +5 kan sparas i det vanliga tickfältet. På kompatibla samplingar sparas större värden som en tid i mikrosekunder vid aktuellt BPM. De följer då inte automatiskt framtida tempobyten. När samma tid anges på nytt bevaras den ursprungliga uppdelningen på kompatibla slag.
 
-**Exempel.** Efter Print med 4 Bars kan en hihat på steg 03 återkomma på 19, 35 och 51. Tryck på 35, ange −12,375 ms som `12.375` och `+/-`, välj Set, ändra Velocity till 72 och tryck Done. Bara det slaget flyttas och blir svagare. Övriga inställningar på 35 och de tre andra slagen behålls.
+**Exempel.** Efter Print med 4 Bars kan en hihat på steg 03 återkomma på 19, 35 och 51. Tryck på 35, växla till ms och ange −12,375 ms som `12.375` och `+/-`, välj Set, ändra Velocity till 72 och tryck Done. Bara det slaget flyttas och blir svagare. Övriga inställningar på 35 och de tre andra slagen behålls.
 
 <a id="print-37"></a>
 

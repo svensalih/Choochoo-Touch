@@ -470,7 +470,9 @@ struct GrooveSettings {
 // Keep the level entering the instrument for accents, Age and inheritance.
 // The editable Volume column shows the rounded result of the per-hit trim.
 struct StepDynamics {
-  int32_t micros;
+  // CCT 46 reuses the same storage for tempo-relative timing. The tag
+  // keeps old offsets absolute and the size of every audio snapshot fixed.
+  int32_t micros; // microseconds unless wideTiming == beatTiming
   uint16_t gain; // fraction of 65535, zero means unity
   uint8_t input;
   uint8_t rest;
@@ -481,7 +483,16 @@ struct StepDynamics {
   // Printed Memory attenuates the voice after Interaction has read the hit.
   // Zero reuses gain, including all projects predating CCT 31.
   uint16_t sourceGain;
-  uint8_t wideTiming; // Preserve the extended scheduler on printed short shifts.
+  uint8_t wideTiming; // 0 legacy, 1 absolute extended, 2 beat-relative
+  static constexpr uint8_t beatTiming=2;
+  static constexpr int oneBeat=2000000; // exactly represents 1/128 and decimal input
+  static int beatUs(int units,float rate) {
+    const double us=units*(24000000./oneBeat)/(rate>1.f ? rate:1.f);
+    return int(us+(us<0 ? -.5:.5));
+  }
+  int timingUs(float rate) const {
+    return wideTiming==beatTiming ? beatUs(micros,rate):micros;
+  }
   SampleCut cut;  // A printed decision, independent of Evolve bypass.
   SampleCut held; // Latest heard decision for a frozen source row.
   void resetStart() { cut={}; held={}; startMicros=0; }

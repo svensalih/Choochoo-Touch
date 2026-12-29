@@ -252,7 +252,7 @@ static bool canMakeUnique(const Project& p) {
 #include "touch_length.inc"
 
 static const char* trackerCell(Page v,int r,int c) {
-  if (v==Page::phrase && steps.active() && (r==1 || (editingSteps(tools) && r>=9 && r<14)))
+  if (v==Page::phrase && steps.active() && (r==1 || (editingSteps(tools) && r>=stepFirstRail && r<14)))
     return stepCell(r,c);
   if (v==Page::phrase && lengthPanel(tools) && r>=7 && r<14) return lengthLabel(r,c);
   if (v==Page::phrase && gridRow(v,tools,r) && phraseStep(stepTop,r,tools)>=activeSteps) return "";
@@ -275,7 +275,7 @@ static const char* trackerCell(Page v,int r,int c) {
     if (c!=1) return !c ? "-":"+";
     if (step.dynamics.micros && !(batchOpen && batch.single)) {
       static char fine[32];
-      snprintf(fine,sizeof(fine),"%+dt %+.1fms",step.timing,step.dynamics.micros/1000.);
+      snprintf(fine,sizeof(fine),"%+dt %+.1fms",step.timing,step.dynamics.timingUs(p.tickRate)/1000.);
       return fine;
     }
     return number("Timing %+d",stepTiming(touchPhraseRow()));
@@ -434,7 +434,8 @@ static const char* trackerCell(Page v,int r,int c) {
       if (const char* label=evolveMarks.rowLabel(row,active,offset)) return label;
     const auto& hit=visibleStep(row);
     const auto& d=hit.dynamics;
-    if (StepEditor::playable(p,hit) && (hit.hasTrim() || d.pitchCents || d.startMicros || d.cut.valid())) {
+    if (StepEditor::playable(p,hit) && (hit.hasTrim() || d.pitchCents || d.startMicros || d.cut.valid() ||
+        StepEditor::slot(hit,StepEditor::Reverb)>=0 || StepEditor::slot(hit,StepEditor::Delay)>=0)) {
       static char mark[16];
       snprintf(mark,sizeof(mark),"%s%02d%s*",active ? ">":"",row+1,offset<0 ? "-":offset>0 ? "+":"");
       return mark;

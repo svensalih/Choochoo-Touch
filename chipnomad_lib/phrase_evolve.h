@@ -19,7 +19,9 @@ inline bool evolveEligible(Project& project,const PhraseRow& row) {
   if (inst.type!=InstrumentType::Sample) return false;
   const auto& s=inst.chip.sample;
   if (!s.data || !s.frameCount || s.loopMode || s.stretchMode || s.speedAlgorithm) return false;
-  for (const auto& cell:row.fx) if (cell.command!=FX_ID_EMPTY) return false;
+  // A send changes only the destination of this hit, never its source or clock.
+  for (const auto& cell:row.fx)
+    if (cell.command!=FX_ID_EMPTY && cell.command!=fxRSN && cell.command!=fxDSN) return false;
   for (const auto& mod:inst.modulation) if (mod.amount) return false;
   return tableIsEmpty(&project,row.instrument);
 }
@@ -454,15 +456,15 @@ inline int combinedPitch(int base,int movement) {
   return std::clamp(base+movement,-EvolveSettings::maxPitch,EvolveSettings::maxPitch);
 }
 
-inline float noteTimingMs(const PhraseRow& row,float offset) {
+inline float noteTimingMs(const PhraseRow& row,float offset,float rate) {
   const float limit=row.dynamics.wideTiming ? StepDynamics::maxMicros*.001f:30.f;
-  return std::clamp(row.dynamics.micros*.001f+offset,-limit,limit);
+  return std::clamp(row.dynamics.timingUs(rate)*.001f+offset,-limit,limit);
 }
 
-inline float combinedTimingMs(const PhraseRow& row,const EvolveSettings& e,float offset) {
-  if (!e.timingMode) return noteTimingMs(row,offset);
+inline float combinedTimingMs(const PhraseRow& row,const EvolveSettings& e,float offset,float rate) {
+  if (!e.timingMode) return noteTimingMs(row,offset,rate);
   constexpr float limit=StepDynamics::maxMicros*.001f;
-  return std::clamp(row.dynamics.micros*.001f+offset,-limit,limit);
+  return std::clamp(row.dynamics.timingUs(rate)*.001f+offset,-limit,limit);
 }
 
 #include "evolve_cut.h"
@@ -527,7 +529,7 @@ inline bool renderFrozenPhrase(Project& p,int id,const EvolveSettings& e,Phrase&
     d.held={};
     if (group.timingPosition[i] && e.timing) {
       const float timing=evolveTimingMs(e,group,i,e.frozenTick,p.tickRate);
-      d.micros=int32_t(std::lround(1000.*combinedTimingMs(row,e,timing)));
+      d.micros=int32_t(std::lround(1000.*combinedTimingMs(row,e,timing,p.tickRate)));
       d.wideTiming=d.micros && (d.wideTiming || e.timingMode);
     }
     if (!group.position[i] && !group.velocityPosition[i] && !group.memoryPosition[i]) continue;

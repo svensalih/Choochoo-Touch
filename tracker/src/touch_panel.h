@@ -70,6 +70,7 @@ constexpr int ageTypeAt(int r,int c) {
   return r>=3 && r<=4 && c>=0 && c<2 ? (r-3)*2+c:-1;
 }
 enum class Dock { closed, numeric, piano, chops, chopNumber, menu, step, chains, tracks, selection, songRows, rest, length, cycle, stepEdit, stepPad };
+constexpr int stepFirstRail=7;
 constexpr bool editingSteps(Dock d) { return d==Dock::stepEdit || d==Dock::stepPad; }
 int noteShift(int row);
 int stepThumb(int field);
@@ -190,6 +191,7 @@ struct EvolvePanel {
   bool picking=false,classic=false,keyOpen=false;
   bool accent=false,contrast=false;
   bool printing=false;
+  bool applied=false;
   int printBars=0,printStatus=0;
   bool printArmed=false,printStarted=false;
   bool cutOpen=false,cutHit=false;
@@ -290,18 +292,21 @@ constexpr int defaultRows(Page v) { return v==Page::phrase ? 9:v==Page::chain ? 
 inline int closedRows(Page v) { return defaultRows(v)-foldedRows; }
 // Keep tool and transport IDs stable. Only the last grid rows collapse.
 inline int gridFooter(Page v,Dock d) {
-  if (editingSteps(d)) return 9;
+  if (editingSteps(d)) return stepFirstRail;
   if (lengthPanel(d)) return 7;
   if (tempoPad(v,11)) return 11;
   if (d==Dock::closed || (v==Page::phrase && d==Dock::selection))
     return gridFirst(v,d)+defaultRows(v);
   return 11;
 }
+// Keep at least three rows reachable on short phones. The two rows of
+// navigation tabs are unavailable during a draft, so reclaim those first.
+inline bool compactSteps(Page v,Dock d) { return v==Page::phrase && editingSteps(d) && foldedRows>=2; }
 inline int gridEnd(Page v,Dock d) {
-  return gridFooter(v,d)-(tracker(v) ? foldedRows:0);
+  return gridFooter(v,d)-(tracker(v) ? foldedRows:0)+(compactSteps(v,d) ? 2:0);
 }
 inline bool folded(Page v,Dock d,int row) {
-  return tracker(v) && row>=gridEnd(v,d) && row<gridFooter(v,d);
+  return (!row && compactSteps(v,d)) || (tracker(v) && row>=gridEnd(v,d) && row<gridFooter(v,d));
 }
 inline int visibleRows(Page v,Dock d) { return gridEnd(v,d)-gridFirst(v,d); }
 inline bool gridRow(Page v,Dock d,int row) {
@@ -415,7 +420,7 @@ struct Surface {
     }
     if (mode==Page::batch && eqMenu) return r>=1 && r<=9 ? 1:r==11 ? 2:3;
     if (mode==Page::batch) return r==0 || r==1 || r==13 || (humanMenu && r>=7 && r<=11) ? 1:3;
-    if (!r && hasTabs(mode)) return 6;
+    if (!r && hasTabs(mode)) return compactSteps(mode,tools) ? 0:6;
     if (mode==Page::arrange && tools==Dock::rest) return restChoice(r,0) ? 2:1;
     if (mode==Page::arrange) return r==2 || r==14 ? 3:1;
     if (mode==Page::fxList && r>=2 && r<=11) return 2;
@@ -428,8 +433,8 @@ struct Surface {
       if (r<=9) return tools==Dock::length ? 3 : (r==8 ? 1:6);
       return r<=11 ? 5:r==12 ? 2:3;
     }
-    if (mode==Page::phrase && editingSteps(tools) && r>=9 && r<14) {
-      if (tools==Dock::stepPad) return r==13 ? 2:r==12 ? 4:3;
+    if (mode==Page::phrase && editingSteps(tools) && r>=stepFirstRail && r<14) {
+      if (tools==Dock::stepPad) return r==13 ? 2:r==12 || r<9 ? 4:3;
       return 3;
     }
     if (mode==Page::phrase && tools==Dock::selection && r==13) return 4;
@@ -500,7 +505,7 @@ struct Surface {
     if ((mode!=Page::detail && mode==volumePad && r>=11 && r<=13) || tempoPad(mode,r)) return width*c/columnsAt(r);
     if (mode==Page::sampler && r==2 && musicRow && c==1) return width*2/5;
     if (mode==Page::chain && tools==Dock::chains && r==13 && c==1) return width*2/3;
-    if (mode==Page::phrase && tools==Dock::stepEdit && r>=9 && r<=12)
+    if (mode==Page::phrase && tools==Dock::stepEdit && r>=stepFirstRail && r<=12)
       return width*(c==0 ? 0:c==1 ? 26:c==2 ? 68:100)/100;
     if (mode==Page::phrase && tools==Dock::step && r==13) {
       constexpr int units[]={0,3,10,13,20};
@@ -532,6 +537,11 @@ struct Surface {
       static_assert(count>=EvolvePanel::capacity);
       const int n=std::max(1,evolvePanel.size);
       return height/40+(height-height/20)*std::min(r,n)/n;
+    }
+    if (compactSteps(mode,tools)) {
+      const int hidden=foldedRows-2;
+      const int logical=std::max(0,r-1)-std::clamp(r-gridEnd(mode,tools),0,hidden);
+      return height/40+(height-height/20)*logical/(count-1-hidden);
     }
     const int hidden=tracker(mode) ? foldedRows:0;
     const int logical=r-std::clamp(r-gridEnd(mode,tools),0,hidden);

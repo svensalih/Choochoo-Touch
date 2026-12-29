@@ -2230,14 +2230,14 @@ static void drawTouchPanel() {
       }
       const int color=active || white ? touch::background : r==0 || header ? touch::bright : touch::amber;
       if (expanded && full.mode==touch::Page::phrase && full.tools==touch::Dock::stepEdit &&
-          r>=9 && r<=12 && c==1) {
-        const int position=touch::stepThumb(r-9);
+          r>=touch::stepFirstRail && r<=12 && c==1) {
+        const int position=touch::stepThumb(r-touch::stepFirstRail);
         if (position>=0) {
           const int y=box.y+box.h/2;
           setColor(touch::line);
           SDL_Rect bar{box.x,y-gap,box.w,2*gap};
           SDL_RenderFillRect(renderer,&bar);
-          if (r==9 || r==11) {
+          if (r==touch::stepFirstRail || r==touch::stepFirstRail+2) {
             SDL_Rect zero{bar.x+bar.w/2-gap,y-4*gap,2*gap,8*gap};
             SDL_RenderFillRect(renderer,&zero);
           }

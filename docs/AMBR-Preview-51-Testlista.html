@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBR Preview 51 · Testlista</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#ffb54d;--ink:#ffd28b;--panel:#30251a;--line:#91632d}
+body{max-width:720px;margin:auto;padding:20px clamp(14px,4vw,36px) 65px;background:#15110b;color:#ffe7c0;font:17px/1.53 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;color:var(--a);font:bold 1rem monospace;border-bottom:1px solid var(--line);padding-bottom:10px}
+header b{font-size:1.75rem;letter-spacing:3px}h1,h2{line-height:1.2;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:18px 0 10px}h2{font-size:1.27rem;margin:26px 0 10px}
+strong{color:var(--ink)}p{margin:8px 0 12px}
+a{color:var(--a)}summary{cursor:pointer;padding:12px 0;color:var(--a);font-weight:bold}
+label{display:grid;grid-template-columns:30px 1fr;gap:7px;cursor:pointer;background:var(--panel);padding:16px 13px;margin:9px 0;align-items:start}
+label:has(:checked){outline:1px solid var(--a);background:#221c13}
+input{width:24px;height:24px;margin:2px 0;accent-color:var(--a)}
+label b{color:var(--a);font:600 1.08rem/1.36 monospace;display:block;margin-bottom:6px}
+label span span{display:block;color:var(--ink);margin-top:8px}
+label span span:before{content:"→ "}
+#bar{height:8px;background:var(--panel);margin:9px 0 4px}#fill{height:100%;width:0;background:var(--a)}
+output{font:bold 1.12rem/1.4 monospace;color:var(--ink)}
+small,footer{font-size:.92em;color:#e5c597}
+textarea{width:100%;font:inherit;min-height:110px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<header><b>AMBR</b><span>PREVIEW 51</span></header>
+<h1>Step Editor och Evolve</h1>
+<p>Testa först <strong>01–04</strong> med egna ljud. Kryssa i det som fungerar. Skriv provnumret längst ner om något blir fel.</p>
+<output id="count" aria-live="polite">0 av 9 klara</output><div id="bar"><div id="fill"></div></div>
+<small id="save">Dina kryss och anteckningar hör till den här testlistan.</small>
+<details open><summary>Förbered en egen takt</summary>
+<p>Packa upp GitHub-filen och installera APK:n. Behåll Preview 50. Öppna <strong>AMBR 0.3.0-preview51</strong> på en ARM64-telefon med Android 8 eller senare. Använd ett nytt projekt eller <strong>Save As</strong>. En fras som sparats med Beat-timing kräver Preview 51.</p>
+<p>Välj 80 BPM och 16 steg. Använd två olika fraser på samma rad i Song. Lägg en kick på 01, 05, 09 och 13 på T1. På T2 lägger du en kort hi-hat på 01, 03, 05 och 07. Använd en vanlig sampling med Volume 100, stäng av Loop på instrumentet, Stretch, Tables, Evolve, Drift och Swing. Börja på låg lyssningsvolym.</p></details>
+<label><input type="checkbox"><span><b>01 · Byt not utan Done</b>I Phrase på T2 trycker du på <strong>radnumret 01</strong>. Dra Velocity till ungefär 60. Tryck på <strong>noten</strong> på 03. Tryck på noten på 01 igen.<span>Panelen är kvar och den ljusa markeringen följer fingret. Med uppspelningen stoppad hör du noten. 01 har kvar ditt värde och 03 har 100.</span></span></label>
+<label><input type="checkbox"><span><b>02 · Välj en halv steglängd</b>Tryck på noten på 03, sedan på värdet vid <strong>Timing</strong>. Tryck 1/8. Tryck direkt på noten på 01. Tryck på 03 igen.<span>På 03 står +1/8 Beat och Later 93.75 ms. Vid 80 BPM är ett helt beat 750 ms. Noten ligger kvar på rad 03 och hörs ett halvt steg senare när du trycker Play.</span></span></label>
+<label><input type="checkbox"><span><b>03 · Tidigare och senare</b>Med Play igång trycker du på Timing-värdet på 03 och väljer 1/8, <strong>+/-</strong> och Set. Tryck långsamt på ordet Timing tre gånger. Vänta en sekund mellan trycken.<span>Du hör förskjutningen på nästa varv. Earlier visar 93.75 ms. Värdet växlar från −1/8 Beat till −93,75 ms, −3 ticks och tillbaka. Kicken håller pulsen.</span></span></label>
+<label><input type="checkbox"><span><b>04 · Scrolla, lägg till och ångra</b>Dra lodrätt i rutnätet till 09. Tryck kort i den tomma notcellen på 10. Tryck Done en gång. Välj <strong>Menu → Undo</strong> och sedan Redo.<span>Scrollningen skapar inga noter. Trycket på 10 ger en ny not. Undo tar bort den och återställer både 01 och 03. Redo tar tillbaka allt.</span></span></label>
+<label><input type="checkbox"><span><b>05 · Prova Reverb och Delay</b>Sätt spårets båda sends lågt i Mixer och kontrollera att effektreturerna hörs. Öppna Step Editor på 03, dra Reverb mot 90 %. Välj 05, dra Delay mot 80 %. Spela två varv och växla mellan slagen.<span>03 ger rumsklang och 05 ger eko. Nästa slag ska ha Track om det saknar egen inställning. En effekt kan klinga ut efter slaget.</span></span></label>
+<label><input type="checkbox"><span><b>06 · Noll, Track och Cancel</b>Tryck på värdet vid Delay på 05. Skriv 0 och välj Set. Dubbeltryck sedan på ordet Delay. Tryck <strong>Cancel</strong>. Öppna 03 igen.<span>0 % stänger av sändningen på just slaget. Track följer mixern. Cancel tar bort båda ändringarna från prov 05 och bevarar din tidigare bekräftade timing.</span></span></label>
+<label><input type="checkbox"><span><b>07 · Byt tempo och öppna igen</b>Välj Done, ändra tempot till 160 BPM och titta på 03. Sätt Reverb till 40 % på samma not. Bekräfta med Done. Spara en kopia och öppna den igen.<span>På 03 står fortfarande −1/8 Beat. Förskjutningen är nu cirka 46,88 ms. Reverb visar 40 %. Den gamla projektfilen är kvar.</span></span></label>
+<label><input type="checkbox"><span><b>08 · Prova ett chop eller en markering</b>Dra över flera radnummer och välj Edit. Ändra Delay och avbryt. Om du har ett chop med Slice FX, prova Reverb och Delay tillsammans. Testa gärna en rad med tre redan upptagna effektplatser.<span>Ändringen omfattar spelbara noter i urvalet. Chopnumret bevaras. Om en ny effekt saknar plats står det FX full och inga andra effekter ersätts.</span></span></label>
+<label><input type="checkbox"><span><b>09 · Stanna kvar i Evolve</b>Öppna <strong>Phrase → Menu → Evolve → + Parameter → + Velocity</strong>. Sätt Velocity till 60 %. Tryck Play och välj <strong>Apply to Phrase</strong>. Höj sedan till 90 % och välj Cancel. Öppna Evolve på nytt. Sätt 70 %, tryck Apply to Phrase och sedan Done.<span>Efter Apply står det Applied och du är kvar vid samma reglage med musiken igång. Cancel lämnar 60 % kvar. Done tar dig till Phrase med 70 %. Egna noter och frasnummer bevaras. Prova Menu → Undo för att få tillbaka 60 %.</span></span></label>
+<h2>Anteckningar</h2><textarea id="notes" aria-label="Anteckningar" placeholder="Provnummer, vad du gjorde och vad du hörde"></textarea><footer>Shared betyder att flera platser använder samma fras. Välj Make unique i Chain före redigering om du vill ändra bara en av dem.</footer>
+<script>
+const checks=[...document.querySelectorAll('input')],notes=document.querySelector('#notes'),key='ambr.preview51.sv';
+function draw(){
+ const n=checks.filter(i=>i.checked).length;
+ document.querySelector('#count').textContent=n+' av '+checks.length+' klara';
+ document.querySelector('#fill').style.width=n*100/checks.length+'%';
+ try{localStorage.setItem(key,JSON.stringify({states:checks.map(i=>i.checked),notes:notes.value}));document.querySelector('#save').textContent='Sparas lokalt i den här webbläsaren.'}
+ catch(e){document.querySelector('#save').textContent='Här finns kryssen bara kvar medan sidan är öppen.'}
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(data){checks.forEach((v,i)=>v.checked=!!data.states[i]);notes.value=data.notes||''}}catch(e){}
+checks.forEach(v=>v.onchange=draw);notes.oninput=draw;draw();
+</script></html>

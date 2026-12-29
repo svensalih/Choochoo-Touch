@@ -197,3 +197,33 @@ TEST_CASE_FIXTURE(TouchPhraseFixture,"Step Editor commits multiple rows with sin
   REQUIRE(editHistoryRedo());
   CHECK(row.volume==45);
 }
+
+TEST_CASE_FIXTURE(TouchPhraseFixture,"Step Editor Beat and two sends undo across a change of chop and focus") {
+  using S=touch::StepEditor;
+  auto& p=chipnomadState->project;
+  auto& ph=p.phrases[0];
+  auto& sample=p.instruments[cInstrument].chip.sample;
+  sample.frameCount=720; sample.channels=1; sample.sampleRate=8000;
+  sample.data=static_cast<int16_t*>(calloc(720,sizeof(int16_t)));
+  for (int i:{1,7}) { touchSelectStep(i,0); touchEditStep(9,127); }
+  editHistoryClear();
+  S ed; ed.begin(p,0,0,0,StepMask::single(1),0,false);
+  ed.choose(S::Beats);
+  ed.set(p,S::Timing,S::beat/8); ed.set(p,S::Reverb,87); ed.set(p,S::Delay,45);
+  ed.select(p,StepMask::single(7),0);
+  ed.set(p,S::Velocity,49);
+  REQUIRE(touchCommitSteps(0,ed.draft));
+  CHECK(ph.rows[7].volume==49);
+  CHECK(touch::chosenChop(ph.rows[1],128)==127);
+  CHECK(ph.rows[1].dynamics.timingUs(32)==93750);
+  REQUIRE(editHistoryUndo());
+  CHECK_FALSE(editHistoryCanUndo());
+  CHECK(ph.rows[7].volume==100);
+  CHECK(ph.rows[1].dynamics.micros==0);
+  CHECK(S::slot(ph.rows[1],S::Reverb)<0);
+  REQUIRE(editHistoryRedo());
+  CHECK(ph.rows[7].volume==49);
+  CHECK(touch::chosenChop(ph.rows[1],128)==127);
+  CHECK(S::slot(ph.rows[1],S::Reverb)>=0);
+  CHECK(S::slot(ph.rows[1],S::Delay)>=0);
+}

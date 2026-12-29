@@ -1504,6 +1504,16 @@ static void publishPlaybackSnapshot() {
       touchInvalidate();
     }
   }
+  // Apply now leaves the Evolve panel open. The committed snapshot must
+  // reach the engine before the next audition, even after a rapid new edit.
+  // A failed enqueue retains both the commit and the pending preview.
+  if (audioProjectDirty && touch::appliedEvolve>=0) {
+    if (chipnomadQueueEvolveApply(chipnomadState,touch::appliedEvolve)) {
+      audioProjectDirty=0;
+      touch::appliedEvolve=-1;
+    }
+    return;
+  }
   auto& steps=touch::steps;
   if (steps.active() && (audioProjectDirty || steps.pending)) {
     const auto& groove=chipnomadState->project.grooveSettings;

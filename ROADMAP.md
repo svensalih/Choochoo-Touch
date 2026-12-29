@@ -1,6 +1,12 @@
 # AMBR Pocket Tracker – utvecklingsplan
 
-Android · 0.3.0 Preview 50 · Separat testbygge
+Android · 0.3.0 Preview 51 · Separat testbygge
+
+## Preview 51 · Step Editor och Evolve
+
+- [Guide](docs/AMBR_EVOLVE.md#step-51) · [Testlista](docs/AMBR-Preview-51-Testlista.html) · [Teknik](ARCHITECTURE.md#step-51) · [Tester](TESTING.md#step-51) · [APK](BUILD.md#step-51)
+- Välj flera slag i följd utan att stänga Step Editor. Timing kan följa låtens tempo. Enskilda slag kan få egna nivåer av Reverb och Delay. Apply to Phrase behåller Evolve öppet.
+- Nästa beslut efter telefonprov gäller läsbarhet, reglagens känsla på en kort skärm samt hur tydligt det framgår vad Cancel återställer när du har använt Apply flera gånger.
 
 ## Preview 50 · Human i Autofill
 
